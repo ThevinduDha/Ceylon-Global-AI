@@ -1,0 +1,29 @@
+# Supabase integration
+
+Supabase PostgreSQL will hold application data. Auth, Storage and pgvector are planned for later phases. The application can start and the welcome page and FastAPI liveness check can run with blank Supabase settings.
+
+## Client boundaries
+
+- The Next.js App Router uses the official JavaScript client through `@supabase/ssr`. `frontend/src/lib/supabase/browser.ts` provides a lazy client for Client Components. `server.ts` provides a server-only, request-scoped client with a Next.js cookie adapter. Both use the project URL and publishable key.
+- FastAPI uses the official Python client through `backend/app/core/supabase.py`. Features can pass the application's settings to the factory when they need a client. Each call creates an isolated client with session persistence and automatic refresh disabled. Any future user-bound database access needs its own verified user context and request-scoped client.
+- The frontend and backend call Supabase over HTTPS when a feature explicitly uses its client. `NEXT_PUBLIC_API_BASE_URL` is the separate base URL for calls to FastAPI.
+
+## Keys, authorization and storage
+
+- A publishable key identifies the application and can be used in a browser. Without an authenticated user, database access is governed by the `anon` role and its grants and policies.
+- Secret keys are privileged and can bypass RLS. Keep them out of this integration, browser variables, repository files, logs and test fixtures. Use modern publishable keys for both clients.
+- Future Auth work must verify user identity on the server before authorization, keep user-specific responses out of shared caches, and handle session refresh and cookie writes in a suitable Next.js request context. For SSR refresh responses, preserve Supabase's cache-control headers.
+- Test policies with anonymous access and two distinct users to prove that each user's reads and writes are limited to their own data. For product images, design private Storage access through bucket-scoped and owner-scoped policies on `storage.objects`.
+
+## Migration conventions
+
+1. Put every schema change, extension change, grant and policy in a reviewed SQL migration under `supabase/migrations/`. Use UTC timestamps and descriptive snake_case filenames, for example `YYYYMMDDHHMMSS_describe_change.sql`. A migration's timestamp is unique and determines its order. Applied migrations stay immutable and fixes go in a later migration.
+2. Explicitly grant only the required operations to each role. Enable RLS in the same migration that makes a user-data table accessible. Define ownership checks with `auth.uid()`, using `USING` for row visibility and `WITH CHECK` for inserted or updated rows as applicable. Include Storage policies in migrations. Use `supabase/policies/` for supporting notes with links to the authoritative SQL.
+3. Keep development seed data in `supabase/seed/` and use fictional records only. Design repeatable seeds for a local or disposable development database.
+4. Use GitHub pull requests for database changes. Review privileges, ownership, migration order, and destructive operations. Rehearse on a local or staging database, verify the intended target and recovery plan, and apply only after review. Track schema and policy updates in migrations even when a dashboard offers the same change.
+
+## Mock data for UI development
+
+The frontend developer can leave Supabase values blank and build screens with synthetic fixtures and mocked service responses. Use realistic field shapes and loading, empty and error states. Request review of interface changes from the backend developer before using real data.
+
+[API keys](https://supabase.com/docs/guides/getting-started/api-keys) · [SSR client setup](https://supabase.com/docs/guides/auth/server-side/creating-a-client) · [Storage access control](https://supabase.com/docs/guides/storage/security/access-control)

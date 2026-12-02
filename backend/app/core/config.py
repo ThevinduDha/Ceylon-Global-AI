@@ -1,0 +1,34 @@
+from pathlib import Path
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="CEYLON_",
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        hide_input_in_errors=True,
+    )
+
+    app_name: str = "Ceylon Global AI API"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    debug: bool = False
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+    supabase_url: str = Field(default="", validation_alias="SUPABASE_URL", repr=False)
+    supabase_publishable_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="SUPABASE_PUBLISHABLE_KEY"
+    )
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def require_explicit_origins(cls, origins: list[str]) -> list[str]:
+        if "*" in origins:
+            raise ValueError("CORS origins must list explicit origins")
+        return origins
