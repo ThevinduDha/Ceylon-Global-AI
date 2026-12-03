@@ -26,14 +26,12 @@ const test = base.extend<{ guardRuntime: void }>({
   ],
 });
 
-test("home welcomes the visitor and links to the showcase", async ({ page }) => {
+test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: "Ceylon Global AI" })).toBeVisible();
-  await expect(page.getByText("Frontend Foundation Initialized")).toBeVisible();
-
-  await page.getByRole("link", { name: "Design system reference" }).click();
-  await expect(page).toHaveURL(/\/design-system$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Sri Lankan craftsmanship meets global markets/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Capabilities designed around the artisan journey" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Product Understanding" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepare local craftsmanship for a wider world" })).toBeVisible();
 });
 
 test("showcase renders shared components within the current viewport", async ({ page }) => {

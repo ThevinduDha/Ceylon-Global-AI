@@ -1,22 +1,41 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+
+import { CallToActionSection } from "@/features/landing/components/call-to-action-section";
+import { FeaturesSection } from "@/features/landing/components/features-section";
+import { HeroSection } from "@/features/landing/components/hero-section";
+import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
+import { LandingFooter } from "@/features/landing/components/landing-footer";
+import { LandingHeader } from "@/features/landing/components/landing-header";
+import { ProblemSection } from "@/features/landing/components/problem-section";
+import { SolutionSection } from "@/features/landing/components/solution-section";
+import { TargetUsersSection } from "@/features/landing/components/target-users-section";
+
+export const metadata: Metadata = {
+  title: "Ceylon Global AI | Local Craft, Global Opportunity",
+  description:
+    "A decision-support platform designed to help Sri Lankan artisans explore global markets, present their products, and prepare for export opportunities.",
+};
 
 export default function Home() {
   return (
-    <main className="grid min-h-svh place-items-center px-6 py-12">
-      <section className="w-full max-w-xl rounded-xl border bg-card p-6 text-card-foreground sm:p-10">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-          Ceylon Global AI
-        </h1>
-        <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-          AI-Powered Global Market Intelligence and Export Readiness Platform
-        </p>
-        <p className="mt-8 w-fit rounded-md bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground">
-          Frontend Foundation Initialized
-        </p>
-        <Link href="/design-system" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">
-          Design system reference
-        </Link>
-      </section>
-    </main>
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:shadow-panel"
+      >
+        Skip to content
+      </a>
+      <LandingHeader />
+      <main id="main-content" tabIndex={-1}>
+        <HeroSection />
+        <ProblemSection />
+        <SolutionSection />
+        <FeaturesSection />
+        <HowItWorksSection />
+        <TargetUsersSection />
+        <CallToActionSection />
+      </main>
+      <LandingFooter />
+    </>
   );
 }
