@@ -1,0 +1,51 @@
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import type { FormError } from "@/features/auth/types/auth";
+
+export function FormErrorAlert({ error }: { error: FormError }) {
+  const retryText =
+    error.code === "rate_limited" && error.retryAfterSeconds
+      ? ` Try again in ${error.retryAfterSeconds} seconds.`
+      : "";
+
+  return (
+    <Alert variant="destructive">
+      <AlertCircle aria-hidden="true" />
+      <AlertTitle>We couldn’t complete that request</AlertTitle>
+      <AlertDescription>
+        {error.message}
+        {retryText}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+export function SuccessPanel({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Alert variant="success" role="status" aria-live="polite">
+      <CheckCircle2 aria-hidden="true" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
+  );
+}
+
+export function InformationPanel({ children }: { children: React.ReactNode }) {
+  return (
+    <Alert variant="information" role="status" aria-live="polite">
+      <Info aria-hidden="true" />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
+  );
+}
