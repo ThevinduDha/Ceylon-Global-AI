@@ -2,7 +2,9 @@
 
 Phase 02, Step 2.3.1 · Development project inspection and proposed configuration
 
-This runbook records a read-only inspection of the existing project and the settings Developer A should review before implementation. Dashboard actions described here require approval before saving. No authentication flows were exercised.
+This runbook records the Step 2.3.1 read-only inspection and the Step 2.3.2 live provider smoke test reported by Developer A. Dashboard actions described here require approval before saving.
+
+Step 2.3.2 adds [Developer A's Dashboard observations and the manual smoke test](#18-controlled-authentication-smoke-test). The earlier findings below record what the read-only inspection could establish.
 
 Related decisions live in the [authentication architecture](../architecture/authentication-architecture.md), [API contract](../api/authentication-contract.md), [data model](../architecture/authentication-data-model.md), [UI contract](../requirements/authentication-ui-contract.md), and [testing strategy](../architecture/authentication-testing-strategy.md).
 
@@ -17,7 +19,8 @@ Related decisions live in the [authentication architecture](../architecture/auth
 | SDKs | Verified | Next.js 16.4.6, `@supabase/supabase-js` and `@supabase/auth-js` 2.120.0, `@supabase/ssr` 0.12.7, Python `supabase` and `supabase-auth` 2.33.0. The frontend has lazy browser and request-scoped SSR clients. The backend factory creates a fresh client without session persistence or automatic refresh. |
 | Local settings | Verified | The probe validated the configured HTTPS origin and modern publishable key without reporting their values. It read the backend settings. The frontend uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The backend uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. |
 | Hosted settings beyond public metadata | Requires manual confirmation | Templates, delivery mode, password and OTP policy, linking, third-party integrations, Site URL and redirect allowlist, active signer, token and session settings, abuse controls, rate limits, and current plan. Phase 01 recorded Free. |
-| End-to-end Auth | Pending implementation or testing | No signup, mail delivery, OTP exchange, session issuance, password change, database query, or ownership test ran in this step. |
+| Live provider Auth | Passed for one dedicated development account | Developer A reported successful signup and recovery delivery, OTP verification, password change, and fresh login. See [the live result](#live-provider-result). |
+| Application Auth and ownership | Pending implementation or testing | The provider smoke test did not exercise Next.js SSR, FastAPI authorization, or PostgreSQL RLS. |
 
 ## 2. Authentication providers
 
@@ -170,4 +173,53 @@ Public metadata cannot confirm the requirements marked for Dashboard inspection.
 
 ## 17. Inputs required for Step 2.3.2
 
-Carry forward the confirmed provider, email/OTP, password, URL, signing, session, and rate-limit settings. Obtain Developer A’s approval for any hosted changes and confirm the approved non-production test environment. Preserve the explicit signup and recovery contracts and record any provider mismatch before implementation. Define synthetic test cases for delivery, purpose separation, session issuance and revocation, and the ordinary business admission boundary in the [authentication testing strategy](../architecture/authentication-testing-strategy.md). Step 2.3.2 remains pending review.
+Carry forward the confirmed provider, email/OTP, password, URL, signing, session, and rate-limit settings. Obtain Developer A’s approval for any hosted changes and confirm the approved non-production test environment. Preserve the explicit signup and recovery contracts and record any provider mismatch before implementation. Define synthetic test cases for delivery, purpose separation, session issuance and revocation, and the ordinary business admission boundary in the [authentication testing strategy](../architecture/authentication-testing-strategy.md). Step 2.3.2 produced the provider result below.
+
+## 18. Controlled authentication smoke test
+
+### Evidence and open checks
+
+| Evidence | Settings or result |
+| --- | --- |
+| Developer A’s Dashboard observations, 2026-12-05 | Custom Gmail SMTP at `smtp.gmail.com:465`, sender name **Ceylon Global AI**. Separate registration and recovery templates use `{{ .Token }}`. |
+| Developer A’s Dashboard observations, 2026-12-05 | Email provider, email OTP, secure email change, and secure password change enabled. Password minimum is 12 characters with no mandatory composition. Email OTP expiry is 600 seconds and codes are six numeric digits. |
+| Earlier independent read-only verification | The Auth settings endpoint accepted the publishable key and returned Email enabled, signup allowed, and auto-confirmation off. This observation predates the reported Dashboard edits. |
+| Live provider verification reported by Developer A | Gmail SMTP delivered both messages. Supabase enforced email confirmation, accepted the signup and recovery codes in their respective flows, and allowed password reset and fresh login for the dedicated test account. |
+
+### Live provider result
+
+Developer A manually ran the smoke test against the development Supabase project. The test passed for one dedicated account:
+
+- **Signup and confirmation.** The Gmail SMTP registration message arrived. Supabase rejected password login before email confirmation, accepted the registration code with the `signup` type, and issued a confirmed session. Login with the original password and local sign-out succeeded.
+- **Recovery and fresh login.** The Gmail SMTP recovery message arrived. Supabase accepted the code with the `recovery` type and allowed the password update in the isolated recovery client. The client was discarded. A fresh login with the replacement password and local sign-out succeeded.
+- **Account state.** The dedicated test account remains in Supabase.
+
+### Remaining verification
+
+The successful run establishes provider behavior for this account. Application security remains a separate release gate:
+
+- Test that signup and recovery OTPs are rejected in the opposite flow. Verify expired and already-used OTP rejection, and check the configured expiry and rate limits.
+- Verify that recovery sessions cannot authorize ordinary business operations, including when a session is obtained directly from Supabase. Confirm server-side session and refresh-token revocation, including the behavior of already-issued access tokens. The observed local sign-out did not establish server-side revocation.
+- Exercise Next.js SSR session cookies, refresh, logout, and protected-route checks. Verify FastAPI authorization and PostgreSQL RLS separately, including cross-user access denial.
+
+### Run manually after Developer A approves
+
+1. Confirm that the backend's effective Supabase configuration points to the approved **development** project and uses its publishable key. In **Authentication → Sign In / Providers → Email**, review **Confirm Email** without changing it.
+2. Choose a dedicated inbox explicitly authorized for this test. In **Authentication → Users**, confirm the address has never been registered in this project. Use a fresh address for each full run. A failed or interrupted signup may leave an account behind. Review its state in the Dashboard before arranging another run. Use distinct, disposable test passwords and keep them out of commands, notes, and chat.
+3. Run the following from the repository root in an interactive PowerShell terminal. Enter `RUN` only after completing the checks above. The email address, both passwords and confirmations, and each OTP are entered at hidden prompts. The command does not ask for SMTP credentials.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.smoke_supabase_auth --live
+```
+
+| Checkpoint | Expected result |
+| --- | --- |
+| Signup | The signup call also requests the verification email. It returns an unconfirmed user without a session. A password login before confirming is rejected specifically with `email_not_confirmed`. An unexpected session or ambiguous signup result stops the run. |
+| Registration verification | Read the signup OTP from the approved mailbox. The script verifies it with `type: "signup"` and checks that the confirmed session belongs to the test user. The original password then signs in successfully. |
+| Recovery | In a separate client, the script requests recovery. Read the recovery OTP from the same mailbox. The script verifies it with `type: "recovery"`, checks the user ID, updates the password using that session, and calls local-scope sign-out before discarding the client. |
+| Fresh sign-in | A new client signs in with the replacement password, checks the test user's identity, and calls local-scope sign-out. Only fixed progress and result messages are printed. |
+
+Leave time for delivery and use the latest code for its intended operation. The utility sends one signup and one recovery email on a successful run. It does not automatically resend or retry. If no mail arrives, inspect Auth delivery status and the test mailbox without exporting codes or credentials. If a rate limit is reported, respect the configured cooldown and check the account state before retrying. If the provider requests a reauthentication nonce or the password update result is uncertain, stop and review that behavior with Developer A. Keep secure password change enabled. A consumed code may require a new recovery request in a separately approved follow-up.
+
+The utility uses the existing Python SDK and configuration validator, with persistence, background refresh, HTTP redirects, and environment-provided proxies disabled. It opens separate in-memory clients and connections for signup/login, recovery, and fresh login. It never deletes a remote account. Local-scope SDK sign-out clears that client's session and requests revocation for the current session. Its automated tests use a mock HTTP transport and send no mail.
