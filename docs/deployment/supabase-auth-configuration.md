@@ -38,7 +38,7 @@ Supabase exposes a configurable minimum and optional required character sets (lo
 
 **Recommended.** Use a six-digit code, a 10-minute shared expiry (600 seconds), and a resend cooldown of at least 60 seconds. Preserve a stricter configuration pending review. Render the code as text, preserving leading zeros. Start with `signUp({ email, password, ... })` and show a neutral verification-pending state. With confirmation required, expect no session from initial signup. Resend via `resend({ type: "signup", email })` after the cooldown. Submit email and code in a same-origin POST from `/register` to `/auth/callback`. The approved contract uses `verifyOtp({ email, token, type: "signup" })`. Confirm that exact type against the installed SDK and dedicated project because provider examples also use the generic `email` type. Keep the explicit type requirement until purpose separation has been verified. [Password signup](https://supabase.com/docs/reference/javascript/auth-signup) · [Resend](https://supabase.com/docs/reference/javascript/auth-resend) · [Verify OTP](https://supabase.com/docs/reference/javascript/auth-verifyotp)
 
-On accepted signup proof, check the verified user and confirmed email, then establish the planned SSR session and start idempotent profile activation. Continue to `/onboarding` when needed and apply the normal signed-in destination policy after onboarding. For wrong, expired, consumed, or wrong-purpose codes, remain on `/register` with a neutral error and offer resend when allowed. Clear code inputs and keep codes out of URLs, telemetry, and logs. Cross-purpose checks remain a dedicated-environment release gate.
+On accepted signup proof, check the verified user and confirmed email, discard the isolated signup session, clear the code, and send the user to `/login`. Profile access begins only after fresh password login and ordinary-session admission. For invalid, expired, used, or wrong-purpose codes, stay on `/register` with a neutral error. Keep codes out of URLs, telemetry, and logs. See the [approved transition](../architecture/closed-profile-access-decision.md).
 
 ## 5. Password recovery OTP
 
@@ -48,7 +48,7 @@ On accepted signup proof, check the verified user and confirmed email, then esta
 
 ### Recovery isolation release gate
 
-Supabase can issue a bearer session after recovery proof. Application-side disposal controls the callback’s own client. It does not constrain a session obtained directly from Supabase using the publishable interface. Before ordinary business reads or writes ship, enforce a positive **ordinary sign-in** check at the Next.js route, FastAPI authorization, and PostgreSQL RLS boundaries. Evaluate a verified provider-signed password authentication-method claim that survives refresh only if dedicated tests show reliable semantics across issuance, recovery, and refresh. Otherwise choose a trusted session-admission design that both FastAPI and RLS can enforce. Fail closed if proof is missing or ambiguous. Preserve the post-confirmation SSR session for narrowly scoped profile activation and confirm its transition to business access with Developer A. Do not use a client role, intent flag, or generic OTP authentication-method claim as proof of ordinary sign-in. [JWT claims](https://supabase.com/docs/guides/auth/jwt-fields) · [User sessions](https://supabase.com/docs/guides/auth/sessions)
+Supabase can issue a bearer session after recovery proof. Discarding the application's copy does not constrain a session obtained directly from Supabase. Require positive ordinary-session admission for protected Next.js and FastAPI operations, including all profile actions. Verify provider-signed evidence through refresh before relying on it, or obtain review for a server-controlled admission decision. Direct profile Data API access remains closed. See the [release gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access).
 
 Test whether the deployed Email provider accepts signup or recovery codes in the opposite flow and whether passwordless sign-in creates a proof accepted for recovery. The generic `email` verification example does not establish purpose separation. Review any conflicting provider behavior with Developer A before approving either flow. Verify revocation scope for other sessions and refresh tokens on reset. An already-issued access token can survive until expiry unless the application enforces a stronger session check. [Upstream OTP verification](https://github.com/supabase/auth/blob/master/internal/api/verify.go) · [Sign-out behavior](https://supabase.com/docs/reference/javascript/auth-signout)
 
@@ -130,7 +130,7 @@ Inspect the real repeat window, mail quota, resend behavior and verification lim
 
 - Supabase owns identity, password handling, confirmation, OTP consumption, token issuance, refresh rotation, and provider throttles. Keep publishable-key access separate from authorization.
 - Next.js owns form validation, sanitized responses, local redirects, and SSR cookie handling. Use the existing request-scoped server client and the planned Next.js 16 Proxy and per-route verification. Protect the same-origin POST handler with method, origin, content-type, size, and intent checks. Use HTTPS in hosted environments. Verify actual SSR cookie behavior, refresh, and logout before release. Keep tokens, passwords, and OTPs out of URLs, logs, analytics, and custom browser storage. Use neutral copy for account discovery and public recovery requests.
-- FastAPI owns verification and business authorization. Forward only the verified caller’s bearer to the trusted Supabase project for user-scoped operations. RLS must enforce ownership and least privilege using verified user identity, including direct API access. Keep privileged credentials outside normal user operations. Apply and test grants and policies in the later database step.
+- FastAPI owns verification and application authorization. Profiles use the approved FastAPI-only PostgreSQL path with transaction-local verified identity and RLS. The runtime role and connection design await review and tests. Direct profile Data API access stays closed. [Approved profile grants and RLS](../architecture/authentication-data-model.md#approved-grants-and-rls-boundary)
 - Review rate limits, CAPTCHA, dependency updates, and sanitized logs before exposure to external testers. A confirmation or recovery flow must never disclose token material through diagnostics.
 
 ## 13. Manual Dashboard inspection
@@ -156,7 +156,7 @@ If a control is absent, record it as unconfirmed. Resolve it through the approve
 - Approve the 12-code-point minimum, 72-byte cap, and treatment of any existing stronger password settings.
 - Approve both templates, the shared OTP expiry and code length, resend cooldown, canonical local Site URL, and any changes to existing redirect entries.
 - Select the mail test environment and confirm delivery eligibility and quotas. Decide when custom SMTP and CAPTCHA are required for external pilot access.
-- Confirm the active signing mode, intended issuer and audience, TTL, refresh settings, and applicable plan features. Approve the recovery admission strategy and the activation-to-business transition before protected data becomes accessible.
+- Confirm the active signing mode, intended issuer and audience, TTL, refresh settings, and applicable plan features. Verify the admission design and recovery isolation before enabling profile or other protected data access.
 
 ## 15. Verification checklist
 
@@ -165,7 +165,7 @@ If a control is absent, record it as unconfirmed. Resolve it through the approve
 - [ ] Confirm all Dashboard-only settings and record status without secrets before requesting hosted changes.
 - [ ] In an approved test environment, verify delivery and template rendering, eligibility and throttling, correct and wrong-purpose codes, expiry, reuse, and resend.
 - [ ] Verify signup session creation, recovery isolation, the password update and fresh login, revoked refresh behavior, multi-tab refresh, issuer, audience, and selected verifier mode.
-- [ ] Before business data access, verify FastAPI authorization and RLS deny direct and proxied access with an inadmissible recovery session, including after refresh.
+- [ ] Before profile or business data access, verify protected routes and FastAPI deny signup OTP and recovery sessions, including after refresh. Verify direct profile Data API denial, runtime ownership checks, and pool isolation separately.
 
 ## 16. Remaining limitations
 

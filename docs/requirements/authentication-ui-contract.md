@@ -1,6 +1,6 @@
 # Authentication UI handoff for Developer B
 
-**Status:** Proposed in Phase 02, Step 2.1. Use these shapes for design review and typed mocks. The code examples are illustrative documentation. Related documents: [architecture and navigation](../architecture/authentication-architecture.md), [FastAPI contract](../api/authentication-contract.md), [profile model](../architecture/authentication-data-model.md), and [test strategy](../architecture/authentication-testing-strategy.md).
+**Status** · This handoff includes the [approved post-confirmation transition](../architecture/closed-profile-access-decision.md). The TypeScript examples describe future integration. Existing UI code and synthetic callbacks still need to be aligned.
 
 ## Component ownership
 
@@ -10,7 +10,7 @@ Developer B owns presentation, input validation and mock callbacks on assigned a
 
 | Form | Field and type | Visible label, browser hint and rules |
 | --- | --- | --- |
-| Registration | `fullName: string` | **Full name** with `autocomplete="name"`. Required. Trim outer whitespace, allow 1–100 Unicode characters and preserve internal spacing and names in all scripts. |
+| Registration | `fullName: string` | **Full name** with `autocomplete="name"`. Required. Apply the [canonical full-name rules](../architecture/authentication-data-model.md#canonical-full-name). |
 | Registration, login, forgot password, verification and reset | `email: string` | **Email address** with `type="email"` and `autocomplete="email"`. Required. Trim outer whitespace, preserve the entered case for the provider, and check plausible email format. The provider is authoritative. |
 | Registration | `password: string` | **Password** with `autocomplete="new-password"`. Required. Follow the approved new-password policy. |
 | Registration | `confirmPassword: string` | **Confirm password** with `autocomplete="new-password"`. Required. Must exactly match `password`. |
@@ -78,6 +78,7 @@ type SignedIn = {
 };
 
 type VerificationPending = { kind: "verification_pending" };
+type EmailVerified = { kind: "email_verified"; destination: "/login" };
 type RecoveryRequested = {
   kind: "recovery_requested";
   destination: "/reset-password";
@@ -100,7 +101,7 @@ type Submit<Values, Success> = (
 interface AuthUiCallbacks {
   onLogin: Submit<LoginValues, SignedIn>;
   onRegister: Submit<RegistrationValues, VerificationPending>;
-  onVerifyEmail: Submit<VerifyEmailValues, SignedIn>;
+  onVerifyEmail: Submit<VerifyEmailValues, EmailVerified>;
   onResendVerification: Submit<ForgotPasswordValues, VerificationPending>;
   onForgotPassword: Submit<ForgotPasswordValues, RecoveryRequested>;
   onResetPassword: Submit<ResetPasswordValues, PasswordReset>;
@@ -130,7 +131,10 @@ Pass only the callback needed by each component. Mount the same component with m
 | Recovery accepted | Show “If an account matches this email, we’ll send a recovery code.” Offer a fixed link to `/reset-password`. Ask for email again if it is unavailable in memory. Keep email, code and passwords out of URLs. |
 | Network or service error | Use safe retry text and preserve nonsensitive fields. An ambiguous result must not be presented as a definite account change. |
 | Rate limit | Show an account-neutral message. Display a retry time only when the adapter provides a safe value. The mock timer is a UI aid, and the real limit is enforced at the provider and application boundaries. |
-| Verification or login success | The integration adapter resolves onboarding and selects an approved destination. The component may present success or hand the result off. Mock destinations are presentation fixtures. The component does not make authorization decisions. |
+| Email verification success | Announce that the email is confirmed and prompt for fresh password sign-in at `/login`. Clear the signup OTP. Do not show a signed-in state or navigate to a protected route. |
+| Login success | The integration adapter returns the authenticated outcome only after ordinary-session admission and resolves the destination from the protected profile and onboarding flow. Components can present success or hand the result off. Mock destinations remain presentation fixtures. |
 | Password reset success | Confirm the update and ask the user to sign in again at `/login`. Invalid or expired codes get safe copy and a recovery link to `/forgot-password`. |
+
+Later UI integration must update the verification success type, synthetic callback, confirmation copy, navigation, and relevant fixtures and tests. Login success remains distinct from email verification and password reset. Align registration validation and later profile input with the canonical name rules. Developer A owns admission, session handling, and profile calls.
 
 Use the [shared design system](../architecture/design-system.md) for layout, form controls, error patterns and responsive behavior. Cover keyboard navigation, focus transitions, and readable layout at 375px, 768px and 1440px. All mock values should be synthetic.

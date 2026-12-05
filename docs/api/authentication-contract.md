@@ -1,6 +1,6 @@
 # Authenticated API contract
 
-**Status:** Proposed in Phase 02, Step 2.1. The existing API only exposes public liveness and its documentation. Related documents: [architecture](../architecture/authentication-architecture.md), [data model](../architecture/authentication-data-model.md), [UI handoff](../requirements/authentication-ui-contract.md), and [testing](../architecture/authentication-testing-strategy.md).
+**Status** · The profile contract includes the [approved Step 2.3.3.2 boundary](../architecture/closed-profile-access-decision.md). The existing API exposes public liveness and documentation. Protected routes await implementation.
 
 ## Operation ownership
 
@@ -12,9 +12,9 @@
 | Profile editing | Future profile feature. Add a dedicated update contract only when needed. |
 | Business data and onboarding writes | Phase 03 FastAPI feature contracts. Authenticated business operations will guard ownership independently. |
 
-Proposed `GET /me` returns `id` as the authenticated UUID, nullable `profile` with `id`, `full_name`, `created_at`, and `updated_at`, and `onboarding_status` as `not_started`, `in_progress`, or `complete`. Use RFC 3339 timestamps. Until Phase 03 provides authoritative business state, return `not_started`. A failed lookup returns an error and never implies completion. Historical signup metadata can prefill a missing name after validation.
+Proposed `GET /me` requires verified identity and ordinary-session admission. It returns the verified UUID as `id`, a nullable `profile` with `id`, `full_name`, `created_at`, and `updated_at`, and `onboarding_status` as `not_started`, `in_progress`, or `complete`. Use RFC 3339 timestamps. Until Phase 03 provides authoritative business state, return `not_started`. This read never provisions a profile. Return an error on failed lookup and never infer completion.
 
-Proposed `POST /me/profile` accepts only `full_name`, validated against the [profile contract](../architecture/authentication-data-model.md). Derive `id` from verified `sub`. The first successful creation returns `201` with the profile. A valid replay returns `200` and the current profile without replacing a previously edited name. Handle conflicting concurrent inserts by returning the caller's existing profile. Use `GET /me` for routing progress.
+Proposed `POST /me/profile` requires verified identity and ordinary-session admission after fresh password login following email confirmation. Accept only `full_name` and apply the [canonical name contract](../architecture/authentication-data-model.md#canonical-full-name). Derive `id` from verified `sub`. Insert with `ON CONFLICT (id) DO NOTHING`. Return `201` with the newly created profile, or read the existing row in a subsequent statement and return `200` for a valid replay or concurrent conflict. Preserve existing profile values and timestamps. Use a transaction design where the follow-up read observes the committed winner, such as separate statements at `READ COMMITTED`. Keep `GET /me` side-effect free.
 
 ## Bearer token verification
 
@@ -25,7 +25,9 @@ Proposed `POST /me/profile` accepts only `full_name`, validated against the [pro
 5. **Legacy symmetric signing:** If the project is confirmed to use HS256, prefer delegating verification to the configured Supabase Auth user endpoint via the official SDK with the explicit bearer and publishable key. A successful provider verification of that exact bearer is the trust boundary. Enforce the expected issuer, audience, expiration and role on its authenticated claims and require its subject to match the returned Auth UUID. Use the approved legacy mode explicitly. Do not switch modes after local signature failure or copy a signing secret into application configuration. If a transition supports more than one mode, define allowed modes explicitly and retire the legacy path after the migration window.
 6. For protected business operations, require verified identity plus operation-specific access. Resolve ownership from the verified UUID and stored records. Never trust user IDs, roles or onboarding flags sent by a caller. Bearer signature validity alone may not reflect a revoked refresh session or a deleted user until access-token expiry. Use current provider verification where a future risk assessment requires it.
 
-Use only the original verified user access token and the project publishable key for normal user Data API requests. Create a fresh request-scoped Python client, explicitly bind the PostgREST authorization bearer for the request, and verify the installed SDK's header behavior with a test. The existing factory starts without a user session and disables persistence and automatic refresh. Neither the publishable key by itself nor a privileged key represents the user. Verify end-to-end that PostgREST sees the authenticated role and RLS evaluates `auth.uid()` as the expected UUID. Keep privileged server-only operations separate from user paths. [Supabase JWT verification](https://supabase.com/docs/guides/auth/jwts) · [JWT claims reference](https://supabase.com/docs/guides/auth/jwt-fields)
+After bearer verification, require positive ordinary-session admission for profile operations and protected navigation. Signup OTP and recovery sessions are ineligible, including after refresh. Identity, role, confirmed email, session ID, and generic OTP evidence do not establish admission. Reject missing or ambiguous proof. Use provider-signed evidence only after meeting the [approved security gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access). If provider evidence is insufficient, review a server-controlled decision bound to verified identity and session.
+
+The profile bearer terminates at FastAPI. Profile database operations use a restricted FastAPI PostgreSQL connection and transaction-local verified ownership, as defined in the [data model](../architecture/authentication-data-model.md#approved-grants-and-rls-boundary). The Supabase SDK may still support provider identity verification. Profile access through PostgREST remains closed.
 
 ## Sanitized errors
 
@@ -47,7 +49,7 @@ Use a common Pydantic response model and FastAPI exception handlers for protecte
 | HTTP | Error code | Behavior |
 | --- | --- | --- |
 | 401 | `AUTH_REQUIRED` | Missing, expired, malformed, invalid or untrusted access token. Return `WWW-Authenticate: Bearer` and generic sign-in guidance. |
-| 403 | `FORBIDDEN` | Valid identity lacks permission for the operation. Use a consistent `404` policy on future private resource lookups where revealing existence would disclose another user's data. |
+| 403 | `FORBIDDEN` | Valid identity lacks ordinary-session admission or operation permission. Use a consistent `404` policy on future private resource lookups where revealing existence would disclose another user's data. |
 | 422 | `VALIDATION_ERROR` | The authenticated request fails application schema or field rules. Use safe field names and drop raw FastAPI validation inputs. Validate identity before returning protected operation details. |
 | 429 | `RATE_LIMITED` | Request throttled. Use a safe `Retry-After` when a reliable interval is available. |
 | 500 | `INTERNAL_ERROR` | Unexpected application fault. Return generic copy and log only sanitized context. |
