@@ -157,7 +157,7 @@ The version and account counts matched across the restart. Complete record integ
 
 ### Pending runtime verification
 
-- Rejection of cross-purpose, expired and already-used OTPs, and enforcement of the 60-second resend interval.
+- Hosted parity for the [verified local OTP lifecycle](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence).
 - Recovery-session authorization isolation and server-side token revocation. The recovery client isolates its local in-memory session. Application authorization and provider revocation require independent checks.
 - Anonymous and two-user RLS isolation, direct profile Data API denial, and transaction-local ownership through FastAPI after the relevant application work lands.
 
@@ -541,3 +541,10 @@ Developer A reported all 22 cases passed with exit code `0`. This verified own-r
 All 12 responses contained PostgreSQL SQLSTATE `42501`. Local Auth acknowledged sign-out. Guarded cleanup succeeded. The independent final recheck confirmed PostgreSQL 17.12, three applied migrations, two approved policies, six column grants, approved restricted role attributes and membership, zero profile rows, three confirmed fixtures, and no unexpected privilege paths.
 
 Previously executed regressions passed 256 pytest, 32 Vitest and 30 Playwright tests, for 318 total. The finalization reran read-only checks and retained those automated results. Step 2.3.3.9 is ready for Developer A review. Production FastAPI admission integration, Linux runtime compatibility, hosted TLS and restricted role connectivity remain pending. [Complete runtime verification matrix](../architecture/profile-runtime-access-decision.md#completed-local-verification-matrix)
+
+
+## Final local OTP lifecycle verification
+
+Developer A ran the disposable local OTP matrix and reported exit code `0`. The explicit `signup` and `recovery` types each rejected the other purpose's fresh code and accepted the correct one. Aged, superseded and replayed codes returned HTTP `403 otp_expired`. Immediate reissue returned HTTP `429 over_email_send_rate_limit` for both types. Local Auth acknowledged sign-out. Provider response evidence leaves delivery during throttled attempts unverified. Keep the verification type server-selected in future application handlers. [Complete security evidence](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence)
+
+Supported local Auth admin deletion removed the two exact disposable identities. Independent checks found no remaining dependent Auth rows and verified the designated fixtures were unchanged. Selective Mailpit cleanup removed seven exact-recipient messages and preserved all ten unrelated messages. Final local checks confirmed zero profile rows and the approved runtime authorization boundary. [Cleanup evidence](../architecture/authentication-security-verification.md#disposable-fixture-cleanup)
