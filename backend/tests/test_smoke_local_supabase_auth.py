@@ -374,10 +374,10 @@ def test_probes_fail_closed(index, status, body, message):
     assert not pending
 
 
-def user(*, confirmed=False, user_id=USER_ID):
+def user(*, confirmed=False, user_id=USER_ID, email=EMAIL):
     return {
         "id": user_id,
-        "email": EMAIL,
+        "email": email,
         "created_at": STAMP,
         "email_confirmed_at": STAMP if confirmed else None,
         "app_metadata": {},
@@ -396,13 +396,13 @@ def user(*, confirmed=False, user_id=USER_ID):
     }
 
 
-def session(label, *, user_id=USER_ID):
+def session(label, *, user_id=USER_ID, email=EMAIL):
     return {
         "access_token": f"{label}-access",
         "refresh_token": f"{label}-refresh",
         "expires_in": 3600,
         "token_type": "bearer",
-        "user": user(confirmed=True, user_id=user_id),
+        "user": user(confirmed=True, user_id=user_id, email=email),
     }
 
 
@@ -520,7 +520,12 @@ def test_live_uses_three_separate_in_memory_sdk_clients(monkeypatch, capsys):
 def test_recovery_session_must_match_the_signup_user(monkeypatch, capsys):
     live_terminal(monkeypatch)
     transport, pending = mocked_requests(
-        [*probe_steps(), *signup_steps(), *recovery_steps(user_id="unexpected-user")]
+        [
+            *probe_steps(),
+            *signup_steps(),
+            *recovery_steps(user_id="unexpected-user"),
+            logout("recovery"),
+        ]
     )
     assert smoke.main(transport=transport) == 1
     assert not pending
@@ -554,3 +559,214 @@ def test_failed_password_update_signs_out_and_sanitizes_errors(
     assert "requires reauthentication" in captured.out
     assert sensitive not in captured.out + captured.err + caplog.text
     assert logging.root.manager.disable == logging_level
+
+
+@pytest.mark.parametrize("reason", ["missing-cli-key", "noninteractive", "cancelled"])
+def test_existing_reset_requires_cli_key_and_confirmation(monkeypatch, reason):
+    key_arg = [] if reason == "missing-cli-key" else ["--cli-key"]
+    terminal(monkeypatch, "--reset-existing", *key_arg)
+    if reason == "noninteractive":
+        monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    confirm = (lambda _: "RUN") if reason == "cancelled" else unexpected
+    monkeypatch.setattr("builtins.input", confirm)
+    monkeypatch.setattr(smoke, "read_cli_key", unexpected)
+    monkeypatch.setattr(smoke, "read_hidden", unexpected)
+    assert smoke.main(transport=httpx.MockTransport(unexpected)) == 2
+
+
+def reset_terminal(monkeypatch, inputs):
+    terminal(monkeypatch, "--reset-existing", "--cli-key")
+    monkeypatch.setattr("builtins.input", lambda _: "RESET")
+    monkeypatch.setattr(smoke, "read_cli_key", lambda: PUBLISHABLE)
+    hidden_inputs = iter(inputs)
+    monkeypatch.setattr(smoke, "read_hidden", lambda _: next(hidden_inputs))
+
+
+def password_update():
+    return auth_step(
+        "PUT",
+        "user",
+        200,
+        ({"password": REPLACEMENT}, user(confirmed=True)),
+        token="recovery-access",
+    )
+
+
+def test_existing_reset_only_recovers_and_checks_fresh_login(monkeypatch, capsys):
+    reset_terminal(monkeypatch, [EMAIL, USER_ID, REPLACEMENT, REPLACEMENT, "654321"])
+    create_client = smoke.create_client
+    options_used = []
+
+    def capture_client(url, key, *, options):
+        assert not options.persist_session
+        assert not options.auto_refresh_token
+        assert type(options.storage) is SyncMemoryStorage
+        assert all(previous.httpx_client.is_closed for previous in options_used)
+        options_used.append(options)
+        return create_client(url, key, options=options)
+
+    monkeypatch.setattr(smoke, "create_client", capture_client)
+    transport, pending = mocked_requests(
+        [
+            *probe_steps(),
+            *recovery_steps(),
+            password_update(),
+            logout("recovery"),
+            auth_step(
+                "POST",
+                "token",
+                200,
+                ({"email": EMAIL, "password": REPLACEMENT}, session("fresh")),
+            ),
+            logout("fresh"),
+        ]
+    )
+    assert smoke.main(transport=transport) == 0
+    assert not pending
+    assert len(options_used) == 2
+    assert options_used[0].storage is not options_used[1].storage
+    assert all(options.httpx_client.is_closed for options in options_used)
+    captured = capsys.readouterr()
+    assert "Recovery, fresh replacement-password login and local sign-out passed." in (
+        captured.out
+    )
+    for value in (
+        EMAIL,
+        USER_ID,
+        REPLACEMENT,
+        "654321",
+        PUBLISHABLE,
+        "recovery-access",
+    ):
+        assert value not in captured.out + captured.err
+
+
+@pytest.mark.parametrize(
+    ("inputs", "message"),
+    [
+        (["wrong@example.test"], "confirmed synthetic local smoke-test account"),
+        ([EMAIL, "invalid uuid"], "Auth UUID from the local account lookup"),
+        ([EMAIL, USER_ID, REPLACEMENT, ORIGINAL], "did not match"),
+    ],
+)
+def test_existing_reset_rejects_invalid_input_before_recovery(
+    monkeypatch, capsys, inputs, message
+):
+    reset_terminal(monkeypatch, inputs)
+    transport, pending = mocked_requests(probe_steps())
+    assert smoke.main(transport=transport) == 1
+    assert not pending
+    assert message in capsys.readouterr().out
+
+
+def test_existing_reset_reports_logout_failure_without_leaking_error(
+    monkeypatch, capsys
+):
+    reset_terminal(monkeypatch, [EMAIL, USER_ID, REPLACEMENT, REPLACEMENT, "654321"])
+    transport, pending = mocked_requests(
+        [
+            *probe_steps(),
+            *recovery_steps(),
+            password_update(),
+            auth_step(
+                "POST",
+                "logout",
+                403,
+                {"error_code": "bad_jwt", "msg": "recovery-access private detail"},
+                token="recovery-access",
+            ),
+        ]
+    )
+    assert smoke.main(transport=transport) == 1
+    assert not pending
+    captured = capsys.readouterr()
+    assert "Local session sign-out could not be confirmed" in captured.out
+    assert "recovery-access" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize(
+    "args", [("--signup-fixture",), ("--signup-fixture", "--cli-key")]
+)
+def test_fixture_signup_requires_cli_key_and_confirmation(monkeypatch, args):
+    terminal(monkeypatch, *args)
+    monkeypatch.setattr("builtins.input", lambda _: "RUN")
+    monkeypatch.setattr(smoke, "read_cli_key", unexpected)
+    monkeypatch.setattr(smoke, "read_hidden", unexpected)
+    assert smoke.main(transport=httpx.MockTransport(unexpected)) == 2
+
+
+@pytest.mark.parametrize("state", ["missing", "pending", "resend", "confirmed"])
+def test_fixture_signup_reuses_designated_email_and_only_creates_when_missing(
+    monkeypatch, capsys, state
+):
+    terminal(monkeypatch, "--signup-fixture", "--cli-key")
+    monkeypatch.setattr(smoke, "read_cli_key", lambda: PUBLISHABLE)
+    confirmations = iter(["FIXTURE", "RESEND" if state == "resend" else ""])
+    monkeypatch.setattr("builtins.input", lambda _: next(confirmations))
+    values = iter([ORIGINAL, ORIGINAL, "012345"])
+    monkeypatch.setattr(smoke, "read_hidden", lambda _: next(values))
+    email = smoke.FIXTURE_SIGNUP_EMAIL
+    credentials = {"email": email, "password": ORIGINAL}
+    confirmed = {"matches": 1, "eligible": 1, "id": USER_ID, "confirmed": True}
+    pending = {**confirmed, "confirmed": False}
+    unseen = {"matches": 0, "eligible": 0, "id": None, "confirmed": None}
+    lookups = {
+        "missing": [unseen, pending, confirmed],
+        "pending": [pending, confirmed],
+        "resend": [pending, confirmed],
+        "confirmed": [confirmed, confirmed],
+    }
+    replies = deque(lookups[state])
+
+    def read_database(sql, operation):
+        assert f"FROM auth.users WHERE lower(email) = '{email}'" in sql
+        assert operation == "Read-only designated signup lookup"
+        return replies.popleft()
+
+    monkeypatch.setattr(smoke, "read_local_database_json", read_database)
+    steps = probe_steps()
+    if state == "missing":
+        steps.append(auth_step("POST", "signup", 200, (credentials, user(email=email))))
+    if state == "resend":
+        steps.append(
+            auth_step("POST", "resend", 200, ({"email": email, "type": "signup"}, {}))
+        )
+    if state != "confirmed":
+        steps.extend(
+            [
+                auth_step(
+                    "POST",
+                    "verify",
+                    200,
+                    (
+                        {"email": email, "token": "012345", "type": "signup"},
+                        session("signup", email=email),
+                    ),
+                ),
+                logout("signup"),
+            ]
+        )
+    steps.extend(
+        [
+            auth_step(
+                "POST", "token", 200, (credentials, session("fresh", email=email))
+            ),
+            logout("fresh"),
+        ]
+    )
+    transport, pending_requests = mocked_requests(steps)
+    assert smoke.main(transport=transport) == 0
+    assert not pending_requests and not replies
+    output = capsys.readouterr()
+    assert USER_ID in output.out
+    assert "local sign-out acknowledged" in output.out
+    for value in (ORIGINAL, PUBLISHABLE, "012345", "signup-access", "fresh-refresh"):
+        assert value not in output.out + output.err
+
+
+def test_designated_signup_rejects_ambiguous_database_state(monkeypatch):
+    monkeypatch.setattr(
+        smoke, "read_local_database_json", lambda *_: {"matches": 2, "eligible": 1}
+    )
+    with pytest.raises(smoke.SmokeTestError, match="unexpected account state"):
+        smoke.fixture_signup_status()

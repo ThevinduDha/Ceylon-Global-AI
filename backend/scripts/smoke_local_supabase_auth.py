@@ -11,12 +11,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from getpass import GetPassWarning, getpass
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from supabase import ClientOptions, create_client
 from supabase_auth import SyncGoTrueClient, SyncMemoryStorage
-from supabase_auth.errors import AuthApiError
+from supabase_auth.errors import AuthApiError, AuthError
 from supabase_auth.types import AuthResponse
 
 API_URL = "http://127.0.0.1:54321"
@@ -24,6 +24,8 @@ MAILPIT_URL = "http://127.0.0.1:54324"
 REST_PROBE = "/rest/v1/ceylon_global_ai_smoke_missing_relation"
 PROJECT_ID = "Ceylon-Global-AI"
 CLI_PACKAGE = "supabase@3.5.0"
+DOCKER = ["docker", "--host", "npipe:////./pipe/docker_engine"]
+FIXTURE_SIGNUP_EMAIL = "artisan-e5791cbf17214cd2842774dde93e56de@example.test"
 
 
 class SmokeTestError(Exception):
@@ -140,6 +142,55 @@ def read_cli_key() -> str:
     ):
         raise SmokeTestError("Local CLI status did not report a valid publishable key.")
     return key
+
+
+def read_local_database_json(sql: str, operation: str) -> dict[str, object]:
+    root = Path(__file__).resolve().parents[2]
+    container = f"supabase_db_{PROJECT_ID}"
+    labels = read_command_json(
+        [
+            *DOCKER,
+            "container",
+            "inspect",
+            "--format",
+            "{{json .Config.Labels}}",
+            container,
+        ],
+        root,
+        "Local fixture database inspection",
+    )
+    workdir = labels.get("com.supabase.cli.workdir")
+    if (
+        labels.get("com.supabase.cli.project") != PROJECT_ID
+        or not isinstance(workdir, str)
+        or Path(workdir) != root
+    ):
+        raise SmokeTestError("The fixture database does not belong to this checkout.")
+    return read_command_json(
+        [
+            *DOCKER,
+            "exec",
+            container,
+            "psql",
+            "-X",
+            "-w",
+            "-qAt",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-h",
+            "/var/run/postgresql",
+            "-p",
+            "5432",
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-c",
+            f"BEGIN READ ONLY; {sql} ROLLBACK;",
+        ],
+        root,
+        operation,
+    )
 
 
 def require_local_request(request: httpx.Request) -> None:
@@ -268,6 +319,30 @@ def verify_session(result: AuthResponse, email: str, user_id: str) -> None:
         raise SmokeTestError("The provider did not establish the expected session.")
 
 
+@contextmanager
+def verified_temporary_session(
+    auth: SyncGoTrueClient, result: AuthResponse, email: str, user_id: str
+) -> Iterator[None]:
+    if result.session is None or not result.session.access_token:
+        raise SmokeTestError("Local Auth did not issue a user session.")
+    token = result.session.access_token
+    try:
+        verify_session(result, email, user_id)
+        yield
+    finally:
+        operation_failed = sys.exc_info()[0] is not None
+        try:
+            # This SDK method sends the issued user's bearer to /logout.
+            auth.admin.sign_out(token, scope="local")
+        except (AuthError, httpx.HTTPError, SmokeTestError):
+            message = (
+                "Local session sign-out could not be confirmed. Review the runbook."
+            )
+            if not operation_failed:
+                raise SmokeTestError(message) from None
+            print(message)
+
+
 def signup_and_login(auth: SyncGoTrueClient, email: str, password: str) -> str:
     print("Requesting local signup and email confirmation.")
     credentials = {"email": email, "password": password}
@@ -307,19 +382,33 @@ def recover_password(
     print("Requesting local password recovery.")
     auth.reset_password_for_email(email)
     print(f"Open {MAILPIT_URL} and find the new password recovery email.")
-    verify_session(
-        auth.verify_otp(
-            {"email": email, "token": read_code("Recovery OTP"), "type": "recovery"}
-        ),
-        email,
-        user_id,
+    result = auth.verify_otp(
+        {"email": email, "token": read_code("Recovery OTP"), "type": "recovery"}
     )
-    try:
+    with verified_temporary_session(auth, result, email, user_id):
         updated = auth.update_user({"password": replacement})
-        if updated.user is None or updated.user.id != user_id:
+        if (
+            updated.user is None
+            or updated.user.id != user_id
+            or updated.user.email != email
+        ):
             raise SmokeTestError("Password update did not confirm the test account.")
-    finally:
-        auth.sign_out({"scope": "local"})
+
+
+def recover_and_verify_login(
+    key: str,
+    email: str,
+    user_id: str,
+    replacement: str,
+    transport: httpx.BaseTransport | None,
+) -> None:
+    with open_auth(API_URL, key, transport) as auth:
+        recover_password(auth, email, user_id, replacement)
+    with open_auth(API_URL, key, transport) as auth:
+        result = auth.sign_in_with_password({"email": email, "password": replacement})
+        with verified_temporary_session(auth, result, email, user_id):
+            print("Fresh replacement-password login verified.")
+    print("Recovery, fresh replacement-password login and local sign-out passed.")
 
 
 def smoke_auth(
@@ -328,27 +417,129 @@ def smoke_auth(
     email = f"artisan-{uuid4().hex}@example.test"
     with open_auth(API_URL, key, transport) as auth:
         user_id = signup_and_login(auth, email, original)
-    with open_auth(API_URL, key, transport) as auth:
-        recover_password(auth, email, user_id, replacement)
-    with open_auth(API_URL, key, transport) as auth:
-        verify_session(
-            auth.sign_in_with_password({"email": email, "password": replacement}),
-            email,
-            user_id,
+    recover_and_verify_login(key, email, user_id, replacement, transport)
+
+
+def reset_existing_password(key: str, transport: httpx.BaseTransport | None) -> None:
+    email = read_hidden("Confirmed synthetic account email: ").strip().lower()
+    if not re.fullmatch(r"artisan-[0-9a-f]{32}@example\.test", email):
+        raise SmokeTestError("Use the confirmed synthetic local smoke-test account.")
+    try:
+        user_id = str(
+            UUID(read_hidden("Approved synthetic account Auth UUID: ").strip())
         )
-        auth.sign_out({"scope": "local"})
-    print("Recovery, fresh replacement-password login and local sign-out passed.")
+    except ValueError:
+        raise SmokeTestError(
+            "Enter the Auth UUID from the local account lookup."
+        ) from None
+    replacement = read_password("New synthetic account password")
+    recover_and_verify_login(key, email, user_id, replacement, transport)
+
+
+def fixture_signup_status() -> tuple[str, str | None]:
+    result = read_local_database_json(
+        f"""
+        SELECT json_build_object('matches', count(*), 'eligible', count(*) FILTER (
+            WHERE email = '{FIXTURE_SIGNUP_EMAIL}' AND NOT is_anonymous
+              AND NOT is_sso_user AND deleted_at IS NULL
+        ), 'id', min(id::text), 'confirmed', bool_and(email_confirmed_at IS NOT NULL))
+        FROM auth.users WHERE lower(email) = '{FIXTURE_SIGNUP_EMAIL}';
+        """,
+        "Read-only designated signup lookup",
+    )
+    if result == {"matches": 0, "eligible": 0, "id": None, "confirmed": None}:
+        return "missing", None
+    user_id = result.get("id")
+    confirmed = result.get("confirmed")
+    if (
+        result.get("matches") != 1
+        or result.get("eligible") != 1
+        or not isinstance(user_id, str)
+        or not isinstance(confirmed, bool)
+    ):
+        raise SmokeTestError(
+            "The designated fixture email has an unexpected account state."
+        )
+    try:
+        verified_id = UUID(user_id)
+    except ValueError:
+        raise SmokeTestError(
+            "The designated fixture has an invalid Auth UUID."
+        ) from None
+    return ("confirmed" if confirmed else "pending"), str(verified_id)
+
+
+def signup_fixture(key: str, transport: httpx.BaseTransport | None) -> None:
+    email = FIXTURE_SIGNUP_EMAIL
+    state, user_id = fixture_signup_status()
+    print(f"Designated local signup email: {email}")
+    password = read_password("Fixture B password")
+    credentials = {"email": email, "password": password}
+    if state != "confirmed":
+        with open_auth(API_URL, key, transport) as auth:
+            if state == "missing":
+                signup = auth.sign_up(credentials)
+                if signup.session is not None:
+                    with verified_temporary_session(
+                        auth, signup, email, signup.session.user.id
+                    ):
+                        raise SmokeTestError(
+                            "Fixture signup did not require email confirmation."
+                        )
+                state, user_id = fixture_signup_status()
+                if (
+                    state != "pending"
+                    or signup.user is None
+                    or signup.user.id != user_id
+                    or signup.user.email != email
+                    or not signup.user.identities
+                ):
+                    raise SmokeTestError(
+                        "Local signup did not create the expected pending fixture."
+                    )
+            elif (
+                input("Press Enter to use the current signup code, or type RESEND: ")
+                == "RESEND"
+            ):
+                auth.resend({"email": email, "type": "signup"})
+            if user_id is None:
+                raise SmokeTestError("Local Auth did not identify the fixture account.")
+            print(f"Open {MAILPIT_URL} and find the signup confirmation for {email}.")
+            verified = auth.verify_otp(
+                {"email": email, "token": read_code("Signup OTP"), "type": "signup"}
+            )
+            with verified_temporary_session(auth, verified, email, user_id):
+                print("Fixture B email confirmation verified.")
+    if user_id is None or fixture_signup_status() != ("confirmed", user_id):
+        raise SmokeTestError("The designated fixture account is not confirmed locally.")
+    with open_auth(API_URL, key, transport) as auth:
+        result = auth.sign_in_with_password(credentials)
+        with verified_temporary_session(auth, result, email, user_id):
+            print("Fresh fixture password login verified.")
+    print(f"Fixture B confirmed and local sign-out acknowledged. Auth UUID: {user_id}")
 
 
 def main(*, transport: httpx.BaseTransport | None = None) -> int:
     args = sys.argv[1:]
     use_cli_key = args[-1:] == ["--cli-key"]
     mode = args[:-1] if use_cli_key else args
-    if mode not in (["--check"], ["--live"]):
+    reset = mode == ["--reset-existing"]
+    fixture = mode == ["--signup-fixture"]
+    if fixture and not use_cli_key:
+        print("Use --signup-fixture --cli-key for the designated local fixture.")
+        return 2
+    if reset and not use_cli_key:
+        print("Use --reset-existing --cli-key for the approved synthetic account.")
+        return 2
+    if not reset and not fixture and mode not in (["--check"], ["--live"]):
         print("Use --check or --live, optionally followed by --cli-key.")
+        print("For an approved account reset, use --reset-existing --cli-key.")
+        print("For the designated fixture signup, use --signup-fixture --cli-key.")
         return 2
     live = mode == ["--live"]
-    if (live or not use_cli_key) and not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if (live or reset or fixture or not use_cli_key) and not (
+        sys.stdin.isatty() and sys.stdout.isatty()
+    ):
         print("Use an interactive terminal for confirmation or hidden input.")
         return 2
 
@@ -356,6 +547,22 @@ def main(*, transport: httpx.BaseTransport | None = None) -> int:
     previous_logging_level = logging.root.manager.disable
     logging.disable(logging.CRITICAL)
     try:
+        if (
+            fixture
+            and input(
+                "Type FIXTURE to sign up or resume the designated local account: "
+            )
+            != "FIXTURE"
+        ):
+            print("Cancelled before sending any requests.")
+            return 2
+        if (
+            reset
+            and input("Type RESET to recover the approved existing synthetic account: ")
+            != "RESET"
+        ):
+            print("Cancelled before sending any requests.")
+            return 2
         if (
             live
             and input(
@@ -371,7 +578,11 @@ def main(*, transport: httpx.BaseTransport | None = None) -> int:
             else read_hidden("Local Supabase CLI publishable key: ").strip()
         )
         check_apis(API_URL, key, transport)
-        if live:
+        if fixture:
+            signup_fixture(key, transport)
+        elif reset:
+            reset_existing_password(key, transport)
+        elif live:
             original = read_password("Initial test password")
             replacement = read_password("Replacement test password")
             if original == replacement:
