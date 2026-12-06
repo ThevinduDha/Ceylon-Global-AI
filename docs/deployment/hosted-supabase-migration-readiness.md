@@ -402,7 +402,7 @@ foreach ($client in @($psql, $pgDump, $pgRestore)) {
 
 #### Test native client TLS without a password
 
-Developer A ran this probe from the extracted Windows `psql` 17.12 and reported `Native PostgreSQL 17.12 psql reached the password challenge with verified TLS (exit 2).` This is the expected credential-free result after the project and CA guards passed. It establishes direct native reachability and certificate-chain and hostname verification with `verify-full`. Authenticated native inventory and backup execution remain pending. The earlier authenticated Psycopg run is separate evidence.
+Developer A ran this probe from the extracted Windows `psql` 17.12 and reported `Native PostgreSQL 17.12 psql reached the password challenge with verified TLS (exit 2).` This is the expected credential-free result after the project and CA guards passed. It establishes direct native reachability and certificate-chain and hostname verification with `verify-full`. Developer A later completed the [authenticated native inventory](#close-the-count-only-inventory) with exit code `0`. The earlier authenticated Psycopg run is separate evidence. Hosted migration, backup execution and restore validation are deferred.
 
 Use the same terminal from the repository root. This native `psql` probe disables GSS encryption and implicit client certificates, uses the pinned CA and exact hostname, and supplies neither a password nor a password file with credentials. Expect the server to reach the password challenge after certificate-chain and hostname verification. The expected native `psql` exit code is `2`. The probe runs no SQL. Any other outcome requires investigation before backup. [PostgreSQL connection settings](https://www.postgresql.org/docs/17/libpq-connect.html) · [psql exit status](https://www.postgresql.org/docs/17/app-psql.html#APP-PSQL-EXIT-STATUS)
 
@@ -780,7 +780,7 @@ Developer A's first authenticated attempt exited `1` after the origin and CA fin
 
 The preflight disables implicit client-certificate use to avoid relying on a default libpq client certificate. Server chain and hostname checks remain mandatory. Startup errors use SQLSTATE when available and known diagnostic phrases otherwise. Developer A resolved the credential rejection and subsequently completed authenticated SQL with exit code `0`. Keep any future diagnostics sanitized. [PostgreSQL TLS negotiation](https://www.postgresql.org/docs/17/protocol-flow.html#PROTOCOL-FLOW-SSL) · [Psycopg error information](https://www.psycopg.org/psycopg3/docs/api/errors.html)
 
-The [native Windows client probe](#test-native-client-tls-without-a-password) established verified TLS through the password challenge. The completed Psycopg runs separately established authenticated hosted database access. The final read-only inventory will use native `psql` with the same verified direct target.
+The [native Windows client probe](#test-native-client-tls-without-a-password) established verified TLS through the password challenge. The completed Psycopg runs separately established authenticated hosted database access. Developer A then completed the [read-only inventory](#close-the-count-only-inventory) using native `psql` against the same verified direct target.
 
 ### 2. Preview only
 

@@ -1,13 +1,10 @@
 # Ceylon Global AI contributor instructions
 
-These instructions apply to both developers and coding agents working in this repository.
+These instructions apply to contributors and coding agents working in this repository.
 
 ## 1. Project overview
 
-Ceylon Global AI is a two-person competition project for Sri Lankan artisans and small-scale craft businesses. The platform will help them evaluate export readiness and understand international market opportunities.
-
-- **Implemented:** Next.js welcome page, shared UI and the temporary `/design-system` showcase, FastAPI liveness and API documentation, and Supabase client configuration. The Supabase API responded and accepted the publishable key. Application database queries await application tables.
-- **Planned:** Build the core website first, including account, business, product and portfolio interfaces and their supporting APIs. Advanced market intelligence, AI, RAG and machine learning belong to later phases.
+Ceylon Global AI is a competition project building a premium AI-powered SaaS platform for Sri Lankan artisans and small-scale craft businesses. The [development roadmap](docs/architecture/development-roadmap.md) is the source of truth for phase order, product requirements, proposed technology and delivery status. Preserve and reuse the existing application, design system, database migrations and verification work.
 
 ## 2. Technology stack
 
@@ -15,7 +12,7 @@ Ceylon Global AI is a two-person competition project for Sri Lankan artisans and
 | --- | --- |
 | Frontend | Next.js App Router, React, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, ESLint, React Hook Form, Zod, and Recharts are installed. Vitest and React Testing Library cover units and components, and Playwright covers Chromium browser behavior. |
 | Backend | Python 3.10.6, FastAPI, Uvicorn, Pydantic, Pydantic Settings, Ruff, and Pytest are available. |
-| Database and services | Supabase PostgreSQL is the planned application data store. The JavaScript and Python clients are installed. Application schema, Supabase Auth, Supabase Storage and pgvector integration are planned. |
+| Database and services | Supabase Auth and PostgreSQL are the approved identity and data services. The local provider behavior, profile schema and restricted profile database access have been verified. Application authentication integration is pending. See the roadmap for proposed Storage and retrieval additions. |
 | Development | VS Code, Codex, Git, GitHub and PowerShell on Windows. Use `npm.cmd` and the backend virtual environment's Python executable. |
 
 ## 3. Architecture rules
@@ -27,18 +24,19 @@ Ceylon Global AI is a two-person competition project for Sri Lankan artisans and
 - Load configuration through the existing environment handling and Supabase factories. Keep `supabase/migrations/` as the authoritative history for database schema, grants and policies.
 - Keep deployment in the existing two applications. Add microservices, layers or abstractions only when the task has a concrete need for them.
 
-## 4. Team responsibilities
+## 4. Solo development workflow
 
-- **Developer A, Team Leader:** Own architecture, backend development, database and Supabase configuration, authentication integration, API contracts, security, business logic, frontend/backend integration, AI/RAG/ML, testing, deployment, shared infrastructure and pull request review.
-- **Developer B, Frontend UI Developer:** Own assigned landing page UI, authentication interfaces, dashboard layout, business onboarding forms, product management interfaces, portfolio interfaces, feature-specific components and responsive improvements.
-- Scope Developer B's tasks to fit limited availability. Supply typed mock data, component props and callbacks so interface work can proceed independently of backend implementation and privileged access. Both developers agree on interface contracts before integration.
+- Developer A is the primary solo developer, using VS Code and Codex, and owns architecture, implementation, security, verification, deployment and review.
+- The teammate has limited availability and may contribute optional, self-contained work. Every milestone must be deliverable by Developer A independently. Use typed interfaces and synthetic fixtures for optional contributions.
+- Group related implementation, tests and documentation into meaningful milestones with clear acceptance criteria. Preserve completed work and use existing components and contracts as the starting point.
 
 ## 5. Frontend development standards
 
 - Keep TypeScript strict. Reuse the established shadcn/ui primitives, shared components and layout primitives. Compose existing variants before creating new ones.
-- Use semantic CSS tokens and mobile-first layouts. Provide labeled fields, visible keyboard focus, accessible interaction, and clear loading, error and empty states. Use React Hook Form and Zod when the form or validation warrants them.
+- Establish locale and theme conventions early. Build new user-facing features with English, Sinhala and Tamil messages, language-appropriate typography, and persistent light, dark and system preferences. Use semantic CSS tokens and check mobile, tablet, laptop and desktop layouts.
+- Provide labeled fields, visible keyboard focus, accessible navigation, forms, charts and AI interactions, and consistent loading, empty, error and success states. Use React Hook Form and Zod when the form or validation warrants them.
 - Prefer Server Components where appropriate. Use Client Components for interactivity, browser APIs or client state, and keep the client boundary as small as practical.
-- Keep production credentials and private user data out of source and samples. Coordinate changes to shared design tokens, `globals.css` and existing shared components with the team leader. See the [design system guide](docs/architecture/design-system.md).
+- Keep production credentials and private user data out of source and samples. Review shared token and component changes across affected screens. See the [design system guide](docs/architecture/design-system.md).
 
 ## 6. Backend development standards
 
@@ -52,6 +50,7 @@ Ceylon Global AI is a two-person competition project for Sri Lankan artisans and
 - Grant only required database privileges. Enable Row Level Security before exposing private data, apply owner-scoped policies, and protect objects with bucket- and owner-scoped Storage policies. Review and test anonymous access and isolation between two users before claiming database security is verified.
 - Use version-controlled SQL migrations for schema, grants and policies. Get explicit approval before destructive database changes or cloud project modifications. Keep mutable authenticated client sessions isolated per user or request.
 - Treat API reachability, key acceptance, data access and policy enforcement as distinct checks. See the [Supabase architecture and migration guide](docs/architecture/supabase.md) and [local configuration guide](docs/deployment/supabase-local.md).
+- Preserve the approved authentication architecture, ordinary-session admission, restricted database roles, owner-bound profile policies and OTP lifecycle safeguards. Follow these boundaries during local integration. Hosted rollout requires separate approval. [Architecture](docs/architecture/authentication-architecture.md) · [Session admission](docs/architecture/ordinary-session-admission-decision.md) · [Restricted roles](docs/architecture/restricted-database-access-decision.md) · [Profile policies](docs/architecture/profile-runtime-access-decision.md) · [Security evidence](docs/architecture/authentication-security-verification.md)
 
 ## 8. Git and GitHub workflow
 
@@ -70,9 +69,9 @@ Examples: `feature/ui-landing-page`, `feature/ui-auth-pages`, `feature/ui-dashbo
 
 ## 9. Merge conflict prevention
 
-- Assign each task an owner, branch and feature directory. Agree on shared API and type contracts before parallel implementation, and synchronize regularly with `develop` once it exists.
+- Use one active milestone branch for solo work. Confirm shared API and type contracts before integration and review the `develop` baseline before opening a pull request.
 - Coordinate edits to global CSS, shared tokens, shared components and types, package manifests and lockfiles, and database migrations. Agree on edit order or one owner when tasks overlap.
-- Preserve both developers' work when resolving a conflict. Discuss ambiguous changes with the relevant owner before choosing what to keep.
+- Preserve existing contributions when resolving a conflict. Review ambiguous changes with the relevant contributor when available, and keep optional work outside the critical path.
 
 ## 10. Codex implementation workflow
 
@@ -129,4 +128,5 @@ The default check covers API reachability and publishable-key acceptance. Keep l
 
 - Record dataset provenance, access permissions, versions, experiment settings, baselines and evaluation metrics so experiments can be reproduced. Label synthetic and real data clearly and report only observed research results.
 - Ground recommendations in evidence and require human confirmation where appropriate. Cite source evidence for RAG responses and abstain when the evidence is insufficient.
+- Ship functional AI features with explainable results. Never fabricate market data, citations, metrics or AI results. Keep the pilot focused on batik and handmade textiles and evaluate retrieval, vision and multilingual quality before expanding coverage.
 - Use deterministic pricing calculations with explicit inputs. Keep export readiness assessments distinct from marketplace eligibility decisions.
