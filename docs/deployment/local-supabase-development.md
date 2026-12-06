@@ -510,3 +510,34 @@ On a failed check, stop and retain only the sanitized result. If activation must
 - **Final regression run.** Backend pytest passed 246 tests, including 23 restricted-database tests. Ruff lint, Ruff format, and `pip check` passed. Frontend lint, typecheck, and the production build passed, along with 32 Vitest and 30 Playwright tests. Playwright completed all assertions before Windows teardown stalled. Stopping only this run's Next.js server let the runner exit `0`.
 
 Step 2.3.3.8 requires separate approval for column-level privileges and owner-bound RLS. Verify missing or invalid identity, two-user isolation, retry-safe provisioning, concurrency, pooled reuse, and continued direct Data API denial after that change. Linux runtime behavior, hosted TLS and custom-role connectivity, hosted poolers, and production admission remain unverified. [Outstanding architecture gates](../architecture/restricted-database-access-decision.md#local-verification-and-outstanding-gates)
+
+## Run the local runtime profile authorization matrix
+
+Migration `20261206143030` must already be applied locally. The tool requires three confirmed designated Auth fixtures, an empty profile table, a verified Docker checkout, and loopback-only gateway and database bindings. It validates the exact two policies and six column ACL entries before prompting. Known ambient `PUBLIC` privileges and provider exceptions are unchanged. Run only against the approved local stack, with other fixture work paused. [Runtime access decision and 22-case matrix](../architecture/profile-runtime-access-decision.md)
+
+From the repository root, use an interactive PowerShell terminal free of libpq `PG*` overrides.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_runtime_access
+$verificationExit = $LASTEXITCODE
+"Local runtime verification exit code: $verificationExit"
+```
+
+Type `RUNTIME` to proceed. Enter the existing restricted local PostgreSQL password at the hidden prompt. For the direct API checks, enter the existing synthetic passwords for A and B, then the requested recovery codes from local Mailpit when prompted. Recovery establishes an isolated session and does not change a password. Check for a local-scope sign-out acknowledgment after each session. Keep credentials and recovery codes in the prompts.
+
+The tool verifies SQLSTATE and denial category, coordinates the two independent concurrency contenders, tests physical pooled reuse, and checks fixture state around API mutations. Administrative SQL is confined to fixture and catalog checks and guarded cleanup. It compares the complete recorded row, including both timestamps, before deleting any temporary profile. An unexpected change stops the run. On failure, retain only sanitized output and the exit code. If cleanup cannot be verified, pause and review the local fixture state before rerunning. A successful run reports exit `0`, zero profiles and three confirmed fixtures.
+
+### Final local runtime authorization results
+
+Developer A reported all 22 cases passed with exit code `0`. This verified own-row reads and inserts, RLS filtering and denial, the successful commit and rollback concurrency races, preservation of the winner's name and timestamps, and physical pool reuse across two users. Cancellation and dirty connection tests confirmed connection discard.
+
+| Direct Data API caller | SELECT | INSERT | UPDATE | DELETE |
+| --- | --- | --- | --- | --- |
+| Anonymous | 401 | 401 | 401 | 401 |
+| Ordinary password session | 403 | 403 | 403 | 403 |
+| Recovery session | 403 | 403 | 403 | 403 |
+
+All 12 responses contained PostgreSQL SQLSTATE `42501`. Local Auth acknowledged sign-out. Guarded cleanup succeeded. The independent final recheck confirmed PostgreSQL 17.12, three applied migrations, two approved policies, six column grants, approved restricted role attributes and membership, zero profile rows, three confirmed fixtures, and no unexpected privilege paths.
+
+Previously executed regressions passed 256 pytest, 32 Vitest and 30 Playwright tests, for 318 total. The finalization reran read-only checks and retained those automated results. Step 2.3.3.9 is ready for Developer A review. Production FastAPI admission integration, Linux runtime compatibility, hosted TLS and restricted role connectivity remain pending. [Complete runtime verification matrix](../architecture/profile-runtime-access-decision.md#completed-local-verification-matrix)

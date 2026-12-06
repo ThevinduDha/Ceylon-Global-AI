@@ -1,6 +1,6 @@
 # Authentication data and access model
 
-**Status** · Schema and access boundary approved in [Step 2.3.3.2](closed-profile-access-decision.md). The schema, runtime role, and policies await implementation. See the [API contract](../api/authentication-contract.md) and [test strategy](authentication-testing-strategy.md).
+**Status** · Schema and access boundary approved in [Step 2.3.3.2](closed-profile-access-decision.md). The table, restricted roles, runtime grants and policies are implemented locally. Developer A verified all 22 local runtime authorization cases. Production integration remains pending. [Runtime access design](profile-runtime-access-decision.md) · [API contract](../api/authentication-contract.md) · [Test strategy](authentication-testing-strategy.md)
 
 ## Minimal application profile
 
@@ -46,4 +46,4 @@ Create the table with RLS enabled, no access policies, and effective privileges 
 
 The later migration may grant the FastAPI-only runtime role `SELECT` on the approved response columns and column-level `INSERT` on `id` and `full_name`. No runtime `UPDATE` or `DELETE` grant is permitted in the pilot. The role must have no ownership, `BYPASSRLS`, or unnecessary inherited privileges. Data API roles must be unable to assume it. Owner `USING` and insert `WITH CHECK` predicates must compare the row ID with transaction-local verified ownership. Missing or invalid context must deny access.
 
-FastAPI sets ownership context only after verifying identity and admitting the ordinary session. Keep context scoped to the same transaction as the database work and verify cleanup on commit, rollback, and pool reuse. The role, driver, connection, and context design is approved for controlled local implementation. Authenticated TCP and pool isolation still require live verification. Keep service-role keys out of ordinary profile operations. [Restricted database access decision](restricted-database-access-decision.md) · [Rollout gates](closed-profile-access-decision.md#gates-before-enabling-profile-access)
+FastAPI sets ownership context only after verifying identity and admitting the ordinary session. Keep context scoped to the same transaction as the database work and verify cleanup on commit, rollback, and pool reuse. Authenticated TCP, two-user isolation and physical pool reuse passed locally with runtime policies enabled. Keep service-role keys out of ordinary profile operations. [Restricted database access decision](restricted-database-access-decision.md) · [Rollout gates](closed-profile-access-decision.md#gates-before-enabling-profile-access)
