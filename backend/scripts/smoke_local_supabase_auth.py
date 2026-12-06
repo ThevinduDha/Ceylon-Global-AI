@@ -436,14 +436,16 @@ def reset_existing_password(key: str, transport: httpx.BaseTransport | None) -> 
     recover_and_verify_login(key, email, user_id, replacement, transport)
 
 
-def fixture_signup_status() -> tuple[str, str | None]:
+def fixture_signup_status(email: str = FIXTURE_SIGNUP_EMAIL) -> tuple[str, str | None]:
+    if not re.fullmatch(r"artisan-[0-9a-f]{32}@example\.test", email):
+        raise SmokeTestError("Use an approved synthetic fixture email.")
     result = read_local_database_json(
         f"""
         SELECT json_build_object('matches', count(*), 'eligible', count(*) FILTER (
-            WHERE email = '{FIXTURE_SIGNUP_EMAIL}' AND NOT is_anonymous
+            WHERE email = '{email}' AND NOT is_anonymous
               AND NOT is_sso_user AND deleted_at IS NULL
         ), 'id', min(id::text), 'confirmed', bool_and(email_confirmed_at IS NOT NULL))
-        FROM auth.users WHERE lower(email) = '{FIXTURE_SIGNUP_EMAIL}';
+        FROM auth.users WHERE lower(email) = '{email}';
         """,
         "Read-only designated signup lookup",
     )

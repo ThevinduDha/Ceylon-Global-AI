@@ -383,3 +383,56 @@ RETURNING id, created_at, updated_at;
 - Local migration history still contains `20261206075129`. The migration SHA-256 matched before and after cleanup: `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`. All four environment fingerprints matched. Credential scanning and tracked and untracked whitespace checks passed.
 
 The Step 2.3.3.5 closed-profile work is ready for Developer A's final review before staging. The 12 results establish direct local Data API table ACL denial for the tested caller categories. Future FastAPI authorization still requires ordinary-session admission through refresh, recovery and signup OTP isolation, and a restricted database runtime role. Runtime RLS ownership and pool isolation remain to be verified with that role. Provider infrastructure access remains as documented above. Hosted Supabase verification requires separate approval. [Approved rollout gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access)
+
+## Inspect local Auth sessions
+
+Step 2.3.3.6.2 adds an inspection tool for candidate Strategy A. It reports cryptographic validity, candidate ordinary-session eligibility, current provider lookup, and hypothetical admission separately. Application admission, runtime profile access, and admission-record storage remain outside this step. [Approved rollout gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access)
+
+The tool uses CLI 3.5.0, the verified Docker checkout, GoTrue v2.199.0, and PostgreSQL 17.12. It checks the running issuer `http://127.0.0.1:54321/auth/v1`, audience `authenticated`, required email confirmation, 3,600-second access token expiry, refresh rotation with a 10-second reuse interval, and the disabled custom access-token hook. Use the existing backend development environment. The verifier uses PyJWT with EC support, which the Auth SDK already installs.
+
+From the repository root in PowerShell, run the read-only preflight:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions check
+```
+
+Every token is independently verified with the fixed local JWKS endpoint and an exact `kid` match to a public ES256 P-256 signing key. The tool checks issuer, audience, integer `iat` and `exp`, optional `nbf`, UUID subject and session, authenticated role, explicit non-anonymous status, and binding to the designated fixture. It uses no token-supplied key URLs. It accepts only one signed AMR entry with exactly `method` and a valid integer `timestamp`. The method must be `password` for candidate eligibility. A single `otp` entry identifies the expected signup or recovery test result and remains ineligible. Missing, empty, malformed, unknown, or mixed AMR remains ineligible. AAL and metadata supply no password-origin evidence. Keep confirmation enabled and review drift before interpreting results. The provider has a separate autoconfirm signup path that can record `password` without a later login. [Pinned signup source](https://github.com/supabase/auth/blob/v2.199.0/internal/api/signup.go#L288-L328) · [Pinned token service](https://github.com/supabase/auth/blob/v2.199.0/internal/tokens/service.go#L545-L696)
+
+### Completed live matrix and operator commands
+
+Developer A reported all six local scenarios below. The full evidence and its scope are recorded in the [ordinary-session admission decision](../architecture/ordinary-session-admission-decision.md#developer-a-reported-local-evidence). The commands are retained for reproducibility. Fixture C is already confirmed, so preserve it and do not repeat the first-confirmation command. Any other rerun requires approval for the specific operation. Use `backend/` and type `RUN <mode> <fixture>` as prompted. Passwords and Mailpit OTPs use hidden prompts. Each path uses an isolated in-memory Auth client with background refresh disabled.
+
+| Command after `-m scripts.inspect_local_auth_sessions` | Developer A-reported outcome |
+| --- | --- |
+| `password --fixture A` | Fresh and refreshed `password` AMR. Same verified user, session and AMR timestamp, rotated refresh credential, candidate eligible, provider active. |
+| `recovery --fixture B` | Fresh and refreshed recovery `otp` AMR. Same verified binding and method, rotated credential, provider active, candidate denied. B's password stays intact. |
+| `signout --fixture A` | Local-scope logout acknowledged. The unexpired JWT still verified offline. Provider lookup and refresh rejected the session, and hypothetical admission denied. |
+| `parallel --fixture A` | Two distinct password sessions for one fixture. Logout and revocation checks for the first. The second keeps its binding and successfully refreshes, then signs out locally. |
+| `signup --fixture C` | First-confirmation signup `otp` AMR and same-session refresh with rotation. Provider active, candidate denied. |
+| `recovery-update --fixture C` | The first attempt rejected a matching password and acknowledged sign-out. The successful second attempt kept the refreshed recovery session `otp` and ineligible, confirmed the prior ordinary session was inactive and its refresh rejected, and verified a fresh eligible password session. |
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions password --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions recovery --fixture B
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions signout --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions parallel --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions signup --fixture C
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions recovery-update --fixture C
+```
+
+Fixture C uses the reserved local address `artisan-7eb0317b30e24ef0a9b1c4120371c546@example.test`. During the approved run, the utility checked the exact email before creating the account and took the signup code through a hidden prompt. A pending signup can resume the same identity, with `RESEND` optional after cooldown. First-confirmation evidence cannot be replayed after confirmation. The password-update scenario changes C's password and can invalidate other sessions for C. Keep A and B out of that scenario.
+
+Stop on a nonzero exit, unexpected AMR or identity drift, nonrotating refresh, or uncertain cleanup. An ambiguous response after a password update can leave C's password changed. The tool requests local-scope sign-out for verified issued sessions and reports failures without raw provider diagnostics. Logout acknowledgment, current session rejection, and offline token validity are separate observations. An outage or transport failure leaves the provider outcome uncertain. Retain only sanitized results. Developer A reported exit code `0` for all successful scenarios except first-confirmation signup, where the expected terminal results were observed and the exit code was not separately captured.
+
+Developer A accepted Strategy A as the local architecture. Strategy B remains a separately reviewed fallback if signed origin evidence fails a required case. The decision records the approved requirements and the remaining production gates. [Ordinary-session admission decision](../architecture/ordinary-session-admission-decision.md)
+
+### Final ordinary-session verification
+
+- Step 2.3.3.6.5 added 48 offline security cases. Step 2.3.3.6.6 confirmed all 223 backend tests pass, along with Ruff lint, Ruff format, and `pip check`. The offline harness verifies exact-bearer lookup, fail-closed classification, and denial before profile connection acquisition.
+- ESLint, TypeScript typecheck, the production build, 32 Vitest tests, and 30 Playwright tests passed. All commands returned `0`. Playwright completed all assertions before Windows teardown stalled. Stopping the temporary Next.js server from that run let the command exit `0`.
+- The local Auth, REST, and JWKS preflight passed on GoTrue `v2.199.0` and PostgreSQL `17.12`. PostgreSQL, Auth, Kong, and Mailpit were healthy. PostgREST was running and responded through Kong. The published ports `54321`, `54322`, and `54324` were bound to IPv4 and IPv6 loopback only.
+- A read-only catalog check confirmed migration `20261206075129`, RLS enabled with zero runtime policies, and no effective profile access or privileged access paths for application-facing roles. The three designated synthetic accounts remain confirmed. The profile table contains zero rows.
+- The closed profile migration and verifier matched the reviewed baseline. The migration SHA-256 is `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`. All four environment file fingerprints matched before and after verification.
+
+No live authentication scenarios were repeated during final verification. Hosted compatibility, OTP purpose and lifecycle checks, production admission and provider failure handling, JWKS rotation, the restricted database role and owner-bound RLS, connection and transaction isolation, and end-to-end authorization remain pending. [Release gates](../architecture/ordinary-session-admission-decision.md#release-gates-and-regression-requirements)
