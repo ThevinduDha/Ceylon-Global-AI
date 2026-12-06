@@ -436,3 +436,77 @@ Developer A accepted Strategy A as the local architecture. Strategy B remains a 
 - The closed profile migration and verifier matched the reviewed baseline. The migration SHA-256 is `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`. All four environment file fingerprints matched before and after verification.
 
 No live authentication scenarios were repeated during final verification. Hosted compatibility, OTP purpose and lifecycle checks, production admission and provider failure handling, JWKS rotation, the restricted database role and owner-bound RLS, connection and transaction isolation, and end-to-end authorization remain pending. [Release gates](../architecture/ordinary-session-admission-decision.md#release-gates-and-regression-requirements)
+
+## Restricted FastAPI database role
+
+Developer A approved controlled local implementation. CLI 3.5.0 applied migration `20261206131708` to the Windows Docker-published local target. The migration created both roles as `NOLOGIN`. After manual SCRAM provisioning, only `cgai_profile_login` has `LOGIN`. It inherits `cgai_profile_runtime` without `SET` or `ADMIN`. PostgreSQL assigned the migration creator `postgres` admin-only edges with neither inheritance nor assumption. The provider superuser retains its normal administrative authority. [Restricted database architecture](../architecture/restricted-database-access-decision.md) · [Role migration](../../supabase/migrations/20261206131708_create_profile_runtime_roles.sql)
+
+The role verifier passed against `postgres`, `_supabase`, and `template1`. Neither role owns database objects, receives direct application ACLs, can assume a privileged role, or has reachable Auth or profile objects. The reviewed ambient envelope includes `PUBLIC CONNECT` to those three databases, `TEMPORARY` in `postgres` and `_supabase`, and ordinary system catalog visibility. `template0` has a `CONNECT` ACL but disallows connections. The two `pg_stat_statements` extension views have raw `PUBLIC SELECT` ACLs and cannot be reached by these roles because they lack `extensions` schema usage. [Catalog verifier](../../supabase/verification/verify_profile_runtime_roles.sql)
+
+### Provision the local login manually
+
+This is the initial provisioning procedure for a separately approved fresh local environment. For an already provisioned login, use the post-provisioning catalog verifier. From the repository root, confirm Docker labels match this checkout and rerun the initial role checks. Stop on any command failure.
+
+```powershell
+$engine = 'npipe:////./pipe/docker_engine'
+$db = 'supabase_db_Ceylon-Global-AI'
+$labels = docker --host $engine inspect --format '{{json .Config.Labels}}' $db | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $labels.'com.supabase.cli.project' -ne 'Ceylon-Global-AI' -or
+    $labels.'com.supabase.cli.workdir' -ne (Get-Location).Path) { throw 'Unexpected local container' }
+foreach ($database in 'postgres', '_supabase', 'template1') {
+    Get-Content -Raw supabase/verification/verify_profile_runtime_roles.sql |
+        docker --host $engine exec -i $db psql -X -w -v ON_ERROR_STOP=1 -U supabase_admin -d $database
+    if ($LASTEXITCODE -ne 0) { throw 'Role verification failed' }
+}
+docker --host $engine exec -it $db psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U supabase_admin -d postgres
+```
+
+At the interactive `psql` prompt, run the commands below in order. When `\password` prompts, enter your new local-only database password twice. Store it in your approved password manager. Ensure the password command succeeds before enabling login. If a command fails or you cancel the password prompt, run `ROLLBACK;` and exit.
+
+```sql
+BEGIN;
+SET LOCAL password_encryption = 'scram-sha-256';
+SET LOCAL log_statement = 'none';
+SET LOCAL log_duration = off;
+SET LOCAL log_min_duration_statement = -1;
+SET LOCAL log_min_duration_sample = -1;
+SET LOCAL log_transaction_sample_rate = 0;
+SET LOCAL log_min_error_statement = 'panic';
+SET LOCAL pgaudit.log = 'none';
+SET LOCAL pg_stat_statements.track_utility = off;
+SET LOCAL track_activities = off;
+\password cgai_profile_login
+DO $check$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_authid
+        WHERE rolname = 'cgai_profile_login' AND NOT rolcanlogin
+          AND rolpassword LIKE 'SCRAM-SHA-256$%'
+    ) THEN
+        RAISE EXCEPTION 'Local login is not disabled with a provisioned SCRAM verifier';
+    END IF;
+END
+$check$;
+ALTER ROLE cgai_profile_login LOGIN;
+COMMIT;
+\q
+```
+
+The logging settings apply to this provisioning transaction alone. The capability role stays disabled. Rerun the catalog loop with `-v allow_login=true` added to the `psql` arguments. With a fresh terminal free of libpq `PG*` environment overrides, run the opt-in verifier after provisioning. Type `VERIFY` and enter the same database password at the hidden prompt. The verifier captures no raw server diagnostics. It tests fresh TCP authentication attempts, uses rollback-protected denial probes, and compares backend process IDs when testing pool reuse and cancellation.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_database
+```
+
+On a failed check, stop and retain only the sanitized result. If activation must be reversed, `ALTER ROLE cgai_profile_login NOLOGIN PASSWORD NULL;` through the same verified administrative channel disables future logins. Existing sessions require separate review and may need termination. The live integration command is opt-in and absent from ordinary pytest. Keep frontend, FastAPI startup, hosted connections and profile ACLs out of this role-verification step. [Operator verifier](../../backend/scripts/verify_local_profile_database.py)
+
+### Final restricted role verification
+
+- **Operator-observed live results.** Developer A reported that the SCRAM guard returned `DO` and the provisioning transaction returned `COMMIT`. The post-provisioning catalog verifier exited `0` for all three databases. At `127.0.0.1:54322`, the correct credential authenticated with both database identities set to `cgai_profile_login`. Fresh attempts with a wrong or missing password and with the capability role were rejected. The restricted connection received SQLSTATE `42501` for profile `SELECT`, `INSERT`, `UPDATE`, and `DELETE`, Auth reads, and unauthorized role assumption.
+- **Transaction identity.** The live utility verified transaction-local UUID binding and clean reuse of the same physical connection across commit, rollback and a different UUID. Cancellation discarded the socket and the replacement connection had no bound UUID. The pool's BAD connection discard message accompanied that expected cancellation. The utility exited `0`.
+- **Read-only recheck.** PostgreSQL 17.12 still has migrations `20261206075129` and `20261206131708`. Both catalog verifiers passed again. RLS remains enabled, with zero profile policies and rows. The three designated Auth fixtures are still confirmed. The published API, database, and Mailpit ports were loopback-only on IPv4 and IPv6. The existing closed-profile migration and verifier matched their starting fingerprints.
+- **Offline coverage.** Regression tests cover bounded lifecycle and checkout timeout, sanitized connection errors, identity rejection and parameter binding, rollback and cancellation paths, and no automatic pool at FastAPI startup. The ordinary-session tests exercise denial before database acquisition through an isolated test double. Future FastAPI request integration must enforce admission and operation authorization before checkout, and must keep credentials in approved server-side secret handling.
+- **Final regression run.** Backend pytest passed 246 tests, including 23 restricted-database tests. Ruff lint, Ruff format, and `pip check` passed. Frontend lint, typecheck, and the production build passed, along with 32 Vitest and 30 Playwright tests. Playwright completed all assertions before Windows teardown stalled. Stopping only this run's Next.js server let the runner exit `0`.
+
+Step 2.3.3.8 requires separate approval for column-level privileges and owner-bound RLS. Verify missing or invalid identity, two-user isolation, retry-safe provisioning, concurrency, pooled reuse, and continued direct Data API denial after that change. Linux runtime behavior, hosted TLS and custom-role connectivity, hosted poolers, and production admission remain unverified. [Outstanding architecture gates](../architecture/restricted-database-access-decision.md#local-verification-and-outstanding-gates)

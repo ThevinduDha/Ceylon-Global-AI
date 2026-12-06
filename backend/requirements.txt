@@ -4,3 +4,5 @@ pydantic==2.14.4
 pydantic-settings==2.15.0
 python-dotenv==1.2.4
 supabase==2.33.0
+psycopg[binary]==3.3.9
+psycopg_pool==3.3.3

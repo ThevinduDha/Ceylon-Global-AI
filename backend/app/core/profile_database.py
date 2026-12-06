@@ -1,0 +1,179 @@
+"""Opt-in local profile database infrastructure for the closed-table rollout."""
+
+import asyncio
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID
+
+import psycopg
+from psycopg.pq import TransactionStatus
+from psycopg_pool import AsyncConnectionPool, PoolClosed, PoolTimeout, TooManyRequests
+from pydantic import SecretStr
+
+LOGIN = "cgai_profile_login"
+IDENTITY = "cgai.profile_user_id"
+BOUNDARY_ERRORS = (
+    psycopg.Error,
+    PoolClosed,
+    PoolTimeout,
+    TooManyRequests,
+    asyncio.TimeoutError,
+)
+Connection = psycopg.AsyncConnection[tuple[Any, ...]]
+
+
+class ProfileDatabaseError(RuntimeError):
+    """A sanitized database failure safe to report outside the DB boundary."""
+
+
+@dataclass(frozen=True, slots=True)
+class LocalProfileDatabase:
+    password: SecretStr = field(repr=False)
+    host: str = "127.0.0.1"
+    port: int = 54322
+    database: str = "postgres"
+    username: str = LOGIN
+
+    def __post_init__(self) -> None:
+        if (self.host, self.port, self.database, self.username) != (
+            "127.0.0.1",
+            54322,
+            "postgres",
+            LOGIN,
+        ):
+            raise ProfileDatabaseError("Unapproved local profile database target")
+        if not isinstance(self.password, SecretStr):
+            raise ProfileDatabaseError("A local profile database password is required")
+        value = self.password.get_secret_value()
+        if not value or "\x00" in value:
+            raise ProfileDatabaseError("A local profile database password is required")
+
+    def connection_options(self) -> dict[str, Any]:
+        if any(name.upper().startswith("PG") for name in os.environ):
+            raise ProfileDatabaseError(
+                "Clear libpq environment overrides before connecting"
+            )
+        return {
+            "host": self.host,
+            "hostaddr": self.host,
+            "port": self.port,
+            "dbname": self.database,
+            "user": self.username,
+            "password": self.password.get_secret_value(),
+            "passfile": os.devnull,
+            "sslmode": "disable",
+            "gssencmode": "disable",
+            "require_auth": "scram-sha-256",
+            "connect_timeout": 3,
+            "autocommit": True,
+            "prepare_threshold": None,
+            "client_encoding": "UTF8",
+            "options": (
+                "-c search_path=pg_catalog,pg_temp -c statement_timeout=3000 "
+                "-c lock_timeout=1000 -c idle_in_transaction_session_timeout=5000 "
+                "-c default_transaction_isolation=read\\ committed"
+            ),
+        }
+
+
+class _LocalConnection(Connection):
+    @classmethod
+    async def connect(cls, *args: Any, **kwargs: Any) -> "_LocalConnection":
+        try:
+            return await super().connect(*args, **kwargs)
+        except (psycopg.Error, ValueError):
+            # psycopg_pool logs failed worker connection attempts.
+            raise psycopg.OperationalError(
+                "Local profile database connection failed"
+            ) from None
+
+
+async def _require_clean(connection: Connection) -> None:
+    if connection.info.transaction_status != TransactionStatus.IDLE:
+        raise ProfileDatabaseError("Profile connection is not idle")
+    try:
+        cursor = await connection.execute(
+            "SELECT current_user, session_user, pg_catalog.current_setting(%s, true)",
+            (IDENTITY,),
+        )
+        row = await cursor.fetchone()
+    except psycopg.Error:
+        raise ProfileDatabaseError(
+            "Could not verify profile connection state"
+        ) from None
+    if row not in ((LOGIN, LOGIN, None), (LOGIN, LOGIN, "")):
+        raise ProfileDatabaseError("Unexpected profile connection identity or state")
+
+
+async def _reset(connection: Connection) -> None:
+    try:
+        await connection.execute("DISCARD ALL")
+        await _require_clean(connection)
+    except (psycopg.Error, ProfileDatabaseError):
+        # psycopg_pool closes a connection whose reset fails.
+        raise ProfileDatabaseError("Profile connection reset failed") from None
+
+
+@asynccontextmanager
+async def open_local_profile_pool(
+    configuration: LocalProfileDatabase,
+) -> AsyncIterator[AsyncConnectionPool[Connection]]:
+    """Open one bounded local pool on the caller's existing selector loop."""
+    pool = AsyncConnectionPool(
+        connection_class=_LocalConnection,
+        kwargs=configuration.connection_options(),
+        name="local-profile",
+        open=False,
+        min_size=1,
+        max_size=1,
+        max_waiting=4,
+        timeout=3,
+        configure=_require_clean,
+        reset=_reset,
+    )
+    try:
+        try:
+            await pool.open(wait=True, timeout=5)
+        except BOUNDARY_ERRORS:
+            raise ProfileDatabaseError("Local profile pool unavailable") from None
+        yield pool
+    finally:
+        await pool.close()
+
+
+@asynccontextmanager
+async def profile_transaction(
+    pool: AsyncConnectionPool[Connection],
+    verified_user_id: UUID,
+) -> AsyncIterator[Connection]:
+    """Bind a previously admitted user for one explicit transaction."""
+    if not isinstance(verified_user_id, UUID) or not verified_user_id.int:
+        raise ProfileDatabaseError("A verified nonzero profile UUID is required")
+    try:
+        async with pool.connection(timeout=3) as connection:
+            try:
+                await _require_clean(connection)
+                async with connection.transaction():
+                    await connection.execute(
+                        "SELECT pg_catalog.set_config(%s, %s, true)",
+                        (IDENTITY, str(verified_user_id)),
+                    )
+                    yield connection
+            except asyncio.CancelledError:
+                await connection.close()
+                raise
+            except ProfileDatabaseError:
+                await connection.close()
+                raise
+            finally:
+                if not connection.closed:
+                    try:
+                        await _require_clean(connection)
+                    except (Exception, asyncio.CancelledError):
+                        await connection.close()
+                        raise
+    except BOUNDARY_ERRORS:
+        raise ProfileDatabaseError("Local profile database operation failed") from None
