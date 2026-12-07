@@ -6,7 +6,7 @@ import { solutionPillars } from "@/features/landing/landing-content";
 export async function SolutionSection() {
   const t = await getTranslations("Landing");
   return (
-    <section id="about" aria-labelledby="solution-heading" className="@container scroll-mt-20 bg-brand-band py-16 text-brand-band-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
+    <section id="about" aria-labelledby="solution-heading" tabIndex={-1} className="@container scroll-mt-4 bg-brand-band py-16 text-brand-band-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
       <Container>
         <div className="grid gap-12 @5xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)] @5xl:items-center @5xl:gap-20">
           <div>

@@ -16,9 +16,11 @@ describe("landing navigation", () => {
 
     expect(screen.getByRole("button", { name: "Close navigation menu" })).toHaveAttribute("aria-expanded", "true");
     const mobileNavigation = screen.getByRole("navigation", { name: "Mobile navigation" });
-    expect(within(mobileNavigation).getByRole("link", { name: "Features" })).toHaveAttribute("href", "#features");
+    expect(within(mobileNavigation).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "#features", "#how-it-works", "#about",
+    ]);
 
-    await user.click(within(mobileNavigation).getByRole("link", { name: "Features" }));
+    await user.click(within(mobileNavigation).getByRole("link", { name: "Platform" }));
     expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveAttribute("aria-expanded", "false");
   });
 });

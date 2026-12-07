@@ -6,7 +6,7 @@ import { capabilities } from "@/features/landing/landing-content";
 export async function FeaturesSection() {
   const t = await getTranslations("Landing");
   return (
-    <section id="features" aria-labelledby="features-heading" className="@container scroll-mt-20 bg-card py-16 md:py-20 lg:py-24">
+    <section id="features" aria-labelledby="features-heading" tabIndex={-1} className="@container scroll-mt-4 bg-card py-16 md:py-20 lg:py-24">
       <Container>
         <div className="mx-auto max-w-3xl text-center">
           <p className="mb-3 text-xs font-semibold tracking-[0.16em] text-primary uppercase">{t("features.eyebrow")}</p>

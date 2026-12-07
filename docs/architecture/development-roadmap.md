@@ -1,6 +1,6 @@
 # Ceylon Global AI development roadmap
 
-**Phase 03 implementation complete and awaiting integration into `develop`.** Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
+**Phase 03 is integrated into `develop` at `6222ed0` through PR #4. Phase 04 is in progress.** Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
 
 ## Product quality requirements
 
@@ -18,7 +18,8 @@ Establish the locale, theme and accessibility conventions during the first new u
 | --- | --- |
 | Completed and verified | Phase 01 foundation includes the responsive landing page, shared UI, FastAPI liveness, Supabase client foundations and automated checks. The preservation checkpoint at `e781dcf` saved hosted-preflight work. Local testing verified signup and recovery OTP behavior, ordinary-session admission evidence, restricted profile roles, transaction-local ownership, owner-bound RLS and direct Data API denial. |
 | Local authentication foundation | Phase 02 connected the local account flow, protected navigation and FastAPI profile endpoints. The preview retains synthetic callbacks. Hosted authentication and database rollout remain deferred. |
-| Pending product features | The Phase 04 public website and authentication redesign, dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 04–13. |
+| Public website in progress | Step 4.1 provides the public navigation and page structure. The photographic hero, editorial sections and authentication redesign follow in Steps 4.2–4.6. |
+| Pending product features | Dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 05–13. |
 | Deferred hosted infrastructure | Hosted migration, backup and isolated restore validation are postponed. The hosted read-only inventory completed. VHDX detachment confirmation remains pending and does not block unrelated local software development. |
 | Unverified production assumptions | Confirm hosted OTP and session behavior, signing key rotation, exact-bearer liveness, restricted-role connectivity and effective grants on the deployment network, Linux runtime behavior, and end-to-end authorization before release. A successful local run or administrative preflight supplies evidence for its own environment. |
 
@@ -30,8 +31,8 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | --- | --- | --- |
 | **01 · Completed** | Project foundation | Preserve the repository, landing page, UI components, API skeleton and test tooling. |
 | **02 · Local foundation** | Repository recovery and essential authentication integration | Preserve the completed checkpoint. Connect existing forms, ordinary-session guards and restricted profile endpoints against local Supabase. Prove one complete account flow and denial paths. |
-| **03 · Implementation complete** | Premium design system, internationalization and themes | Reusable visual foundations verified on the feature branch. Integration into `develop` is pending. |
-| **04** | Professional public website and authentication UI | Refine the landing page and real auth routes across languages, themes and viewport sizes. Connect public entry points and handle all approved auth states. |
+| **03 · Completed** | Premium design system, internationalization and themes | Reusable visual foundations verified and integrated into `develop`. |
+| **04 · In progress** | Professional public website and authentication UI | Refine the landing page and real auth routes across languages, themes and viewport sizes. Connect public entry points and handle all approved auth states. |
 | **05** | Dashboard and business onboarding | Deliver a protected workspace and resumable onboarding with server-owned completion state. |
 | **06** | Product management and digital portfolio | Support owner-scoped CRUD, private product images, portfolio preview and explicit publication of selected fields. |
 | **07** | Data engineering, market datasets and knowledge base | Prepare versioned datasets and authoritative sources with provenance, usage rights, update dates and evaluation fixtures. |
@@ -50,18 +51,24 @@ Low-risk AI research can begin early using synthetic or approved samples. Evalua
 - **3.2** localized the existing public and authentication interfaces to English, Sinhala and Tamil, with server-side locale resolution and script-appropriate fonts.
 - **3.3** delivered reusable editorial layouts, a keyboard- and touch-operable slideshow, and five approved AI-generated brand illustrations with documented provenance.
 - **3.4** improved contrast, Escape focus restoration and text reflow at 200% size. The local desktop slideshow lead image decreased from 216,092 B to 107,352 B.
-- **3.5** verified `cabf454` locally with ESLint, TypeScript, Git whitespace checks, a Next.js production build, 49 passing Vitest tests, and 54 passing Chromium Playwright tests. Nine Playwright project cases were intentionally skipped and zero failed. GitHub CI is pending the pull request.
+- **3.5** verified `cabf454` locally with ESLint, TypeScript, Git whitespace checks, a Next.js production build, 49 passing Vitest tests, and 54 passing Chromium Playwright tests. Nine Playwright project cases were intentionally skipped and zero failed. PR #4 integrated the phase at `6222ed0`.
 
 Native-speaker Sinhala and Tamil review, Firefox and WebKit verification, assistive-technology testing, and real-user performance validation remain open. Remove or restrict the design-system showcase and its public entry link before production deployment. [Design system and verification evidence](design-system.md)
 
-## Phase 04 public website and authentication design requirements
+## Phase 04 public website and authentication UI
 
-- Rebalance the hero and widen the desktop composition. Use strong typography and an immersive photographic hero with smooth, accessible slideshow transitions. Source authentic Sri Lankan craftsmanship photography with documented usage rights.
-- Replace repetitive feature cards with varied editorial and product-led sections. Use photography and a clear narrative to explain the platform's AI capabilities.
-- Build distinctive brand navigation with language and appearance controls. Verify English, Sinhala and Tamil in light, dark and system modes from mobile through wide desktop.
-- Use purposeful scroll reveals and microinteractions. Verify keyboard access, reduced motion, layout stability, and performance on lower-powered devices. Avoid generic layouts, excessive gradients, glow, and continuous decorative motion.
+Use the visual rhythm of a craft editorial and the clarity of a SaaS product. Give the headline and textiles generous space, use asymmetric text and media compositions on wide screens, and create rhythm with fine rules, jade and emerald surfaces, and restrained craft gold. Use Geist and the existing Sinhala and Tamil font stacks. Keep the public header on an opaque themed surface. It stays in the document flow, and the compact menu expands below the wordmark and preference controls.
 
-Build premium authentication interfaces for the existing routes and approved states. Preserve the established authentication security boundaries while refining mobile layouts, typography and accessible feedback.
+The landing page opens with **navigation and a photographic-style hero**, followed by **the platform introduction and artisan business challenges** (`#about`), **planned capability showcases** (`#features`), **the artisan workflow** (`#how-it-works`), **global markets and export readiness**, **craftsmanship and entrepreneurship**, and **a single final call to action and footer**. Keep `#home` as the wordmark destination. Combine the current challenges and introduction into one narrative. Explain capability outcomes next to clearly labeled illustrative previews, then use the workflow section to show the sequence of work. Keep export guidance, marketplace eligibility and artisan storytelling distinct. Describe the local account foundation and public interface as available development functionality, with AI, pricing guidance and export assessments identified as planned. Use the approved AI-generated illustrations with localized disclosures and preserve their provenance. [Design system and asset records](design-system.md)
+
+| Step | Integration work |
+| --- | --- |
+| **4.1** | Establish creative direction and landing structure. Implement the wordmark, section navigation, preference controls and account links. |
+| **4.2** | Build the hero using `PhotoSlideshow` and the approved batik-led sequence. Confirm focal crops, localized captions, AI disclosure, first-image priority, manual controls and reduced motion. Check layout stability during first-load font swaps, especially at tablet widths. |
+| **4.3** | Compose the introduction, planned capability showcases and workflow using `EditorialSection`, `EditorialSplit` and clearly labeled `ProductPreview` examples. |
+| **4.4** | Build the market and export-readiness story, craft and entrepreneurship editorials, final call to action and footer. Review disclosures and page rhythm as a whole. |
+| **4.5** | Refine the existing authentication pages and approved states, including mobile forms and feedback, using the established security boundaries. |
+| **4.6** | Verify the complete public and authentication experience across locales, themes and viewport sizes. Review accessibility, layout stability, performance and navigation before integration. |
 
 ## Technology strategy
 

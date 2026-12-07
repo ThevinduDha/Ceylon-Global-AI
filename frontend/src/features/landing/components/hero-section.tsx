@@ -8,7 +8,7 @@ import { PlatformAccessDialog } from "./platform-access-dialog";
 export async function HeroSection() {
   const t = await getTranslations("Landing");
   return (
-    <section id="home" aria-labelledby="hero-heading" className="@container/hero scroll-mt-20 overflow-hidden border-b bg-card">
+    <section id="home" aria-labelledby="hero-heading" tabIndex={-1} className="@container/hero scroll-mt-4 overflow-hidden border-b bg-card">
       <Container className="grid min-h-[calc(100svh-4.5rem)] items-center gap-10 py-14 @5xl/hero:grid-cols-[minmax(0,1fr)_minmax(25rem,0.9fr)] @5xl/hero:gap-16 @5xl/hero:py-20">
         <div className="max-w-3xl">
           <p className="mb-5 flex items-center gap-3 text-xs font-semibold tracking-[0.18em] text-primary uppercase sm:text-sm">

@@ -1,8 +1,7 @@
 {
   "Navigation": {
-    "home": "Home",
-    "features": "Features",
-    "journey": "How It Works",
+    "platform": "Platform",
+    "journey": "How it works",
     "about": "About",
     "primary": "Primary navigation",
     "mobile": "Mobile navigation",

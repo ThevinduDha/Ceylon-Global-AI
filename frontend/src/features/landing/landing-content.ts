@@ -14,16 +14,11 @@ import {
   Store,
   UserRound,
 } from "lucide-react";
-
-
-
-
 export const navigationItems = [
-  { label: "home", href: "#home" },
-  { label: "features", href: "#features" },
+  { label: "platform", href: "#features" },
   { label: "journey", href: "#how-it-works" },
   { label: "about", href: "#about" },
-];
+] as const;
 
 export const challenges = [
   { id: "visibility", icon: Globe2 },

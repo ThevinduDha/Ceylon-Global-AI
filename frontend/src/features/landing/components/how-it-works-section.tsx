@@ -5,7 +5,7 @@ import { journeySteps } from "@/features/landing/landing-content";
 export async function HowItWorksSection() {
   const t = await getTranslations("Landing");
   return (
-    <section id="how-it-works" aria-labelledby="journey-heading" className="@container scroll-mt-20 py-16 md:py-20 lg:py-24">
+    <section id="how-it-works" aria-labelledby="journey-heading" tabIndex={-1} className="@container scroll-mt-4 py-16 md:py-20 lg:py-24">
       <Container>
         <div className="grid gap-10 @5xl:grid-cols-[minmax(16rem,0.65fr)_minmax(0,1.35fr)] @5xl:gap-20">
           <div className="lg:sticky lg:top-28 lg:self-start">
