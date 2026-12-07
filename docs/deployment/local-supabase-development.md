@@ -586,10 +586,69 @@ With the existing local Supabase stack and business migration in place, run the 
 
 The command opts into two new synthetic signups and exact cleanup. It disables automatic browser traces, video and failure screenshots for the credential flow. Visual review screenshots use synthetic business details and are saved under the ignored `frontend/test-results/onboarding-review/` directory. Each service is stopped at the end of the run.
 
-For manual review, use the [README local account startup](../../README.md#verify-the-local-account-flow) in two terminals with the approved loopback Auth configuration. The same documented local values can be supplied as process environment variables. Start the backend with `python -m scripts.run_local_api` using the backend virtual environment, and the frontend with `npm.cmd run dev -- --hostname 127.0.0.1`. Visit `http://localhost:3000/register` with a disposable synthetic identity, confirm the email in Mailpit, sign in and save a display profile. Use the business setup link on `/account`, or visit `/onboarding`. Review both sections with the language and appearance controls. Step 5.4 confirms saved details on `/account`; Step 5.5 will move the completion destination to the guarded dashboard. [Onboarding route behavior](../architecture/business-onboarding-architecture.md#what-to-ask-during-onboarding)
+The Step 5.4 verification below covered the temporary `/account` handoff. The current [manual dashboard review](#start-the-apps-for-manual-dashboard-review) uses the state-based routes added in Step 5.5.
 
 Live Chromium verification passed two browser signups through Mailpit, fresh password login, display-profile setup, section navigation, and both optional-input and required-only saves. The scenario withheld the first browser response after a real `201`. A same-answer retry returned `200` and left the business at revision 1. Direct `GET /me` checks confirmed both saved businesses and separate ownership. A completed user's reload and direct onboarding visits resolved to the saved account view. After logout, a direct onboarding visit returned to sign-in. Two exact Auth accounts and two exact Mailpit messages were removed after the passing run, with the pre-existing row fingerprints preserved.
 
 The browser exercised all three locales, system appearance in light and dark, reduced motion, keyboard progression, form focus, and 320, 375, 768, 1024 and 1440px layouts. A 200% text check ran at 320px in each locale. A warm development reload at 1440px observed no layout shift and 8,289 transferred script bytes. The production build exercises the closed Auth gate, so the development sample does not establish production performance. Native-language terminology review and hands-on assistive-technology testing remain open.
 
 Frontend ESLint, TypeScript, 86 Vitest tests and the Next.js production build passed. The full production Chromium regression suite recorded 84 passes and 21 intentional project skips. After the reflow adjustment, the final build passed all 18 focused foundation cases. The development browser suite passed its local two-account scenario separately.
+
+## Start the apps for manual dashboard review
+
+Start the lightweight stack if it is stopped. Use two PowerShell terminals at the repository root. Run this block in each terminal to capture the checkout-verified loopback publishable key without printing it.
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
+Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
+Push-Location backend
+try {
+    $localKey = & .\.venv\Scripts\python.exe -c "from scripts.smoke_local_supabase_auth import read_cli_key; print(read_cli_key())"
+    if ($LASTEXITCODE -ne 0 -or $localKey -cnotmatch '^sb_publishable_[A-Za-z0-9_-]+$') {
+        throw 'Could not read the verified local publishable key.'
+    }
+} finally {
+    Pop-Location
+}
+```
+
+In the backend terminal, use the existing ignored restricted database password and the Windows-compatible API runner.
+
+```powershell
+$env:CEYLON_ENVIRONMENT = 'development'
+$env:CEYLON_LOCAL_AUTH = 'true'
+$env:CEYLON_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
+$env:CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY = $localKey
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.run_local_api
+```
+
+In the frontend terminal, use the same verified gateway and key.
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:NEXT_PUBLIC_CEYLON_LOCAL_AUTH = '1'
+$env:NEXT_PUBLIC_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
+$env:NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY = $localKey
+$env:CEYLON_API_ORIGIN = 'http://127.0.0.1:8000'
+Set-Location frontend
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+Use `http://localhost:3000/register` with a unique disposable `@example.test` address and confirm the code at `http://127.0.0.1:54324`. Sign in, save the display profile on `/account`, complete both sections on `/onboarding`, and review the saved business and objectives on `/dashboard`. Reload, sign out, and sign in again. Use the desktop sidebar and mobile drawer to move between Overview and Account. Review all three languages and the light, dark and system appearances.
+
+## Verify the dashboard browser flow
+
+With the correctly configured apps running, use this command from `backend/`. The runner checks the local services and captures the local key in memory. It retains exact disposable records for separately approved cleanup. Omit `--reuse-servers` to let the verifier start its own apps when ports 3000 and 8000 are free.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_onboarding_browser --local-disposable --keep-fixtures --reuse-servers
+```
+
+The browser saves dashboard screenshots under the ignored `frontend/test-results/dashboard-review/` directory. The live route is verified in local development. A production build keeps local Auth closed, so the production smoke verifies the private retry state and does not measure a signed-in dashboard. Native-language terminology, hands-on assistive technology, production performance and hosted deployment verification remain open. Step 5.6 can use the existing revision-checked business update operation when it adds the editor.
+
+The Step 5.5 checks passed ESLint, TypeScript, the production build, 108 Vitest cases, and 87 production Chromium cases with 21 intentional skips. The previously reported account-menu test recurred during pointer-driven jsdom runs. The final test uses keyboard activation and still checks the logout request and visible failure feedback. Review pointer interaction coverage during Step 5.7.
+
+The passing live Chromium scenario used two independent synthetic accounts. It verified both saved and omitted optional answers, direct account access, sign-out and fresh sign-in, owner isolation, and a same-answer retry returning `200` after the first committed `201` response was withheld. It checked all three locales from 320px to 1920px, 200% text at 320px and 1024px, dashboard drawer focus, and appearance persistence. One 1440px development dashboard reload with browser caching disabled measured a layout shift score of 0.00058 and 1,310,420 transferred JavaScript bytes.
+
+The approved cleanup removed four exact synthetic accounts from the passing run and earlier attempts, along with their four display profiles, four businesses and four Mailpit messages. The three designated fixtures and unrelated Auth user, profile and business records matched the cleanup baseline. All ten unrelated Mailpit messages matched.

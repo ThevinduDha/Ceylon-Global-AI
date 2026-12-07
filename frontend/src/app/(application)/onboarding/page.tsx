@@ -10,9 +10,10 @@ import { ErrorState } from "@/components/shared/error-state";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { buttonVariants } from "@/components/ui/button";
+import { accountDestination } from "@/features/auth/account-destination";
 import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AccountLogoutItem } from "@/features/auth/components/live-auth";
-import { accountSession, accountSnapshot } from "@/features/auth/server/account";
+import { loadAccount } from "@/features/auth/server/account";
 import { OnboardingForm } from "@/features/business/onboarding-form";
 import { WorkspaceAccountMenu } from "@/features/workspace/workspace-account-menu";
 
@@ -24,10 +25,12 @@ export async function generateMetadata() {
 }
 
 export default async function OnboardingPage() {
-  const session = await accountSession();
-  const snapshot = session.status === 200 ? await accountSnapshot(session.token, session.id) : session;
+  const snapshot = await loadAccount();
   if (snapshot.status === 401 || snapshot.status === 403) redirect("/login");
-  if (snapshot.status === 200 && (!snapshot.account.profile || snapshot.account.business)) redirect("/account");
+  if (snapshot.status === 200) {
+    const destination = accountDestination(snapshot.account);
+    if (destination !== "/onboarding") redirect(destination);
+  }
 
   const t = await getTranslations("Onboarding");
   const workspace = await getTranslations("Workspace");

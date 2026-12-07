@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { LogOut } from "lucide-react";
 
+import { isAccountDestination } from "@/features/auth/account-destination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +35,12 @@ async function submit<Values, Success>(intent: string, values: Values): Promise<
 const callbacks: AuthUiCallbacks = {
   onLogin: async (values) => {
     const result = await submit<typeof values, SignedIn>("login", values);
-    if (result.status === "success") window.location.replace("/account");
+    if (result.status === "success") {
+      if (!isAccountDestination(result.result?.destination)) {
+        return { status: "error", formError: { code: "service_unavailable" } };
+      }
+      window.location.replace(result.result.destination);
+    }
     return result;
   },
   onRegister: (values) => submit("register", values),
@@ -62,13 +68,19 @@ export function AccountForm({ needsProfile }: { needsProfile: boolean }) {
   async function send(intent: "profile" | "logout", values: object) {
     setBusy(true);
     setError(undefined);
-    const result = await submit(intent, values);
+    const result = await submit<object, { destination: unknown }>(intent, values);
     if (result.status === "success") {
-      window.location.replace(intent === "profile" ? "/account" : "/login");
-    } else {
-      setError(result.formError ?? { code: "service_unavailable" });
-      setBusy(false);
+      if (intent === "logout") {
+        window.location.replace("/login");
+        return;
+      }
+      if (isAccountDestination(result.result?.destination)) {
+        window.location.replace(result.result.destination);
+        return;
+      }
     }
+    setError((result.status === "error" && result.formError) || { code: "service_unavailable" });
+    setBusy(false);
   }
 
   function save(event: FormEvent<HTMLFormElement>) {

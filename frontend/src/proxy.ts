@@ -34,4 +34,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/account", "/onboarding"] };
+export const config = { matcher: ["/account", "/onboarding", "/dashboard"] };

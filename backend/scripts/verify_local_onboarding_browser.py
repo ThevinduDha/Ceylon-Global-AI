@@ -7,7 +7,7 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from uuid import UUID, uuid4
 
 import httpx
@@ -79,6 +79,23 @@ def check_ports():
                 ) from None
 
 
+def check_running_servers():
+    with httpx.Client(trust_env=False, follow_redirects=False, timeout=5) as http:
+        health = http.get("http://127.0.0.1:8000/health")
+        account = http.get("http://127.0.0.1:8000/me")
+        callback = http.post(
+            "http://localhost:3000/auth/callback",
+            headers={"Origin": "http://localhost:3000"},
+            json={},
+        )
+        require(
+            health.status_code == 200
+            and account.status_code == 401
+            and callback.status_code == 422,
+            "Existing local servers did not pass the local Auth and FastAPI preflight",
+        )
+
+
 def find_fixtures(emails):
     # Addresses come only from uuid4 hex values generated in this run.
     targets = ", ".join(f"'{email}'" for email in emails)
@@ -90,15 +107,24 @@ def find_fixtures(emails):
 
 
 def main():
-    if sys.argv[1:] != ["--local-disposable"]:
-        print(
-            "Use --local-disposable to run browser verification and exact fixture cleanup."
-        )
+    options = sys.argv[1:]
+    if (
+        not options
+        or options[0] != "--local-disposable"
+        or len(options) != len(set(options))
+        or set(options[1:]) - {"--keep-fixtures", "--reuse-servers"}
+    ):
+        print("Use --local-disposable [--keep-fixtures] [--reuse-servers].")
         return 2
+    reuse_servers = "--reuse-servers" in options
+    keep_fixtures = "--keep-fixtures" in options
     os.environ["DOCKER_HOST"] = "npipe:////./pipe/docker_engine"
     os.environ.pop("DOCKER_CONTEXT", None)
     try:
-        check_ports()
+        if reuse_servers:
+            check_running_servers()
+        else:
+            check_ports()
         verify_ports()
         check_mailpit_configuration()
         key = read_cli_key()
@@ -144,13 +170,17 @@ def main():
             )
             try:
                 with (
-                    server(
+                    nullcontext()
+                    if reuse_servers
+                    else server(
                         [sys.executable, "-m", "scripts.run_local_api"],
                         ROOT / "backend",
                         backend_env,
                         "http://127.0.0.1:8000/health",
                     ),
-                    server(
+                    nullcontext()
+                    if reuse_servers
+                    else server(
                         [
                             node,
                             "node_modules/next/dist/bin/next",
@@ -179,26 +209,33 @@ def main():
             finally:
                 created = find_fixtures(emails)
                 require(set(created).issubset(emails), "Unexpected Auth fixture owner")
-                cleanup_accounts(
-                    {email: UUID(identity) for email, identity in created.items()}
-                )
                 ids = sorted(set().union(*(mail_ids(mail, email) for email in emails)))
-                if ids:
-                    deletion = mail.request(
-                        "DELETE", "/api/v1/messages", json={"IDs": ids}
+                if keep_fixtures:
+                    for email, identity in created.items():
+                        messages = ", ".join(sorted(mail_ids(mail, email)))
+                        print(
+                            f"Retained {email} Auth ID {identity}; Mailpit IDs {messages}."
+                        )
+                else:
+                    cleanup_accounts(
+                        {email: UUID(identity) for email, identity in created.items()}
                     )
+                    if ids:
+                        deletion = mail.request(
+                            "DELETE", "/api/v1/messages", json={"IDs": ids}
+                        )
+                        require(
+                            deletion.is_success
+                            and not any(mail_ids(mail, email) for email in emails),
+                            "Exact Mailpit cleanup could not be confirmed",
+                        )
                     require(
-                        deletion.is_success
-                        and not any(mail_ids(mail, email) for email in emails),
-                        "Exact Mailpit cleanup could not be confirmed",
+                        snapshot() == baseline,
+                        "Existing Auth, profile or business rows changed",
                     )
-                require(
-                    snapshot() == baseline,
-                    "Existing Auth, profile or business rows changed",
-                )
-                print(
-                    f"Cleaned {len(created)} exact Auth accounts and {len(ids)} Mailpit messages. Existing rows preserved."
-                )
+                    print(
+                        f"Cleaned {len(created)} exact Auth accounts and {len(ids)} Mailpit messages. Existing rows preserved."
+                    )
         return result.returncode
     except SmokeTestError as exc:
         print(exc)

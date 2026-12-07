@@ -1,6 +1,6 @@
 # Business onboarding and application architecture
 
-**Phase 05 · Approved architecture.** Step 5.3 supplies the local data layer. Step 5.4 connects the protected onboarding form to it. Follow the [business API contract](../api/business-onboarding-contract.md) and [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding).
+**Phase 05 · Approved architecture.** Step 5.3 supplies the local data layer. Step 5.4 connects the protected onboarding form. Step 5.5 adds the guarded dashboard and state-based navigation. See the [business API contract](../api/business-onboarding-contract.md) and [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding).
 
 ## Existing boundaries
 
@@ -11,7 +11,7 @@ Phase 05 adds business data within the existing Next.js and FastAPI applications
 ## Journey and route admission
 
 1. Register through `/register`. Use the existing signup code flow or `/verify-email` as appropriate. Successful verification sends the user to `/login` for fresh password sign-in. The isolated signup exchange leaves no admitted application session.
-2. Reuse the login callback and existing signed password-origin, confirmed-email and exact-bearer liveness checks. Once the protected workspace is wired, successful login enters at `/dashboard`. Resolve display profile and onboarding together via `GET /me` on the protected request.
+2. Reuse the login callback and the existing signed password-origin, confirmed-email and exact-bearer liveness checks. Fresh password login reads `GET /me` and returns a fixed destination based on the result. Each protected request verifies admission and reads its own account snapshot.
 3. If the display profile is missing, route to the existing `/account` setup and reuse `POST /me/profile`. After successful provisioning, continue to `/onboarding`. If provisioning discovers a profile already exists, the onboarding route resolves the current business state normally.
 4. Enter the business basics and optionally add information about sales and goals. Save once. After successful completion, navigate to `/dashboard`, which verifies the saved state server-side. Completed users can edit at `/settings/business` and access their preferences and account details independently.
 5. Reuse the existing logout intent and local-scope provider sign-out. On acknowledged logout, clear private workspace state and navigate to `/login`. If provider sign-out fails, follow the existing cookie-clearing and localized failure behavior and move out of the private workspace to a public sign-in surface with a generic unconfirmed sign-out notice. Browser back or an open tab cannot grant continued access on a new protected request. Clear stale private views when sign-out is observed or a protected navigation rejects the session.
@@ -29,7 +29,7 @@ The public `/login`, `/register`, `/verify-email`, `/forgot-password` and `/rese
 
 ## What to ask during onboarding
 
-In Step 5.4 fresh login lands on `/account`. Users with a display profile and no business see a setup link. The pathless application group serves `/onboarding` only after ordinary-session admission and a valid `GET /me` snapshot. An admitted user with a missing display profile or a saved business returns to `/account`. A verified completion also returns there, where the saved business name and completion notice come from a fresh server-side read. Step 5.5 replaces this temporary completion destination with the guarded dashboard.
+In Step 5.5, fresh login routes to `/account`, `/onboarding`, or `/dashboard` according to the authoritative state in the table above. Display profile creation reads `GET /me` before continuing to onboarding or the dashboard. The onboarding form opens the dashboard only after the write adapter confirms the saved answers via `GET /me`. Direct visits use the same state gates. Admitted users can still visit `/account`. An authentication or backend outage shows a localized retry state on the dashboard without revealing any account data.
 
 The compact onboarding header reuses the existing brand, language, appearance and account controls. The client form uses React Hook Form and Zod, keeps both sections in memory, and retains answers during section and language changes. Province is displayed from the selected district. The wizard uses the approved sales experience code to cover local and international sales. The form's same-origin write adapter is `POST /onboarding/complete`. [Business write contract](../api/business-onboarding-contract.md#complete-onboarding)
 
@@ -183,7 +183,7 @@ Use a pathless `frontend/src/app/(application)/` route group for the four protec
 
 Lead with the saved business name and a concise profile summary showing type, craft, district and stage. Show completed setup and any selected objectives. Offer “Edit business profile” and a relevant action to fill an omitted optional section. If showing optional profile detail, count answered groups out of the three optional groups using nonempty arrays and a non-null market experience. Keep that count independent of onboarding status or export readiness. Use a localized empty state for future product management and clearly labeled informational previews of AI features with no inactive controls pretending to run them.
 
-The aggregate account response supports the dashboard. Reports, fabricated revenue or sales trends, market demand, confidence, readiness scores, inventory counters and notifications are outside the Phase 05 dashboard scope.
+The dashboard uses the verified display name and the committed business from one aggregate account read. It shows saved essentials and the derived province, includes sales details when provided, and displays the selected objectives or an empty state. English, Sinhala and Tamil reuse onboarding vocabulary. The workspace navigation activates Overview and Account. Planned capabilities do not have links. Step 5.6 can add the business editor and settings destinations using the same account state gates and the revision-checked write contract.
 
 ## Future module relationships
 

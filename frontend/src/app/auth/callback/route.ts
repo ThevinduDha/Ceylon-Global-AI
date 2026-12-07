@@ -8,7 +8,8 @@ import en from "@/i18n/messages/en.json";
 import {
   forgotPasswordSchema, fullNameSchema, loginSchema, registrationSchema, resetPasswordSchema, verifyEmailSchema,
 } from "@/features/auth/schemas/auth-schemas";
-import { accountApi, accountSession } from "@/features/auth/server/account";
+import { accountDestination } from "@/features/auth/account-destination";
+import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { checkAdmission } from "@/features/auth/server/admission";
 import type { FormError } from "@/features/auth/types/auth";
 
@@ -159,6 +160,8 @@ export async function POST(request: Request) {
         try {
           const decision = await checkAdmission(session.access_token);
           if (decision.status !== 200) return decision.status === 503 ? unavailable() : credentials(decision.status);
+          const snapshot = await accountSnapshot(session.access_token, decision.id);
+          if (snapshot.status !== 200) return snapshot.status === 503 ? unavailable() : credentials(snapshot.status);
           const client = await createSupabaseServerClient();
           const saved = await client.auth.setSession({
             access_token: session.access_token, refresh_token: session.refresh_token,
@@ -168,7 +171,7 @@ export async function POST(request: Request) {
             return unavailable();
           }
           committed = true;
-          return success({ kind: "authenticated", destination: "/account" });
+          return success({ kind: "authenticated", destination: accountDestination(snapshot.account) });
         } finally {
           if (!committed) await auth.admin.signOut(session.access_token, "local").catch(() => undefined);
         }
@@ -199,7 +202,10 @@ export async function POST(request: Request) {
         if (result.status === 401 || result.status === 403) return credentials(result.status);
         if (result.status === 422) return failure("invalid_input", 422);
         if (!result.ok) return unavailable();
-        return success({ destination: "/account" });
+        const snapshot = await accountSnapshot(session.token, session.id);
+        if (snapshot.status !== 200) return snapshot.status === 503 ? unavailable() : credentials(snapshot.status);
+        if (!snapshot.account.profile) return unavailable();
+        return success({ destination: accountDestination(snapshot.account) });
       }
     }
   } catch {

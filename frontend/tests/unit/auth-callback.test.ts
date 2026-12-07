@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const provider = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
+  signInWithPassword: vi.fn(),
   updateUser: vi.fn(),
   admin: { signOut: vi.fn() },
 }));
@@ -15,7 +16,10 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }));
 vi.mock("@/features/auth/server/admission", () => ({ checkAdmission: vi.fn() }));
-vi.mock("@/features/auth/server/account", () => ({ accountApi: vi.fn(), accountSession: vi.fn() }));
+vi.mock("@/features/auth/server/account", () => ({ accountApi: vi.fn(), accountSession: vi.fn(), accountSnapshot: vi.fn() }));
+import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
+import { checkAdmission } from "@/features/auth/server/admission";
+import type { AccountSnapshot } from "@/features/business/onboarding-contract";
 import { POST } from "@/app/auth/callback/route";
 
 function submit(fields: object, origin = "http://localhost:3000") {
@@ -66,4 +70,75 @@ describe("local email proof boundary", () => {
       expect(ssr).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("authoritative workspace handoff", () => {
+  const id = "fixture-user";
+  const token = "fixture-bearer";
+  const profile = { id, full_name: "Synthetic artisan" };
+  const signIn = { intent: "login", email: "artisan@example.test", password: "fixture password" };
+  const states = [
+    [{ id, profile: null, business: null, onboarding_status: "not_started" }, "/account"],
+    [{ id, profile, business: null, onboarding_status: "not_started" }, "/onboarding"],
+    [{ id, profile, business: { name: "Synthetic business" } as AccountSnapshot["business"], onboarding_status: "complete" }, "/dashboard"],
+  ] as const;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "1");
+    vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "http://127.0.0.1:54321");
+    vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_" + "fixture");
+    provider.signInWithPassword.mockResolvedValue({
+      data: { session: { access_token: token, refresh_token: "fixture-refresh" } }, error: null,
+    });
+    provider.admin.signOut.mockResolvedValue({ error: null });
+    vi.mocked(checkAdmission).mockResolvedValue({ status: 200, id });
+    ssr.mockResolvedValue({ auth: { setSession: vi.fn().mockResolvedValue({
+      data: { session: { access_token: token }, user: { id } }, error: null,
+    }) } });
+  });
+
+  it.each(states)("routes fresh password login from the authoritative account state", async (account, destination) => {
+    vi.mocked(accountSnapshot).mockResolvedValue({ status: 200, account });
+    const response = await submit(signIn);
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.destination).toBe(destination);
+    expect(accountSnapshot).toHaveBeenCalledExactlyOnceWith(token, id);
+    expect(provider.admin.signOut).not.toHaveBeenCalled();
+  });
+
+  it("denies an ineligible fresh session before looking up business data", async () => {
+    vi.mocked(checkAdmission).mockResolvedValue({ status: 403 });
+    expect((await submit(signIn)).status).toBe(403);
+    expect(accountSnapshot).not.toHaveBeenCalled();
+    expect(ssr).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
+  });
+
+  it("fails closed and signs out the uncommitted provider session if GET /me fails", async () => {
+    vi.mocked(accountSnapshot).mockResolvedValue({ status: 503 });
+    expect((await submit(signIn)).status).toBe(503);
+    expect(ssr).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
+  });
+
+  it("fails closed during an admission outage without requesting the account snapshot", async () => {
+    vi.mocked(checkAdmission).mockResolvedValue({ status: 503 });
+    expect((await submit(signIn)).status).toBe(503);
+    expect(accountSnapshot).not.toHaveBeenCalled();
+    expect(ssr).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
+  });
+
+  it.each(states.slice(1))("resolves the next step after saving a display profile", async (account, destination) => {
+    vi.mocked(accountSession).mockResolvedValue({ status: 200, id, token });
+    vi.mocked(accountApi).mockResolvedValue(new Response(null, { status: 201 }));
+    vi.mocked(accountSnapshot).mockResolvedValue({ status: 200, account });
+    const response = await submit({ intent: "profile", fullName: "Synthetic artisan" });
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.destination).toBe(destination);
+    expect(accountApi).toHaveBeenCalledExactlyOnceWith(token, "Synthetic artisan");
+    expect(accountSnapshot).toHaveBeenCalledExactlyOnceWith(token, id);
+  });
 });

@@ -8,7 +8,8 @@ import { AuthShell } from "@/features/auth/components/auth-shell";
 import { FormErrorAlert } from "@/features/auth/components/form-feedback";
 import { AccountForm, AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { getTranslations } from "next-intl/server";
-import { accountSession, accountSnapshot } from "@/features/auth/server/account";
+import { loadAccount } from "@/features/auth/server/account";
+import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspacePageHeading, WorkspaceShell } from "@/features/workspace/workspace-shell";
 
 export const dynamic = "force-dynamic";
@@ -19,22 +20,20 @@ export async function generateMetadata() {
 }
 
 export default async function AccountPage() {
-  const session = await accountSession();
-  if (session.status === 401 || session.status === 403) redirect("/login");
-
-  const snapshot = session.status === 200 ? await accountSnapshot(session.token, session.id) : session;
+  const snapshot = await loadAccount();
   if (snapshot.status === 401 || snapshot.status === 403) redirect("/login");
   const account = snapshot.status === 200 ? snapshot.account : undefined;
 
   const t = await getTranslations("Account");
   const auth = await getTranslations("Auth");
   const onboarding = await getTranslations("Onboarding");
+  const workspace = await getTranslations("Workspace");
 
   if (account?.profile) {
     const name = account.profile.full_name;
     return (
       <AuthIntl>
-        <WorkspaceShell active="account" links={{ account: "/account" }} accountName={name} accountAction={<AccountLogoutItem />}>
+        <WorkspaceShell active="account" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
           <WorkspacePageHeading title={t("title")} description={t("description")} />
           <section aria-labelledby="business-setup" className="max-w-2xl rounded-lg border border-s-2 border-s-accent bg-card px-5 py-5">
             {account.business ? (
@@ -44,7 +43,9 @@ export default async function AccountPage() {
                   {onboarding("completeTitle")}
                 </h2>
                 <p className="mt-2 font-medium wrap-anywhere">{account.business.name}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{onboarding("completeDescription")}</p>
+                <Link href="/dashboard" prefetch={false} className={buttonVariants({ className: "mt-4 whitespace-normal" })}>
+                  {workspace("overview")} <ArrowRight aria-hidden="true" />
+                </Link>
               </>
             ) : (
               <>

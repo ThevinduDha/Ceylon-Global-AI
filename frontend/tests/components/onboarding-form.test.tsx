@@ -66,7 +66,7 @@ it("serializes required-only data, prevents double submission and navigates afte
   expect(screen.getByRole("button", { name: t.back })).toBeDisabled();
   expect(replace).not.toHaveBeenCalled();
   complete(Response.json({ status: "complete" }, { status: 201 }));
-  await waitFor(() => expect(replace).toHaveBeenCalledWith("/account"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
 });
 
 it("keeps an ambiguous submission intact until equivalent replay succeeds", async () => {
@@ -82,11 +82,11 @@ it("keeps an ambiguous submission intact until equivalent replay succeeds", asyn
   expect(await screen.findByRole("alert")).toHaveTextContent(t.retryHint);
   expect(screen.getByRole("checkbox", { name: t.options.find_export_markets })).toBeChecked();
   await user.click(screen.getByRole("button", { name: t.retry }));
-  await waitFor(() => expect(replace).toHaveBeenCalledWith("/account"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   expect(fetcher.mock.calls[0][1].body).toBe(fetcher.mock.calls[1][1].body);
 });
 
-it("offers the existing account on a saved-business conflict", async () => {
+it("offers the guarded dashboard on a saved-business conflict", async () => {
   const user = userEvent.setup();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(
     { status: "error", code: "ONBOARDING_ALREADY_COMPLETE" }, { status: 409 },
@@ -95,6 +95,6 @@ it("offers the existing account on a saved-business conflict", async () => {
   await enterEssentials(user);
   await user.click(screen.getByRole("button", { name: t.submit }));
   expect(await screen.findByRole("alert")).toHaveTextContent(t.errors.ONBOARDING_ALREADY_COMPLETE);
-  expect(screen.getByRole("link", { name: t.accountLink })).toHaveAttribute("href", "/account");
+  expect(screen.getByRole("link", { name: t.dashboardLink })).toHaveAttribute("href", "/dashboard");
   expect(replace).not.toHaveBeenCalled();
 });

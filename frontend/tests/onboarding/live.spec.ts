@@ -8,6 +8,7 @@ const t = en.Onboarding;
 const origin = "http://localhost:3000";
 const gateway = "http://127.0.0.1:54321";
 const firstName = "Ceylon Thread Studio";
+const displayName = "Synthetic artisan";
 const password = process.env.CEYLON_BROWSER_PASSWORD!;
 const emails = [process.env.CEYLON_BROWSER_EMAIL_A!, process.env.CEYLON_BROWSER_EMAIL_B!];
 const key = process.env.NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY!;
@@ -43,7 +44,7 @@ async function verificationCode(request: APIRequestContext, email: string) {
 
 async function register(page: Page, email: string) {
   await page.goto("/register");
-  await page.getByLabel(en.Auth.fullName).fill("Synthetic artisan");
+  await page.getByLabel(en.Auth.fullName).fill(displayName);
   await fillPrivate(page, en.Auth.email, email);
   await fillPrivate(page, en.Auth.password, password);
   await fillPrivate(page, en.Auth.confirmPassword, password);
@@ -57,11 +58,14 @@ async function register(page: Page, email: string) {
   await fillPrivate(page, en.Auth.password, password);
   await page.getByRole("button", { name: en.Auth.login.title, exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/account$/);
   await page.goto("/onboarding");
   await expect(page).toHaveURL(/\/account$/);
-  await page.getByLabel(en.Auth.fullName).fill("Synthetic artisan");
+  await page.getByLabel(en.Auth.fullName).fill(displayName);
   await page.getByRole("button", { name: en.Account.save }).click();
-  await page.getByRole("link", { name: t.start }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/onboarding$/);
 }
 
@@ -100,8 +104,12 @@ async function changeLanguage(page: Page, from: keyof typeof catalogs, to: keyof
 }
 
 async function keyboardLogout(page: Page) {
-  await page.getByRole("button", { name: en.Workspace.accountMenu }).press("Enter");
-  await page.getByRole("menuitem", { name: en.Account.logout }).press("Enter");
+  await expect(page.getByRole("button", { name: new RegExp(en.Appearance.label) })).toBeEnabled();
+  const trigger = page.getByRole("button", { name: en.Workspace.accountMenu });
+  await trigger.press("Enter", { timeout: 5_000 });
+  const logout = page.getByRole("menuitem", { name: en.Account.logout });
+  await expect(logout).toBeVisible();
+  await logout.press("Enter", { timeout: 5_000 });
   await expect(page).toHaveURL(/\/login$/);
 }
 
@@ -150,11 +158,105 @@ async function verifyReflow(page: Page, context: BrowserContext) {
   )).toBe(false);
 }
 
-test("real onboarding, ambiguous-response recovery, protected reload and separate ownership", async ({ browser }) => {
+async function verifyDashboard(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.Dashboard.welcome.replace("{name}", displayName));
+  const overview = page.getByRole("region", { name: en.Dashboard.business });
+  for (const value of [firstName, t.districts.galle, t.provinces.southern, t.options.batik, t.options.both, t.options.direct_in_person]) {
+    await expect(overview.getByText(value, { exact: true })).toBeVisible();
+  }
+  const objectives = page.getByRole("region", { name: t.fields.objectives });
+  await expect(objectives.getByRole("listitem")).toHaveCount(1);
+  await expect(objectives.getByText(t.options.find_export_markets)).toBeVisible();
+  const desktop = page.getByRole("navigation", { name: en.Workspace.navigation });
+  await expect(desktop.getByRole("link", { name: en.Workspace.overview })).toHaveAttribute("aria-current", "page");
+  await desktop.getByRole("link", { name: en.Workspace.account, exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/account$/);
+  await desktop.getByRole("link", { name: en.Workspace.overview }).press("Enter");
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  for (const [from, to] of [["en", "si"], ["si", "ta"], ["ta", "en"]] as const) {
+    await changeLanguage(page, from, to);
+    const messages = catalogs[to];
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages.Dashboard.welcome.replace("{name}", displayName));
+    await expect(page.getByRole("region", { name: messages.Onboarding.fields.objectives })
+      .getByText(messages.Onboarding.options.find_export_markets)).toBeVisible();
+    for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertDashboardReflow(page, to, width);
+      if (width === 320 || width === 1024) {
+        const zoom = await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await assertDashboardReflow(page, to, width);
+        await zoom.evaluate((node) => node.parentNode?.removeChild(node));
+      }
+    }
+    if (to !== "en") {
+      await page.setViewportSize({ width: 375, height: 900 });
+      await captureDashboard(page, `${to}-mobile`);
+    }
+  }
+
+  await page.setViewportSize({ width: 375, height: 900 });
+  const open = page.getByRole("button", { name: en.Navigation.open });
+  const drawer = page.getByRole("dialog", { name: en.Workspace.navigation });
+  await open.press("Enter");
+  const overviewLink = drawer.getByRole("link", { name: en.Workspace.overview });
+  await expect(overviewLink).toHaveAttribute("aria-current", "page");
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Tab");
+    await expect(drawer.locator(":focus")).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await page.getByRole("button", { name: new RegExp(en.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.dark }).click();
+  await changeLanguage(page, "en", "ta");
+  const tamil = catalogs.ta;
+  const tamilOpen = page.getByRole("button", { name: tamil.Navigation.open });
+  await tamilOpen.click();
+  await page.getByRole("dialog").getByRole("link", { name: tamil.Workspace.account, exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await tamilOpen.click();
+  await page.getByRole("dialog").getByRole("link", { name: tamil.Workspace.overview }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ta");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: new RegExp(tamil.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: tamil.Appearance.system }).click();
+  await changeLanguage(page, "ta", "en");
+
+  for (const [device, width] of [["desktop", 1440], ["mobile", 375]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await captureDashboard(page, `${device}-${theme}`);
+    }
+  }
+}
+
+async function assertDashboardReflow(page: Page, locale: string, width: number) {
+  expect(await page.evaluate(async () => {
+    await document.fonts.ready;
+    return Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth;
+  }), `dashboard reflow at ${width}px in ${locale}`).toBeLessThanOrEqual(0);
+}
+
+async function captureDashboard(page: Page, filename: string) {
+  await page.screenshot({
+    path: `test-results/dashboard-review/${filename}.png`,
+    fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }",
+  });
+}
+
+test("live dashboard, ambiguous save recovery, protected navigation and separate ownership", async ({ browser }) => {
   if (!emails.every((email) => /^business-verify-[a-f0-9]{32}@example\.test$/.test(email)) || !key || !password) {
     throw new Error("Missing disposable local browser verification configuration.");
   }
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  context.setDefaultTimeout(10_000);
+  context.setDefaultNavigationTimeout(15_000);
   try {
     const page = await context.newPage();
     await page.addInitScript(() => {
@@ -168,7 +270,7 @@ test("real onboarding, ambiguous-response recovery, protected reload and separat
     });
     const runtimeErrors: Error[] = [];
     page.on("pageerror", (error) => runtimeErrors.push(error));
-    await page.goto("/onboarding");
+    await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login$/);
     const blocked = await page.request.post(origin + "/onboarding/complete", { data: {} });
     expect(blocked.status()).toBe(403);
@@ -213,8 +315,8 @@ test("real onboarding, ambiguous-response recovery, protected reload and separat
     const replay = page.waitForResponse((response) => response.url().endsWith("/onboarding/complete"));
     await page.getByRole("button", { name: t.retry }).click();
     expect((await replay).status()).toBe(200);
-    await expect(page).toHaveURL(/\/account$/);
-    await expect(page.getByRole("heading", { name: t.completeTitle })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(t.completeTitle, { exact: true })).toBeVisible();
     await expect(page.getByText(firstName, { exact: true })).toBeVisible();
     const first = await getAccount(page.request, emails[0]);
     expect(first.onboarding_status).toBe("complete");
@@ -225,12 +327,37 @@ test("real onboarding, ambiguous-response recovery, protected reload and separat
     });
     await page.reload();
     await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => Object.values(localStorage).some((value) => value.includes("Ceylon Thread Studio")))).toBe(false);
     await page.goto("/onboarding");
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByLabel(t.fields.name)).toHaveCount(0);
+    await verifyDashboard(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await page.reload();
+    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    console.log("Local development dashboard at 1440px (browser cache disabled)", await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const scripts = (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+        .filter((entry) => new URL(entry.name).pathname.endsWith(".js"));
+      return {
+        layoutShift: (window as Window & { onboardingLayoutShift?: number }).onboardingLayoutShift,
+        scriptTransferBytes: scripts.reduce((bytes, entry) => bytes + entry.transferSize, 0),
+      };
+    }));
+    await cdp.detach();
     await keyboardLogout(page);
-    await page.goto("/onboarding");
+    await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login$/);
+    await fillPrivate(page, en.Auth.email, emails[0]);
+    await fillPrivate(page, en.Auth.password, password);
+    await page.getByRole("button", { name: en.Auth.login.title, exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    await keyboardLogout(page);
     expect(runtimeErrors).toHaveLength(0);
 
     await register(page, emails[1]);
@@ -241,7 +368,13 @@ test("real onboarding, ambiguous-response recovery, protected reload and separat
     await essentials(page, "Second Synthetic Business");
     await page.getByRole("button", { name: t.continue }).click();
     await page.getByRole("button", { name: t.submit }).click();
-    await expect(page.getByRole("heading", { name: t.completeTitle })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(t.completeTitle, { exact: true })).toBeVisible();
+    await expect(page.getByText(en.Dashboard.noObjectives)).toBeVisible();
+    await expect(page.getByText(t.fields.sales_channels, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(t.fields.market_experience, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(firstName, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Second Synthetic Business", { exact: true })).toBeVisible();
     const second = await getAccount(page.request, emails[1]);
     expect(second.business).toMatchObject({
       name: "Second Synthetic Business", objectives: [], market_experience: null, sales_channels: [],

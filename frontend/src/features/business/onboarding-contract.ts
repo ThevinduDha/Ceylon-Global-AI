@@ -80,6 +80,7 @@ export const accountSnapshotSchema = z.object({
 export const requiredFields = ["name", "business_type", "district_code", "business_stage", "primary_craft"] as const;
 export const storedFields = [...requiredFields, "sales_channels", "market_experience", "objectives"] as const;
 
+export type AccountSnapshot = z.output<typeof accountSnapshotSchema>;
 export type BusinessInput = z.output<typeof businessInputSchema>;
 export type BusinessFormValues = z.input<typeof businessInputSchema>;
 export type Business = z.output<typeof businessSchema>;

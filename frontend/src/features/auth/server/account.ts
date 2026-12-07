@@ -24,6 +24,11 @@ export async function accountSession() {
   }
 }
 
+export async function loadAccount() {
+  const session = await accountSession();
+  return session.status === 200 ? accountSnapshot(session.token, session.id) : session;
+}
+
 export function accountApi(token: string, fullName?: string) {
   return authenticatedApi(token, fullName === undefined ? "/me" : "/me/profile",
     fullName === undefined ? undefined : { full_name: fullName });

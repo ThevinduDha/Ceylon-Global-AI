@@ -38,8 +38,8 @@
     "start": "Start business setup",
     "accountLink": "Back to your account",
     "loginLink": "Sign in again",
+    "dashboardLink": "Open your dashboard",
     "completeTitle": "Business setup complete",
-    "completeDescription": "Your details are saved. You can return to your account anytime.",
     "essentials": "Business essentials",
     "experience": "Experience and goals",
     "essentialsHint": "Complete these required fields to continue.",
@@ -143,10 +143,30 @@
       "AUTH_REQUIRED": "Your session has ended. Sign in again to continue.",
       "FORBIDDEN": "This session cannot complete business setup. Sign in again.",
       "PROFILE_REQUIRED": "Set up your display profile before continuing.",
-      "ONBOARDING_ALREADY_COMPLETE": "A business is already saved for this account. Open your account to see it.",
+      "ONBOARDING_ALREADY_COMPLETE": "A business is already saved for this account. Open your dashboard to see it.",
       "VALIDATION_ERROR": "Check your business details and try again.",
       "SERVICE_UNAVAILABLE": "The service is temporarily unavailable.",
       "INTERNAL_ERROR": "Something went wrong while saving your business."
+    }
+  },
+  "Dashboard": {
+    "welcome": "Welcome, {name}",
+    "description": "Review your saved business details and the goals you chose.",
+    "business": "Business overview",
+    "province": "Province",
+    "noObjectives": "You haven’t added any business objectives. You can still review your saved business details here.",
+    "next": "What’s next",
+    "nextDescription": "Your business overview is available now. These tools are planned for future releases.",
+    "unavailable": "Dashboard temporarily unavailable",
+    "retryDescription": "We couldn’t confirm your session or load your business details. Try again.",
+    "capabilities": {
+      "products": "Product management",
+      "portfolio": "Digital portfolio",
+      "productUnderstanding": "AI product understanding",
+      "marketMatching": "Global market matching",
+      "pricing": "Pricing guidance",
+      "consultant": "AI business consultant",
+      "readiness": "Export readiness"
     }
   },
   "Workspace": {

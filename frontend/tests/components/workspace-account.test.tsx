@@ -22,8 +22,10 @@ it("uses the existing logout intent and keeps failure feedback visible in the ac
     action={<AccountLogoutItem />}
   />);
 
-  await user.click(screen.getByRole("button", { name: en.Workspace.accountMenu }));
-  await user.click(screen.getByRole("menuitem", { name: en.Account.logout }));
+  await user.tab();
+  expect(screen.getByRole("button", { name: en.Workspace.accountMenu })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await user.click(await screen.findByRole("menuitem", { name: en.Account.logout }));
 
   expect(fetchRequest).toHaveBeenCalledExactlyOnceWith("/auth/callback", {
     method: "POST",

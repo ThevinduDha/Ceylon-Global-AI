@@ -79,7 +79,8 @@ export function OnboardingForm() {
   const selected = objectives ?? [];
   const objectivesFull = selected.length >= objectiveLimit;
   const destination = error?.code === "AUTH_REQUIRED" || error?.code === "FORBIDDEN" ? "/login"
-    : error?.code === "PROFILE_REQUIRED" || error?.code === "ONBOARDING_ALREADY_COMPLETE" ? "/account" : undefined;
+    : error?.code === "PROFILE_REQUIRED" ? "/account"
+    : error?.code === "ONBOARDING_ALREADY_COMPLETE" ? "/dashboard" : undefined;
   const readOnly = pending || !!error?.uncertain || !!destination;
 
   useEffect(() => {
@@ -100,7 +101,7 @@ export function OnboardingForm() {
     setError(undefined);
     const result = await submitBusiness(values);
     if (result.status === "complete") {
-      router.replace("/account");
+      router.replace("/dashboard");
       return;
     }
     retryInput.current = result.uncertain ? values : null;
@@ -161,7 +162,7 @@ export function OnboardingForm() {
                 <p>{t(`errors.${error.code}`)}{error.uncertain && <> {t("retryHint")}</>}</p>
               </div>
               {destination && <Link replace prefetch={false} href={destination} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                {t(destination === "/login" ? "loginLink" : "accountLink")}
+                {t(destination === "/login" ? "loginLink" : destination === "/dashboard" ? "dashboardLink" : "accountLink")}
               </Link>}
             </div>
           )}

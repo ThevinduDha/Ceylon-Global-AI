@@ -1,0 +1,58 @@
+import { CircleAlert } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+
+import { buttonVariants } from "@/components/ui/button";
+import { accountDestination } from "@/features/auth/account-destination";
+import { AuthIntl } from "@/features/auth/components/auth-intl";
+import { AccountLogoutItem } from "@/features/auth/components/live-auth";
+import { loadAccount } from "@/features/auth/server/account";
+import { BusinessOverview } from "@/features/dashboard/business-overview";
+import { workspaceLinks } from "@/features/workspace/workspace-navigation";
+import { WorkspacePageHeading, WorkspaceShell } from "@/features/workspace/workspace-shell";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Workspace");
+  return { title: t("overview"), robots: { index: false, follow: false } };
+}
+
+export default async function DashboardPage() {
+  const snapshot = await loadAccount();
+  if (snapshot.status === 401 || snapshot.status === 403) redirect("/login");
+  if (snapshot.status === 200) {
+    const { account } = snapshot;
+    const destination = accountDestination(account);
+    if (destination !== "/dashboard") redirect(destination);
+    if (account.profile && account.business) {
+      const name = account.profile.full_name;
+      return (
+        <AuthIntl>
+          <WorkspaceShell active="overview" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
+            <BusinessOverview displayName={name} business={account.business} />
+          </WorkspaceShell>
+        </AuthIntl>
+      );
+    }
+  }
+
+  const t = await getTranslations("Dashboard");
+  const workspace = await getTranslations("Workspace");
+  const common = await getTranslations("Common");
+  return (
+    <WorkspaceShell active="overview" links={workspaceLinks}>
+      <WorkspacePageHeading title={workspace("overview")} />
+      <section aria-labelledby="dashboard-unavailable" className="max-w-xl space-y-4">
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive-soft p-4 text-destructive sm:p-5">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          <div className="min-w-0 space-y-1">
+            <h2 id="dashboard-unavailable" className="font-semibold">{t("unavailable")}</h2>
+            <p className="text-sm/relaxed">{t("retryDescription")}</p>
+          </div>
+        </div>
+        <a href="/dashboard" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>{common("retry")}</a>
+      </section>
+    </WorkspaceShell>
+  );
+}
