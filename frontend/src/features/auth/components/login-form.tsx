@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -21,6 +22,7 @@ export type LoginFormProps = {
 };
 
 export function LoginForm({ onSubmit }: LoginFormProps) {
+  const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [signedIn, setSignedIn] = useState(false);
   const {
@@ -56,12 +58,12 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
       {formError && <FormErrorAlert error={formError} />}
       {signedIn && (
-        <SuccessPanel title="Sign-in complete">
-          Your authentication adapter can now continue to the approved destination.
+        <SuccessPanel title={t("signedIn")}>
+          {t("signedInDetail")}
         </SuccessPanel>
       )}
       <TextField
-        label="Email address"
+        label={t("email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -75,11 +77,11 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
             href="/forgot-password"
             className="rounded-sm text-sm font-semibold text-primary hover:underline"
           >
-            Forgot password?
+            {t("forgotLink")}
           </a>
         </div>
         <PasswordField
-          label="Password"
+          label={t("password")}
           autoComplete="current-password"
           disabled={isSubmitting}
           registration={register("password")}
@@ -87,23 +89,23 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         />
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting ? "Signing in…" : t("login.title")}
       </Button>
       <div className="grid gap-3 border-t pt-5">
         <AuthFormFooter
-          prompt="New to Ceylon Global AI?"
+          prompt={t("newHere")}
           href="/register"
-          linkLabel="Create an account"
+          linkLabel={t("register.eyebrow")}
         />
         <AuthFormFooter
-          prompt="Still waiting for your code?"
+          prompt={t("waitingCode")}
           href="/verify-email"
-          linkLabel="Verify email"
+          linkLabel={t("verifyButton")}
         />
       </div>
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
-          Signing in. Please wait.
+          {t("signingIn")}
         </p>
       )}
     </form>

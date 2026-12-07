@@ -60,4 +60,4 @@ npm.cmd run dev -- --hostname 127.0.0.1
 
 Open `http://localhost:3000/register` and use a unique synthetic `@example.test` address. Read the signup code at `http://127.0.0.1:54324`, verify it, then sign in through `/login`. Use `/account` to save the profile and reload to confirm it persists. Sign out and revisit `/account` to check the redirect. Use `/forgot-password` and `/reset-password` to exercise recovery with a new password, then sign in again. Repeat with a separate browser profile and synthetic account to check that each user sees only their own profile. Keep all codes, passwords and tokens out of logs and browser test artifacts.
 
-The account flow is enabled only in the explicit local development mode. Hosted activation and full translations and theme controls remain separate milestones.
+The account flow is enabled only in the explicit local development mode. Use Language and Appearance in the headers to review English, Sinhala, and Tamil in light, dark, or system mode. Hosted activation remains a separate milestone.

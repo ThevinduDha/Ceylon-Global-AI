@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import tamil from "@/i18n/messages/ta.json";
+import { render } from "../render-with-intl";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -95,7 +97,7 @@ describe("login form", () => {
           status: "error",
           formError: {
             code: "invalid_credentials",
-            message: "We couldn’t sign you in. Check your details or use account help.",
+            message: "Couldn’t sign in. Check your details or use account help.",
           },
         })}
       />,
@@ -106,7 +108,7 @@ describe("login form", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn’t sign you in. Check your details or use account help.",
+      "Couldn’t sign in. Check your details or use account help.",
     );
   });
 });
@@ -186,4 +188,14 @@ describe("registration flow", () => {
     expect(screen.getByLabelText("Email address")).toHaveValue("Maker@Example.com");
     expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled();
   });
+});
+
+
+it("renders Tamil validation for an empty login submission", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  render(<LoginForm onSubmit={onSubmit} />, "ta");
+  await user.click(screen.getByRole("button", { name: tamil.Auth.login.title }));
+  expect(screen.getByLabelText(tamil.Auth.email)).toHaveAccessibleDescription(tamil.Validation.emailRequired);
+  expect(onSubmit).not.toHaveBeenCalled();
 });

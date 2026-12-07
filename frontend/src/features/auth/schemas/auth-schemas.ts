@@ -6,28 +6,28 @@ const nameEdges = /^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2
 export const canonicalName = (value: string) => value.replace(nameEdges, "");
 export const fullNameSchema = z.string().transform(canonicalName).refine(
   (name) => [...name].length >= 1 && [...name].length <= 100 && !/[\u0000\ud800-\udfff]/u.test(name),
-  "Enter a valid full name of 1 to 100 characters.",
+  "fullName",
 );
-const codeSchema = z.string().refine((code) => /^[0-9]{6}$/.test(code.trim()), "Enter the six-digit code.");
+const codeSchema = z.string().refine((code) => /^[0-9]{6}$/.test(code.trim()), "code");
 
 const requiredEmail = z
   .string()
-  .refine((value) => value.trim().length > 0, "Enter your email address.")
+  .refine((value) => value.trim().length > 0, "emailRequired")
   .refine(
     (value) => z.email().safeParse(value.trim()).success,
-    "Enter a valid email address.",
+    "emailInvalid",
   );
 
 const requiredNewPassword = z
   .string()
   .min(1, "Enter a password.")
   .refine((password) => [...password].length >= NEW_PASSWORD_MIN_LENGTH,
-    `Use at least ${NEW_PASSWORD_MIN_LENGTH} characters.`,
-  ).refine((password) => new TextEncoder().encode(password).length <= 72 && !/[\u0000\ud800-\udfff]/u.test(password), "Use a valid password of no more than 72 UTF-8 bytes.");
+    "passwordMin",
+  ).refine((password) => new TextEncoder().encode(password).length <= 72 && !/[\u0000\ud800-\udfff]/u.test(password), "passwordMax");
 
 export const loginSchema = z.object({
   email: requiredEmail,
-  password: z.string().min(1, "Enter your password."),
+  password: z.string().min(1, "passwordRequired"),
 });
 
 export const registrationSchema = z
@@ -35,10 +35,10 @@ export const registrationSchema = z
     fullName: fullNameSchema,
     email: requiredEmail,
     password: requiredNewPassword,
-    confirmPassword: z.string().min(1, "Confirm your password."),
+    confirmPassword: z.string().min(1, "confirmPassword"),
   })
   .refine((values) => values.password === values.confirmPassword, {
-    message: "Passwords must match.",
+    message: "passwordsMatch",
     path: ["confirmPassword"],
   });
 
@@ -54,9 +54,9 @@ export const resetPasswordSchema = z
     email: requiredEmail,
     code: codeSchema,
     newPassword: requiredNewPassword,
-    confirmPassword: z.string().min(1, "Confirm your new password."),
+    confirmPassword: z.string().min(1, "confirmNewPassword"),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
-    message: "Passwords must match.",
+    message: "passwordsMatch",
     path: ["confirmPassword"],
   });

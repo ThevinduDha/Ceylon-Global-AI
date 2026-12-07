@@ -1,9 +1,10 @@
+import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { AccountForm } from "@/features/auth/components/live-auth";
-import { authMessages as copy } from "@/features/auth/messages";
+import { getTranslations } from "next-intl/server";
 import { accountApi, accountSession } from "@/features/auth/server/account";
 
 const accountSchema = z.object({
@@ -11,6 +12,11 @@ const accountSchema = z.object({
   profile: z.object({ id: z.string().uuid(), full_name: z.string() }).nullable(),
 });
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Account");
+  return { title: t("title"), description: t("description") };
+}
 
 export default async function AccountPage() {
   const session = await accountSession();
@@ -32,10 +38,12 @@ export default async function AccountPage() {
   }
   if (rejected) redirect("/login");
 
-  return <AuthShell {...copy.account}>
+  const t = await getTranslations("Account");
+  const auth = await getTranslations("Auth.errors");
+  return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}>
     {account ? <div className="grid gap-5">
       {account.profile && <p className="break-words font-medium">{account.profile.full_name}</p>}
       <AccountForm needsProfile={!account.profile} />
-    </div> : <p role="alert">{copy.unavailable}</p>}
-  </AuthShell>;
+    </div> : <p role="alert">{auth("service_unavailable")}</p>}
+  </AuthShell></AuthIntl>;
 }

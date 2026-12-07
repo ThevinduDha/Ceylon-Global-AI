@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { AuthUiCallbacks } from "@/features/auth/types/auth";
@@ -18,13 +19,14 @@ export function RegistrationFlow({
   onVerifyEmail,
   onResendVerification,
 }: RegistrationFlowProps) {
+  const t = useTranslations("Auth");
   const [pendingEmail, setPendingEmail] = useState<string>();
 
   if (pendingEmail) {
     return (
       <div id="verify-email" className="grid gap-5">
         <InformationPanel>
-          If this email can be registered, we’ll send a verification code.
+          {t("verificationPending")}
         </InformationPanel>
         <VerifyEmailForm
           initialEmail={pendingEmail}

@@ -13,7 +13,7 @@ type PlatformAccessDialogProps = {
 };
 
 export function PlatformAccessDialog({ action, label, className, variant = "default", showArrow = false }: PlatformAccessDialogProps) {
-  return <Link href={action === "login" ? "/login" : "/register"} className={cn(buttonVariants({ variant }), className)}>
+  return <Link href={action === "login" ? "/login" : "/register"} className={cn(buttonVariants({ variant }), "min-w-0 whitespace-normal py-2 text-center", className)}>
     {label}
     {showArrow && <ArrowRight aria-hidden="true" />}
   </Link>;

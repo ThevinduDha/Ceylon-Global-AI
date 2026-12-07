@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useValidationMessage } from "./validation-message";
 import { NEW_PASSWORD_MIN_LENGTH } from "@/features/auth/schemas/auth-schemas";
 
 type TextFieldProps = {
@@ -32,6 +34,7 @@ export function TextField({
   inputMode,
 }: TextFieldProps) {
   const id = useId();
+  const validation = useValidationMessage();
   const errorId = `${id}-error`;
 
   return (
@@ -50,7 +53,7 @@ export function TextField({
       />
       {error && (
         <p id={errorId} className="text-sm text-destructive">
-          {error.message}
+          {validation(error.message)}
         </p>
       )}
     </div>
@@ -75,7 +78,9 @@ export function PasswordField({
   showGuidance = false,
 }: PasswordFieldProps) {
   const id = useId();
+  const validation = useValidationMessage();
   const errorId = `${id}-error`;
+  const t = useTranslations("Auth");
   const guidanceId = `${id}-guidance`;
   const [visible, setVisible] = useState(false);
   const describedBy = [error ? errorId : null, showGuidance ? guidanceId : null]
@@ -101,7 +106,7 @@ export function PasswordField({
           variant="ghost"
           size="icon"
           disabled={disabled}
-          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-label={t(visible ? "hidePassword" : "showPassword", { label: label.toLowerCase() })}
           aria-pressed={visible}
           className="absolute top-0 right-0 rounded-l-none text-muted-foreground"
           onClick={() => setVisible((value) => !value)}
@@ -115,13 +120,12 @@ export function PasswordField({
       </div>
       {showGuidance && (
         <p id={guidanceId} className="text-sm text-muted-foreground">
-          Use at least {NEW_PASSWORD_MIN_LENGTH} characters. Spaces and all
-          scripts are allowed.
+          {t("guidance", { min: NEW_PASSWORD_MIN_LENGTH })}
         </p>
       )}
       {error && (
         <p id={errorId} className="text-sm text-destructive">
-          {error.message}
+          {validation(error.message)}
         </p>
       )}
     </div>

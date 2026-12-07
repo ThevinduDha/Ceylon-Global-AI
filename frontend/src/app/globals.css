@@ -1,9 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/noto-sans-sinhala";
+@import "@fontsource-variable/noto-sans-tamil";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-sans: var(--type-sans);
+  --font-heading: var(--type-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -13,6 +19,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-strong: var(--primary-strong);
+  --color-brand-band: var(--brand-band);
+  --color-brand-band-foreground: var(--brand-band-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -41,11 +49,18 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 0.25rem);
   --radius-2xl: calc(var(--radius) + 0.75rem);
-  --shadow-panel: 0 1px 2px rgb(23 43 43 / 0.06);
+  --shadow-panel: var(--panel-shadow);
 }
 
 :root {
   color-scheme: light;
+  --type-sans: "Geist Variable", "Noto Sans Sinhala Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
+  --motion-press: 150ms;
+  --motion-hover: 200ms;
+  --motion-overlay: 220ms;
+  --motion-reveal: 400ms;
+  --ease-out-refined: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --panel-shadow: 0 1px 2px rgb(23 43 43 / 0.08);
 
   --brand-primary: #176b55;
   --brand-primary-dark: #123e34;
@@ -69,6 +84,8 @@
   --primary: var(--brand-primary);
   --primary-foreground: var(--brand-surface);
   --primary-strong: var(--brand-primary-dark);
+  --brand-band: var(--brand-primary-dark);
+  --brand-band-foreground: #f8f5ec;
   --secondary: #e6f0eb;
   --secondary-foreground: var(--primary-strong);
   --muted: #edf1ee;
@@ -95,6 +112,59 @@
   --radius: 0.75rem;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #111a17;
+  --foreground: #eef3ed;
+  --card: #192520;
+  --popover: #202d26;
+  --primary: #83cfad;
+  --primary-foreground: #0d241b;
+  --primary-strong: #a0dfbf;
+  --brand-band: #142e25;
+  --secondary: #263b30;
+  --secondary-foreground: #d5ece0;
+  --muted: #22312a;
+  --muted-foreground: #afbeb6;
+  --accent: #e1bf83;
+  --accent-foreground: #272013;
+  --destructive: #ffaaa3;
+  --destructive-foreground: #371714;
+  --destructive-soft: #382323;
+  --success: #8fdeac;
+  --success-soft: #1c3227;
+  --warning: #f0bc7e;
+  --warning-soft: #362c22;
+  --information: #a7cbff;
+  --information-soft: #202f42;
+  --border: #34483e;
+  --input: #82998b;
+  --chart-4: #e3acc8;
+  --chart-5: #a9bae1;
+  --panel-shadow: 0 1px 3px rgb(0 0 0 / 0.26);
+}
+
+:lang(ta) {
+  --type-sans: "Geist Variable", "Noto Sans Tamil Variable", "Noto Sans Sinhala Variable", system-ui, sans-serif;
+}
+
+@layer utilities {
+  :lang(si), :lang(ta) {
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+
+  :is(:lang(si), :lang(ta)):is(h1, h2, h3) {
+    line-height: 1.4;
+  }
+
+  :is(:lang(si), :lang(ta)):is(button, a)[class~="group/button"] {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -106,6 +176,42 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  :where([lang="si"], [lang="ta"]) {
+    font-family: var(--type-sans);
+    line-height: 1.65;
+    --tracking-tight: 0em;
+    --tracking-tighter: 0em;
+  }
+}
+
+@utility motion-control {
+  transition-property: background-color, border-color, color, box-shadow, translate;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--ease-out-refined);
+}
+
+.motion-control:active {
+  transition-duration: var(--motion-press);
+}
+
+@keyframes craft-reveal {
+  from { translate: 0 0.375rem; }
+  to { translate: 0 0; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-reveal {
+      animation: craft-reveal var(--motion-reveal) var(--ease-out-refined) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+
+    .motion-reveal:focus-within {
+      animation: none;
+    }
   }
 }
 

@@ -19,18 +19,15 @@ const formErrorFor = (scenario: AuthPreviewScenario): FormError | undefined => {
     case "generic_error":
       return {
         code: "invalid_credentials",
-        message: "We couldn’t sign you in. Check your details or use account help.",
       };
     case "rate_limited":
       return {
         code: "rate_limited",
-        message: "Too many attempts were made. Please wait before trying again.",
         retryAfterSeconds: 45,
       };
     case "expired_code":
       return {
         code: "invalid_or_expired_code",
-        message: "This code is invalid or has expired. Request a new code and try again.",
       };
     default:
       return undefined;
@@ -50,7 +47,7 @@ export function createAuthPreviewCallbacks(
       if (scenario === "field_error") {
         return {
           status: "error",
-          fieldErrors: { email: "Check the email format and try again." },
+          fieldErrors: { email: "emailInvalid" },
         };
       }
       const formError = formErrorFor(scenario);
@@ -66,7 +63,7 @@ export function createAuthPreviewCallbacks(
         return {
           status: "error",
           fieldErrors: {
-            email: "Review this email address before continuing.",
+            email: "emailInvalid",
           },
         };
       }
@@ -82,7 +79,7 @@ export function createAuthPreviewCallbacks(
       if (scenario === "field_error") {
         return {
           status: "error",
-          fieldErrors: { code: "Review the code and try again." },
+          fieldErrors: { code: "code" },
         };
       }
       const formError = formErrorFor(scenario);
@@ -106,7 +103,7 @@ export function createAuthPreviewCallbacks(
       if (scenario === "field_error") {
         return {
           status: "error",
-          fieldErrors: { email: "Review this email address before continuing." },
+          fieldErrors: { email: "emailInvalid" },
         };
       }
       const formError = formErrorFor(scenario);
@@ -121,7 +118,7 @@ export function createAuthPreviewCallbacks(
       if (scenario === "field_error") {
         return {
           status: "error",
-          fieldErrors: { code: "Review the recovery code and try again." },
+          fieldErrors: { code: "code" },
         };
       }
       const formError = formErrorFor(scenario);
@@ -134,11 +131,4 @@ export function createAuthPreviewCallbacks(
   } satisfies AuthUiCallbacks;
 }
 
-export const previewScenarioLabels: Record<AuthPreviewScenario, string> = {
-  success: "Success",
-  delayed: "Delayed success",
-  field_error: "Server field error",
-  generic_error: "Generic failure",
-  rate_limited: "Rate limited",
-  expired_code: "Invalid or expired code",
-};
+export const previewScenarios = ["success", "delayed", "field_error", "generic_error", "rate_limited", "expired_code"] as const satisfies readonly AuthPreviewScenario[];

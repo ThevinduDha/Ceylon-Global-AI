@@ -35,6 +35,7 @@ Ceylon Global AI is a competition project building a premium AI-powered SaaS pla
 - Keep TypeScript strict. Reuse the established shadcn/ui primitives, shared components and layout primitives. Compose existing variants before creating new ones.
 - Establish locale and theme conventions early. Build new user-facing features with English, Sinhala and Tamil messages, language-appropriate typography, and persistent light, dark and system preferences. Use semantic CSS tokens and check mobile, tablet, laptop and desktop layouts.
 - Provide labeled fields, visible keyboard focus, accessible navigation, forms, charts and AI interactions, and consistent loading, empty, error and success states. Use React Hook Form and Zod when the form or validation warrants them.
+- Use purposeful motion to clarify interaction and state. Prefer CSS for simple transitions and opacity or transform for movement. Respect reduced motion, preserve keyboard access and stable layouts, keep client code small, and keep essential content and authentication usable without animation.
 - Prefer Server Components where appropriate. Use Client Components for interactivity, browser APIs or client state, and keep the client boundary as small as practical.
 - Keep production credentials and private user data out of source and samples. Review shared token and component changes across affected screens. See the [design system guide](docs/architecture/design-system.md).
 

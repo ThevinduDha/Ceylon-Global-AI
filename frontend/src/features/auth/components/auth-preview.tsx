@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { FlaskConical } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -13,7 +14,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 import { VerifyEmailForm } from "./verify-email-form";
 import {
   createAuthPreviewCallbacks,
-  previewScenarioLabels,
+  previewScenarios,
   type AuthPreviewScenario,
 } from "@/features/auth/mocks/auth-preview-callbacks";
 
@@ -24,86 +25,55 @@ type AuthPreviewScreen =
   | "forgot"
   | "reset";
 
-const screens: Record<
-  AuthPreviewScreen,
-  { label: string; title: string; description: string; eyebrow: string }
-> = {
-  login: {
-    label: "Login",
-    title: "Welcome back",
-    description: "Sign in to continue building your path from local craft to global markets.",
-    eyebrow: "Secure account access",
-  },
-  register: {
-    label: "Register",
-    title: "Create your account",
-    description: "Start with your account details. Business and product information come later.",
-    eyebrow: "Join Ceylon Global AI",
-  },
-  verify: {
-    label: "Verify email",
-    title: "Verify your email",
-    description: "Enter the code sent to your email address to finish account verification.",
-    eyebrow: "One more step",
-  },
-  forgot: {
-    label: "Forgot password",
-    title: "Recover your account",
-    description: "Enter your email address and we’ll send recovery instructions when possible.",
-    eyebrow: "Account help",
-  },
-  reset: {
-    label: "Reset password",
-    title: "Choose a new password",
-    description: "Use the recovery code from your email and set a new password for your account.",
-    eyebrow: "Secure password reset",
-  },
-};
-
-const scenarios = Object.keys(previewScenarioLabels) as AuthPreviewScenario[];
+const screens = ["login", "register", "verify", "forgot", "reset"] as const;
 
 export function AuthPreview() {
+  const t = useTranslations("Preview");
+  const auth = useTranslations("Auth");
+  const nav = useTranslations("Navigation");
   const [screen, setScreen] = useState<AuthPreviewScreen>("login");
   const [scenario, setScenario] = useState<AuthPreviewScenario>("success");
   const callbacks = useMemo(
     () => createAuthPreviewCallbacks(scenario),
     [scenario],
   );
-  const copy = screens[screen];
+  const title = screen === "login" ? t("welcome") : screen === "register" ? t("create") : auth(`${screen}.title`);
+  const description = auth(`${screen}.description`);
+  const eyebrow = auth(`${screen}.eyebrow`);
   const formKey = `${screen}-${scenario}`;
 
   const previewControls = (
     <aside
-      aria-label="Authentication UI preview controls"
+      aria-label={t("controls")}
       className="mb-5 rounded-xl border border-warning/30 bg-warning-soft p-4"
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="border-warning/40 text-warning">
           <FlaskConical aria-hidden="true" />
-          UI preview only
+          {t("badge")}
         </Badge>
         <p className="text-xs text-muted-foreground">
-          Synthetic callbacks only. No account, session, or network request is created.
+          {t("notice")}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="preview-screen">Screen</Label>
+          <Label htmlFor="preview-screen">{t("screen")}</Label>
           <select
             id="preview-screen"
             value={screen}
             onChange={(event) => setScreen(event.target.value as AuthPreviewScreen)}
             className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {(Object.keys(screens) as AuthPreviewScreen[]).map((value) => (
+            {screens.map((value) => (
               <option key={value} value={value}>
-                {screens[value].label}
+                {value === "login" ? nav("login") : value === "register" ? auth("register.title") : t(value)}
               </option>
             ))}
           </select>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="preview-scenario">Mock response</Label>
+          <Label htmlFor="preview-scenario">{t("response")}</Label>
           <select
             id="preview-scenario"
             value={scenario}
@@ -112,9 +82,9 @@ export function AuthPreview() {
             }
             className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {scenarios.map((value) => (
+            {previewScenarios.map((value) => (
               <option key={value} value={value}>
-                {previewScenarioLabels[value]}
+                {t(value)}
               </option>
             ))}
           </select>
@@ -124,7 +94,7 @@ export function AuthPreview() {
   );
 
   return (
-    <AuthShell {...copy} previewControls={previewControls}>
+    <AuthShell title={title} description={description} eyebrow={eyebrow} previewControls={previewControls}>
       <div key={formKey}>
         {screen === "login" && <LoginForm onSubmit={callbacks.onLogin} />}
         {screen === "register" && (

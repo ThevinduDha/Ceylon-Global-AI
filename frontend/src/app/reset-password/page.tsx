@@ -1,7 +1,14 @@
+import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { LiveAuth } from "@/features/auth/components/live-auth";
-import { authMessages as copy } from "@/features/auth/messages";
+import { getTranslations } from "next-intl/server";
 
-export default function Page() {
-  return <AuthShell {...copy.reset}><LiveAuth screen="reset" /></AuthShell>;
+export async function generateMetadata() {
+  const t = await getTranslations("Auth.reset");
+  return { title: t("title"), description: t("description") };
+}
+
+export default async function Page() {
+  const t = await getTranslations("Auth.reset");
+  return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}><LiveAuth screen="reset" /></AuthShell></AuthIntl>;
 }

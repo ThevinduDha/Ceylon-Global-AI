@@ -1,0 +1,505 @@
+{
+  "Navigation": {
+    "home": "Home",
+    "features": "Features",
+    "journey": "How It Works",
+    "about": "About",
+    "primary": "Primary navigation",
+    "mobile": "Mobile navigation",
+    "footer": "Footer navigation",
+    "brandHome": "Ceylon Global AI home",
+    "open": "Open navigation menu",
+    "close": "Close navigation menu",
+    "getStarted": "Get Started",
+    "login": "Login",
+    "backHome": "Back to home",
+    "language": "Language",
+    "languageError": "Language could not be changed. Try again."
+  },
+  "Appearance": {
+    "label": "Appearance",
+    "current": "Appearance: {mode}",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "Accessibility": {
+    "skip": "Skip to content",
+    "close": "Close"
+  },
+  "Common": {
+    "error": "Something went wrong",
+    "tryAgain": "Please try again in a moment.",
+    "retry": "Retry",
+    "loading": "Loading…"
+  },
+  "Account": {
+    "eyebrow": "Your workspace",
+    "title": "Your account",
+    "description": "View or set up your profile.",
+    "save": "Save profile",
+    "logout": "Sign out"
+  },
+  "Validation": {
+    "fullName": "Enter a valid full name of 1 to {max} characters.",
+    "code": "Enter the six-digit code.",
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "passwordMin": "Use at least {min} characters.",
+    "passwordMax": "Use a valid password of no more than {max} UTF-8 bytes.",
+    "confirmPassword": "Confirm your password.",
+    "confirmNewPassword": "Confirm your new password.",
+    "passwordsMatch": "Passwords must match.",
+    "invalidField": "Check this field and try again."
+  },
+  "Auth": {
+    "login": {
+      "eyebrow": "Account access",
+      "title": "Sign in",
+      "description": "Open your Ceylon Global AI account."
+    },
+    "register": {
+      "eyebrow": "Create an account",
+      "title": "Register",
+      "description": "Verify your email to get started."
+    },
+    "verify": {
+      "eyebrow": "Account verification",
+      "title": "Verify your email",
+      "description": "Enter the six-digit code from your email."
+    },
+    "forgot": {
+      "eyebrow": "Account help",
+      "title": "Recover your account",
+      "description": "Request a password reset code."
+    },
+    "reset": {
+      "eyebrow": "Password recovery",
+      "title": "Choose a new password",
+      "description": "Enter your recovery code and a new password."
+    },
+    "shell": {
+      "eyebrow": "From local craft to global opportunity",
+      "title": "Build your export journey with clarity.",
+      "description": "A focused workspace for Sri Lankan artisans to present their work, understand new markets, and prepare for international growth.",
+      "readiness": "A guided export-readiness workspace",
+      "accessible": "An accessible account experience",
+      "artisans": "Designed for Sri Lankan craft businesses"
+    },
+    "email": "Email address",
+    "fullName": "Full name",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "verificationCode": "Verification code",
+    "recoveryCode": "Recovery code",
+    "showPassword": "Show {label}",
+    "hidePassword": "Hide {label}",
+    "guidance": "Use at least {min} characters. Spaces and all scripts are allowed.",
+    "forgotLink": "Forgot password?",
+    "newHere": "New to Ceylon Global AI?",
+    "waitingCode": "Still waiting for your code?",
+    "alreadyAccount": "Already have an account?",
+    "createAccount": "Create account",
+    "verifyButton": "Verify email",
+    "signedIn": "Sign-in complete",
+    "signedInDetail": "Your authentication adapter can now continue to the approved destination.",
+    "signingIn": "Signing in…",
+    "creating": "Creating account…",
+    "verifying": "Verifying…",
+    "sending": "Sending instructions…",
+    "updating": "Updating password…",
+    "resending": "Requesting another code. Please wait.",
+    "resend": "Resend code",
+    "resendIn": "Resend in {seconds}s",
+    "resendStatus": "You can request another code in {seconds} seconds.",
+    "noCode": "Didn’t receive a code?",
+    "verificationPending": "If this email can be registered, we’ll send a verification code.",
+    "verificationResent": "If this email can be registered, we’ll send a new verification code.",
+    "emailVerified": "Email verified",
+    "freshLogin": "Sign in with your password.",
+    "checkEmail": "Check your email",
+    "recoveryRequested": "If an account matches this email, we’ll send a recovery code.",
+    "enterRecovery": "Enter recovery code",
+    "readyAgain": "Ready to try again?",
+    "returnLogin": "Return to sign in",
+    "sendRecovery": "Send recovery code",
+    "remembered": "Remembered your password?",
+    "passwordUpdated": "Password updated",
+    "passwordUpdatedDetail": "Your password has been reset. Sign in again with your new password.",
+    "resetButton": "Reset password",
+    "needRecovery": "Need a new recovery code?",
+    "restartRecovery": "Start recovery again",
+    "backAccount": "Back to your account?",
+    "errorTitle": "We couldn’t complete that request",
+    "retryIn": "Try again in {seconds} seconds.",
+    "errors": {
+      "invalid_credentials": "Couldn’t sign in. Check your details or use account help.",
+      "invalid_or_expired_code": "The code is invalid or expired. Request a new code and try again.",
+      "invalid_input": "Check the marked fields and try again.",
+      "network_error": "Check your connection and try again.",
+      "rate_limited": "Too many requests. Wait before trying again.",
+      "service_unavailable": "The account service is temporarily unavailable. Try again.",
+      "logout": "This browser was signed out. The service could not confirm session revocation.",
+      "differentPassword": "Choose a different password and request a new recovery code."
+    }
+  },
+  "Landing": {
+    "hero": {
+      "eyebrow": "Local craft. Global opportunity.",
+      "title": "Sri Lankan craftsmanship meets <highlight>global markets</highlight>",
+      "description": "Ceylon Global AI is being designed to help Sri Lankan artisans and small businesses organise their products, understand international opportunities, and prepare for export with greater confidence.",
+      "explore": "Explore the platform",
+      "learn": "Learn more",
+      "principles": "Platform principles",
+      "local": "Built for Sri Lankan makers",
+      "human": "Human-centred decision support",
+      "responsible": "Capabilities introduced responsibly",
+      "image": "Abstract illustration connecting a textile-inspired craft motif with global market signals",
+      "caption": "Original illustrative concept — no product photography or market data shown."
+    },
+    "problem": {
+      "eyebrow": "The challenge",
+      "title": "Exceptional craft deserves clearer pathways",
+      "description": "Quality and originality alone do not make international markets easy to navigate. Small producers often have to piece together critical information from many places."
+    },
+    "solution": {
+      "eyebrow": "Our approach",
+      "title": "One platform for better-informed preparation",
+      "description": "Ceylon Global AI is being built as a decision-support system that connects digital product management, market context, and export-readiness guidance. It is designed to make preparation clearer while keeping every business decision with the artisan or entrepreneur.",
+      "limit": "The platform will not promise export success, profits, or marketplace approval. Its role is to help users organise evidence and make more informed choices.",
+      "explore": "Explore planned capabilities"
+    },
+    "features": {
+      "eyebrow": "Platform roadmap",
+      "title": "Capabilities designed around the artisan journey",
+      "description": "These areas describe the direction of the platform. Advanced intelligence, pricing, and consultant features are planned and are not yet operational."
+    },
+    "journey": {
+      "eyebrow": "How it works",
+      "title": "A practical path from profile to preparation",
+      "description": "The planned journey keeps product information and next steps organised without replacing expert advice or business judgement."
+    },
+    "audience": {
+      "eyebrow": "Built with purpose",
+      "title": "Designed for Sri Lanka’s emerging craft businesses",
+      "description": "The first pilot focuses on batik and handmade textiles. Other craft sectors may be considered later as the platform and its evidence base mature."
+    },
+    "cta": {
+      "eyebrow": "Shape the next chapter",
+      "title": "Prepare local craftsmanship for a wider world",
+      "description": "Explore the direction of Ceylon Global AI and be ready when artisan onboarding becomes available.",
+      "review": "Review planned features"
+    },
+    "footer": {
+      "description": "A decision-support platform being built for Sri Lankan artisans and small craft businesses exploring international opportunities.",
+      "explore": "Explore",
+      "copyright": "© {year} Ceylon Global AI.",
+      "project": "University technology competition project · Sri Lanka"
+    },
+    "items": {
+      "visibility": {
+        "title": "Market visibility",
+        "description": "Reliable information about overseas demand and suitable markets can be difficult to find."
+      },
+      "pricingContext": {
+        "title": "Pricing context",
+        "description": "Comparing similar products, positioning, and international price expectations takes time."
+      },
+      "presentation": {
+        "title": "Digital presentation",
+        "description": "Strong product stories, consistent details, and professional imagery are not always easy to maintain."
+      },
+      "complexity": {
+        "title": "Export complexity",
+        "description": "Documentation, packaging, and market requirements can feel fragmented and unfamiliar."
+      },
+      "discovery": {
+        "title": "Opportunity discovery",
+        "description": "Small businesses need a clearer way to identify promising international pathways."
+      },
+      "product": {
+        "title": "Product Understanding",
+        "description": "Organise structured product details, with future AI-assisted analysis to help describe craft attributes."
+      },
+      "market": {
+        "title": "Market Intelligence",
+        "description": "Explore relevant international opportunities and comparable products as data services are introduced."
+      },
+      "pricing": {
+        "title": "Pricing Insights",
+        "description": "Build toward evidence-supported pricing guidance using clear inputs and comparable market context."
+      },
+      "portfolio": {
+        "title": "Digital Portfolio",
+        "description": "Present products consistently through a professional, organised digital collection."
+      },
+      "export": {
+        "title": "Export Readiness",
+        "description": "Follow practical guidance for preparing product and business information for overseas opportunities."
+      },
+      "consultant": {
+        "title": "AI Consultant",
+        "description": "Receive future knowledge-based assistance designed to support—not replace—business decisions."
+      },
+      "profile": {
+        "title": "Create your profile",
+        "description": "Set up an account and add essential information about your craft business."
+      },
+      "describe": {
+        "title": "Describe your products",
+        "description": "Add product information, materials, techniques, and images in one place."
+      },
+      "insights": {
+        "title": "Explore future insights",
+        "description": "Review market context and recommendations as those capabilities become available."
+      },
+      "prepare": {
+        "title": "Prepare for opportunities",
+        "description": "Organise product and business information for informed international market exploration."
+      },
+      "artisans": {
+        "title": "Sri Lankan artisans",
+        "description": "Independent makers who want a clearer path from local craft to international discovery."
+      },
+      "batik": {
+        "title": "Batik and textile producers",
+        "description": "The initial pilot community for product presentation and market-readiness workflows."
+      },
+      "small": {
+        "title": "Small craft businesses",
+        "description": "Studios and teams seeking practical tools to organise products and business information."
+      },
+      "entrepreneurs": {
+        "title": "Export-minded entrepreneurs",
+        "description": "Founders evaluating international opportunities with care and better context."
+      },
+      "workspace": {
+        "title": "One connected workspace",
+        "description": "Bring product information, portfolio preparation, and future market guidance together."
+      },
+      "decisions": {
+        "title": "Decisions with context",
+        "description": "Support human judgement with clear, explainable information as platform capabilities grow."
+      }
+    },
+    "status": {
+      "planned": "Planned capability",
+      "futureGuidance": "Future guidance",
+      "plannedGuidance": "Planned guidance",
+      "future": "Future capability"
+    }
+  },
+  "Design": {
+    "visuals": "Photography and layouts",
+    "title": "Design system",
+    "reference": "Development reference",
+    "description": "Shared foundations and interface components for Ceylon Global AI.",
+    "onPage": "On this page",
+    "foundations": "Foundations",
+    "foundationsDetail": "Jade, craft gold, and quiet neutrals take their cues from Sri Lankan handwoven textiles.",
+    "controls": "Controls",
+    "controlsDetail": "Buttons and labeled fields for actions, selection, and validation.",
+    "feedback": "Feedback",
+    "feedbackDetail": "Use text and icons alongside color to show outcomes and progress.",
+    "motion": "Motion",
+    "motionDetail": "Controls respond quickly, overlays settle once, and progress communicates the current state.",
+    "states": "Application states",
+    "statesDetail": "These fictional examples stack on phones and sit side by side on larger screens.",
+    "paletteTitle": "Semantic palette",
+    "palette": {
+      "primary": "Primary action",
+      "brand-band": "Brand surface",
+      "accent": "Craft gold",
+      "background": "Canvas",
+      "card": "Surface",
+      "foreground": "Body text",
+      "muted-foreground": "Supporting text",
+      "input": "Control boundary",
+      "success": "Success",
+      "warning": "Warning",
+      "destructive": "Error",
+      "information": "Information"
+    },
+    "typography": "Typography",
+    "pageTitle": "Page title",
+    "outlook": "Market outlook",
+    "sectionTitle": "Section title",
+    "opportunities": "Export opportunities",
+    "bodyLabel": "Body and supporting text",
+    "compare": "Compare markets for handmade goods.",
+    "currency": "Currency and lead time are shown per market.",
+    "buttons": "Buttons",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "outline": "Outline",
+    "ghost": "Ghost",
+    "destructive": "Destructive",
+    "link": "Link style",
+    "disabled": "Disabled",
+    "saving": "Saving…",
+    "alerts": {
+      "success": {
+        "title": "Ready for review",
+        "description": "All required sample fields are complete."
+      },
+      "warning": {
+        "title": "Details needed",
+        "description": "Add a material description before review."
+      },
+      "information": {
+        "title": "Preview only",
+        "description": "These examples use fictional data."
+      },
+      "destructive": {
+        "title": "Upload unavailable",
+        "description": "Try again once your connection is restored."
+      }
+    },
+    "badges": "Badges and progress",
+    "active": "Active",
+    "draft": "Draft",
+    "archived": "Archived",
+    "featured": "Featured",
+    "checklist": "Sample checklist",
+    "reveal": "Scroll reveal",
+    "revealDetail": "This example shifts gently into place as it enters the viewport. With reduced motion, it stays still and the content remains fully visible.",
+    "markets": "Sample markets",
+    "regions": "Regions in this preview",
+    "craftListings": "Sample craft listings",
+    "fictionalProducts": "Fictional product entries",
+    "progress": "Checklist progress",
+    "completion": "Example completion rate",
+    "loadingMarket": "Loading market summary…",
+    "empty": "No saved samples",
+    "emptyDetail": "Saved entries will appear here when you add them.",
+    "exploreControls": "Explore form controls",
+    "dialog": {
+      "open": "Open example dialog",
+      "title": "Preview a market note",
+      "description": "This fictional note shows how a dialog presents supporting details while keeping your place on the page.",
+      "note": "Sample note: include materials and dimensions when preparing a woven goods listing."
+    },
+    "form": {
+      "title": "Sample form",
+      "studio": "Studio name",
+      "placeholder": "e.g. Lotus Weavers",
+      "error": "Enter at least 3 characters.",
+      "market": "Target market",
+      "japan": "Japan",
+      "canada": "Canada",
+      "netherlands": "Netherlands",
+      "note": "Product note",
+      "notePlaceholder": "Describe the materials or technique.",
+      "handmade": "Made by hand",
+      "validate": "Validate sample",
+      "valid": "Sample fields are valid."
+    },
+    "previewError": "Preview unavailable",
+    "previewLoad": "The sample summary could not load.",
+    "previewRestored": "Preview restored",
+    "previewRetry": "The simulated retry succeeded."
+  },
+  "Slideshow": {
+    "carousel": "slideshow",
+    "slide": "slide",
+    "position": "{index} of {count}",
+    "viewport": "Slides",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "pause": "Pause slideshow",
+    "play": "Play slideshow",
+    "reduced": "Automatic playback off",
+    "indicators": "Choose a photo",
+    "show": "Photo {index}: {title}",
+    "announcement": "{index} of {count}: {title}",
+    "unavailable": "Photo unavailable"
+  },
+  "Visuals": {
+    "title": "Photography and layouts",
+    "intro": "AI-generated textile illustrations, editorial layouts, and a sample product presentation for the public website.",
+    "showcase": "Sri Lankan textile-inspired illustrations",
+    "credits": "AI-generated brand illustrations. The people, products, and scenes are fictional.",
+    "imageCredit": "AI-generated illustration",
+    "splitTitle": "A closer look at the craft",
+    "splitDescription": "Pair a detail photo with a short account of the materials, tools, or techniques behind a piece.",
+    "previewTitle": "Present the product clearly",
+    "previewDescription": "Give verified product details a consistent place in a future portfolio.",
+    "illustrative": "Illustrative product preview",
+    "sample": "Sample fabric panel",
+    "material": "Material",
+    "cotton": "Cotton",
+    "technique": "Technique",
+    "batik": "Wax-resist dyeing",
+    "capabilities": {
+      "details": {
+        "title": "Product details",
+        "description": "Group materials, dimensions, and techniques."
+      },
+      "images": {
+        "title": "Photography",
+        "description": "Show the full piece and its details."
+      },
+      "notes": {
+        "title": "Craft notes",
+        "description": "Explain how a piece was made."
+      }
+    },
+    "ctaTitle": "Review motion and feedback",
+    "ctaDescription": "Compare the motion examples with your device’s reduced-motion setting.",
+    "ctaAction": "View motion examples",
+    "photos": {
+      "batik": {
+        "title": "Emerald floral batik",
+        "description": "Gold floral motifs and deep green folds set the palette for this batik-inspired illustration.",
+        "alt": "Emerald cloth with gold flowers draped across pale stone."
+      },
+      "craft": {
+        "title": "Batik craftsmanship detail",
+        "description": "An imagined close-up of wax drawing on patterned cloth.",
+        "alt": "Hands hold a brass wax pen over cream fabric with gold floral lines."
+      },
+      "handloom": {
+        "title": "Jade handloom texture",
+        "description": "A handloom-inspired study in jade, cream, and muted gold.",
+        "alt": "Folded jade and cream fabric with gold stripes and a visible weave."
+      }
+    }
+  },
+  "Metadata": {
+    "root": {
+      "title": "Ceylon Global AI",
+      "description": "AI-powered global market intelligence and export readiness for Sri Lankan artisans and small-scale craft businesses."
+    },
+    "home": {
+      "title": "Ceylon Global AI — Local Craft, Global Opportunity",
+      "description": "A decision-support platform designed to help Sri Lankan artisans explore global markets, present their products, and prepare for export opportunities."
+    },
+    "design": {
+      "title": "Design System — Ceylon Global AI",
+      "description": "Development reference for Ceylon Global AI colors, typography, shared components, and interaction states."
+    }
+  },
+  "Preview": {
+    "title": "Authentication UI Preview",
+    "description": "Isolated presentation preview for authentication interfaces.",
+    "controls": "Authentication UI preview controls",
+    "badge": "UI preview only",
+    "notice": "Synthetic callbacks only. No account, session, or network request is created.",
+    "screen": "Screen",
+    "response": "Mock response",
+    "success": "Success",
+    "delayed": "Delayed success",
+    "field_error": "Server field error",
+    "generic_error": "Generic failure",
+    "rate_limited": "Rate limited",
+    "expired_code": "Invalid or expired code",
+    "welcome": "Welcome back",
+    "create": "Create your account",
+    "verify": "Verify email",
+    "forgot": "Forgot password",
+    "reset": "Reset password"
+  }
+}

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { localizedMetadata } from "@/i18n/metadata";
 
 import { CallToActionSection } from "@/features/landing/components/call-to-action-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
@@ -10,20 +11,17 @@ import { ProblemSection } from "@/features/landing/components/problem-section";
 import { SolutionSection } from "@/features/landing/components/solution-section";
 import { TargetUsersSection } from "@/features/landing/components/target-users-section";
 
-export const metadata: Metadata = {
-  title: "Ceylon Global AI | Local Craft, Global Opportunity",
-  description:
-    "A decision-support platform designed to help Sri Lankan artisans explore global markets, present their products, and prepare for export opportunities.",
-};
+export const generateMetadata = () => localizedMetadata("home");
 
-export default function Home() {
+export default async function Home() {
+  const t = await getTranslations("Accessibility");
   return (
     <>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:shadow-panel"
       >
-        Skip to content
+        {t("skip")}
       </a>
       <LandingHeader />
       <main id="main-content" tabIndex={-1}>
