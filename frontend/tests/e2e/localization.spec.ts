@@ -27,6 +27,7 @@ test("locale action preserves route, theme and in-memory auth fields", async ({ 
   await page.keyboard.press("Enter");
   const option = page.getByRole("menuitemradio", { name: names.en });
   await expect(option).toHaveAttribute("aria-checked", "true");
+  await expect(option).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitemradio", { name: names.si })).toBeFocused();
   await expect(page.getByRole("menuitemradio", { name: names.si })).toHaveCSS("outline-style", "solid");

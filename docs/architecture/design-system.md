@@ -208,6 +208,20 @@ The approved Step 4.4 implementation at `db7aa77` passed ESLint, TypeScript, the
 
 Step 4.5 reused the previous responsive, accessibility, performance and live local sign-in, profile and recovery evidence. The final review confirmed all ten brand file hashes and the existing image disclosures. Additional browser engines, native-speaker copy review, hands-on assistive-technology testing and field performance remain release work. GitHub integration and hosted Supabase migration and recovery preparation are pending.
 
+## Application workspace
+
+Compose `WorkspaceShell` in `frontend/src/features/workspace/` after the route has resolved access. The pathless `(application)` group currently contains `/account`. The shell renders the existing brand, language and appearance controls, and a focusable main region composed with `PageShell`. Use `WorkspacePageHeading` for the compact `PageHeader` variant and compose grids or forms directly in the main region. The preview reuses `EmptyState`, `LoadingState`, and `ErrorState`.
+
+The shared navigation groups destinations under Workspace, Intelligence, and Preferences. A page provides the available links and active destination. Upcoming capabilities are labeled text with no link, and active links announce `aria-current="page"`. The sidebar is sticky from 1024px. Below that breakpoint, a modal drawer scrolls independently, closes on link activation or Escape, and restores focus. Resizing to desktop closes the drawer and transfers focus to the current sidebar destination. The account menu uses Base UI's keyboard behavior. The admitted account view uses the existing logout intent. Drawer and menu transitions honor reduced motion.
+
+Use the existing English, Sinhala and Tamil catalogs and the shared light, dark and system preferences. The shell accepts only the display information needed for rendering. It makes no additional account request and stores no account or workspace information in the browser.
+
+For local review, run `npm.cmd run dev -- --hostname 127.0.0.1` in `frontend/` and open `/design-system/workspace`. The preview uses sample data and returns `404` from a production build. The development-only entry link lives on `/design-system`. Remove or restrict the existing showcase and preview entry points before public deployment. Keep the preview separate from protected routes, which must load ordinary-session and authoritative business state before rendering. Steps 5.3–5.5 add the business response and protected onboarding and dashboard links. [Onboarding route admission](business-onboarding-architecture.md#journey-and-route-admission)
+
+Step 5.2 passed ESLint, TypeScript, the Next.js production build, 51 Vitest tests and five workspace Chromium tests. The full production Chromium regression run passed 81 cases with 21 intentional project skips. The final build also passed the focused foundation and auth-preview rerun with 28 cases and two intentional skips. Run the workspace matrix with `npm.cmd run test:e2e -- --config playwright.workspace.config.ts`. It covers six widths from 320px through 1920px, long names, 200% text at 320px and 1024px, keyboard focus, drawer resizing, reduced motion, and locale and theme persistence.
+
+Four local cold-load preview captures at 375px and 1440px measured CLS below 0.001 and 1,075,426 bytes of script transfer per load, including the Next.js development runtime. Sampled text and icon contrast was at least 5.33:1, and visible header controls were at least 44px in each dimension. Production checks exercised preview isolation. Production shell performance, native-language review, and hands-on assistive technology testing remain open.
+
 ## Showcase and collaboration
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system` or `/auth-preview` locally. These routes use fictional examples and synthetic callbacks for development review. Restrict or remove both routes and any entry links before production deployment.

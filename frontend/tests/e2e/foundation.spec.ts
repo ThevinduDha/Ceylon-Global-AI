@@ -61,6 +61,47 @@ test("showcase renders shared components within the current viewport", async ({ 
   expect(dimensions.body).toBeLessThanOrEqual(dimensions.client);
 });
 
+test("production does not serve the synthetic workspace or unimplemented application routes", async ({ page }) => {
+  await page.goto("/design-system");
+  await expect(page.getByRole("link", { name: "Workspace preview" })).toHaveCount(0);
+  for (const path of ["/design-system/workspace"]) {
+    const result = await page.request.get(path);
+    expect(result.status(), path).toBe(404);
+    expect(await result.text()).not.toContain("Kandyan Thread Studio");
+  }
+});
+
+test("production settings fails closed and offers retry without private data", async ({ page }) => {
+  for (const path of ["/settings", "/settings/business"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("The settings service is temporarily unavailable");
+    await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", path);
+    await expect(page.getByLabel("Business name")).toHaveCount(0);
+  }
+});
+
+test("production dashboard fails closed and offers a private retry", async ({ page }) => {
+  const response = await page.goto("/dashboard");
+  expect(response?.headers()["cache-control"]).toBe("private, no-store");
+  const retry = page.getByRole("region", { name: "Dashboard temporarily unavailable" });
+  await expect(retry.getByRole("alert")).toContainText("Dashboard temporarily unavailable");
+  await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("heading", { name: "Business overview" })).toHaveCount(0);
+});
+
+test("production onboarding fails closed without the approved local Auth mode", async ({ page }) => {
+  await page.goto("/onboarding");
+  await expect(page.getByText("Business setup is unavailable")).toBeVisible();
+  await expect(page.getByLabel("Business name")).toHaveCount(0);
+  const denied = await page.request.post("/onboarding/complete", {
+    headers: { Origin: "http://localhost:3000" },
+    data: {},
+  });
+  expect(denied.status()).toBe(503);
+  expect(denied.headers()["cache-control"]).toBe("private, no-store");
+});
+
 test("dialog opens from the keyboard, traps focus, and restores it on Escape", async ({ page }) => {
   await page.goto("/design-system");
   const trigger = page.getByRole("button", { name: "Open example dialog" });

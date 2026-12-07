@@ -548,3 +548,144 @@ Previously executed regressions passed 256 pytest, 32 Vitest and 30 Playwright t
 Developer A ran the disposable local OTP matrix and reported exit code `0`. The explicit `signup` and `recovery` types each rejected the other purpose's fresh code and accepted the correct one. Aged, superseded and replayed codes returned HTTP `403 otp_expired`. Immediate reissue returned HTTP `429 over_email_send_rate_limit` for both types. Local Auth acknowledged sign-out. Provider response evidence leaves delivery during throttled attempts unverified. Keep the verification type server-selected in future application handlers. [Complete security evidence](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence)
 
 Supported local Auth admin deletion removed the two exact disposable identities. Independent checks found no remaining dependent Auth rows and verified the designated fixtures were unchanged. Selective Mailpit cleanup removed seven exact-recipient messages and preserved all ten unrelated messages. Final local checks confirmed zero profile rows and the approved runtime authorization boundary. [Cleanup evidence](../architecture/authentication-security-verification.md#disposable-fixture-cleanup)
+
+## Verify local business onboarding
+
+Step 5.3 applied only `20261207185000_create_business_profiles.sql` to the verified loopback stack after a rollback-only rehearsal. The local history now contains this migration and the three existing profile migrations. Use the pinned CLI in the repository root to review the local history. Apply pending migrations only after confirming the verified project and exact pending file.
+
+```powershell
+npx.cmd --offline --no-install supabase@3.5.0 migration list --local --workdir .
+```
+
+After verifying the container identity as described above, run the business catalog check from the repository root.
+
+```powershell
+$catalog = [IO.File]::ReadAllText((Resolve-Path 'supabase/verification/verify_business_profiles.sql').Path)
+$catalog.Replace("`r`n", "`n") | docker --host npipe:////./pipe/docker_engine exec -i supabase_db_Ceylon-Global-AI psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U supabase_admin -d postgres
+```
+
+The check confirms the foreign key, constraints, edit trigger, three owner-scoped policies and column privileges for the existing restricted login and capability. It checks effective Data API denial and retained profile column permissions. The historical profile verifier documents the narrower pre-business role inventory. [Business architecture](../architecture/business-onboarding-architecture.md#database-runtime-security)
+
+From `backend/` on the approved local stack, run the dedicated integration verifier. It checks the loopback target and Mailpit configuration before creating two new synthetic identities. It uses the existing ignored backend SCRAM credential and the local CLI publishable key in memory. The command opts into fixture creation, verification and exact cleanup.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_business_onboarding --local-disposable
+```
+
+The live run exercised FastAPI through ASGI with real local Auth and restricted PostgreSQL connections. It passed independent admission, both OTP session denials, display-profile creation and replay, incomplete and completed reads, canonical replay, conflicting replay, rollback, cross-owner denial, concurrent completion and editing, stale revision rejection and pooled reuse. All nine anonymous, ordinary and recovery Data API read, insert and update probes returned SQLSTATE `42501`. Guarded cleanup removed the two exact Auth identities and their dependent business and profile rows, plus three exact Mailpit messages. Existing Auth, profile and business row fingerprints matched after cleanup. [Mailpit API](https://mailpit.axllent.org/docs/api-v1/)
+
+Python dependency consistency, Ruff lint and format, and all 363 Pytest tests passed. The business suite adds schema, request, transaction and API coverage. Existing frontend account consumers continue to read `id` and `profile` from `GET /me`. Frontend ESLint, type checking, the production build and a sequential run of all 51 Vitest tests passed. Earlier overlapping frontend runs hit an intermittent account-menu test failure. Step 5.4 owns the same-origin onboarding handler, localized form validation and integration with the saved response. Hosted runtime verification remains a separate rollout gate. [Business API contract](../api/business-onboarding-contract.md)
+
+## Verify the onboarding browser flow
+
+With the existing local Supabase stack and business migration in place, run the browser verifier from `backend/` on Windows. Leave local ports 3000 and 8000 free. The runner verifies the Docker checkout, loopback ports and Mailpit configuration, reads the verified local CLI publishable key in memory, and starts the documented FastAPI runner and Next.js development server with process-only local Auth settings. It reuses the restricted password already in the ignored backend configuration.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_onboarding_browser --local-disposable
+```
+
+The command opts into two new synthetic signups and exact cleanup. It disables automatic browser traces, video and failure screenshots for the credential flow. Visual review screenshots use synthetic business details and are saved under the ignored `frontend/test-results/onboarding-review/` directory. Each service is stopped at the end of the run.
+
+The Step 5.4 verification below covered the temporary `/account` handoff. The current [manual dashboard review](#start-the-apps-for-manual-dashboard-review) uses the state-based routes added in Step 5.5.
+
+Live Chromium verification passed two browser signups through Mailpit, fresh password login, display-profile setup, section navigation, and both optional-input and required-only saves. The scenario withheld the first browser response after a real `201`. A same-answer retry returned `200` and left the business at revision 1. Direct `GET /me` checks confirmed both saved businesses and separate ownership. A completed user's reload and direct onboarding visits resolved to the saved account view. After logout, a direct onboarding visit returned to sign-in. Two exact Auth accounts and two exact Mailpit messages were removed after the passing run, with the pre-existing row fingerprints preserved.
+
+The browser exercised all three locales, system appearance in light and dark, reduced motion, keyboard progression, form focus, and 320, 375, 768, 1024 and 1440px layouts. A 200% text check ran at 320px in each locale. A warm development reload at 1440px observed no layout shift and 8,289 transferred script bytes. The production build exercises the closed Auth gate, so the development sample does not establish production performance. Native-language terminology review and hands-on assistive-technology testing remain open.
+
+Frontend ESLint, TypeScript, 86 Vitest tests and the Next.js production build passed. The full production Chromium regression suite recorded 84 passes and 21 intentional project skips. After the reflow adjustment, the final build passed all 18 focused foundation cases. The development browser suite passed its local two-account scenario separately.
+
+## Start the apps for manual dashboard review
+
+Start the lightweight stack if it is stopped. Use two PowerShell terminals at the repository root. Run this block in each terminal to capture the checkout-verified loopback publishable key without printing it.
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
+Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
+Push-Location backend
+try {
+    $localKey = & .\.venv\Scripts\python.exe -c "from scripts.smoke_local_supabase_auth import read_cli_key; print(read_cli_key())"
+    if ($LASTEXITCODE -ne 0 -or $localKey -cnotmatch '^sb_publishable_[A-Za-z0-9_-]+$') {
+        throw 'Could not read the verified local publishable key.'
+    }
+} finally {
+    Pop-Location
+}
+```
+
+In the backend terminal, use the existing ignored restricted database password and the Windows-compatible API runner.
+
+```powershell
+$env:CEYLON_ENVIRONMENT = 'development'
+$env:CEYLON_LOCAL_AUTH = 'true'
+$env:CEYLON_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
+$env:CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY = $localKey
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.run_local_api
+```
+
+In the frontend terminal, use the same verified gateway and key.
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:NEXT_PUBLIC_CEYLON_LOCAL_AUTH = '1'
+$env:NEXT_PUBLIC_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
+$env:NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY = $localKey
+$env:CEYLON_API_ORIGIN = 'http://127.0.0.1:8000'
+Set-Location frontend
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+Use `http://localhost:3000/register` with a unique disposable `@example.test` address and confirm the code at `http://127.0.0.1:54324`. Sign in, save the display profile on `/account`, complete both sections on `/onboarding`, and review the saved business and objectives on `/dashboard`. Reload, sign out, and sign in again. Use the desktop sidebar and mobile drawer to move between Overview and Account. Review all three languages and the light, dark and system appearances.
+
+## Verify the dashboard browser flow
+
+With the correctly configured apps running, use this command from `backend/`. The runner checks the local services and captures the local key in memory. It retains exact disposable records for separately approved cleanup. Omit `--reuse-servers` to let the verifier start its own apps when ports 3000 and 8000 are free.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_onboarding_browser --local-disposable --keep-fixtures --reuse-servers
+```
+
+The browser saves dashboard screenshots under the ignored `frontend/test-results/dashboard-review/` directory. The live route is verified in local development. A production build keeps local Auth closed, so the production smoke verifies the private retry state and does not measure a signed-in dashboard. Native-language terminology, hands-on assistive technology, production performance and hosted deployment verification remain open. Step 5.6 can use the existing revision-checked business update operation when it adds the editor.
+
+The Step 5.5 checks passed ESLint, TypeScript, the production build, 108 Vitest cases, and 87 production Chromium cases with 21 intentional skips. The previously reported account-menu test recurred during pointer-driven jsdom runs. The final test uses keyboard activation and still checks the logout request and visible failure feedback. Review pointer interaction coverage during Step 5.7.
+
+The passing live Chromium scenario used two independent synthetic accounts. It verified both saved and omitted optional answers, direct account access, sign-out and fresh sign-in, owner isolation, and a same-answer retry returning `200` after the first committed `201` response was withheld. It checked all three locales from 320px to 1920px, 200% text at 320px and 1024px, dashboard drawer focus, and appearance persistence. One 1440px development dashboard reload with browser caching disabled measured a layout shift score of 0.00058 and 1,310,420 transferred JavaScript bytes.
+
+The approved cleanup removed four exact synthetic accounts from the passing run and earlier attempts, along with their four display profiles, four businesses and four Mailpit messages. The three designated fixtures and unrelated Auth user, profile and business records matched the cleanup baseline. All ten unrelated Mailpit messages matched.
+
+## Verify local business settings
+
+Use the [process-only startup](#start-the-apps-for-manual-dashboard-review) if the two apps are stopped. A reviewer with an existing confirmed business can sign in at `http://localhost:3000/login` and open `/settings` from the workspace. Open the business editor, change a field, save, and use Overview to verify the saved business. Reload the editor to confirm persistence. Use English, Sinhala and Tamil and the existing light, dark and system appearances. Two open editor tabs can be used to review the stale-revision message and the explicit choice to replace a draft with the latest saved version.
+
+For automated local verification, run from `backend/`.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_onboarding_browser --local-disposable --keep-fixtures --reuse-servers
+```
+
+Step 5.6 passed ESLint, TypeScript, the production build, 128 Vitest cases, and 90 production Chromium cases with 21 intentional skips. The live two-account Chromium scenario passed settings access, initial field population, revision advancement, an equivalent update with stable metadata, stale conflict with draft preservation, explicit reload, a lost browser update response recovered by a fresh read, dashboard synchronization, and owner isolation. The live editor checked 320, 375, 768, 1024 and 1440px, including 200% text at 320px in each locale. Screenshots are in the ignored `frontend/test-results/settings-review/` directory.
+
+Approved cleanup removed three exact disposable Auth identities, profiles, businesses and Mailpit messages. Unrelated database rows, including the designated and manual-review accounts, matched their pre-cleanup fingerprints. Eleven unrelated Mailpit messages matched. Native-language terminology, hands-on assistive-technology testing, signed-in production performance and hosted verification remain open. The pointer-driven account-menu investigation stays in Step 5.7.
+
+## Phase 05 final integration verification
+
+Fresh verified password login routes a missing display profile to `/account`, an incomplete business to `/onboarding` and a completed business to `/dashboard`. General settings requires the display profile. The business editor requires completed onboarding. Next.js and FastAPI independently enforce ordinary-session admission, and the account snapshot and business mutations use private no-store handling and owner-scoped PostgreSQL transactions. Public registration, verification, login and recovery routes retain their existing scope. Planned capabilities remain inactive.
+
+Use the [process-only local startup](#start-the-apps-for-manual-dashboard-review) and the [business settings browser command](#verify-local-business-settings) with `--keep-fixtures` for verification that requires separate cleanup approval. The workspace Playwright configuration can run by itself on port 3101 from `frontend/` when the app’s development server is stopped.
+
+```powershell
+npm.cmd run test:e2e -- --config playwright.workspace.config.ts
+npm.cmd run test:e2e -- --config playwright.workspace.config.ts --grep 'account menu' --repeat-each=10
+```
+
+The old jsdom test queried the menu before Base UI’s scheduled mouse-open frame could commit. In 30 simulations, the immediate query found the logout item twice and the asynchronous query found it every time. The corrected test uses a pointer and waits for the item. Chromium also found that the Account link left the popup open after navigation by mouse or touch. Base UI’s link item keeps the popup open by default, so the Account link now opts into closing on selection. The workspace suite passed all seven cases. Ten additional repetitions each for mouse, touch and keyboard passed. The editor still confirms explicit Cancel, preserves drafts across language and appearance changes and revision conflicts, and registers the browser’s before-unload protection while dirty. Sidebar links can discard the draft, so use Save or Cancel before leaving that way.
+
+The four local migration ledger entries match the repository. The current profile runtime and business catalog verifiers passed. The historical role-only verifier expects the pre-grant state. The running OpenAPI document exposes the protected success schemas and the strict business replacement envelope. Its older account and profile operations list success responses only, while their runtime authorization and failure behavior is covered by the regression suite and API contract.
+
+Final checks passed ESLint, TypeScript, the production build, 128 Vitest tests, Python dependency consistency, Ruff lint and format, and 363 Pytest tests. Chromium passed 90 production cases with 21 intentional project skips. Sixteen skip duplicate timing, pointer and viewport checks, four restrict swipe checks to the touch project, and one omits a tablet run covered by the mobile and desktop themed layouts. The mobile language-menu test now waits for initial keyboard focus and passed ten focused repetitions. English, Sinhala and Tamil each have 554 matching keys and interpolation variables.
+
+The live browser lifecycle passed with two independent disposable accounts. It covered registration and Mailpit confirmation, fresh login, profile and onboarding, equivalent replay, the dashboard and settings, editor conflicts and lost-response recovery, reload, isolation, and logout. The logout test checks visible failure feedback after an intercepted request and then performs real logout. Anonymous and ordinary-session Data API reads of both profile tables returned the expected permission denial. Excluding the exact disposable accounts from both attempts, the pre-existing Auth, profile and business fingerprints and all eleven unrelated Mailpit messages matched the pre-run baseline.
+
+One local 1440px development dashboard reload with browser caching disabled measured 0.00058 layout shift and 1,310,428 transferred script bytes. A separate local production-build retry screen at the same width measured 0.00047 layout shift and 280,207 transferred script bytes with private no-store. The production sample used the closed local Auth gate. Signed-in production behavior and deployed field performance remain to be measured.
+
+Phase 05 is ready for a reviewed pull request to `develop` after technical approval. GitHub pull request CI and merge are pending. Hosted migration, deployment, backup and recovery readiness, native-language terminology, hands-on assistive-technology testing, signed-in production performance, cross-browser coverage and production treatment of the development showcase and auth preview remain release requirements.

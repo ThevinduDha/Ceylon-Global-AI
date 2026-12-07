@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    // Refresh transport only. The account page independently verifies admission.
+    // Refresh transport only. Protected pages independently verify admission.
     await client.auth.getSession();
   } catch {
     // The account page fails closed when provider verification is unavailable.
@@ -34,4 +34,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/account"] };
+export const config = { matcher: ["/account", "/onboarding", "/dashboard", "/settings/:path*"] };
