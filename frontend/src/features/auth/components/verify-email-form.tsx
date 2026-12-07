@@ -5,14 +5,16 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { authMessages as copy } from "@/features/auth/messages";
 import {
   forgotPasswordSchema,
+  RESEND_SECONDS,
   verifyEmailSchema,
 } from "@/features/auth/schemas/auth-schemas";
 import type {
   ForgotPasswordValues,
   FormError,
-  SignedIn,
+  EmailVerified,
   Submit,
   VerificationPending,
   VerifyEmailValues,
@@ -28,7 +30,7 @@ import { applyFieldErrors, normalizeEmail } from "./form-utils";
 export type VerifyEmailFormProps = {
   initialEmail?: string;
   initialResendCooldownSeconds?: number;
-  onSubmit: Submit<VerifyEmailValues, SignedIn>;
+  onSubmit: Submit<VerifyEmailValues, EmailVerified>;
   onResend: Submit<ForgotPasswordValues, VerificationPending>;
 };
 
@@ -101,7 +103,7 @@ export function VerifyEmailForm({
       setFormError(result.formError);
       return;
     }
-    setCooldown(30);
+    setCooldown(RESEND_SECONDS);
     setResendNotice(true);
   };
 
@@ -115,7 +117,7 @@ export function VerifyEmailForm({
       )}
       {verified && (
         <SuccessPanel title="Email verified">
-          Your authentication adapter can now continue to the approved destination.
+          <a href="/login" className="underline">{copy.verified}</a>
         </SuccessPanel>
       )}
       <TextField
@@ -129,6 +131,7 @@ export function VerifyEmailForm({
       />
       <TextField
         label="Verification code"
+        inputMode="numeric"
         autoComplete="one-time-code"
         disabled={isSubmitting || isResending}
         registration={register("code")}

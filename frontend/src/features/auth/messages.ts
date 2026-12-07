@@ -1,0 +1,20 @@
+// English catalog for the account flow. Keep keys stable when adding si and ta.
+export const authMessages = {
+  login: { eyebrow: "Account access", title: "Sign in", description: "Open your Ceylon Global AI account." },
+  register: { eyebrow: "Create an account", title: "Register", description: "Verify your email to get started." },
+  verify: { eyebrow: "Account verification", title: "Verify your email", description: "Enter the six-digit code from your email." },
+  forgot: { eyebrow: "Account help", title: "Recover your account", description: "Request a password reset code." },
+  reset: { eyebrow: "Password recovery", title: "Choose a new password", description: "Enter your recovery code and a new password." },
+  account: { eyebrow: "Your workspace", title: "Your account", description: "View or set up your profile." },
+  unavailable: "The account service is temporarily unavailable. Try again.",
+  invalidCredentials: "Couldn’t sign in. Check your details or use account help.",
+  invalidCode: "The code is invalid or expired. Request a new code and try again.",
+  invalidInput: "Check the marked fields and try again.",
+  rateLimited: "Too many requests. Wait before trying again.",
+  verified: "Sign in with your password.",
+  logout: "Sign out",
+  logoutFailed: "This browser was signed out. The service could not confirm session revocation.",
+  differentPassword: "Choose a different password and request a new recovery code.",
+  fullName: "Full name",
+  saveProfile: "Save profile",
+};

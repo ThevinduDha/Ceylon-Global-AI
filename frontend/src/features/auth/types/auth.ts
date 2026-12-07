@@ -41,6 +41,7 @@ export type FormError = {
 };
 
 export type SignedInDestination =
+  | "/account"
   | "/onboarding"
   | "/dashboard"
   | "/products"
@@ -53,6 +54,7 @@ export type SignedIn = {
 };
 
 export type VerificationPending = { kind: "verification_pending" };
+export type EmailVerified = { kind: "email_verified"; destination: "/login" };
 
 export type RecoveryRequested = {
   kind: "recovery_requested";
@@ -79,7 +81,7 @@ export type Submit<Values, Success> = (
 export interface AuthUiCallbacks {
   onLogin: Submit<LoginValues, SignedIn>;
   onRegister: Submit<RegistrationValues, VerificationPending>;
-  onVerifyEmail: Submit<VerifyEmailValues, SignedIn>;
+  onVerifyEmail: Submit<VerifyEmailValues, EmailVerified>;
   onResendVerification: Submit<ForgotPasswordValues, VerificationPending>;
   onForgotPassword: Submit<ForgotPasswordValues, RecoveryRequested>;
   onResetPassword: Submit<ResetPasswordValues, PasswordReset>;

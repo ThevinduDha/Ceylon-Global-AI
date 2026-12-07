@@ -22,15 +22,9 @@ describe("landing navigation", () => {
   });
 });
 
-describe("temporary platform access", () => {
-  it("explains the planned register route without navigating to a missing page", async () => {
-    const user = userEvent.setup();
+describe("platform access", () => {
+  it("links to registration", () => {
     render(<PlatformAccessDialog action="register" label="Get Started" />);
-
-    await user.click(screen.getByRole("button", { name: "Get Started" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Registration is coming soon" });
-    expect(dialog).toHaveTextContent("/register");
-    expect(dialog).toHaveTextContent("not available in this landing-page release");
+    expect(screen.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/register");
   });
 });

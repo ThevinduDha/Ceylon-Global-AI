@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { AuthUiCallbacks } from "@/features/auth/types/auth";
+import { RESEND_SECONDS } from "@/features/auth/schemas/auth-schemas";
 import { InformationPanel } from "./form-feedback";
 import { RegistrationForm } from "./registration-form";
 import { VerifyEmailForm } from "./verify-email-form";
@@ -27,7 +28,7 @@ export function RegistrationFlow({
         </InformationPanel>
         <VerifyEmailForm
           initialEmail={pendingEmail}
-          initialResendCooldownSeconds={30}
+          initialResendCooldownSeconds={RESEND_SECONDS}
           onSubmit={onVerifyEmail}
           onResend={onResendVerification}
         />

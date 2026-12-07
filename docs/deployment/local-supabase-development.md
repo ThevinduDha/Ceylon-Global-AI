@@ -1,0 +1,550 @@
+# Local Supabase development
+
+Step 2.3.3.3.10 records Developer A's successful local Auth and REST smoke tests, signup and recovery smoke test, and restart verification for the lightweight stack.
+
+## Prerequisites and configuration
+
+- Use PowerShell on Windows with Node.js 22.18.0, npm, WSL2, and Docker Desktop running Linux containers. Use `npx.cmd supabase@3.5.0` from the repository root.
+- Use the standard stack and `supabase/config.jsonc`. Leave the experimental stack disabled. Local and hosted PostgreSQL were both verified at 17.12. The local config selects major version 17 and the default storage engine.
+- The local project ID is `Ceylon-Global-AI`. The Data API and migrations are enabled. New public objects created by `postgres` require explicit grants for Data API access. Seeding is disabled pending an approved dataset. Application schema, grants and RLS belong in reviewed migrations. [Database and migration conventions](../architecture/supabase.md)
+
+## Start and stop
+
+Start the lightweight stack from the repository root when it is stopped.
+
+```powershell
+npx.cmd supabase@3.5.0 start --exclude 'realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor'
+```
+
+The standard stack keeps PostgreSQL, GoTrue, PostgREST, Kong and Mailpit. GoTrue and PostgREST use PostgreSQL. Kong fronts Auth and PostgREST and serves local email templates to GoTrue. GoTrue sends mail to Mailpit over the Docker network, so the host SMTP port can stay unpublished. CLI 3.5.0 recognizes every exclusion above. Its service selection ties Postgres Meta to Studio, imgproxy to Storage image transformation, and Logflare and Vector to Analytics.
+
+Realtime, Storage, Studio, Edge Runtime, Analytics and the connection pooler are disabled in the config. The exclusions also cover their companion containers. Use the normal startup health checks.
+
+Stop this project and keep its local data volumes with the following command. Leave `--no-backup` off.
+
+```powershell
+npx.cmd supabase@3.5.0 stop --project-id Ceylon-Global-AI
+```
+
+| Service | Local address |
+| --- | --- |
+| Application origin | `http://localhost:3000` |
+| Kong API gateway | `http://127.0.0.1:54321` |
+| GoTrue through Kong | `http://127.0.0.1:54321/auth/v1` |
+| PostgREST through Kong | `http://127.0.0.1:54321/rest/v1` |
+| PostgreSQL | `127.0.0.1:54322` |
+| Shadow PostgreSQL, when a diff command needs it | `127.0.0.1:54320` |
+| Mailpit inbox | `http://127.0.0.1:54324` |
+
+Developer A verified that Docker published the gateway, database and Mailpit ports on IPv4 and IPv6 loopback addresses before and after restart. The CLI displays a generic network-accessibility warning. Check Docker's published host bindings for the actual listeners. Loopback bindings alone cannot establish complete network isolation.
+
+## Auth and Mailpit
+
+| Setting | Local configuration and hosted comparison |
+| --- | --- |
+| Providers | Auth and email signup enabled with email confirmation required. Anonymous sign-in, manual linking, SMS, external OAuth and third-party Auth are disabled, in line with the development baseline. |
+| Password and email changes | Minimum 12 characters, no composition rules, secure password change enabled, current-password requirement disabled, and confirmation required at both email addresses for changes. |
+| Codes and sessions | Six-digit email OTPs expire after 600 seconds. The resend interval is 60 seconds. JWTs expire after 3,600 seconds. Refresh rotation is enabled with a 10-second reuse interval. |
+| Site and redirects | `http://localhost:3000` is the canonical browser origin. The additional Auth redirect allowlist is empty because the approved flows use same-origin form posts and plain links to the app. |
+| Delivery and rate limits | Local Auth uses Mailpit. Hosted development uses custom Gmail SMTP and is subject to its configured Auth cap and Gmail quota. The exact hosted cap was not recorded. The local file retains `auth.rate_limit.email_sent = 2`, which the standard CLI applies only with custom SMTP. CLI 3.5.0 supplies `360000` emails per hour to GoTrue on the Mailpit path. The 60-second resend interval remains configured separately. The file also retains the generated refresh, signup/sign-in and OTP verification limits of 150, 30 and 30 per five minutes per IP, respectively. Verify effective throttling at runtime before relying on it. |
+
+Keep local accounts, keys, signing material and data separate from hosted development. Mailpit captures messages locally, so leave external SMTP unconfigured and keep Gmail credentials out of local files. The existing frontend and backend Supabase clients require an HTTPS project origin. The smoke utility uses its own client for the local HTTP gateway. [Hosted Auth settings](supabase-auth-configuration.md)
+
+## Run the smoke checks manually
+
+From the repository root, run the read-only mode to check the gateway without creating an account or sending mail.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --check --cli-key
+```
+
+`--cli-key` is the recommended workflow for `--check` and `--live`, and is required for `--reset-existing`. It verifies that the running Kong container belongs to the `Ceylon-Global-AI` project and this checkout. From that checkout it runs `npx.cmd --offline --no-install supabase@3.5.0 status --workdir . -o json`, captures the result in memory, and uses only the publishable key if the reported API origin is exactly `http://127.0.0.1:54321`. Use a terminal with access to Docker Desktop and the cached CLI. A failed lookup stops the check without switching key sources. The utility rejects HTTP redirects, disables environment proxies, and uses no application environment credentials. [Supabase CLI status](https://supabase.com/docs/reference/cli/supabase-status)
+
+To use the manual hidden prompt, omit `--cli-key` and paste only the local publishable key value from this stack's startup or status summary. Keep raw status output and keys out of shared logs.
+
+| Read-only probe | Expected on the standard CLI 3.5.0 stack |
+| --- | --- |
+| `GET /auth/v1/health` | `200` without a key. |
+| `GET /auth/v1/settings` | `200` with and without a key. Email is available, signup is enabled, and email auto-confirmation is off. |
+| `GET /auth/v1/user` | `401` without a bearer. With only the local publishable key, Kong supplies an anonymous bearer and Auth responds with `403 bad_jwt` because the bearer has no user subject. |
+| GET of the reserved missing relation under `/rest/v1/` | `404 PGRST205` with and without the publishable key. This identifies a response from PostgREST without an application table or row read. |
+
+If manual key entry yields `401 no_authorization` on the keyed user probe, rerun with `--check --cli-key`. A synthetic nonmatching key reproduced the response, but the original interactive failures remain unexplained. Kong maps the matching local publishable key to an anonymous bearer, which GoTrue rejects with `403 bad_jwt` on the user endpoint. The script requires this exact response and fails on unexpected access. PostgREST reachability establishes neither table grants nor RLS behavior. [GoTrue bearer handling](https://github.com/supabase/auth/blob/v2.199.0/internal/api/auth.go) · [PostgREST response codes](https://docs.postgrest.org/en/stable/references/errors.html)
+
+For approved signup and recovery, run the following from `backend/` in an interactive terminal. Type `RUN` to confirm account creation. The utility then retrieves the local key and runs the read-only preflight. Enter two distinct disposable passwords at the hidden prompts. The utility creates a unique `@example.test` account, checks unconfirmed login rejection, verifies signup, and signs in and out. It then uses a separate in-memory client to verify recovery and update the password. A fresh client checks replacement-password login and local sign-out.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --live --cli-key
+```
+
+### Mailpit checklist
+
+1. Open `http://127.0.0.1:54324` when prompted. Match the newest message to the current operation and the synthetic `@example.test` recipient.
+2. For signup, check the subject **Verify your Ceylon Global AI email**, the account verification copy, and the plain link to `http://localhost:3000/register`.
+3. For recovery, check the subject **Your Ceylon Global AI password reset code**, the password reset copy, and the plain link to `http://localhost:3000/reset-password`.
+4. Check the branding and confirm both bodies display six digits, including any leading zero. Inspect link destinations for the expected local path and the absence of any OTP or token parameter. Enter each code only at the matching hidden prompt. Keep codes, passwords and tokens out of screenshots, logs and traces.
+5. Check that `auth.email.otp_expiry` is `600` and `auth.email.max_frequency` is `"60s"` in the local config. Both messages should describe the 10-minute expiry. This run sends one message per operation. Expiry, reuse and resend enforcement need separate runtime checks.
+
+If delivery or password change fails, stop and review the local state before another run. Keep secure password change enabled if Auth asks for reauthentication. Any disposable account or Mailpit messages created during the run remain in the local stack. [Local templates and variables](https://supabase.com/docs/guides/local-development/customizing-email-templates)
+
+### Reset an existing synthetic account
+
+Use this mode only after the operator has approved a specific account and a read-only lookup on the local database has confirmed its email and Auth UUID. The email must match the smoke-test pattern `artisan-<32 lowercase hex digits>@example.test`. This mode uses the existing account and skips signup.
+
+From the repository root in an interactive PowerShell terminal, run:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --reset-existing --cli-key
+```
+
+1. Type `RESET`. After the local preflight, enter the approved synthetic email and Auth UUID at the hidden prompts.
+2. Enter and confirm a new disposable password of at least 12 characters and at most 72 UTF-8 bytes. The tool checks confirmation before requesting a recovery email.
+3. Open Mailpit at `http://127.0.0.1:54324`. Find the newest password recovery message for that recipient and enter its six-digit code at the hidden prompt.
+4. The utility checks the confirmed email and UUID returned by Auth before updating the password. It requests local-scope sign-out for the recovery session, closes that client, then verifies the new password using a fresh in-memory client and requests local-scope sign-out again.
+
+If the tool reports a failure or is interrupted after the password update request, the password may already have changed. A sign-out failure leaves provider-side cleanup unconfirmed. Keep passwords, recovery codes and tokens out of command arguments, screenshots and logs. This procedure does not verify immediate access-token revocation or recovery-session authorization isolation.
+
+## Resource checks and troubleshooting
+
+Developer A measured 222.15 MiB of container memory, 4.56 GB available system RAM and 57.25 GB free disk space during local verification. Available resources change with Docker, WSL2 and other applications. Recheck host and Docker capacity before starting, especially if missing images need to be pulled and unpacked.
+
+```powershell
+docker version
+docker system df
+Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize
+Get-PSDrive -PSProvider FileSystem | Select-Object Name, Free
+```
+
+- If an image pull fails, check Docker Desktop status, registry connectivity, the Docker proxy or VPN configuration, and free space on Docker's storage drive. Retry the pinned startup command after resolving the reported error.
+- If services are killed or health checks time out, free RAM by closing unused apps and stopping other workloads you own. Check Docker Desktop and WSL2 memory settings and the failing service's logs. Keep the lightweight exclusions and rerun with health checks enabled.
+- If a port is busy, find the owning process with `Get-NetTCPConnection -LocalPort 54320,54321,54322,54324 -ErrorAction SilentlyContinue`. Resolve the conflict before retrying. Keep development ports on a trusted machine.
+- When a later phase needs a deferred service, stop this project with data preservation, enable its config section and remove its exclusion. Re-enable Postgres Meta with Studio, Logflare and Vector with Analytics, and imgproxy if Storage image processing is needed. Start again and check service health. Set seed paths only after the dataset is approved.
+
+## Reproduce the environment
+
+1. Check out the reviewed configuration and set up the backend virtual environment. Run the following from the repository root to make the pinned CLI available and validate the JSONC config and template paths without resolving environment values. [Backend setup](../../backend/README.md)
+
+   ```powershell
+   npx.cmd supabase@3.5.0 --version
+   npx.cmd supabase@3.5.0 config validate
+   ```
+
+2. Start Docker Desktop and run the lightweight startup command from the repository root. Confirm the five services and loopback bindings. Open Mailpit on port `54324` to check the UI.
+
+   ```powershell
+   docker ps --filter 'label=com.supabase.cli.project=Ceylon-Global-AI' --format '{{.Names}}  {{.Status}}  {{.Ports}}'
+   ```
+
+3. Run `--check --cli-key` for read-only verification. Use `--live --cli-key` and the Mailpit checklist only for an approved signup and recovery check. Use the documented stop command to preserve local data.
+
+## Verified results
+
+Developer A verified five running containers, PostgreSQL connectivity and 14 available schemas. Ports `54321`, `54322` and `54324` were reachable. Mailpit initially opened with an empty inbox.
+
+- **Read-only smoke.** Automatic publishable key retrieval, Auth health and email signup settings, gateway key acceptance, the protected Auth endpoint's user-session requirement, and PostgREST reachability passed.
+- **Signup and recovery.** A synthetic local account was created. Password login was rejected before confirmation. Signup OTP delivery through Mailpit, verification, confirmed password login and local sign-out passed. Recovery OTP delivery and verification, password update, fresh login with the replacement password and final local sign-out also passed. These observations cover delivery and flow behavior. Visual approval of the templates was not recorded.
+- **Restart.** The safe stop command reported a backup to a Docker volume and no Supabase containers remained running. Startup reported restoration from the backup and completed health checks. PostgreSQL, Auth, Kong and Mailpit were healthy, PostgREST was running, and the read-only Auth and REST smoke test passed again.
+
+| Persistence check | Before restart | After restart |
+| --- | --- | --- |
+| PostgreSQL version | 17.12 | 17.12 |
+| Total Auth users | 1 | 1 |
+| Confirmed Auth users | 1 | 1 |
+
+The version and account counts matched across the restart. Complete record integrity and password login after restart were outside the verification.
+
+### Pending runtime verification
+
+- Hosted parity for the [verified local OTP lifecycle](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence).
+- Recovery-session authorization isolation and server-side token revocation. The recovery client isolates its local in-memory session. Application authorization and provider revocation require independent checks.
+- Anonymous and two-user RLS isolation, direct profile Data API denial, and transaction-local ownership through FastAPI after the relevant application work lands.
+
+Local results cannot establish hosted security behavior. Repeat applicable checks in the separately approved hosted development environment. [Authentication testing strategy](../architecture/authentication-testing-strategy.md)
+
+## Closed profile migration
+
+Migration `20261206075129_create_profiles_closed.sql` is applied to the local database. It defines `public.profiles` with a UUID primary key referencing `auth.users(id)` with `ON DELETE CASCADE`, a required `full_name`, and two required `timestamptz` columns that default to `now()`. The primary key supplies the only index. Provisioning and timestamp updates remain application design work. [Approved profile model](../architecture/authentication-data-model.md)
+
+The name check requires 1–100 code points and compares the original text to `btrim` with the approved Unicode whitespace set under PostgreSQL's `C` collation. Internal spacing and normalization form are preserved. PostgreSQL's UTF-8 text input rejects NUL and invalid scalar encodings before the check runs. The migration uses built-in functions. [PostgreSQL string functions](https://www.postgresql.org/docs/17/functions-string.html)
+
+The migration enables RLS with no policies and revokes all table privileges from `PUBLIC`, `anon`, `authenticated`, `service_role`, and `authenticator`. This removes default grants such as `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` without changing global defaults or provider roles. A role with `BYPASSRLS` still needs a privilege path to access the object. [PostgreSQL row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
+
+### Approved local privilege boundary
+
+The original verifier flagged `supabase_etl_admin` because it inherits `pg_read_all_data`. The inventory identified the same path for `supabase_read_only_user`. Both roles retain `BYPASSRLS`. A later run flagged the predefined `pg_maintain` role because PostgreSQL gives it `MAINTAIN` on all relations. The complete local inventory covered 30 roles and found seven with effective profile privileges or a qualifying role path. Developer A explicitly approved the three named predefined capabilities and the four infrastructure principals. The verifier checks privileges and paths dynamically, so the observed role count is not a requirement. [Pinned Supabase role initialization](https://github.com/supabase/postgres/blob/17.12.0.006/migrations/db/init-scripts/00000000000000-initial-schema.sql) · [PostgreSQL predefined roles](https://www.postgresql.org/docs/17/predefined-roles.html)
+
+| Role | Verified local classification and privilege |
+| --- | --- |
+| `postgres` | Profile table owner and privileged administrator. |
+| `supabase_admin` | Provider superuser with implicit authority over the table and other roles. |
+| `supabase_etl_admin` | Pipelines and replication reader. Inherits table and all-column `SELECT` and bypasses RLS. |
+| `supabase_read_only_user` | Privileged dashboard and management reader. Inherits table and all-column `SELECT` and bypasses RLS. |
+| `pg_read_all_data` | Predefined non-login read capability. Its own access is subject to RLS. |
+| `pg_maintain` | Predefined non-login `MAINTAIN` capability with no row or column privileges. No explicit incoming or outgoing memberships. |
+| `pg_write_all_data` | Predefined non-login DML capability with table `INSERT`, `UPDATE` and `DELETE`, and column `INSERT` and `UPDATE`. No explicit incoming or outgoing memberships. Its DML remains subject to policy-free RLS. |
+
+The table ACL contains the owner grant only, and all column ACLs are empty. Object-specific revocation cannot override inherited `pg_read_all_data`. Provider memberships were preserved because they support documented infrastructure functions and neither reader is reachable from an application role. Both readers retain actual profile read capability. [Supabase Postgres roles](https://supabase.com/docs/guides/database/postgres/roles#supabase_etl_admin) · [Supabase dashboard access controls](https://supabase.com/docs/guides/platform/access-control)
+
+### Local verification
+
+From the repository root, verify the running `Ceylon-Global-AI` project and confirm version `20261206075129` is already applied on the local target at `127.0.0.1:54322`. Run the verifier through the named Docker Desktop pipe and the database container's Unix socket. For a separately approved fresh local application, review the target and pending version, preserve needed data, and run `npx.cmd supabase@3.5.0 migration up --workdir .` before this verification. [Supabase migration commands](https://supabase.com/docs/reference/cli/supabase-migration-list)
+
+```powershell
+npx.cmd supabase@3.5.0 migration list --workdir .
+if ($LASTEXITCODE -ne 0) { throw 'Migration history check failed.' }
+Get-Content -Raw -Encoding ASCII supabase/verification/verify_profiles_closed.sql |
+    docker --host npipe:////./pipe/docker_engine exec -i supabase_db_Ceylon-Global-AI psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U postgres -d postgres
+if ($LASTEXITCODE -ne 0) { throw 'Closed profile verification failed.' }
+```
+
+Step 2.3.3.5.7.2 completed the verifier on local PostgreSQL 17.12 with exit code `0`. It verified the exact schema, the cascading foreign key definition, indexes, dependencies, policy-free RLS and the owner-only ACL. All four application-facing roles lacked table and column privileges and had no path to any approved privileged principal or capability. `authenticator` can still switch to the three API roles without inheriting them. No additional qualifying path was found by the catalog checks.
+
+The temporary fixtures accepted 31 names, rejected 77 invalid names and rejected two invalid UTF-8 inputs. The accepted cases preserved internal spacing and the original representation, and both timestamp defaults returned the transaction timestamp. The transaction rolled back and the temporary table was gone. The verifier did not exercise actual cascading deletion. The applied migration's SHA-256 matched before and after: `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`.
+
+### Deployment and recovery
+
+Review schema, migration history, provider role and membership drift, creator defaults, effective privileges, UTF-8 compatibility, and a backup and restore plan before any separately approved hosted deployment. The catalog and fixture results apply to the local stack. Keep applied migrations immutable. If a correction is required after application, use a reviewed forward migration that preserves data. Use a separately approved restore plan if recovery requires restoring from backup.
+
+### Direct local PostgREST profile denial
+
+The approved boundary denies direct Data API access to `public.profiles` for all application session categories. The verifier uses the CLI's local publishable key, the fixed loopback gateway, and the `public` schema. Its default profile request is a bounded `GET` with a synthetic ID and a single selected column. The separate mutation mode requires approved fixtures and interactive confirmation.
+
+| Caller | SELECT | INSERT | UPDATE | DELETE |
+| --- | --- | --- | --- | --- |
+| Anonymous, publishable key only | `401` / `42501` | `401` / `42501` | `401` / `42501` | `401` / `42501` |
+| Ordinary password session | `403` / `42501` | Owner `403` / `42501` | Owner `403` / `42501` | Owner `403` / `42501` |
+| Recovery OTP session | `403` / `42501` | Owner `403` / `42501` | Owner `403` / `42501` | Owner `403` / `42501` |
+
+Developer A completed all 12 live local denial checks in the table. Each result shows the observed HTTP status and PostgreSQL SQLSTATE. All nine mutation requests left both fixtures unchanged. The authenticated checks used the relevant owner for mutations and received local-scope sign-out acknowledgment. Developer A also completed the controlled password reset of Fixture A and verified fresh login with the replacement password. Immediate access-token revocation remains unverified.
+
+The verifier requires the appropriate HTTP status, SQLSTATE `42501`, and the diagnostic `permission denied for table profiles`. The SQL verifier independently confirmed application-facing table and column privileges are closed. For a user-session check, GoTrue must verify the exact bearer and confirmed synthetic identity. A `404 PGRST205` indicates schema cache unavailability. Successful responses, including empty `200` or `204` responses, foreign-key failures (`23503`), duplicate-key failures (`23505`), malformed requests, missing keys, invalid or expired sessions, redirects, network failures, and unexpected errors all fail verification. [PostgREST error mapping](https://docs.postgrest.org/en/stable/references/errors.html)
+
+From `backend/`, run the approved anonymous check:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --anonymous
+```
+
+After Developer A separately approves live session tests, choose the applicable command in interactive PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --password
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --recovery
+```
+
+Type `RUN` before any authentication request. Enter the existing confirmed synthetic `artisan-<uuid hex>@example.test` account email at the hidden prompt. For password mode, enter that account's password at the next hidden prompt. For recovery mode, confirm local Auth uses Mailpit, open the local inbox at port `54324`, and enter the six-digit recovery code at the hidden prompt. The recovery probe exchanges the OTP and leaves the password intact. Each invocation has its own in-memory client and session. After a bearer is received, the utility requests local-scope sign-out even when identity verification or the profile probe fails. Acknowledgment of sign-out is separate from proof that an already-issued access token has been revoked. If cleanup cannot be confirmed or the process exits before it receives a bearer, treat provider session state as unknown. Review it through an approved local administrative procedure. Keep all credentials out of logs and traces.
+
+#### Prepare the two mutation fixtures after approval
+
+In Step 2.3.3.5.8.6, Developer A completed Fixture B's signup, verified email confirmation and fresh password login, and received local-scope sign-out acknowledgment. Immediate access-token revocation remains unverified. The local database check confirmed both exact identities and found both profiles absent before initialization. The guarded transaction inserted one Fixture B row, verified both defaults against the transaction timestamp, and committed. The post-commit read-only check returned `baseline_ok = t`. The closed-profile verifier passed before and after initialization, and the read-only Auth and REST check passed.
+
+| Fixture | Confirmed synthetic email | Auth UUID | Profile |
+| --- | --- | --- | --- |
+| A | `artisan-c49d2f72c64a4ff6b5bfc74fc2989a0e@example.test` | `4735c168-f3d6-4404-a80d-19c29c851ce6` | Absent |
+| B | `artisan-e5791cbf17214cd2842774dde93e56de@example.test` | `9ba8e246-5ea9-4eb5-ab64-eff190bd0872` | `Synthetic verification baseline` |
+
+The table records the baseline at the time of the live mutation checks. The B profile used B's Auth UUID as its primary key. Its `created_at` and `updated_at` values were both `2026-12-06 09:31:19.700385+00` (UTC).
+
+The procedure below records how the fixtures were prepared. Both Auth accounts remain confirmed and both profile rows are now absent after cleanup. Run setup again only for a separately approved initialization. Each authenticated mode uses A for INSERT and B for UPDATE and DELETE. Use one operator terminal during fixture preparation.
+
+From the repository root in interactive PowerShell, run the dedicated signup mode:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --signup-fixture --cli-key
+```
+
+Type `FIXTURE`, then enter and confirm a new disposable password at the hidden prompts. In Mailpit at `http://127.0.0.1:54324`, find the signup message for `artisan-e5791cbf17214cd2842774dde93e56de@example.test` and enter the six-digit signup OTP at the hidden prompt. The utility verifies confirmation, closes the OTP client after requesting local-scope sign-out, verifies fresh password login in a separate client, and requests local-scope sign-out again. Record the printed B Auth UUID after a successful run. Sign-out acknowledgment leaves immediate access-token revocation unverified.
+
+For an interrupted attempt, repeat the same command and use the original B password. The mode checks the designated email through the verified local database before acting. If signup is pending, press Enter to use the latest code or type `RESEND` after the configured cooldown. If the account is already confirmed, the mode only verifies fresh password login and sign-out. Keep this fixed email for the entire fixture run. The general `--live` smoke command generates a new account on each run and is unsuitable for this fixture.
+
+Wait for Developer A to confirm the printed B Auth UUID before initializing the profile. From the repository root, open the verified local administrative psql session. Run the closed profile SQL verifier first if the schema or role configuration has changed.
+
+```powershell
+$fixtureContainer = 'supabase_db_Ceylon-Global-AI'
+$fixtureLabels = docker --host npipe:////./pipe/docker_engine container inspect --format '{{json .Config.Labels}}' $fixtureContainer | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $fixtureLabels.'com.supabase.cli.project' -cne 'Ceylon-Global-AI' -or $fixtureLabels.'com.supabase.cli.workdir' -ine (Get-Location).Path) { throw 'Unexpected fixture database identity.' }
+docker --host npipe:////./pipe/docker_engine exec -it $fixtureContainer psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U postgres -d postgres
+```
+
+Set the two approved identities in psql. The read-only query shows both exact confirmed identities and whether each has a profile. Both profiles must be absent before initialization.
+
+```sql
+\set fixture_a 4735c168-f3d6-4404-a80d-19c29c851ce6
+\set fixture_a_email artisan-c49d2f72c64a4ff6b5bfc74fc2989a0e@example.test
+\set fixture_b 9ba8e246-5ea9-4eb5-ab64-eff190bd0872
+\set fixture_b_email artisan-e5791cbf17214cd2842774dde93e56de@example.test
+BEGIN READ ONLY;
+SELECT u.id, u.email, (p.id IS NOT NULL) AS has_profile
+FROM auth.users AS u
+LEFT JOIN public.profiles AS p ON p.id = u.id
+WHERE ((u.id = :'fixture_a'::uuid AND u.email = :'fixture_a_email')
+    OR (u.id = :'fixture_b'::uuid AND u.email = :'fixture_b_email'))
+  AND u.email_confirmed_at IS NOT NULL AND NOT u.is_anonymous
+  AND NOT u.is_sso_user AND u.deleted_at IS NULL
+ORDER BY u.created_at, u.id;
+ROLLBACK;
+```
+
+After Developer A confirms B, seed B in the same psql session with `ON_ERROR_STOP` enabled. Require exactly one returned row with B's UUID, the baseline name, and both timestamps equal to the transaction timestamp before issuing `COMMIT;`. On zero rows or an error, issue `ROLLBACK;` and investigate. Keep the returned timestamps with the approved fixture plan until cleanup.
+
+```sql
+BEGIN;
+INSERT INTO public.profiles (id, full_name)
+SELECT :'fixture_b'::uuid, 'Synthetic verification baseline'
+WHERE :'fixture_a'::uuid <> :'fixture_b'::uuid
+  AND 2 = (
+      SELECT count(*) FROM auth.users
+      WHERE ((id = :'fixture_a'::uuid AND email = :'fixture_a_email')
+          OR (id = :'fixture_b'::uuid AND email = :'fixture_b_email'))
+        AND email_confirmed_at IS NOT NULL AND NOT is_anonymous
+        AND NOT is_sso_user AND deleted_at IS NULL
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM public.profiles WHERE id IN (:'fixture_a'::uuid, :'fixture_b'::uuid)
+  )
+RETURNING id, full_name, created_at, updated_at,
+          (created_at = now() AND updated_at = now()) AS timestamp_defaults_match;
+```
+
+After commit, use the recorded timestamps to verify the complete baseline in a read-only transaction. Expect one row with `baseline_ok = t` before proceeding to any separately approved probes.
+
+```sql
+\set baseline_created_at '2026-12-06 09:31:19.700385+00'
+\set baseline_updated_at '2026-12-06 09:31:19.700385+00'
+BEGIN READ ONLY;
+SELECT :'fixture_a'::uuid <> :'fixture_b'::uuid
+  AND 2 = (
+      SELECT count(*) FROM auth.users
+      WHERE ((id = :'fixture_a'::uuid AND email = :'fixture_a_email')
+          OR (id = :'fixture_b'::uuid AND email = :'fixture_b_email'))
+        AND email_confirmed_at IS NOT NULL AND NOT is_anonymous
+        AND NOT is_sso_user AND deleted_at IS NULL
+  )
+  AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = :'fixture_a'::uuid)
+  AND 1 = (
+      SELECT count(*) FROM public.profiles
+      WHERE id = :'fixture_b'::uuid AND full_name = 'Synthetic verification baseline'
+        AND created_at = :'baseline_created_at'::timestamptz
+        AND updated_at = :'baseline_updated_at'::timestamptz
+  ) AS baseline_ok;
+ROLLBACK;
+```
+
+#### Execute the mutation checks after approval
+
+From `backend/` in interactive PowerShell, run one mode at a time and check `$LASTEXITCODE` before moving on. Type `MUTATE` and enter the same approved fixture UUIDs at the hidden prompts for each mode.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --anonymous --mutations
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --password --mutations
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_api_denial --recovery --mutations
+```
+
+Password mode prompts for A's password and then B's. Recovery mode uses a separate Mailpit recovery OTP and isolated client for each fixture. It leaves both passwords intact. Each authenticated probe group validates its issued bearer and exact owner UUID via GoTrue and attempts local-scope sign-out. The INSERT payload targets A with a valid name. UPDATE and DELETE each use the sole `id=eq.<B UUID>` filter, and UPDATE changes only `full_name` in the request. The probes use the local publishable key and `Prefer: return=minimal`.
+
+The utility reads a baseline using the verified container and a read-only PostgreSQL transaction. It checks both Auth identities, migration history, A's absent profile, and all four columns of B's profile. It compares that baseline immediately before and after each request, including a failed HTTP exchange. On any nonzero exit, missing snapshot, unexpected success, or uncertain outcome, stop the sequence and inspect only the two approved IDs before retrying or cleaning up.
+
+#### Verify final state and clean up
+
+Step 2.3.3.5.8.10 verified both confirmed Auth identities, A's absent profile, and all four of B's baseline values before cleanup. The guarded transaction deleted exactly one row, matched the returned row against the approved UUID, name, and both timestamps, and verified both accounts before committing. A separate read-only transaction returned `post_cleanup_ok = t`. Both confirmed accounts remain and both profile rows are absent. The cleanup changed only B's exact baseline row.
+
+Use the verified local administrative connection and the same psql variables. Confirm A is absent and all of B's values match the recorded baseline. If anything differs, preserve the evidence and review how to remove an unintended A row or restore B from the recorded baseline before resuming or cleaning up. Keep all repair operations scoped to the two approved UUIDs.
+
+```sql
+BEGIN READ ONLY;
+SELECT id, full_name, created_at, updated_at
+FROM public.profiles
+WHERE id IN (:'fixture_a'::uuid, :'fixture_b'::uuid)
+ORDER BY id;
+ROLLBACK;
+```
+
+After a clean run, delete only the confirmed B baseline row through the same local administrative connection. Require one returned row and `COMMIT;` only if its UUID and timestamp values match the recorded baseline. Otherwise `ROLLBACK;`. Repeat the scoped read-only query and expect zero rows. Keep A for smoke tests. B's Auth identity remains available for repeat testing until its removal is separately approved. Any approved removal must use B's exact synthetic UUID and account for its cascading profile foreign key.
+
+```sql
+BEGIN;
+DELETE FROM public.profiles
+WHERE id = :'fixture_b'::uuid AND id <> :'fixture_a'::uuid
+  AND full_name = 'Synthetic verification baseline'
+  AND created_at = :'baseline_created_at'::timestamptz
+  AND updated_at = :'baseline_updated_at'::timestamptz
+RETURNING id, created_at, updated_at;
+```
+
+#### Final local regression results
+
+- Backend passed 121 pytest tests, Ruff lint, Ruff format, and `pip check`.
+- Frontend passed ESLint, TypeScript typecheck, 32 Vitest tests, the production build, and all 30 Playwright tests. Playwright exited with code `0` after its temporary Windows Next.js server was stopped to resolve stalled teardown.
+- The closed-profile SQL verifier passed before and after cleanup on PostgreSQL 17.12. It confirmed policy-free RLS and effective application-role denial. Temporary name and timestamp verification rolled back. The read-only Auth and REST smoke check passed after cleanup.
+- PostgreSQL, Auth, Kong, and Mailpit were healthy. PostgREST was running and responded through Kong. Docker published ports 54321, 54322, and 54324 on `127.0.0.1` and `::1` only. The Auth and PostgREST containers had no published host ports.
+- Local migration history still contains `20261206075129`. The migration SHA-256 matched before and after cleanup: `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`. All four environment fingerprints matched. Credential scanning and tracked and untracked whitespace checks passed.
+
+The Step 2.3.3.5 closed-profile work is ready for Developer A's final review before staging. The 12 results establish direct local Data API table ACL denial for the tested caller categories. Future FastAPI authorization still requires ordinary-session admission through refresh, recovery and signup OTP isolation, and a restricted database runtime role. Runtime RLS ownership and pool isolation remain to be verified with that role. Provider infrastructure access remains as documented above. Hosted Supabase verification requires separate approval. [Approved rollout gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access)
+
+## Inspect local Auth sessions
+
+Step 2.3.3.6.2 adds an inspection tool for candidate Strategy A. It reports cryptographic validity, candidate ordinary-session eligibility, current provider lookup, and hypothetical admission separately. Application admission, runtime profile access, and admission-record storage remain outside this step. [Approved rollout gates](../architecture/closed-profile-access-decision.md#gates-before-enabling-profile-access)
+
+The tool uses CLI 3.5.0, the verified Docker checkout, GoTrue v2.199.0, and PostgreSQL 17.12. It checks the running issuer `http://127.0.0.1:54321/auth/v1`, audience `authenticated`, required email confirmation, 3,600-second access token expiry, refresh rotation with a 10-second reuse interval, and the disabled custom access-token hook. Use the existing backend development environment. The verifier uses PyJWT with EC support, which the Auth SDK already installs.
+
+From the repository root in PowerShell, run the read-only preflight:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions check
+```
+
+Every token is independently verified with the fixed local JWKS endpoint and an exact `kid` match to a public ES256 P-256 signing key. The tool checks issuer, audience, integer `iat` and `exp`, optional `nbf`, UUID subject and session, authenticated role, explicit non-anonymous status, and binding to the designated fixture. It uses no token-supplied key URLs. It accepts only one signed AMR entry with exactly `method` and a valid integer `timestamp`. The method must be `password` for candidate eligibility. A single `otp` entry identifies the expected signup or recovery test result and remains ineligible. Missing, empty, malformed, unknown, or mixed AMR remains ineligible. AAL and metadata supply no password-origin evidence. Keep confirmation enabled and review drift before interpreting results. The provider has a separate autoconfirm signup path that can record `password` without a later login. [Pinned signup source](https://github.com/supabase/auth/blob/v2.199.0/internal/api/signup.go#L288-L328) · [Pinned token service](https://github.com/supabase/auth/blob/v2.199.0/internal/tokens/service.go#L545-L696)
+
+### Completed live matrix and operator commands
+
+Developer A reported all six local scenarios below. The full evidence and its scope are recorded in the [ordinary-session admission decision](../architecture/ordinary-session-admission-decision.md#developer-a-reported-local-evidence). The commands are retained for reproducibility. Fixture C is already confirmed, so preserve it and do not repeat the first-confirmation command. Any other rerun requires approval for the specific operation. Use `backend/` and type `RUN <mode> <fixture>` as prompted. Passwords and Mailpit OTPs use hidden prompts. Each path uses an isolated in-memory Auth client with background refresh disabled.
+
+| Command after `-m scripts.inspect_local_auth_sessions` | Developer A-reported outcome |
+| --- | --- |
+| `password --fixture A` | Fresh and refreshed `password` AMR. Same verified user, session and AMR timestamp, rotated refresh credential, candidate eligible, provider active. |
+| `recovery --fixture B` | Fresh and refreshed recovery `otp` AMR. Same verified binding and method, rotated credential, provider active, candidate denied. B's password stays intact. |
+| `signout --fixture A` | Local-scope logout acknowledged. The unexpired JWT still verified offline. Provider lookup and refresh rejected the session, and hypothetical admission denied. |
+| `parallel --fixture A` | Two distinct password sessions for one fixture. Logout and revocation checks for the first. The second keeps its binding and successfully refreshes, then signs out locally. |
+| `signup --fixture C` | First-confirmation signup `otp` AMR and same-session refresh with rotation. Provider active, candidate denied. |
+| `recovery-update --fixture C` | The first attempt rejected a matching password and acknowledged sign-out. The successful second attempt kept the refreshed recovery session `otp` and ineligible, confirmed the prior ordinary session was inactive and its refresh rejected, and verified a fresh eligible password session. |
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions password --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions recovery --fixture B
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions signout --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions parallel --fixture A
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions signup --fixture C
+.\.venv\Scripts\python.exe -m scripts.inspect_local_auth_sessions recovery-update --fixture C
+```
+
+Fixture C uses the reserved local address `artisan-7eb0317b30e24ef0a9b1c4120371c546@example.test`. During the approved run, the utility checked the exact email before creating the account and took the signup code through a hidden prompt. A pending signup can resume the same identity, with `RESEND` optional after cooldown. First-confirmation evidence cannot be replayed after confirmation. The password-update scenario changes C's password and can invalidate other sessions for C. Keep A and B out of that scenario.
+
+Stop on a nonzero exit, unexpected AMR or identity drift, nonrotating refresh, or uncertain cleanup. An ambiguous response after a password update can leave C's password changed. The tool requests local-scope sign-out for verified issued sessions and reports failures without raw provider diagnostics. Logout acknowledgment, current session rejection, and offline token validity are separate observations. An outage or transport failure leaves the provider outcome uncertain. Retain only sanitized results. Developer A reported exit code `0` for all successful scenarios except first-confirmation signup, where the expected terminal results were observed and the exit code was not separately captured.
+
+Developer A accepted Strategy A as the local architecture. Strategy B remains a separately reviewed fallback if signed origin evidence fails a required case. The decision records the approved requirements and the remaining production gates. [Ordinary-session admission decision](../architecture/ordinary-session-admission-decision.md)
+
+### Final ordinary-session verification
+
+- Step 2.3.3.6.5 added 48 offline security cases. Step 2.3.3.6.6 confirmed all 223 backend tests pass, along with Ruff lint, Ruff format, and `pip check`. The offline harness verifies exact-bearer lookup, fail-closed classification, and denial before profile connection acquisition.
+- ESLint, TypeScript typecheck, the production build, 32 Vitest tests, and 30 Playwright tests passed. All commands returned `0`. Playwright completed all assertions before Windows teardown stalled. Stopping the temporary Next.js server from that run let the command exit `0`.
+- The local Auth, REST, and JWKS preflight passed on GoTrue `v2.199.0` and PostgreSQL `17.12`. PostgreSQL, Auth, Kong, and Mailpit were healthy. PostgREST was running and responded through Kong. The published ports `54321`, `54322`, and `54324` were bound to IPv4 and IPv6 loopback only.
+- A read-only catalog check confirmed migration `20261206075129`, RLS enabled with zero runtime policies, and no effective profile access or privileged access paths for application-facing roles. The three designated synthetic accounts remain confirmed. The profile table contains zero rows.
+- The closed profile migration and verifier matched the reviewed baseline. The migration SHA-256 is `3A163D4768702E0F5EE86564470E5B6B8C521D3C5E96CB171B400F4E63639BC3`. All four environment file fingerprints matched before and after verification.
+
+No live authentication scenarios were repeated during final verification. Hosted compatibility, OTP purpose and lifecycle checks, production admission and provider failure handling, JWKS rotation, the restricted database role and owner-bound RLS, connection and transaction isolation, and end-to-end authorization remain pending. [Release gates](../architecture/ordinary-session-admission-decision.md#release-gates-and-regression-requirements)
+
+## Restricted FastAPI database role
+
+Developer A approved controlled local implementation. CLI 3.5.0 applied migration `20261206131708` to the Windows Docker-published local target. The migration created both roles as `NOLOGIN`. After manual SCRAM provisioning, only `cgai_profile_login` has `LOGIN`. It inherits `cgai_profile_runtime` without `SET` or `ADMIN`. PostgreSQL assigned the migration creator `postgres` admin-only edges with neither inheritance nor assumption. The provider superuser retains its normal administrative authority. [Restricted database architecture](../architecture/restricted-database-access-decision.md) · [Role migration](../../supabase/migrations/20261206131708_create_profile_runtime_roles.sql)
+
+The role verifier passed against `postgres`, `_supabase`, and `template1`. Neither role owns database objects, receives direct application ACLs, can assume a privileged role, or has reachable Auth or profile objects. The reviewed ambient envelope includes `PUBLIC CONNECT` to those three databases, `TEMPORARY` in `postgres` and `_supabase`, and ordinary system catalog visibility. `template0` has a `CONNECT` ACL but disallows connections. The two `pg_stat_statements` extension views have raw `PUBLIC SELECT` ACLs and cannot be reached by these roles because they lack `extensions` schema usage. [Catalog verifier](../../supabase/verification/verify_profile_runtime_roles.sql)
+
+### Provision the local login manually
+
+This is the initial provisioning procedure for a separately approved fresh local environment. For an already provisioned login, use the post-provisioning catalog verifier. From the repository root, confirm Docker labels match this checkout and rerun the initial role checks. Stop on any command failure.
+
+```powershell
+$engine = 'npipe:////./pipe/docker_engine'
+$db = 'supabase_db_Ceylon-Global-AI'
+$labels = docker --host $engine inspect --format '{{json .Config.Labels}}' $db | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $labels.'com.supabase.cli.project' -ne 'Ceylon-Global-AI' -or
+    $labels.'com.supabase.cli.workdir' -ne (Get-Location).Path) { throw 'Unexpected local container' }
+foreach ($database in 'postgres', '_supabase', 'template1') {
+    Get-Content -Raw supabase/verification/verify_profile_runtime_roles.sql |
+        docker --host $engine exec -i $db psql -X -w -v ON_ERROR_STOP=1 -U supabase_admin -d $database
+    if ($LASTEXITCODE -ne 0) { throw 'Role verification failed' }
+}
+docker --host $engine exec -it $db psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U supabase_admin -d postgres
+```
+
+At the interactive `psql` prompt, run the commands below in order. When `\password` prompts, enter your new local-only database password twice. Store it in your approved password manager. Ensure the password command succeeds before enabling login. If a command fails or you cancel the password prompt, run `ROLLBACK;` and exit.
+
+```sql
+BEGIN;
+SET LOCAL password_encryption = 'scram-sha-256';
+SET LOCAL log_statement = 'none';
+SET LOCAL log_duration = off;
+SET LOCAL log_min_duration_statement = -1;
+SET LOCAL log_min_duration_sample = -1;
+SET LOCAL log_transaction_sample_rate = 0;
+SET LOCAL log_min_error_statement = 'panic';
+SET LOCAL pgaudit.log = 'none';
+SET LOCAL pg_stat_statements.track_utility = off;
+SET LOCAL track_activities = off;
+\password cgai_profile_login
+DO $check$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_authid
+        WHERE rolname = 'cgai_profile_login' AND NOT rolcanlogin
+          AND rolpassword LIKE 'SCRAM-SHA-256$%'
+    ) THEN
+        RAISE EXCEPTION 'Local login is not disabled with a provisioned SCRAM verifier';
+    END IF;
+END
+$check$;
+ALTER ROLE cgai_profile_login LOGIN;
+COMMIT;
+\q
+```
+
+The logging settings apply to this provisioning transaction alone. The capability role stays disabled. Rerun the catalog loop with `-v allow_login=true` added to the `psql` arguments. With a fresh terminal free of libpq `PG*` environment overrides, run the opt-in verifier after provisioning. Type `VERIFY` and enter the same database password at the hidden prompt. The verifier captures no raw server diagnostics. It tests fresh TCP authentication attempts, uses rollback-protected denial probes, and compares backend process IDs when testing pool reuse and cancellation.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_database
+```
+
+On a failed check, stop and retain only the sanitized result. If activation must be reversed, `ALTER ROLE cgai_profile_login NOLOGIN PASSWORD NULL;` through the same verified administrative channel disables future logins. Existing sessions require separate review and may need termination. The live integration command is opt-in and absent from ordinary pytest. Keep frontend, FastAPI startup, hosted connections and profile ACLs out of this role-verification step. [Operator verifier](../../backend/scripts/verify_local_profile_database.py)
+
+### Final restricted role verification
+
+- **Operator-observed live results.** Developer A reported that the SCRAM guard returned `DO` and the provisioning transaction returned `COMMIT`. The post-provisioning catalog verifier exited `0` for all three databases. At `127.0.0.1:54322`, the correct credential authenticated with both database identities set to `cgai_profile_login`. Fresh attempts with a wrong or missing password and with the capability role were rejected. The restricted connection received SQLSTATE `42501` for profile `SELECT`, `INSERT`, `UPDATE`, and `DELETE`, Auth reads, and unauthorized role assumption.
+- **Transaction identity.** The live utility verified transaction-local UUID binding and clean reuse of the same physical connection across commit, rollback and a different UUID. Cancellation discarded the socket and the replacement connection had no bound UUID. The pool's BAD connection discard message accompanied that expected cancellation. The utility exited `0`.
+- **Read-only recheck.** PostgreSQL 17.12 still has migrations `20261206075129` and `20261206131708`. Both catalog verifiers passed again. RLS remains enabled, with zero profile policies and rows. The three designated Auth fixtures are still confirmed. The published API, database, and Mailpit ports were loopback-only on IPv4 and IPv6. The existing closed-profile migration and verifier matched their starting fingerprints.
+- **Offline coverage.** Regression tests cover bounded lifecycle and checkout timeout, sanitized connection errors, identity rejection and parameter binding, rollback and cancellation paths, and no automatic pool at FastAPI startup. The ordinary-session tests exercise denial before database acquisition through an isolated test double. Future FastAPI request integration must enforce admission and operation authorization before checkout, and must keep credentials in approved server-side secret handling.
+- **Final regression run.** Backend pytest passed 246 tests, including 23 restricted-database tests. Ruff lint, Ruff format, and `pip check` passed. Frontend lint, typecheck, and the production build passed, along with 32 Vitest and 30 Playwright tests. Playwright completed all assertions before Windows teardown stalled. Stopping only this run's Next.js server let the runner exit `0`.
+
+Step 2.3.3.8 requires separate approval for column-level privileges and owner-bound RLS. Verify missing or invalid identity, two-user isolation, retry-safe provisioning, concurrency, pooled reuse, and continued direct Data API denial after that change. Linux runtime behavior, hosted TLS and custom-role connectivity, hosted poolers, and production admission remain unverified. [Outstanding architecture gates](../architecture/restricted-database-access-decision.md#local-verification-and-outstanding-gates)
+
+## Run the local runtime profile authorization matrix
+
+Migration `20261206143030` must already be applied locally. The tool requires three confirmed designated Auth fixtures, an empty profile table, a verified Docker checkout, and loopback-only gateway and database bindings. It validates the exact two policies and six column ACL entries before prompting. Known ambient `PUBLIC` privileges and provider exceptions are unchanged. Run only against the approved local stack, with other fixture work paused. [Runtime access decision and 22-case matrix](../architecture/profile-runtime-access-decision.md)
+
+From the repository root, use an interactive PowerShell terminal free of libpq `PG*` overrides.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.verify_local_profile_runtime_access
+$verificationExit = $LASTEXITCODE
+"Local runtime verification exit code: $verificationExit"
+```
+
+Type `RUNTIME` to proceed. Enter the existing restricted local PostgreSQL password at the hidden prompt. For the direct API checks, enter the existing synthetic passwords for A and B, then the requested recovery codes from local Mailpit when prompted. Recovery establishes an isolated session and does not change a password. Check for a local-scope sign-out acknowledgment after each session. Keep credentials and recovery codes in the prompts.
+
+The tool verifies SQLSTATE and denial category, coordinates the two independent concurrency contenders, tests physical pooled reuse, and checks fixture state around API mutations. Administrative SQL is confined to fixture and catalog checks and guarded cleanup. It compares the complete recorded row, including both timestamps, before deleting any temporary profile. An unexpected change stops the run. On failure, retain only sanitized output and the exit code. If cleanup cannot be verified, pause and review the local fixture state before rerunning. A successful run reports exit `0`, zero profiles and three confirmed fixtures.
+
+### Final local runtime authorization results
+
+Developer A reported all 22 cases passed with exit code `0`. This verified own-row reads and inserts, RLS filtering and denial, the successful commit and rollback concurrency races, preservation of the winner's name and timestamps, and physical pool reuse across two users. Cancellation and dirty connection tests confirmed connection discard.
+
+| Direct Data API caller | SELECT | INSERT | UPDATE | DELETE |
+| --- | --- | --- | --- | --- |
+| Anonymous | 401 | 401 | 401 | 401 |
+| Ordinary password session | 403 | 403 | 403 | 403 |
+| Recovery session | 403 | 403 | 403 | 403 |
+
+All 12 responses contained PostgreSQL SQLSTATE `42501`. Local Auth acknowledged sign-out. Guarded cleanup succeeded. The independent final recheck confirmed PostgreSQL 17.12, three applied migrations, two approved policies, six column grants, approved restricted role attributes and membership, zero profile rows, three confirmed fixtures, and no unexpected privilege paths.
+
+Previously executed regressions passed 256 pytest, 32 Vitest and 30 Playwright tests, for 318 total. The finalization reran read-only checks and retained those automated results. Step 2.3.3.9 is ready for Developer A review. Production FastAPI admission integration, Linux runtime compatibility, hosted TLS and restricted role connectivity remain pending. [Complete runtime verification matrix](../architecture/profile-runtime-access-decision.md#completed-local-verification-matrix)
+
+
+## Final local OTP lifecycle verification
+
+Developer A ran the disposable local OTP matrix and reported exit code `0`. The explicit `signup` and `recovery` types each rejected the other purpose's fresh code and accepted the correct one. Aged, superseded and replayed codes returned HTTP `403 otp_expired`. Immediate reissue returned HTTP `429 over_email_send_rate_limit` for both types. Local Auth acknowledged sign-out. Provider response evidence leaves delivery during throttled attempts unverified. Keep the verification type server-selected in future application handlers. [Complete security evidence](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence)
+
+Supported local Auth admin deletion removed the two exact disposable identities. Independent checks found no remaining dependent Auth rows and verified the designated fixtures were unchanged. Selective Mailpit cleanup removed seven exact-recipient messages and preserved all ten unrelated messages. Final local checks confirmed zero profile rows and the approved runtime authorization boundary. [Cleanup evidence](../architecture/authentication-security-verification.md#disposable-fixture-cleanup)

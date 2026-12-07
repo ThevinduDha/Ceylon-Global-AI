@@ -1,8 +1,8 @@
 # Ceylon Global AI
 
-Ceylon Global AI is a competition project for Sri Lankan artisans and small-scale craft businesses. It aims to help them assess export readiness and understand international markets.
+Ceylon Global AI is a competition project building a premium AI-powered workspace for Sri Lankan artisans and small-scale craft businesses. It helps them present their products, assess export readiness and understand international markets. Developer A leads development in VS Code with Codex, and teammate contributions are optional.
 
-The current foundation includes a Next.js welcome page and design-system showcase, a FastAPI health endpoint, Supabase clients, and automated tests. Supabase API reachability and publishable-key acceptance have been verified. Database query verification awaits application tables. The core website comes next, followed by advanced market intelligence, AI and RAG.
+The repository includes a responsive public landing page, reusable UI, an authentication preview, a FastAPI health endpoint, and automated tests. Supabase Auth and the restricted profile database boundary have been verified locally. The current milestone connects the existing authentication UI and backend to that local foundation. Hosted migration, backup and restore validation are deferred. See the [development roadmap](docs/architecture/development-roadmap.md) for product requirements, phase order and verification status.
 
 ## Local setup
 
@@ -16,7 +16,7 @@ npm.cmd ci
 npm.cmd run dev -- --hostname 127.0.0.1
 ```
 
-Open `http://127.0.0.1:3000`. The development showcase is at `/design-system`.
+Open `http://localhost:3000`. The development showcase is at `/design-system`, and `/auth-preview` demonstrates the existing forms with synthetic callbacks.
 
 **Backend**
 
@@ -29,4 +29,35 @@ python -m venv .venv
 
 Reuse the existing virtual environment if it is already set up. Swagger UI is at `http://127.0.0.1:8000/docs`.
 
-Supabase configuration is optional for the welcome page, health endpoint and automated tests. Use the [local Supabase guide](docs/deployment/supabase-local.md) for live verification. See the [testing strategy](docs/architecture/testing-strategy.md) for local checks, the [CI guide](docs/deployment/ci-workflow.md) for GitHub checks, and [AGENTS.md](AGENTS.md) for collaboration rules.
+Supabase configuration is optional for the landing page, health endpoint and offline tests. Use the [local development stack runbook](docs/deployment/local-supabase-development.md) for approved local integration. See the [testing strategy](docs/architecture/testing-strategy.md), [CI guide](docs/deployment/ci-workflow.md), and [contributor instructions](AGENTS.md).
+
+## Verify the local account flow
+
+Use the existing lightweight Supabase stack. Retrieve its publishable key locally. Avoid sharing CLI status output, since it can also contain privileged credentials. Keep the existing hosted variables separate. Add these local-only settings to the ignored files using your editor.
+
+| File | Variable | Local value |
+| --- | --- | --- |
+| `frontend/.env.local` | `NEXT_PUBLIC_CEYLON_LOCAL_AUTH` | `1` |
+| `frontend/.env.local` | `NEXT_PUBLIC_LOCAL_SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `frontend/.env.local` | `NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY` | Local publishable key |
+| `backend/.env` | `CEYLON_LOCAL_AUTH` | `true` |
+| `backend/.env` | `CEYLON_LOCAL_SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `backend/.env` | `CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY` | Same local publishable key |
+| `backend/.env` | `CEYLON_PROFILE_DB_PASSWORD` | Existing local `cgai_profile_login` password |
+
+From the repository root, run the following in separate PowerShell terminals. Use the local API runner for its Psycopg-compatible Windows event loop.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --check --cli-key
+.\.venv\Scripts\python.exe -m scripts.run_local_api
+```
+
+```powershell
+Set-Location frontend
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+Open `http://localhost:3000/register` and use a unique synthetic `@example.test` address. Read the signup code at `http://127.0.0.1:54324`, verify it, then sign in through `/login`. Use `/account` to save the profile and reload to confirm it persists. Sign out and revisit `/account` to check the redirect. Use `/forgot-password` and `/reset-password` to exercise recovery with a new password, then sign in again. Repeat with a separate browser profile and synthetic account to check that each user sees only their own profile. Keep all codes, passwords and tokens out of logs and browser test artifacts.
+
+The account flow is enabled only in the explicit local development mode. Hosted activation and full translations and theme controls remain separate milestones.

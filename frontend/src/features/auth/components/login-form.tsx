@@ -97,7 +97,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         />
         <AuthFormFooter
           prompt="Still waiting for your code?"
-          href="/register#verify-email"
+          href="/verify-email"
           linkLabel="Verify email"
         />
       </div>

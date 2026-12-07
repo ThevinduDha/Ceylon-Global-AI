@@ -9,7 +9,7 @@ import type { AuthUiCallbacks } from "@/features/auth/types/auth";
 
 const verifySuccess: AuthUiCallbacks["onVerifyEmail"] = async () => ({
   status: "success",
-  result: { kind: "authenticated", destination: "/onboarding" },
+  result: { kind: "email_verified", destination: "/login" },
 });
 
 const resendSuccess: AuthUiCallbacks["onResendVerification"] = async () => ({
@@ -26,7 +26,7 @@ describe("email verification", () => {
     await user.type(screen.getByLabelText("Email address"), "maker@example.com");
     await user.click(screen.getByRole("button", { name: "Verify email" }));
     expect(screen.getByLabelText("Verification code")).toHaveAccessibleDescription(
-      "Enter your verification code.",
+      "Enter the six-digit code.",
     );
 
     await user.type(screen.getByLabelText("Verification code"), "001204");
@@ -56,7 +56,7 @@ describe("email verification", () => {
     );
 
     await user.type(screen.getByLabelText("Email address"), "maker@example.com");
-    await user.type(screen.getByLabelText("Verification code"), "expired");
+    await user.type(screen.getByLabelText("Verification code"), "123456");
     await user.click(screen.getByRole("button", { name: "Verify email" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This code is invalid or has expired.",
@@ -79,7 +79,7 @@ describe("email verification", () => {
         "If this email can be registered, we’ll send a new verification code.",
       ),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Resend in 30s" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled();
   });
 });
 
