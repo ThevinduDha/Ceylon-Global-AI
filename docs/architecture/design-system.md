@@ -93,13 +93,13 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 
 | File | Dimensions | Bytes | Intended placement |
 | --- | --- | ---: | --- |
-| `luxury-batik.webp` | 1893 × 831 | 298,396 | Showcase slide 1. Reserved for future sections. |
-| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Showcase slide 2. Reserved for future sections. |
-| `premium-handloom.webp` | 1672 × 941 | 387,162 | Showcase slide 3 and editorial split. Reserved for future sections. |
-| `export-collection.webp` | 1672 × 941 | 406,722 | Reserved for illustrative collection or export-readiness content. |
-| `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Reserved for illustrative entrepreneurship or onboarding content. |
+| `luxury-batik.webp` | 1893 × 831 | 298,396 | Landing platform introduction and showcase slide 1. |
+| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Landing craftsmanship story and showcase slide 2. |
+| `premium-handloom.webp` | 1672 × 941 | 387,162 | Landing portfolio concept, showcase slide 3 and showcase editorial split. |
+| `export-collection.webp` | 1672 × 941 | 406,722 | Landing global markets and export-readiness story. |
+| `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Landing craftsmanship and entrepreneurship story. |
 
-Reserve all five earlier illustrations for future website sections. The showcase retains batik, craftsmanship and handloom as examples. The export collection and entrepreneur images remain outside current page renders and preload paths. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+The five original illustrations appear once each below the landing hero. Reserve their aspect ratios, provide responsive sizes, and use the default lazy loading in `EditorialPhoto`. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
 
 #### Landing hero
 
@@ -134,6 +134,16 @@ Landing script transfer including response headers was 231,307 B before and 241,
 After the compact rail and four-second autoplay refinement, all 15 repeated first loads still measured CLS 0.000. Lead image response sizes and priority matched the earlier hero samples. The first manual transition settled in 610 ms on mobile and 652 ms on desktop, with zero frame intervals over 50 ms in the two samples.
 
 With the final five illustrations, all 15 local first loads again measured CLS 0.000. Median LCP at 375, 768 and 1440px in English was 156, 144 and 132 ms. The lead image transferred 17,926 B at 375px and 53,874 B at 768px and 1440px. Chromium assigned High initial priority to the lead and Low to the deferred successor. Script transfer was 241,481 B. The sampled manual advances settled in 628 ms at 375px and 659 ms at 1440px, with zero frame intervals over 50 ms.
+
+#### Landing editorial sections
+
+Use the shared 90rem landing container rhythm below the hero. `EditorialSplit` alternates the visual side while keeping copy first in the reading order. `ProductPreview` captions identify the intake and portfolio as illustrative previews of planned features. Use task prompts, review fields and example presentation details. Market comparisons and pricing guidance describe inputs and limits. The five-step journey identifies local account access separately from the planned tools.
+
+Use the brand band for the global market story and the closing registration block. Pair the entrepreneurship illustration with a detail of the craft process and a shared localized disclosure. The editorial photo hover uses the existing transform transition. The maker image pair uses the existing CSS reveal, and all essential content is visible with reduced motion or JavaScript disabled. The footer links to working section anchors and account routes. Restrict or remove development showcases before production deployment.
+
+Use rem-based container queries for editorial columns and the closing block so enlarged text can stack. A 36-case Chromium matrix covered English, Sinhala and Tamil in both resolved themes at 320, 375, 768, 1024, 1440 and 1920px, with additional 200% text samples at 1024px. The lowest sampled contrast for below-hero text was 5.10:1.
+
+In the local Step 4.3 production comparison against `4e71322`, all 15 loads per build measured CLS 0.000. English median LCP at 375, 768 and 1440px was 136, 132 and 132 ms before, and 140, 132 and 108 ms after. Script transfer was 241,481 B before and 240,027 B after. Chromium requested the two nearer lazy editorial images during the initial sample. The remaining three loaded during the full-page scroll. The five editorial responses totalled 84,696 B at 375px and 300,328 B at 1440px. The hero lead remained High priority and kept its original response sizes. Field performance is still unmeasured.
 
 #### Historical showcase photo credits
 

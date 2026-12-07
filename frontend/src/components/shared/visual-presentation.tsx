@@ -39,19 +39,23 @@ export function ProductPreview({ label, children }: { label: string; children: R
 }
 
 export function EditorialCallToAction({
-  title, description, action,
+  title, description, action, heading: Heading = "h3", headingId,
 }: {
   title: string;
   description: string;
   action: ReactNode;
+  heading?: "h2" | "h3";
+  headingId?: string;
 }) {
   return (
-    <div className="grid items-center gap-5 border-t-2 border-accent bg-brand-band p-6 text-brand-band-foreground [--ring:var(--accent)] md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
-      <div className="min-w-0">
-        <h3 className="text-xl font-semibold md:text-2xl">{title}</h3>
-        <p className="mt-2 max-w-prose text-sm/relaxed">{description}</p>
+    <div className="@container/call-to-action">
+      <div className="grid items-center gap-5 border-t-2 border-accent bg-brand-band p-6 text-brand-band-foreground [--ring:var(--accent)] @min-[44rem]/call-to-action:grid-cols-[minmax(0,1fr)_minmax(0,auto)] @min-[44rem]/call-to-action:p-10">
+        <div className="min-w-0 wrap-anywhere">
+          <Heading id={headingId} className="text-xl font-semibold md:text-2xl">{title}</Heading>
+          <p className="mt-2 max-w-prose text-sm/relaxed">{description}</p>
+        </div>
+        <div className="min-w-0">{action}</div>
       </div>
-      <div>{action}</div>
     </div>
   );
 }

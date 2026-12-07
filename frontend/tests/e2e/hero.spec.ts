@@ -9,7 +9,7 @@ test("hero serves essential content and only the first photo without JavaScript"
     const page = await context.newPage();
     const requested: string[] = [];
     page.on("request", (request) => {
-      if (/(?:hero-(?:craftsmanship|artisan|ai-business|global-market|export)|luxury-batik|artisan-craftsmanship|premium-handloom|export-collection|artisan-entrepreneur)/.test(request.url())) {
+      if (/hero-(?:craftsmanship|artisan|ai-business|global-market|export)/.test(request.url())) {
         requested.push(request.url());
       }
     });
