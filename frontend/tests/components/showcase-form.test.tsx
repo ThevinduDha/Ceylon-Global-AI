@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "../render-with-intl";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { FormExample } from "@/app/design-system/examples";

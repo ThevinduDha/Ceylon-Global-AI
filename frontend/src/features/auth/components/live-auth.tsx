@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authMessages as copy } from "@/features/auth/messages";
+import { useTranslations } from "next-intl";
 import { ForgotPasswordForm } from "./forgot-password-form";
 import { FormErrorAlert } from "./form-feedback";
 import { LoginForm } from "./login-form";
@@ -25,7 +25,7 @@ async function submit<Values, Success>(intent: string, values: Values): Promise<
     });
     return await response.json();
   } catch {
-    return { status: "error", formError: { code: "service_unavailable", message: copy.unavailable } };
+    return { status: "error", formError: { code: "service_unavailable" } };
   }
 }
 
@@ -53,6 +53,8 @@ export function LiveAuth({ screen }: { screen: "login" | "register" | "verify" |
 }
 
 export function AccountForm({ needsProfile }: { needsProfile: boolean }) {
+  const t = useTranslations("Account");
+  const auth = useTranslations("Auth");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FormError>();
   async function send(intent: "profile" | "logout", values: object) {
@@ -62,7 +64,7 @@ export function AccountForm({ needsProfile }: { needsProfile: boolean }) {
     if (result.status === "success") {
       window.location.replace(intent === "profile" ? "/account" : "/login");
     } else {
-      setError(result.formError ?? { code: "service_unavailable", message: copy.unavailable });
+      setError(result.formError ?? { code: "service_unavailable" });
       setBusy(false);
     }
   }
@@ -75,10 +77,10 @@ export function AccountForm({ needsProfile }: { needsProfile: boolean }) {
   return <div className="grid gap-5">
     {error && <FormErrorAlert error={error} />}
     {needsProfile && <form onSubmit={save} className="grid gap-3" aria-busy={busy}>
-      <Label htmlFor="account-full-name">{copy.fullName}</Label>
+      <Label htmlFor="account-full-name">{auth("fullName")}</Label>
       <Input id="account-full-name" name="fullName" autoComplete="name" required disabled={busy} />
-      <Button type="submit" loading={busy}>{copy.saveProfile}</Button>
+      <Button type="submit" loading={busy}>{t("save")}</Button>
     </form>}
-    <Button variant="outline" disabled={busy} onClick={() => void send("logout", {})}>{copy.logout}</Button>
+    <Button variant="outline" disabled={busy} onClick={() => void send("logout", {})}>{t("logout")}</Button>
   </div>;
 }

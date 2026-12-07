@@ -40,7 +40,7 @@ test("responsive navigation reaches internal sections with the keyboard", async 
   await page.goto("/");
   const viewport = page.viewportSize();
 
-  if ((viewport?.width ?? 0) < 768) {
+  if ((viewport?.width ?? 0) < 1024) {
     const toggle = page.locator('button[aria-controls="mobile-navigation"]');
     await expect(toggle).toHaveAccessibleName("Open navigation menu");
     await toggle.focus();

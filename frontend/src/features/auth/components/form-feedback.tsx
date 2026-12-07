@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 
 import {
@@ -8,18 +9,20 @@ import {
 import type { FormError } from "@/features/auth/types/auth";
 
 export function FormErrorAlert({ error }: { error: FormError }) {
+  const t = useTranslations("Auth");
+  const key = error.detail ?? error.code;
   const retryText =
     error.code === "rate_limited" && error.retryAfterSeconds
-      ? ` Try again in ${error.retryAfterSeconds} seconds.`
+      ? t("retryIn", { seconds: error.retryAfterSeconds })
       : "";
 
   return (
     <Alert variant="destructive">
       <AlertCircle aria-hidden="true" />
-      <AlertTitle>We couldn’t complete that request</AlertTitle>
+      <AlertTitle>{t("errorTitle")}</AlertTitle>
       <AlertDescription>
-        {error.message}
-        {retryText}
+        {t.has(`errors.${key}`) ? t(`errors.${key}`) : t("errors.service_unavailable")}
+        {retryText && <> {retryText}</>}
       </AlertDescription>
     </Alert>
   );

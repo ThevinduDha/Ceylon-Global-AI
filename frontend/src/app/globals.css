@@ -148,6 +148,23 @@
   --type-sans: "Geist Variable", "Noto Sans Tamil Variable", "Noto Sans Sinhala Variable", system-ui, sans-serif;
 }
 
+@layer utilities {
+  :lang(si), :lang(ta) {
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+
+  :is(:lang(si), :lang(ta)):is(h1, h2, h3) {
+    line-height: 1.4;
+  }
+
+  :is(:lang(si), :lang(ta)):is(button, a)[class~="group/button"] {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

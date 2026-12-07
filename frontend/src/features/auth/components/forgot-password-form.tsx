@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -21,6 +22,7 @@ export type ForgotPasswordFormProps = {
 };
 
 export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
+  const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [requested, setRequested] = useState(false);
   const {
@@ -48,16 +50,16 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
   if (requested) {
     return (
       <div className="grid gap-5">
-        <SuccessPanel title="Check your email">
-          If an account matches this email, we’ll send a recovery code.
+        <SuccessPanel title={t("checkEmail")}>
+          {t("recoveryRequested")}
         </SuccessPanel>
         <a
           href="/reset-password"
           className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
         >
-          Enter recovery code
+          {t("enterRecovery")}
         </a>
-        <AuthFormFooter prompt="Ready to try again?" href="/login" linkLabel="Return to sign in" />
+        <AuthFormFooter prompt={t("readyAgain")} href="/login" linkLabel={t("returnLogin")} />
       </div>
     );
   }
@@ -66,7 +68,7 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
       {formError && <FormErrorAlert error={formError} />}
       <TextField
-        label="Email address"
+        label={t("email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -75,17 +77,17 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
         error={errors.email}
       />
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Sending instructions…" : "Send recovery code"}
+        {isSubmitting ? "Sending instructions…" : t("sendRecovery")}
       </Button>
       <AuthFormFooter
-        prompt="Remembered your password?"
+        prompt={t("remembered")}
         href="/login"
-        linkLabel="Return to sign in"
+        linkLabel={t("returnLogin")}
         className="border-t pt-5"
       />
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
-          Requesting recovery instructions. Please wait.
+          {t("sending")}
         </p>
       )}
     </form>

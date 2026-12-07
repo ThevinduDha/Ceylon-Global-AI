@@ -1,11 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { authMessages as copy } from "@/features/auth/messages";
 import {
   forgotPasswordSchema,
   RESEND_SECONDS,
@@ -40,6 +40,7 @@ export function VerifyEmailForm({
   onSubmit,
   onResend,
 }: VerifyEmailFormProps) {
+  const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [verified, setVerified] = useState(false);
   const [resendNotice, setResendNotice] = useState(false);
@@ -88,7 +89,7 @@ export function VerifyEmailForm({
     if (!parsed.success) {
       setError("email", {
         type: "manual",
-        message: parsed.error.issues[0]?.message ?? "Enter a valid email address.",
+        message: parsed.error.issues[0]?.message ?? "emailInvalid",
       });
       return;
     }
@@ -112,16 +113,16 @@ export function VerifyEmailForm({
       {formError && <FormErrorAlert error={formError} />}
       {resendNotice && (
         <InformationPanel>
-          If this email can be registered, we’ll send a new verification code.
+          {t("verificationResent")}
         </InformationPanel>
       )}
       {verified && (
-        <SuccessPanel title="Email verified">
-          <a href="/login" className="underline">{copy.verified}</a>
+        <SuccessPanel title={t("emailVerified")}>
+          <a href="/login" className="underline">{t("freshLogin")}</a>
         </SuccessPanel>
       )}
       <TextField
-        label="Email address"
+        label={t("email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -130,7 +131,7 @@ export function VerifyEmailForm({
         error={errors.email}
       />
       <TextField
-        label="Verification code"
+        label={t("verificationCode")}
         inputMode="numeric"
         autoComplete="one-time-code"
         disabled={isSubmitting || isResending}
@@ -138,10 +139,10 @@ export function VerifyEmailForm({
         error={errors.code}
       />
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Verifying…" : "Verify email"}
+        {isSubmitting ? "Verifying…" : t("verifyButton")}
       </Button>
       <div className="flex flex-col items-center justify-between gap-2 border-t pt-5 text-sm sm:flex-row">
-        <span className="text-muted-foreground">Didn’t receive a code?</span>
+        <span className="text-muted-foreground">{t("noCode")}</span>
         <Button
           type="button"
           variant="ghost"
@@ -149,16 +150,16 @@ export function VerifyEmailForm({
           loading={isResending}
           onClick={resend}
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+          {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("resend")}
         </Button>
       </div>
       {(isSubmitting || isResending || cooldown > 0) && (
         <p className="sr-only" role="status" aria-live="polite">
           {isSubmitting
-            ? "Verifying your email. Please wait."
+            ? t("verifying")
             : isResending
-              ? "Requesting another code. Please wait."
-              : `You can request another code in ${cooldown} seconds.`}
+              ? t("resending")
+              : t("resendStatus", { seconds: cooldown })}
         </p>
       )}
     </form>

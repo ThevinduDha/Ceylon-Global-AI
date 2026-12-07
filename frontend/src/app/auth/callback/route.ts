@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions, createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
-import { authMessages as copy } from "@/features/auth/messages";
+import en from "@/i18n/messages/en.json";
 import {
   forgotPasswordSchema, fullNameSchema, loginSchema, registrationSchema, resetPasswordSchema, verifyEmailSchema,
 } from "@/features/auth/schemas/auth-schemas";
@@ -27,16 +27,16 @@ function json(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 const success = (result: object) => json({ status: "success", result });
-const failure = (code: FormError["code"], message: string, status: number) =>
-  json({ status: "error", formError: { code, message } }, status);
-const unavailable = () => failure("service_unavailable", copy.unavailable, 503);
-const credentials = (status = 401) => failure("invalid_credentials", copy.invalidCredentials, status);
+const failure = (code: FormError["code"], status: number, detail?: FormError["detail"]) =>
+  json({ status: "error", formError: { code, message: en.Auth.errors[detail ?? code], detail } }, status);
+const unavailable = () => failure("service_unavailable", 503);
+const credentials = (status = 401) => failure("invalid_credentials", status);
 
 function authFailure(error: AuthError, proof = false) {
-  if (error.status === 429) return failure("rate_limited", copy.rateLimited, 429);
+  if (error.status === 429) return failure("rate_limited", 429);
   if (!error.status || error.status >= 500) return unavailable();
   return proof
-    ? failure("invalid_or_expired_code", copy.invalidCode, 403)
+    ? failure("invalid_or_expired_code", 403)
     : credentials();
 }
 
@@ -92,15 +92,15 @@ export async function POST(request: Request) {
   if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") return unavailable();
   if (request.headers.get("origin") !== "http://localhost:3000" ||
       request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
-    return failure("invalid_input", copy.invalidInput, 403);
+    return failure("invalid_input", 403);
   }
 
   const parsed = input.safeParse(await readInput(request));
-  if (!parsed.success) return failure("invalid_input", copy.invalidInput, 422);
+  if (!parsed.success) return failure("invalid_input", 422);
 
   const fields = parsed.data;
   if (["register", "resend", "forgot_password", "verify_email", "reset_password", "login"].includes(fields.intent) && !allowAuthSubmission()) {
-    return failure("rate_limited", copy.rateLimited, 429);
+    return failure("rate_limited", 429);
   }
   const email = "email" in fields ? fields.email.trim() : "";
   try {
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
             const { error } = await auth.updateUser({ password: fields.newPassword });
             if (error) {
               if (error.code === "same_password" || error.code === "weak_password") {
-                return failure("invalid_input", copy.differentPassword, 422);
+                return failure("invalid_input", 422, "differentPassword");
               }
               return unavailable();
             }
@@ -189,7 +189,7 @@ export async function POST(request: Request) {
         } finally {
           await clearSessionCookies(url);
         }
-        if (!acknowledged) return failure("service_unavailable", copy.logoutFailed, 503);
+        if (!acknowledged) return failure("service_unavailable", 503, "logout");
         return success({ destination: "/login" });
       }
       case "profile": {
@@ -197,7 +197,7 @@ export async function POST(request: Request) {
         if (session.status !== 200) return session.status === 503 ? unavailable() : credentials(session.status);
         const result = await accountApi(session.token, fields.fullName);
         if (result.status === 401 || result.status === 403) return credentials(result.status);
-        if (result.status === 422) return failure("invalid_input", copy.invalidInput, 422);
+        if (result.status === 422) return failure("invalid_input", 422);
         if (!result.ok) return unavailable();
         return success({ destination: "/account" });
       }

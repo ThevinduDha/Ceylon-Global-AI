@@ -33,6 +33,16 @@ Use 30px page titles on phones and up to 48px from tablet widths. Use 24px and 3
 
 Reuse `Container` for the 80rem maximum width with 16px, 24px, and 32px gutters at the base, `sm`, and `lg` breakpoints. Reuse `PageShell` for the main landmark and section rhythm. Start with one column and check the layout at 320, 375, 768, 1024, 1440, and 1920px.
 
+## Localization
+
+The App Router reads the allowlisted `ceylon-locale` cookie on the server. Supported values are `en`, `si`, and `ta`. Missing or invalid values fall back to English. Keep existing URLs and preserve the auth proxy. The language menu writes only the locale cookie through a server action and updates the current route without remounting its forms. Password and OTP input stays in the current form only.
+
+Use the corresponding namespace in `frontend/src/i18n/messages/` for every user-facing string, accessible name, and metadata field. Keep words that form one sentence in one message, using ICU placeholders or rich text. Use server translations for static page content and pass only the client namespaces required by each feature. Map stable validation and authentication error codes to catalog entries. Keep provider messages out of the UI.
+
+Use the locale contract in `frontend/src/i18n/locales.ts` for future dashboard and AI modules. Validate the selected language on the server and pass it explicitly as an explanation language. Keep locale separate from identity, numeric calculations, market data, citations, and source evidence. Format values for display without changing the underlying data.
+
+Before production, have native Sinhala and Tamil speakers review terminology and copy in context. Multilingual Supabase emails remain a separate provider integration.
+
 ## Motion
 
 | Interaction | Convention |

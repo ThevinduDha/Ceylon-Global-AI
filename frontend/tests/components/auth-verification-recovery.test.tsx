@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render } from "../render-with-intl";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -48,7 +49,7 @@ describe("email verification", () => {
           status: "error",
           formError: {
             code: "invalid_or_expired_code",
-            message: "This code is invalid or has expired. Request a new code and try again.",
+            message: "The code is invalid or expired. Request a new code and try again.",
           },
         })}
         onResend={resendSuccess}
@@ -59,7 +60,7 @@ describe("email verification", () => {
     await user.type(screen.getByLabelText("Verification code"), "123456");
     await user.click(screen.getByRole("button", { name: "Verify email" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This code is invalid or has expired.",
+      "The code is invalid or expired.",
     );
   });
 

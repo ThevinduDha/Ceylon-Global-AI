@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -21,6 +22,7 @@ export type ResetPasswordFormProps = {
 };
 
 export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
+  const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [resetComplete, setResetComplete] = useState(false);
   const {
@@ -61,14 +63,14 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
   if (resetComplete) {
     return (
       <div className="grid gap-5">
-        <SuccessPanel title="Password updated">
-          Your password has been reset. Sign in again with your new password.
+        <SuccessPanel title={t("passwordUpdated")}>
+          {t("passwordUpdatedDetail")}
         </SuccessPanel>
         <a
           href="/login"
           className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
         >
-          Return to sign in
+          {t("returnLogin")}
         </a>
       </div>
     );
@@ -78,7 +80,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
       {formError && <FormErrorAlert error={formError} />}
       <TextField
-        label="Email address"
+        label={t("email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -87,7 +89,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
         error={errors.email}
       />
       <TextField
-        label="Recovery code"
+        label={t("recoveryCode")}
         inputMode="numeric"
         autoComplete="one-time-code"
         disabled={isSubmitting}
@@ -95,7 +97,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
         error={errors.code}
       />
       <PasswordField
-        label="New password"
+        label={t("newPassword")}
         autoComplete="new-password"
         disabled={isSubmitting}
         showGuidance
@@ -103,26 +105,26 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
         error={errors.newPassword}
       />
       <PasswordField
-        label="Confirm new password"
+        label={t("confirmNewPassword")}
         autoComplete="new-password"
         disabled={isSubmitting}
         registration={register("confirmPassword")}
         error={errors.confirmPassword}
       />
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Updating password…" : "Reset password"}
+        {isSubmitting ? "Updating password…" : t("resetButton")}
       </Button>
       <div className="grid gap-3 border-t pt-5">
         <AuthFormFooter
-          prompt="Need a new recovery code?"
+          prompt={t("needRecovery")}
           href="/forgot-password"
-          linkLabel="Start recovery again"
+          linkLabel={t("restartRecovery")}
         />
-        <AuthFormFooter prompt="Back to your account?" href="/login" linkLabel="Return to sign in" />
+        <AuthFormFooter prompt={t("backAccount")} href="/login" linkLabel={t("returnLogin")} />
       </div>
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
-          Updating your password. Please wait.
+          {t("updating")}
         </p>
       )}
     </form>

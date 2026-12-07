@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { CircleCheck } from "lucide-react";
 
@@ -14,24 +15,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-const markets = [
-  { value: "japan", label: "Japan" },
-  { value: "canada", label: "Canada" },
-  { value: "netherlands", label: "Netherlands" },
-];
-
 export function DialogExample() {
+  const t = useTranslations("Design");
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" variant="outline" />}>Open example dialog</DialogTrigger>
+      <DialogTrigger render={<Button type="button" variant="outline" />}>{t("dialog.open")}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-10">
-          <DialogTitle>Preview a market note</DialogTitle>
+          <DialogTitle>{t("dialog.title")}</DialogTitle>
           <DialogDescription>
-            This fictional note shows how a dialog presents supporting details while keeping your place on the page.
+            {t("dialog.description")}
           </DialogDescription>
         </DialogHeader>
-        <p className="text-sm/relaxed">Sample note: include materials and dimensions when preparing a woven goods listing.</p>
+        <p className="text-sm/relaxed">{t("dialog.note")}</p>
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>
@@ -39,6 +35,8 @@ export function DialogExample() {
 }
 
 export function FormExample() {
+  const t = useTranslations("Design");
+  const markets = ["japan", "canada", "netherlands"].map((value) => ({ value, label: t(`form.${value}`) }));
   const [hasError, setHasError] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -54,17 +52,17 @@ export function FormExample() {
 
   return (
     <Card className="shadow-panel">
-      <CardHeader><h3 className="font-semibold">Sample form</h3></CardHeader>
+      <CardHeader><h3 className="font-semibold">{t("form.title")}</h3></CardHeader>
       <CardContent>
         <form noValidate onSubmit={handleSubmit} onChange={() => setSubmitted(false)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="preview-studio">Studio name</Label>
+              <Label htmlFor="preview-studio">{t("form.studio")}</Label>
               <Input
                 id="preview-studio"
                 name="studio"
                 required
-                placeholder="e.g. Lotus Weavers"
+                placeholder={t("form.placeholder")}
                 aria-invalid={hasError || undefined}
                 aria-describedby={hasError ? "preview-studio-error" : undefined}
                 onChange={(event) => {
@@ -73,12 +71,12 @@ export function FormExample() {
               />
               {hasError && (
                 <p id="preview-studio-error" role="alert" className="text-sm text-destructive">
-                  Enter at least 3 characters.
+                  {t("form.error")}
                 </p>
               )}
             </div>
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="preview-market">Target market</Label>
+              <Label htmlFor="preview-market">{t("form.market")}</Label>
               <Select name="market" items={markets} defaultValue="japan" onValueChange={() => setSubmitted(false)}>
                 <SelectTrigger id="preview-market" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
@@ -88,16 +86,16 @@ export function FormExample() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="preview-note">Product note</Label>
-            <Textarea id="preview-note" name="note" placeholder="Describe the materials or technique." />
+            <Label htmlFor="preview-note">{t("form.note")}</Label>
+            <Textarea id="preview-note" name="note" placeholder={t("form.notePlaceholder")} />
           </div>
           <div className="flex min-h-11 items-center gap-3">
             <Checkbox id="preview-handmade" name="handmade" defaultChecked />
-            <Label htmlFor="preview-handmade" className="min-h-11 cursor-pointer">Made by hand</Label>
+            <Label htmlFor="preview-handmade" className="min-h-11 cursor-pointer">{t("form.handmade")}</Label>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit">Validate sample</Button>
-            {submitted && <p role="status" className="text-sm font-medium text-success">Sample fields are valid.</p>}
+            <Button type="submit">{t("form.validate")}</Button>
+            {submitted && <p role="status" className="text-sm font-medium text-success">{t("form.valid")}</p>}
           </div>
         </form>
       </CardContent>
@@ -106,19 +104,20 @@ export function FormExample() {
 }
 
 export function ErrorExample() {
+  const t = useTranslations("Design");
   const [recovered, setRecovered] = useState(false);
   return (
     <div className="flex h-full flex-col gap-2">
       <ErrorState
-        title="Preview unavailable"
-        description="The sample summary could not load."
+        title={t("previewError")}
+        description={t("previewLoad")}
         onRetry={() => setRecovered(true)}
       />
       {recovered && (
         <Alert variant="success" role="status">
           <CircleCheck aria-hidden="true" />
-          <AlertTitle>Preview restored</AlertTitle>
-          <AlertDescription>The simulated retry succeeded.</AlertDescription>
+          <AlertTitle>{t("previewRestored")}</AlertTitle>
+          <AlertDescription>{t("previewRetry")}</AlertDescription>
         </Alert>
       )}
     </div>

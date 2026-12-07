@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 
 import { AuthPreview } from "@/features/auth/components/auth-preview";
 
-export const metadata: Metadata = {
-  title: "Authentication UI Preview | Ceylon Global AI",
-  description: "Isolated presentation preview for authentication interfaces.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  const t = await getTranslations("Preview");
+  return { title: t("title"), description: t("description"), robots: { index: false, follow: false } };
+}
 
-export default function AuthPreviewPage() {
-  return <AuthPreview />;
+export default async function AuthPreviewPage() {
+  const { Preview, Auth, Validation, Navigation, Appearance } = await getMessages();
+  return <NextIntlClientProvider messages={{ Preview, Auth, Validation, Navigation, Appearance }}><AuthPreview /></NextIntlClientProvider>;
 }

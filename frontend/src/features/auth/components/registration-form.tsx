@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -25,6 +26,7 @@ export function RegistrationForm({
   onSubmit,
   onVerificationPending,
 }: RegistrationFormProps) {
+  const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const {
     register,
@@ -66,14 +68,14 @@ export function RegistrationForm({
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
       {formError && <FormErrorAlert error={formError} />}
       <TextField
-        label="Full name"
+        label={t("fullName")}
         autoComplete="name"
         disabled={isSubmitting}
         registration={register("fullName")}
         error={errors.fullName}
       />
       <TextField
-        label="Email address"
+        label={t("email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -82,7 +84,7 @@ export function RegistrationForm({
         error={errors.email}
       />
       <PasswordField
-        label="Password"
+        label={t("password")}
         autoComplete="new-password"
         disabled={isSubmitting}
         showGuidance
@@ -90,24 +92,24 @@ export function RegistrationForm({
         error={errors.password}
       />
       <PasswordField
-        label="Confirm password"
+        label={t("confirmPassword")}
         autoComplete="new-password"
         disabled={isSubmitting}
         registration={register("confirmPassword")}
         error={errors.confirmPassword}
       />
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Creating account…" : "Create account"}
+        {isSubmitting ? "Creating account…" : t("createAccount")}
       </Button>
       <AuthFormFooter
-        prompt="Already have an account?"
+        prompt={t("alreadyAccount")}
         href="/login"
-        linkLabel="Sign in"
+        linkLabel={t("login.title")}
         className="border-t pt-5"
       />
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
-          Submitting registration. Please wait.
+          {t("creating")}
         </p>
       )}
     </form>

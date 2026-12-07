@@ -1,18 +1,22 @@
-import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
+import { localizedMetadata } from "@/i18n/metadata";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Ceylon Global AI",
-  description:
-    "AI-powered global market intelligence and export readiness for Sri Lankan artisans and small-scale craft businesses.",
-};
+export const generateMetadata = () => localizedMetadata("root");
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+  const { Navigation, Appearance, Accessibility, Common } = messages;
+  const clientMessages = { Navigation, Appearance, Accessibility, Common };
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <NextIntlClientProvider messages={clientMessages}>
+          <ThemeProvider>{children}</ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
