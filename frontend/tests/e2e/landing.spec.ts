@@ -175,7 +175,7 @@ test("public navigation stays localized and preserves its URL and appearance", a
 
 test("call to action opens the responsive registration page", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.getByRole("link", { name: "Explore the platform" });
+  const trigger = page.locator("#home").getByRole("link", { name: en.Landing.hero.explore });
   await trigger.click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("heading", { name: "Register" })).toBeVisible();

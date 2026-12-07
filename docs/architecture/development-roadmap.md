@@ -18,7 +18,7 @@ Establish the locale, theme and accessibility conventions during the first new u
 | --- | --- |
 | Completed and verified | Phase 01 foundation includes the responsive landing page, shared UI, FastAPI liveness, Supabase client foundations and automated checks. The preservation checkpoint at `e781dcf` saved hosted-preflight work. Local testing verified signup and recovery OTP behavior, ordinary-session admission evidence, restricted profile roles, transaction-local ownership, owner-bound RLS and direct Data API denial. |
 | Local authentication foundation | Phase 02 connected the local account flow, protected navigation and FastAPI profile endpoints. The preview retains synthetic callbacks. Hosted authentication and database rollout remain deferred. |
-| Public website in progress | Step 4.1 provides the public navigation and page structure. The photographic hero, editorial sections and authentication redesign follow in Steps 4.2–4.6. |
+| Public website in progress | Steps 4.1 and 4.2 provide the public navigation, page structure and batik-led hero. The editorial sections and authentication redesign follow in Steps 4.3–4.6. |
 | Pending product features | Dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 05–13. |
 | Deferred hosted infrastructure | Hosted migration, backup and isolated restore validation are postponed. The hosted read-only inventory completed. VHDX detachment confirmation remains pending and does not block unrelated local software development. |
 | Unverified production assumptions | Confirm hosted OTP and session behavior, signing key rotation, exact-bearer liveness, restricted-role connectivity and effective grants on the deployment network, Linux runtime behavior, and end-to-end authorization before release. A successful local run or administrative preflight supplies evidence for its own environment. |
@@ -64,8 +64,8 @@ The landing page opens with **navigation and a photographic-style hero**, follow
 | Step | Integration work |
 | --- | --- |
 | **4.1** | Establish creative direction and landing structure. Implement the wordmark, section navigation, preference controls and account links. |
-| **4.2** | Build the hero using `PhotoSlideshow` and the approved batik-led sequence. Confirm focal crops, localized captions, AI disclosure, first-image priority, manual controls and reduced motion. Check layout stability during first-load font swaps, especially at tablet widths. |
-| **4.3** | Compose the introduction, planned capability showcases and workflow using `EditorialSection`, `EditorialSplit` and clearly labeled `ProductPreview` examples. |
+| **4.2** | Pair the localized hero copy with an asymmetric five-image `PhotoSlideshow` spanning craftsmanship, enterprise and export. Reserve the media frame, prioritize the first image, and verify four-second autoplay, manual controls, reduced motion and first-load stability. |
+| **4.3** | Connect the hero’s planned-capabilities link to the redesigned `#features` section. Compose the introduction, capability showcases and workflow using `EditorialSection`, `EditorialSplit` and clearly labeled `ProductPreview` examples. Keep the distinction between account access and planned AI assistance clear. |
 | **4.4** | Build the market and export-readiness story, craft and entrepreneurship editorials, final call to action and footer. Review disclosures and page rhythm as a whole. |
 | **4.5** | Refine the existing authentication pages and approved states, including mobile forms and feedback, using the established security boundaries. |
 | **4.6** | Verify the complete public and authentication experience across locales, themes and viewport sizes. Review accessibility, layout stability, performance and navigation before integration. |

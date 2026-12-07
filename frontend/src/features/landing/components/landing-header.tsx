@@ -123,7 +123,7 @@ export function LandingHeader() {
   }
 
   return (
-    <header className="@container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
+    <header className="landing-first-paint @container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
       <Container className="max-w-[90rem]">
         <div className="flex min-h-18 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @5xl/landing-header:grid @5xl/landing-header:min-h-21 @5xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
           <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>

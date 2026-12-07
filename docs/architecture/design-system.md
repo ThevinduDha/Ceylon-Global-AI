@@ -68,9 +68,9 @@ Embla React 8.6.0 provides swiping and snapping for the slideshow. Its attractio
 
 Use `EditorialSection` with the existing `SectionHeading` for a section intro and consistent rhythm. Use `EditorialSplit` with `EditorialPhoto` or `ProductPreview` for asymmetric compositions that stack on mobile. Set the media side on desktop and keep the text first in reading order. Use `CapabilityGrid` for short comparisons and `EditorialCallToAction` for a focused next action. Label interface mockups as illustrative. Compose these patterns inside `Container` and widen the composition where the imagery benefits.
 
-Pass `PhotoSlideshow` an ordered set of slides with unique IDs, localized titles, descriptive alternative text, and captions. Use static image imports, an accurate `sizes` value, and per-image `position` for responsive cropping. The frame and captions reserve space. A missing or failed photo keeps the frame and shows a localized fallback. Enable `prioritizeFirstImage` for an above-the-fold hero only. Later carousel images mount on selection or when revealed by dragging and use native lazy loading. Provide the `Slideshow` message namespace to the client component.
+Pass `PhotoSlideshow` an ordered set of slides with unique IDs, localized titles, descriptive alternative text, and captions. Use static image imports, an accurate `sizes` value, and per-image `position` for responsive cropping. The frame and captions reserve space. A missing or failed photo keeps the frame and shows a localized fallback. Enable `prioritizeFirstImage` for an above-the-fold hero only. Defer later images using the loading behavior described for each presentation. Provide the `Slideshow` message namespace to the client component.
 
-Autoplay defaults to off. Where enabled, the interval is seven seconds. Hover and hidden tabs suspend playback. Keyboard focus, dragging, or choosing a slide stops playback until Play is explicitly selected. Previous and next controls, slide indicators, and arrow keys in the viewport provide manual navigation. Manual changes use a polite announcement. Reduced motion disables autoplay and drag animation and keeps manual controls instantaneous. The first photograph and caption are present in the server response.
+Autoplay defaults to off. `autoplayIntervalMs` defaults to 7,000 when playback is enabled. Hover and hidden tabs suspend playback. Keyboard focus, dragging, or choosing a slide stops playback until Play is explicitly selected. Previous and next controls, slide indicators, and arrow keys in the viewport provide manual navigation. Manual changes use a polite announcement. Reduced motion disables autoplay and drag animation and keeps manual controls instantaneous. The first photograph and caption are present in the server response.
 
 #### Premium photography standard
 
@@ -78,7 +78,7 @@ Use one art direction across the public site and promotional materials. Build ea
 
 | Surface | Photography direction |
 | --- | --- |
-| Landing hero and slideshow | Lead with a finished batik piece. Follow with a studio process image and a handloom detail from the same visual series. |
+| Landing hero and slideshow | Lead with a finished Sri Lankan craft collection. Follow with the maker, technology, international markets and export presentation. |
 | About and storytelling | Use contextual portraits of real makers and founders, with accurate captions and approved credits. |
 | Authentication and business onboarding | Use a restrained textile detail where it supports the composition. Keep form labels, status, and actions on a clean surface. Onboarding examples can show what a useful product photo looks like. |
 | Product portfolios | Start with a clean full-product view. Add a detail and a styled or scale view when they help a buyer understand the piece. |
@@ -93,13 +93,47 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 
 | File | Dimensions | Bytes | Intended placement |
 | --- | --- | ---: | --- |
-| `luxury-batik.webp` | 1893 × 831 | 298,396 | Showcase slide 1. Candidate for the Phase 04 hero. |
-| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Showcase slide 2. Candidate for illustrative craft storytelling. |
-| `premium-handloom.webp` | 1672 × 941 | 387,162 | Showcase slide 3 and editorial split. Candidate for a future editorial detail. |
+| `luxury-batik.webp` | 1893 × 831 | 298,396 | Showcase slide 1. Reserved for future sections. |
+| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Showcase slide 2. Reserved for future sections. |
+| `premium-handloom.webp` | 1672 × 941 | 387,162 | Showcase slide 3 and editorial split. Reserved for future sections. |
 | `export-collection.webp` | 1672 × 941 | 406,722 | Reserved for illustrative collection or export-readiness content. |
 | `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Reserved for illustrative entrepreneurship or onboarding content. |
 
-Keep the two reserved assets out of current page renders and preload paths. In Phase 04, review the hero crops in context, retain localized AI disclosure, and confirm applicable terms before broader promotional use. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+Reserve all five earlier illustrations for future website sections. The showcase retains batik, craftsmanship and handloom as examples. The export collection and entrepreneur images remain outside current page renders and preload paths. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+
+#### Landing hero
+
+Keep the headline, planned AI guidance and account and capability links on an opaque reading surface. On desktop, the slideshow takes 56% of the available columns in a 90rem container. Stack the copy ahead of the image on phones and tablets. Reserve a 3:2 phone frame, 2:1 tablet frame and 16:10 desktop frame. Per-image focal positions keep the finished products, maker’s hands, laptop and illustrative analytics, port and map, and export packaging in view. Use the localized illustration disclosure alongside the frame.
+
+The hero presentation of `PhotoSlideshow` uses a full rounded image frame and a compact caption and control rail. The title stays visible, with the longer description available to assistive technology. Controls retain 44px targets and wrap with longer labels or additional indicators. The lead image is eager with high fetch priority and a responsive Next.js `sizes` hint. The hero prepares just the next slide after the lead is ready. Autoplay loops every 4,000 ms when the next image is ready and holds the current frame on a slow response until the next image or its failure fallback can render. Manually selected slides and slides revealed by dragging can load lazily. The showcase keeps its full captions and starts with playback off.
+
+The project owner supplied and approved the following WebPs from ChatGPT image generation by OpenAI. All five are 1672 × 941 pixels. Captions and alternatives describe illustrative scenes. The localized disclosure identifies the people, products and scenes as fictional.
+
+| Order | File | Bytes | Editorial subject |
+| --- | --- | ---: | --- |
+| 1 | `hero-craftsmanship.webp` | 263,234 | Sri Lankan craftsmanship |
+| 2 | `hero-artisan.webp` | 180,390 | People behind the craft |
+| 3 | `hero-ai-business.webp` | 201,482 | Technology meets tradition |
+| 4 | `hero-global-market.webp` | 257,590 | Global market opportunities |
+| 5 | `hero-export.webp` | 240,510 | Preparing products for international markets |
+
+The landing header and hero use optional display for the existing self-hosted Geist, Noto Sans Sinhala and Noto Sans Tamil files. If a font is late, the first-render fallback stays in use for that visit, avoiding a late change in header widths or hero line breaks.
+
+Step 4.2 lab measurements used local production builds at DPR 1, with three fresh Chromium contexts per sample, a warmed server and no network or CPU throttling. LCP is the median and CLS is the maximum observed first-load session window. The table compares `b3b842e` with the initial batik-led version of Step 4.2.
+
+| Locale and viewport | Median LCP, before → after | Max CLS, before → after | Optimized lead image body |
+| --- | ---: | ---: | ---: |
+| English, 375px | 192 → 192 ms | 0.083 → 0 | 13,860 B |
+| English, 768px | 160 → 168 ms | 0.172 → 0 | 45,290 B |
+| English, 1440px | 200 → 136 ms | 0.00013 → 0 | 45,290 B |
+| Sinhala, 1024px | 176 → 216 ms | 0.153 → 0 | 34,190 B |
+| Tamil, 1024px | 188 → 164 ms | 0.009 → 0 | 34,190 B |
+
+Landing script transfer including response headers was 231,307 B before and 241,325 B after. Chromium reported Low initial priority for the previous SVG and High for the batik lead. The first photo advance settled in 621 ms at 375px and 636 ms at 1440px, with zero frame intervals over 50 ms in the two samples. A delayed-font test confirmed stable header and hero geometry at 768px in English and 1024px in Sinhala and Tamil. Field performance remains unmeasured.
+
+After the compact rail and four-second autoplay refinement, all 15 repeated first loads still measured CLS 0.000. Lead image response sizes and priority matched the earlier hero samples. The first manual transition settled in 610 ms on mobile and 652 ms on desktop, with zero frame intervals over 50 ms in the two samples.
+
+With the final five illustrations, all 15 local first loads again measured CLS 0.000. Median LCP at 375, 768 and 1440px in English was 156, 144 and 132 ms. The lead image transferred 17,926 B at 375px and 53,874 B at 768px and 1440px. Chromium assigned High initial priority to the lead and Low to the deferred successor. Script transfer was 241,481 B. The sampled manual advances settled in 628 ms at 375px and 659 ms at 1440px, with zero frame intervals over 50 ms.
 
 #### Historical showcase photo credits
 

@@ -147,17 +147,11 @@
   },
   "Landing": {
     "hero": {
-      "eyebrow": "Local craft. Global opportunity.",
-      "title": "Sri Lankan craftsmanship meets <highlight>global markets</highlight>",
-      "description": "Ceylon Global AI is being designed to help Sri Lankan artisans and small businesses organise their products, understand international opportunities, and prepare for export with greater confidence.",
-      "explore": "Explore the platform",
-      "learn": "Learn more",
-      "principles": "Platform principles",
-      "local": "Built for Sri Lankan makers",
-      "human": "Human-centred decision support",
-      "responsible": "Capabilities introduced responsibly",
-      "image": "Abstract illustration connecting a textile-inspired craft motif with global market signals",
-      "caption": "Original illustrative concept — no product photography or market data shown."
+      "eyebrow": "Market intelligence for Sri Lankan artisans",
+      "title": "Sri Lankan craft. <highlight>Global ambition.</highlight>",
+      "description": "Planned AI guidance will help you present products, explore global markets, and prepare for export. You make the decisions.",
+      "explore": "Create account",
+      "learn": "See planned features"
     },
     "problem": {
       "eyebrow": "The challenge",
@@ -449,6 +443,33 @@
     "ctaTitle": "Review motion and feedback",
     "ctaDescription": "Compare the motion examples with your device’s reduced-motion setting.",
     "ctaAction": "View motion examples",
+    "heroPhotos": {
+      "craftsmanship": {
+        "title": "Sri Lankan craftsmanship",
+        "description": "An illustrated collection of finished crafts inspired by Sri Lanka’s textile and weaving traditions.",
+        "alt": "Batik cloth, woven bags and painted pottery arranged on a wooden table."
+      },
+      "artisan": {
+        "title": "People behind the craft",
+        "description": "An imagined studio scene puts the maker and her skill at the center.",
+        "alt": "A woman works by hand on patterned fabric in a sunlit studio."
+      },
+      "technology": {
+        "title": "Technology meets tradition",
+        "description": "A concept for how future AI guidance could support an artisan’s business decisions.",
+        "alt": "An artisan uses a laptop beside batik fabrics and an illustrative analytics display."
+      },
+      "markets": {
+        "title": "Global market opportunities",
+        "description": "A concept linking Sri Lankan craft with international markets.",
+        "alt": "Craft products beside a port scene with a ship, a plane and an illustrated world map."
+      },
+      "export": {
+        "title": "Preparing products for international markets",
+        "description": "An imagined product presentation with protective packaging and coordinated finishes.",
+        "alt": "Folded batik cloth in an open gift box beside a woven bag and painted pottery."
+      }
+    },
     "photos": {
       "batik": {
         "title": "Emerald floral batik",
