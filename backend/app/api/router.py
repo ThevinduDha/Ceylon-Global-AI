@@ -2,9 +2,11 @@ from fastapi import APIRouter
 
 from app.api.routes.business import router as business_router
 from app.api.routes.health import router as health_router
+from app.api.routes.products import router as products_router
 from app.api.routes.profile import router as profile_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(profile_router)
 api_router.include_router(business_router)
+api_router.include_router(products_router)

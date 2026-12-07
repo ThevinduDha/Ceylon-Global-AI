@@ -13,18 +13,46 @@ Step 2.3.3.3.10 records Developer A's successful local Auth and REST smoke tests
 Start the lightweight stack from the repository root when it is stopped.
 
 ```powershell
-npx.cmd supabase@3.5.0 start --exclude 'realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor'
+npx.cmd --offline --no-install supabase@3.5.0 start --exclude 'realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor'
+npx.cmd --offline --no-install supabase@3.5.0 seed buckets --workdir .
 ```
 
-The standard stack keeps PostgreSQL, GoTrue, PostgREST, Kong and Mailpit. GoTrue and PostgREST use PostgreSQL. Kong fronts Auth and PostgREST and serves local email templates to GoTrue. GoTrue sends mail to Mailpit over the Docker network, so the host SMTP port can stay unpublished. CLI 3.5.0 recognizes every exclusion above. Its service selection ties Postgres Meta to Studio, imgproxy to Storage image transformation, and Logflare and Vector to Analytics.
+The standard stack keeps PostgreSQL, GoTrue, PostgREST, Kong, Mailpit and Storage REST. GoTrue, PostgREST and Storage use PostgreSQL. Kong fronts the API services and serves local email templates to GoTrue. Mailpit SMTP and Storage remain internal to the Docker network. The pinned CLI seeds the `product-images` bucket explicitly after startup. Inspect the Storage container, configured bucket and published ports before live testing.
 
-Realtime, Storage, Studio, Edge Runtime, Analytics and the connection pooler are disabled in the config. The exclusions also cover their companion containers. Use the normal startup health checks.
+Realtime, Studio, Edge Runtime, Analytics, the connection pooler, Storage S3 and Storage vectors are disabled. Storage transformations remain off. The exclusions also cover their companion containers.
 
-Stop this project and keep its local data volumes with the following command. Leave `--no-backup` off.
+Stop this project and keep its local data volumes with the following command. Leave `--no-backup` off. Mailpit has no mounted inbox volume in this stack. Before stopping with an inbox to preserve, make and check a local SQLite backup using SQLite's backup API to include committed WAL records. After restart, restore it into the new empty inbox and compare the original message ID set. The Step 6.2 restart used a one-shot, network-disabled SQLite helper against the Mailpit filesystem, verified all 11 IDs after restore, and removed the temporary copy afterward. Keep inbox contents and CLI credential output private.
 
 ```powershell
 npx.cmd supabase@3.5.0 stop --project-id Ceylon-Global-AI
 ```
+
+## Phase 06 product backend and private Storage
+
+Forward migration `20261208100000_create_products.sql` was rehearsed with rollback, then applied through CLI 3.5.0 to the established loopback database. It adds `products`, `product_images`, the owner-bound policies, column grants, constraints and listing indexes. Verify the local ledger with `npx.cmd --offline --no-install supabase@3.5.0 migration list --local --workdir .`. Run `supabase/verification/verify_product_runtime.sql` and `supabase/verification/verify_business_profiles.sql` against the local database container with `psql -X -v ON_ERROR_STOP=1`. The product verifier checks the new grants, existing restricted roles, image constraints and expected private bucket settings. The old policy-free and profile-only catalog verifiers describe earlier rollout states.
+
+Docker Desktop `desktop-linux` ran Storage API `v1.103.0` behind the loopback gateway. The bucket is private, accepts `image/webp`, and caps objects at 2 MiB. Local Storage RLS provides default denial to browser roles in this setup. The dedicated FastAPI adapter uses only `product-images` and database-issued keys. Its privileged secret bypasses RLS and retains its full provider permissions. With the existing local account settings available to the backend process, run from `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.run_local_api --product-storage
+```
+
+The runner gets the modern local secret from the verified pinned CLI in memory. Product JSON operations use the existing restricted database connection. Image requests validate actual bytes, normalize single-frame JPEG, PNG and WebP to a metadata-free WebP, and deliver authorized bytes through FastAPI with private no-store headers. Exact media limits are in the [API contract](../api/product-portfolio-contract.md#image-operations).
+
+Image mutations reserve an immutable key before Storage upload. Definitive failures retire the candidate, uncertain results preserve pending state, and only a confirmed finalization makes an image visible. Replacement keeps the prior ready image until PostgreSQL commits the swap. Removal first retires metadata, so the file becomes inaccessible through the owner API even if bytes remain. The owner can refresh after uncertain results. Steps 6.5 and 6.6 must extend source withdrawal transactions to maintain draft references and revoke affected public editions before publication is enabled.
+
+The local reconciler takes an exact disposable fixture email and business/product UUIDs. It is read-only by default and returns up to 25 age-qualified keys. It skips active or leased associations, other namespaces and the manual-review business. After separate cleanup approval, `--apply` retires expired reservations under the owner lock and removes only reviewed `--approved-key` values that still match the dry inventory. It keeps metadata tombstones for replay and retries uncertain deletions through later inventory. The 24-hour grace protects in-flight and late writes. Remove approved synthetic objects before deleting their parent Auth account so the namespace can still be verified.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_products --local-disposable
+.\.venv\Scripts\python.exe -m scripts.reconcile_local_product_images --fixture-email $fixtureEmail --business-id $fixtureBusinessId --product-id $fixtureProductId
+```
+
+The live verifier retains exact synthetic records and compares unrelated Auth, profile, business, Mailpit and Storage fingerprints. It verifies two-owner access, product edits and lifecycle, literal case-insensitive English and accented Latin search, Sinhala and Tamil substring search, WebP normalization and delivery, ordering, replacement, removal, the six-image cap, and direct Data API and Storage denial. The local dry run verified that ready and recently retired objects were excluded. Failure injection and upload edge cases use offline Pytest. The Step 6.2 regression run passed dependency consistency, Ruff lint and format checks, 404 Pytest cases, frontend ESLint and TypeScript checks, 128 Vitest cases, and the frontend production build. Hosted rollout and Step 6.6 public projection and cache verification remain separate.
+
+After approval, cleanup removed seven physical WebP objects through the Storage API, followed by two disposable Auth accounts, two display profiles, two businesses, two products, their seven image metadata rows, and two Mailpit messages. All seven objects existed before cleanup. Independent reads confirmed every approved target was absent afterward. Unrelated database records and Storage objects matched their starting fingerprints, all 11 original Mailpit messages matched, and the database volume and private bucket were preserved. Current catalog checks and the five-entry migration ledger passed again.
+
+Search remains accent-sensitive. The backend suite reported the existing Starlette TestClient deprecation warning. The live Storage run verified successful operations and access denial. Partial-failure and concurrency coverage used injected tests.
 
 | Service | Local address |
 | --- | --- |
