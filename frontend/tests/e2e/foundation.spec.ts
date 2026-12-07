@@ -61,6 +61,16 @@ test("showcase renders shared components within the current viewport", async ({ 
   expect(dimensions.body).toBeLessThanOrEqual(dimensions.client);
 });
 
+test("production does not serve the synthetic workspace or unimplemented application routes", async ({ page }) => {
+  await page.goto("/design-system");
+  await expect(page.getByRole("link", { name: "Workspace preview" })).toHaveCount(0);
+  for (const path of ["/design-system/workspace", "/dashboard", "/onboarding", "/settings", "/settings/business"]) {
+    const result = await page.request.get(path);
+    expect(result.status(), path).toBe(404);
+    expect(await result.text()).not.toContain("Kandyan Thread Studio");
+  }
+});
+
 test("dialog opens from the keyboard, traps focus, and restores it on Escape", async ({ page }) => {
   await page.goto("/design-system");
   const trigger = page.getByRole("button", { name: "Open example dialog" });

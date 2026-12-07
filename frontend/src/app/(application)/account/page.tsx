@@ -4,9 +4,10 @@ import { z } from "zod";
 
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { FormErrorAlert } from "@/features/auth/components/form-feedback";
-import { AccountForm } from "@/features/auth/components/live-auth";
+import { AccountForm, AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { getTranslations } from "next-intl/server";
 import { accountApi, accountSession } from "@/features/auth/server/account";
+import { WorkspacePageHeading, WorkspaceShell } from "@/features/workspace/workspace-shell";
 
 const accountSchema = z.object({
   id: z.string().uuid(),
@@ -41,15 +42,23 @@ export default async function AccountPage() {
 
   const t = await getTranslations("Account");
   const auth = await getTranslations("Auth");
+
+  if (account?.profile) {
+    const name = account.profile.full_name;
+    return (
+      <AuthIntl>
+        <WorkspaceShell active="account" links={{ account: "/account" }} accountName={name} accountAction={<AccountLogoutItem />}>
+          <WorkspacePageHeading title={t("title")} description={t("description")} />
+          <dl className="max-w-2xl rounded-lg border border-s-2 border-s-accent bg-card px-5 py-4">
+            <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
+            <dd className="mt-1 font-semibold wrap-anywhere">{name}</dd>
+          </dl>
+        </WorkspaceShell>
+      </AuthIntl>
+    );
+  }
+
   return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}>
-    {account ? <div className="grid gap-5">
-      {account.profile && (
-        <dl className="border-s-2 border-accent bg-card px-4 py-3">
-          <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
-          <dd className="mt-1 font-semibold wrap-anywhere">{account.profile.full_name}</dd>
-        </dl>
-      )}
-      <AccountForm needsProfile={!account.profile} />
-    </div> : <FormErrorAlert error={{ code: "service_unavailable" }} />}
+    {account ? <AccountForm needsProfile /> : <FormErrorAlert error={{ code: "service_unavailable" }} />}
   </AuthShell></AuthIntl>;
 }

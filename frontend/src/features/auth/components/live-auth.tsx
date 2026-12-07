@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,4 +85,38 @@ export function AccountForm({ needsProfile }: { needsProfile: boolean }) {
     </form>}
     <Button variant="outline" disabled={busy} onClick={() => void send("logout", {})}>{t("logout")}</Button>
   </div>;
+}
+
+export function AccountLogoutItem() {
+  const t = useTranslations("Account");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<FormError>();
+
+  async function signOut() {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    const result = await submit("logout", {});
+    if (result.status === "success") {
+      window.location.replace("/login");
+      return;
+    }
+    setError(result.formError ?? { code: "service_unavailable" });
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <Menu.Item
+        closeOnClick={false}
+        aria-busy={busy}
+        onClick={() => void signOut()}
+        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-highlighted:bg-muted data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-ring"
+      >
+        <LogOut aria-hidden="true" className="size-4 shrink-0" />
+        {t("logout")}
+      </Menu.Item>
+      {error && <FormErrorAlert error={error} />}
+    </>
+  );
 }

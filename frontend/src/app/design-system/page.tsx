@@ -56,6 +56,7 @@ const alerts = [
 export default async function DesignSystemPage() {
   const t = await getTranslations("Design");
   const nav = await getTranslations("Navigation");
+  const workspace = await getTranslations("Workspace");
   const a11y = await getTranslations("Accessibility");
   const { Design, Appearance, Accessibility, Common } = await getMessages();
   const { dialog, form, previewError, previewLoad, previewRestored, previewRetry } = Design;
@@ -73,6 +74,11 @@ export default async function DesignSystemPage() {
             <span>{nav("backHome")}</span>
           </Link>
           <LanguageSwitcher />
+          {process.env.NODE_ENV === "development" && (
+            <Link href="/design-system/workspace" prefetch={false} className={buttonVariants({ variant: "outline" })}>
+              {workspace("previewLink")}
+            </Link>
+          )}
         </Container>
       </header>
 
