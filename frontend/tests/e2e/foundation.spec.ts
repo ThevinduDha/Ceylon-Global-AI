@@ -64,10 +64,20 @@ test("showcase renders shared components within the current viewport", async ({ 
 test("production does not serve the synthetic workspace or unimplemented application routes", async ({ page }) => {
   await page.goto("/design-system");
   await expect(page.getByRole("link", { name: "Workspace preview" })).toHaveCount(0);
-  for (const path of ["/design-system/workspace", "/settings", "/settings/business"]) {
+  for (const path of ["/design-system/workspace"]) {
     const result = await page.request.get(path);
     expect(result.status(), path).toBe(404);
     expect(await result.text()).not.toContain("Kandyan Thread Studio");
+  }
+});
+
+test("production settings fails closed and offers retry without private data", async ({ page }) => {
+  for (const path of ["/settings", "/settings/business"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("The settings service is temporarily unavailable");
+    await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", path);
+    await expect(page.getByLabel("Business name")).toHaveCount(0);
   }
 });
 

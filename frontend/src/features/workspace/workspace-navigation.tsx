@@ -26,7 +26,7 @@ const navigation = [
 export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
-export const workspaceLinks = { overview: "/dashboard", account: "/account" } satisfies WorkspaceLinks;
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings" } satisfies WorkspaceLinks;
 
 export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; links: WorkspaceLinks }) {
   const t = useTranslations("Workspace");

@@ -149,6 +149,43 @@
       "INTERNAL_ERROR": "Something went wrong while saving your business."
     }
   },
+  "Settings": {
+    "title": "Settings",
+    "description": "Manage your business information and workspace preferences.",
+    "business": "Business profile",
+    "businessDescription": "Keep the business details shown on your dashboard up to date.",
+    "incomplete": "Complete business setup to create a profile you can edit here.",
+    "account": "Account information",
+    "openAccount": "Open account",
+    "preferences": "Language and appearance",
+    "editor": "Edit business profile",
+    "editorDescription": "Update the business details shown in your workspace.",
+    "save": "Save changes",
+    "saving": "Saving changes…",
+    "cancel": "Cancel",
+    "noChanges": "No changes to save.",
+    "unsaved": "You have unsaved changes.",
+    "saved": "Business changes saved.",
+    "latestLoaded": "Latest saved business loaded.",
+    "checkSaved": "Check saved version",
+    "retrySave": "Retry same save",
+    "loadLatest": "Load latest saved version",
+    "uncertain": "We couldn’t confirm the save. Check the saved version or retry these same changes.",
+    "confirmReload": "Replace your draft with the latest saved details?",
+    "confirmCancel": "Leave the editor and discard your unsaved changes?",
+    "keepEditing": "Keep editing",
+    "replaceDraft": "Replace draft",
+    "discard": "Discard changes",
+    "errors": {
+      "AUTH_REQUIRED": "Sign in again to continue.",
+      "FORBIDDEN": "This session cannot edit your business. Sign in again.",
+      "PROFILE_REQUIRED": "Set up your display profile first.",
+      "ONBOARDING_REQUIRED": "Complete business setup first.",
+      "BUSINESS_VERSION_CONFLICT": "The saved business changed while you were editing. Your changes are still here. Load the latest details before editing again.",
+      "VALIDATION_ERROR": "Check the marked fields and try again.",
+      "SERVICE_UNAVAILABLE": "The settings service is temporarily unavailable. Try again."
+    }
+  },
   "Dashboard": {
     "welcome": "Welcome, {name}",
     "description": "Review your saved business details and the goals you chose.",

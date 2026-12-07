@@ -55,6 +55,7 @@ export const businessInputSchema = z.strictObject({
 });
 
 const timestamp = z.iso.datetime({ offset: true });
+export const businessRevisionSchema = z.number().int().min(1).max(2_147_483_647);
 export const businessSchema = businessInputSchema.extend({
   id: z.uuid(),
   province_code: z.enum(provinceCodes),
@@ -64,7 +65,7 @@ export const businessSchema = businessInputSchema.extend({
   onboarding_completed_at: timestamp,
   created_at: timestamp,
   updated_at: timestamp,
-  revision: z.number().int().min(1).max(2_147_483_647),
+  revision: businessRevisionSchema,
 }).refine(({ district_code, province_code }) => provinceByDistrict[district_code] === province_code);
 
 export const accountSnapshotSchema = z.object({
@@ -94,3 +95,8 @@ export const submissionSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("error"), code: errorCodeSchema, uncertain: z.boolean().optional() }),
 ]);
 export type SubmissionResult = z.output<typeof submissionSchema>;
+
+
+export function matchesBusinessInput(saved: BusinessInput, requested: BusinessInput) {
+  return storedFields.every((field) => JSON.stringify(saved[field]) === JSON.stringify(requested[field]));
+}

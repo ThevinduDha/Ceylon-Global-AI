@@ -1,10 +1,14 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { accountSnapshotSchema } from "@/features/business/onboarding-contract";
+import { businessSettings } from "@/features/business/business-settings-contract";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
 
 const t = en.Onboarding;
+const settings = en.Settings;
+const editorPath = "/settings/business";
+const updateUrl = "http://localhost:3000/settings/business/update";
 const origin = "http://localhost:3000";
 const gateway = "http://127.0.0.1:54321";
 const firstName = "Ceylon Thread Studio";
@@ -250,7 +254,118 @@ async function captureDashboard(page: Page, filename: string) {
   });
 }
 
-test("live dashboard, ambiguous save recovery, protected navigation and separate ownership", async ({ browser }) => {
+async function captureSettings(page: Page, label: string, themes: ("light" | "dark")[] = ["light", "dark"]) {
+  for (const theme of themes) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await page.screenshot({
+      path: `test-results/settings-review/${label}-${theme}.png`, fullPage: true, animations: "disabled",
+      style: "nextjs-portal { visibility: hidden !important; }",
+    });
+  }
+}
+
+async function verifyBusinessEditing(page: Page, context: BrowserContext, original: Awaited<ReturnType<typeof getAccount>>) {
+  if (!original.business) throw new Error("Missing initial synthetic business");
+  const newName = "தமிழ் සිංහල Textile Studio";
+  const name = page.getByLabel(t.fields.name, { exact: true });
+  const save = page.getByRole("button", { name: settings.save });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("navigation", { name: en.Workspace.navigation })
+    .getByRole("link", { name: en.Workspace.settings, exact: true }).press("Enter");
+  await expect(page).toHaveURL("/settings");
+  await captureSettings(page, "settings-desktop");
+  await page.getByRole("link", { name: settings.editor }).click();
+  await expect(page).toHaveURL(editorPath);
+  await expect(name).toHaveValue(firstName);
+  await expect(save).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: t.options.direct_in_person })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: t.options.find_export_markets })).toBeChecked();
+  await expect(page.getByLabel(t.fields.market_experience)).toHaveValue("both");
+  await captureSettings(page, "editor-desktop");
+  await page.setViewportSize({ width: 375, height: 850 });
+  await captureSettings(page, "editor-mobile");
+  await page.getByRole("button", { name: en.Navigation.open }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("link", { name: en.Workspace.settings, exact: true })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: en.Navigation.open })).toBeFocused();
+  await name.fill(newName);
+  await page.getByRole("button", { name: settings.cancel }).click();
+  await page.getByRole("button", { name: settings.keepEditing }).click();
+  await expect(name).toHaveValue(newName);
+  await page.getByRole("button", { name: new RegExp(en.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.light }).click();
+  await expect(name).toHaveValue(newName);
+  await page.getByRole("button", { name: new RegExp(en.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.system }).click();
+  for (const [from, to] of [["en", "si"], ["si", "ta"], ["ta", "en"]] as const) {
+    await changeLanguage(page, from, to);
+    await expect(page.getByLabel(catalogs[to].Onboarding.fields.name, { exact: true })).toHaveValue(newName);
+    for (const width of [320, 375, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertDashboardReflow(page, to, width);
+    }
+    await page.setViewportSize({ width: 320, height: 850 });
+    const zoom = await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await assertDashboardReflow(page, to, 320);
+    await zoom.evaluate((node) => node.parentNode?.removeChild(node));
+    if (to !== "en") await captureSettings(page, `editor-${to}`, ["light"]);
+  }
+  const stale = await context.newPage();
+  await stale.goto(editorPath);
+  const staleName = stale.getByLabel(t.fields.name, { exact: true });
+  await expect(staleName).toHaveValue(firstName);
+  await page.getByLabel(t.fields.district_code).selectOption("kandy");
+  await expect(page.getByText(t.province.replace("{province}", t.provinces.central))).toBeVisible();
+  await save.click();
+  await expect(page.getByText(settings.saved, { exact: true })).toBeVisible();
+  const firstEdit = await getAccount(page.request, emails[0]);
+  expect(firstEdit.business).toMatchObject({ name: newName, province_code: "central", revision: original.business.revision + 1 });
+  await staleName.fill("Stale draft");
+  await stale.getByRole("button", { name: settings.save }).click();
+  await expect(stale.getByRole("main").getByRole("alert")).toContainText(settings.errors.BUSINESS_VERSION_CONFLICT);
+  await expect(staleName).toHaveValue("Stale draft");
+  expect((await getAccount(stale.request, emails[0])).business).toEqual(firstEdit.business);
+  await stale.getByRole("button", { name: settings.loadLatest }).click();
+  await expect(staleName).toHaveValue("Stale draft");
+  await stale.getByRole("button", { name: settings.replaceDraft }).click();
+  await expect(staleName).toHaveValue(newName);
+  await stale.close();
+
+  await page.getByRole("checkbox", { name: t.options.direct_in_person }).uncheck();
+  await page.getByRole("checkbox", { name: t.options.find_export_markets }).uncheck();
+  await page.getByLabel(t.fields.market_experience).selectOption("");
+  let committed: number | undefined;
+  await page.route(updateUrl, async (route) => {
+    committed = (await route.fetch({ maxRedirects: 0 })).status();
+    await route.abort("failed");
+  }, { times: 1 });
+  await save.click();
+  await expect.poll(() => committed).toBe(200);
+  await expect(page.getByText(settings.saved, { exact: true })).toBeVisible();
+  const edited = (await getAccount(page.request, emails[0])).business;
+  expect(edited).toMatchObject({
+    name: newName, sales_channels: [], market_experience: null, objectives: [],
+    revision: original.business.revision + 2, created_at: original.business.created_at,
+    onboarding_completed_at: original.business.onboarding_completed_at,
+  });
+  if (!edited) throw new Error("Missing edited synthetic business");
+  const latest = businessSettings(edited);
+  const equivalent = await page.request.put(updateUrl, {
+    headers: { Origin: origin }, data: { business: latest.business, expected_revision: latest.revision },
+  });
+  expect(equivalent.status()).toBe(200);
+  expect((await getAccount(page.request, emails[0])).business).toEqual(edited);
+  await page.reload();
+  await expect(name).toHaveValue(newName);
+  await expect(page.getByRole("checkbox", { name: t.options.direct_in_person })).not.toBeChecked();
+  await page.goto("/dashboard");
+  await expect(page.getByText(newName, { exact: true })).toBeVisible();
+  await expect(page.getByText(en.Dashboard.noObjectives)).toBeVisible();
+  return edited;
+}
+
+test("live onboarding, dashboard, revision-safe settings and separate ownership", async ({ browser }) => {
   if (!emails.every((email) => /^business-verify-[a-f0-9]{32}@example\.test$/.test(email)) || !key || !password) {
     throw new Error("Missing disposable local browser verification configuration.");
   }
@@ -357,13 +472,20 @@ test("live dashboard, ambiguous save recovery, protected navigation and separate
     await page.getByRole("button", { name: en.Auth.login.title, exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    const edited = await verifyBusinessEditing(page, context, first);
     await keyboardLogout(page);
     expect(runtimeErrors).toHaveLength(0);
+    await page.goto(editorPath);
+    await expect(page).toHaveURL("/login");
 
     await register(page, emails[1]);
     const other = await getAccount(page.request, emails[1]);
     expect(other.id).not.toBe(first.id);
     expect(other.business).toBeNull();
+    await page.goto("/settings");
+    await expect(page.getByRole("link", { name: t.start })).toBeVisible();
+    await page.goto(editorPath);
+    await expect(page).toHaveURL("/onboarding");
     await page.setViewportSize({ width: 375, height: 900 });
     await essentials(page, "Second Synthetic Business");
     await page.getByRole("button", { name: t.continue }).click();
@@ -380,6 +502,14 @@ test("live dashboard, ambiguous save recovery, protected navigation and separate
       name: "Second Synthetic Business", objectives: [], market_experience: null, sales_channels: [],
     });
     expect(second.business?.id).not.toBe(first.business?.id);
+    await page.goto(editorPath);
+    await expect(page.getByLabel(t.fields.name, { exact: true })).toHaveValue("Second Synthetic Business");
+    const refused = await page.request.put(updateUrl, {
+      headers: { Origin: origin },
+      data: { business: { ...businessSettings(edited).business, id: edited.id }, expected_revision: edited.revision },
+    });
+    expect(refused.status()).toBe(422);
+    expect((await getAccount(page.request, emails[0])).business).toEqual(edited);
     await keyboardLogout(page);
   } finally {
     await context.close();

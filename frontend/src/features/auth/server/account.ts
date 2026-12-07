@@ -1,6 +1,7 @@
 import "server-only";
 
 import { accountSnapshotSchema, type BusinessInput } from "@/features/business/onboarding-contract";
+import type { BusinessReplacement } from "@/features/business/business-settings-contract";
 import { createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
 import { checkAdmission } from "./admission";
 
@@ -38,14 +39,23 @@ export function completeBusiness(token: string, business: BusinessInput) {
   return authenticatedApi(token, "/me/onboarding/complete", business);
 }
 
-function authenticatedApi(token: string, path: "/me" | "/me/profile" | "/me/onboarding/complete", body?: object) {
+export function updateBusiness(token: string, replacement: BusinessReplacement) {
+  return authenticatedApi(token, "/me/business", replacement, "PUT");
+}
+
+function authenticatedApi(
+  token: string,
+  path: "/me" | "/me/profile" | "/me/onboarding/complete" | "/me/business",
+  body?: object,
+  method = body === undefined ? "GET" : "POST",
+) {
   const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
   if (process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1" ||
       process.env.NODE_ENV !== "development" || origin !== "http://127.0.0.1:8000") {
     throw new Error("Local account API is unavailable.");
   }
   return serverAuthFetch(origin + path, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

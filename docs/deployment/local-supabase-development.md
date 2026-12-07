@@ -652,3 +652,17 @@ The Step 5.5 checks passed ESLint, TypeScript, the production build, 108 Vitest 
 The passing live Chromium scenario used two independent synthetic accounts. It verified both saved and omitted optional answers, direct account access, sign-out and fresh sign-in, owner isolation, and a same-answer retry returning `200` after the first committed `201` response was withheld. It checked all three locales from 320px to 1920px, 200% text at 320px and 1024px, dashboard drawer focus, and appearance persistence. One 1440px development dashboard reload with browser caching disabled measured a layout shift score of 0.00058 and 1,310,420 transferred JavaScript bytes.
 
 The approved cleanup removed four exact synthetic accounts from the passing run and earlier attempts, along with their four display profiles, four businesses and four Mailpit messages. The three designated fixtures and unrelated Auth user, profile and business records matched the cleanup baseline. All ten unrelated Mailpit messages matched.
+
+## Verify local business settings
+
+Use the [process-only startup](#start-the-apps-for-manual-dashboard-review) if the two apps are stopped. A reviewer with an existing confirmed business can sign in at `http://localhost:3000/login` and open `/settings` from the workspace. Open the business editor, change a field, save, and use Overview to verify the saved business. Reload the editor to confirm persistence. Use English, Sinhala and Tamil and the existing light, dark and system appearances. Two open editor tabs can be used to review the stale-revision message and the explicit choice to replace a draft with the latest saved version.
+
+For automated local verification, run from `backend/`.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_onboarding_browser --local-disposable --keep-fixtures --reuse-servers
+```
+
+Step 5.6 passed ESLint, TypeScript, the production build, 128 Vitest cases, and 90 production Chromium cases with 21 intentional skips. The live two-account Chromium scenario passed settings access, initial field population, revision advancement, an equivalent update with stable metadata, stale conflict with draft preservation, explicit reload, a lost browser update response recovered by a fresh read, dashboard synchronization, and owner isolation. The live editor checked 320, 375, 768, 1024 and 1440px, including 200% text at 320px in each locale. Screenshots are in the ignored `frontend/test-results/settings-review/` directory.
+
+Approved cleanup removed three exact disposable Auth identities, profiles, businesses and Mailpit messages. Unrelated database rows, including the designated and manual-review accounts, matched their pre-cleanup fingerprints. Eleven unrelated Mailpit messages matched. Native-language terminology, hands-on assistive-technology testing, signed-in production performance and hosted verification remain open. The pointer-driven account-menu investigation stays in Step 5.7.

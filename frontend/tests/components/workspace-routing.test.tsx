@@ -3,6 +3,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import DashboardPage from "@/app/(application)/dashboard/page";
 import OnboardingPage from "@/app/(application)/onboarding/page";
+import SettingsPage from "@/app/(application)/settings/page";
+import BusinessSettingsPage from "@/app/(application)/settings/business/page";
 import { loadAccount } from "@/features/auth/server/account";
 
 vi.mock("next/navigation", () => ({
@@ -21,6 +23,15 @@ vi.mock("@/features/workspace/workspace-shell", () => ({
 }));
 vi.mock("@/features/dashboard/business-overview", () => ({
   BusinessOverview: ({ displayName }: { displayName: string }) => <h1>{displayName}</h1>,
+}));
+vi.mock("@/features/settings/settings-frame", () => ({
+  SettingsFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  SettingsUnavailable: ({ href }: { href: string }) => <a href={href}>Retry settings</a>,
+}));
+vi.mock("@/components/theme/language-switcher", () => ({ LanguageSwitcher: "button" }));
+vi.mock("@/components/theme/theme-switcher", () => ({ ThemeSwitcher: "button" }));
+vi.mock("@/features/business/business-editor", () => ({
+  BusinessEditor: ({ initial }: { initial: { business: { name: string } } }) => <p>{initial.business.name}</p>,
 }));
 
 const id = "fixture-user";
@@ -76,4 +87,37 @@ it("offers a localized retry without private data when admission or the backend 
   expect(screen.getByRole("alert")).toHaveTextContent("Dashboard.unavailable");
   expect(screen.getByRole("link", { name: "Common.retry" })).toHaveAttribute("href", "/dashboard");
   expect(screen.queryByText(profile.full_name)).not.toBeInTheDocument();
+});
+
+it.each([401, 403, 503] as const)("guards both settings pages when account lookup returns %s", async (status) => {
+  vi.mocked(loadAccount).mockResolvedValue({ status });
+  if (status === 503) {
+    expect((await SettingsPage()).props.href).toBe("/settings");
+    expect((await BusinessSettingsPage()).props.href).toBe("/settings/business");
+  } else {
+    await expect(SettingsPage()).rejects.toThrow("redirect /login");
+    await expect(BusinessSettingsPage()).rejects.toThrow("redirect /login");
+  }
+});
+
+it("requires a display profile for general settings and the business editor", async () => {
+  vi.mocked(loadAccount).mockResolvedValue({ status: 200, account: { id, profile: null, business: null, onboarding_status: "not_started" } });
+  await expect(SettingsPage()).rejects.toThrow("redirect /account");
+  await expect(BusinessSettingsPage()).rejects.toThrow("redirect /account");
+});
+
+it("allows general settings before onboarding and links to setup", async () => {
+  vi.mocked(loadAccount).mockResolvedValue({ status: 200, account: { id, profile, business: null, onboarding_status: "not_started" } });
+  render(await SettingsPage());
+  expect(screen.getByRole("link", { name: "Onboarding.start" })).toHaveAttribute("href", "/onboarding");
+  await expect(BusinessSettingsPage()).rejects.toThrow("redirect /onboarding");
+});
+
+it("prepares the editor for a completed business", async () => {
+  vi.mocked(loadAccount).mockResolvedValue({ status: 200, account: {
+    id, profile, business: { ...business, sales_channels: [], objectives: [] }, onboarding_status: "complete",
+  } });
+  render(await SettingsPage());
+  expect(screen.getByRole("link", { name: "Settings.editor" })).toHaveAttribute("href", "/settings/business");
+  await expect(BusinessSettingsPage()).resolves.toBeDefined();
 });
