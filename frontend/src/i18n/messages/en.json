@@ -293,6 +293,7 @@
     }
   },
   "Design": {
+    "visuals": "Photography and layouts",
     "title": "Design system",
     "reference": "Development reference",
     "description": "Shared foundations and interface components for Ceylon Global AI.",
@@ -400,6 +401,72 @@
     "previewLoad": "The sample summary could not load.",
     "previewRestored": "Preview restored",
     "previewRetry": "The simulated retry succeeded."
+  },
+  "Slideshow": {
+    "carousel": "slideshow",
+    "slide": "slide",
+    "position": "{index} of {count}",
+    "viewport": "Slides",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "pause": "Pause slideshow",
+    "play": "Play slideshow",
+    "reduced": "Automatic playback off",
+    "indicators": "Choose a photo",
+    "show": "Photo {index}: {title}",
+    "announcement": "{index} of {count}: {title}",
+    "unavailable": "Photo unavailable"
+  },
+  "Visuals": {
+    "title": "Photography and layouts",
+    "intro": "AI-generated textile illustrations, editorial layouts, and a sample product presentation for the public website.",
+    "showcase": "Sri Lankan textile-inspired illustrations",
+    "credits": "AI-generated brand illustrations. The people, products, and scenes are fictional.",
+    "imageCredit": "AI-generated illustration",
+    "splitTitle": "A closer look at the craft",
+    "splitDescription": "Pair a detail photo with a short account of the materials, tools, or techniques behind a piece.",
+    "previewTitle": "Present the product clearly",
+    "previewDescription": "Give verified product details a consistent place in a future portfolio.",
+    "illustrative": "Illustrative product preview",
+    "sample": "Sample fabric panel",
+    "material": "Material",
+    "cotton": "Cotton",
+    "technique": "Technique",
+    "batik": "Wax-resist dyeing",
+    "capabilities": {
+      "details": {
+        "title": "Product details",
+        "description": "Group materials, dimensions, and techniques."
+      },
+      "images": {
+        "title": "Photography",
+        "description": "Show the full piece and its details."
+      },
+      "notes": {
+        "title": "Craft notes",
+        "description": "Explain how a piece was made."
+      }
+    },
+    "ctaTitle": "Review motion and feedback",
+    "ctaDescription": "Compare the motion examples with your device’s reduced-motion setting.",
+    "ctaAction": "View motion examples",
+    "photos": {
+      "batik": {
+        "title": "Emerald floral batik",
+        "description": "Gold floral motifs and deep green folds set the palette for this batik-inspired illustration.",
+        "alt": "Emerald cloth with gold flowers draped across pale stone."
+      },
+      "craft": {
+        "title": "Batik craftsmanship detail",
+        "description": "An imagined close-up of wax drawing on patterned cloth.",
+        "alt": "Hands hold a brass wax pen over cream fabric with gold floral lines."
+      },
+      "handloom": {
+        "title": "Jade handloom texture",
+        "description": "A handloom-inspired study in jade, cream, and muted gold.",
+        "alt": "Folded jade and cream fabric with gold stripes and a visible weave."
+      }
+    }
   },
   "Metadata": {
     "root": {

@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { DialogExample, ErrorExample, FormExample } from "./examples";
+import { VisualExamples } from "./visual-examples";
 
 export async function generateMetadata() {
   return { ...(await localizedMetadata("design")), robots: { index: false, follow: false } };
@@ -40,6 +41,7 @@ const sections = [
   "foundations",
   "controls",
   "feedback",
+  "visuals",
   "motion",
   "states",
 ] as const;
@@ -200,6 +202,8 @@ export default async function DesignSystemPage() {
             </Card>
           </div>
         </section>
+
+        <VisualExamples />
 
         <section id="motion" aria-labelledby="motion-heading" className="scroll-mt-6 space-y-6">
           <SectionHeading id="motion-heading" title={t("motion")} description={t("motionDetail")} />

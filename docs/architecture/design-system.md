@@ -56,13 +56,60 @@ Before production, have native Sinhala and Tamil speakers review terminology and
 
 Prefer opacity and transform over layout changes. Keep reduced-motion rules active for interaction feedback and overlay animations. Avoid constant decorative movement, heavy effects, and large parallax shifts. Measure layout shifts and profile animation on lower-powered devices before making performance claims.
 
-Motion for React supports the installed React major and is a candidate for coordinated state or chart transitions. Embla is a candidate for swipe, snapping, and slide controls in Step 3.3. Both stay out of this step because the current examples use CSS and existing primitives. [Motion for React](https://motion.dev/docs/react-installation) · [Embla React](https://github.com/davidjerleke/embla-carousel/tree/master/packages/embla-carousel-react) · [WAI carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)
+Embla React 8.6.0 provides swiping and snapping for the slideshow. Its attraction-based duration is a tuning parameter, so the actual transition depends on travel distance and drag velocity. Keep image hover, controls, and reveals in CSS. Motion for React supports the installed React major and remains a candidate for coordinated state or chart transitions. [Embla options](https://www.embla-carousel.com/docs/v8/api/options) · [Motion for React](https://motion.dev/docs/react-installation) · [WAI carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)
 
 ## Components
 
 - **Primitives** — Button, Card, Input, Label, Textarea, Select, Checkbox, Badge, Dialog, Separator, Skeleton, Alert, and Progress. Use the established Base UI Nova shadcn configuration.
 - **Shared application components** — BrandLogo, PageHeader, SectionHeading, EmptyState, ErrorState, LoadingState, and StatCard.
 - **Layout** — Container and PageShell.
+
+### Photography and editorial composition
+
+Use `EditorialSection` with the existing `SectionHeading` for a section intro and consistent rhythm. Use `EditorialSplit` with `EditorialPhoto` or `ProductPreview` for asymmetric compositions that stack on mobile. Set the media side on desktop and keep the text first in reading order. Use `CapabilityGrid` for short comparisons and `EditorialCallToAction` for a focused next action. Label interface mockups as illustrative. Compose these patterns inside `Container` and widen the composition where the imagery benefits.
+
+Pass `PhotoSlideshow` an ordered set of slides with unique IDs, localized titles, descriptive alternative text, and captions. Use static image imports, an accurate `sizes` value, and per-image `position` for responsive cropping. The frame and captions reserve space. A missing or failed photo keeps the frame and shows a localized fallback. Enable `prioritizeFirstImage` for an above-the-fold hero only. Later carousel images mount on selection or when revealed by dragging and use native lazy loading. Provide the `Slideshow` message namespace to the client component.
+
+Autoplay defaults to off. Where enabled, the interval is seven seconds. Hover and hidden tabs suspend playback. Keyboard focus, dragging, or choosing a slide stops playback until Play is explicitly selected. Previous and next controls, slide indicators, and arrow keys in the viewport provide manual navigation. Manual changes use a polite announcement. Reduced motion disables autoplay and drag animation and keeps manual controls instantaneous. The first photograph and caption are present in the server response.
+
+#### Premium photography standard
+
+Use one art direction across the public site and promotional materials. Build each sequence around authentic Sri Lankan batik, handloom textiles, and contemporary artisan businesses. Favor finished pieces, well-composed craft details, and portraits made in the artisan's studio. Use soft directional daylight, warm neutral backgrounds, and a restrained jade, emerald, cream, and muted gold palette. Preserve true fabric colors, visible weave, and depth. Avoid clutter, harsh flash, generic stock, and inconsistent grading. Clearly identify any generated imagery as illustrative and keep it separate from real artisan, business, and product photography.
+
+| Surface | Photography direction |
+| --- | --- |
+| Landing hero and slideshow | Lead with a finished batik piece. Follow with a studio process image and a handloom detail from the same visual series. |
+| About and storytelling | Use contextual portraits of real makers and founders, with accurate captions and approved credits. |
+| Authentication and business onboarding | Use a restrained textile detail where it supports the composition. Keep form labels, status, and actions on a clean surface. Onboarding examples can show what a useful product photo looks like. |
+| Product portfolios | Start with a clean full-product view. Add a detail and a styled or scale view when they help a buyer understand the piece. |
+| Market intelligence and export readiness | Use sourced photographs only when they clarify a real example, such as a textile finish or packaging detail. Keep functional dashboards, charts, and evidence views data-focused. |
+| Promotional and marketing content | Reuse approved images from the same series. Verify that the rights cover the campaign, placement, and crop. |
+
+For each approved image, record the original file or source URL, creator, license or written permission, permitted placements, required credit, and changes such as grading, cropping, or conversion. Confirm relevant subject and brand permissions for the intended use. Keep approved masters and permission records with the source assets. Export WebP or AVIF and use accurate responsive sizes, stable aspect ratios, and localized alternative text. Check the subject and text contrast in the actual light and dark layouts. Review the slideshow at 4:3 on mobile and 16:7 on wide desktop, and the editorial photo at 4:3 and 16:10. Reserve high loading priority for the visible hero and defer offscreen images.
+
+#### Approved illustrative brand collection
+
+The project owner supplied and approved these AI-generated WebPs for brand illustration. The files are in `frontend/public/images/brand/` and are used as supplied. Source is ChatGPT image generation by OpenAI. Label the images in each locale and keep fictional people, products, and scenes separate from documentary photography or product evidence.
+
+| File | Dimensions | Bytes | Intended placement |
+| --- | --- | ---: | --- |
+| `luxury-batik.webp` | 1893 × 831 | 298,396 | Showcase slide 1. Candidate for the Phase 04 hero. |
+| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Showcase slide 2. Candidate for illustrative craft storytelling. |
+| `premium-handloom.webp` | 1672 × 941 | 387,162 | Showcase slide 3 and editorial split. Candidate for a future editorial detail. |
+| `export-collection.webp` | 1672 × 941 | 406,722 | Reserved for illustrative collection or export-readiness content. |
+| `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Reserved for illustrative entrepreneurship or onboarding content. |
+
+Keep the two reserved assets out of current page renders and preload paths. In Phase 04, review the hero crops in context, retain localized AI disclosure, and confirm applicable terms before broader promotional use. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+
+#### Historical showcase photo credits
+
+| Local file | Source and photographer | License | Web copy |
+| --- | --- | --- | --- |
+| `batik-workshop.webp` | [Batik Sri Lanka.JPG](https://commons.wikimedia.org/wiki/File:Batik_Sri_Lanka.JPG), Peter van der Sluijs | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 1600 × 1067, 150,536 bytes |
+| `batik-dye.webp` | [Color baths batik Sri Lanka.JPG](https://commons.wikimedia.org/wiki/File:Color_baths_batik_Sri_Lanka.JPG), Peter van der Sluijs | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 1600 × 1067, 179,444 bytes |
+| `handloom-shuttle.webp` | [Shuttle handloam.jpg](https://commons.wikimedia.org/wiki/File:Shuttle_handloam.jpg), Sancheevis | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 1600 × 1200, 109,280 bytes |
+
+The local copies in `frontend/public/images/showcase/` were orientation-normalized and converted to WebP. The shuttle was resized to 1600px. The original showcase cropped to the frame and displayed the author credit and license. These photographs retain their listed licenses. These files were used in the original development showcase and later removed from the repository.
 
 ```tsx
 import { PageShell } from "@/components/layout/page-shell";
