@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { forgotPasswordSchema } from "@/features/auth/schemas/auth-schemas";
 import type {
   ForgotPasswordValues,
@@ -50,12 +50,12 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
   if (requested) {
     return (
       <div className="grid gap-5">
-        <SuccessPanel title={t("checkEmail")}>
+        <SuccessPanel title={t("checkEmail")} focusOnMount>
           {t("recoveryRequested")}
         </SuccessPanel>
         <a
           href="/reset-password"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
+          className={buttonVariants({ size: "lg", className: "whitespace-normal py-2 text-center" })}
         >
           {t("enterRecovery")}
         </a>
@@ -76,14 +76,14 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
         registration={register("email")}
         error={errors.email}
       />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Sending instructions…" : t("sendRecovery")}
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
+        {t(isSubmitting ? "sending" : "sendRecovery")}
       </Button>
       <AuthFormFooter
         prompt={t("remembered")}
         href="/login"
         linkLabel={t("returnLogin")}
-        className="border-t pt-5"
+        className="border-t pt-2"
       />
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">

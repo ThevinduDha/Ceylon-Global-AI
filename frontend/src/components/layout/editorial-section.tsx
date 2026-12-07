@@ -10,6 +10,7 @@ export function EditorialSection({
   description,
   children,
   className,
+  tabIndex,
 }: {
   id: string;
   eyebrow?: string;
@@ -17,10 +18,11 @@ export function EditorialSection({
   description?: string;
   children: ReactNode;
   className?: string;
+  tabIndex?: number;
 }) {
   const headingId = `${id}-heading`;
   return (
-    <section id={id} aria-labelledby={headingId} className={cn("scroll-mt-6 space-y-8 border-t pt-8 md:space-y-10 md:pt-12", className)}>
+    <section id={id} aria-labelledby={headingId} tabIndex={tabIndex} className={cn("scroll-mt-6 space-y-8 border-t pt-8 md:space-y-10 md:pt-12", className)}>
       <div className="max-w-3xl space-y-2">
         {eyebrow && <p className="text-sm font-semibold text-primary">{eyebrow}</p>}
         <SectionHeading id={headingId} title={title} description={description} />
@@ -40,16 +42,18 @@ export function EditorialSplit({
   mediaSide?: "start" | "end";
 }) {
   return (
-    <div className={cn(
-      "grid items-center gap-6 md:gap-10 xl:gap-16",
-      mediaSide === "start"
-        ? "md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
-        : "md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]",
-    )}>
-      <div className={cn("min-w-0 max-w-prose space-y-4", mediaSide === "start" && "md:col-start-2 md:row-start-1")}>
-        {children}
+    <div className="@container/split">
+      <div className={cn(
+        "grid items-center gap-6 @min-[44rem]/split:gap-10 @min-[74rem]/split:gap-16",
+        mediaSide === "start"
+          ? "@min-[44rem]/split:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
+          : "@min-[44rem]/split:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]",
+      )}>
+        <div className={cn("min-w-0 max-w-prose space-y-4 wrap-anywhere", mediaSide === "start" && "@min-[44rem]/split:col-start-2 @min-[44rem]/split:row-start-1")}>
+          {children}
+        </div>
+        <div className={cn("min-w-0", mediaSide === "start" && "@min-[44rem]/split:col-start-1 @min-[44rem]/split:row-start-1")}>{media}</div>
       </div>
-      <div className={cn("min-w-0", mediaSide === "start" && "md:col-start-1 md:row-start-1")}>{media}</div>
     </div>
   );
 }

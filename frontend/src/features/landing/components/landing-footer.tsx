@@ -1,29 +1,41 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/layout/container";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { navigationItems } from "@/features/landing/landing-content";
 
+const footerLink = "motion-control inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:text-primary hover:underline";
+
 export async function LandingFooter() {
-  const t = await getTranslations("Landing");
-  const nav = await getTranslations("Navigation");
+  const [t, nav] = await Promise.all([getTranslations("Landing.footer"), getTranslations("Navigation")]);
+
   return (
     <footer className="border-t bg-card">
-      <Container className="grid gap-10 py-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:py-12">
-        <div className="max-w-md">
-          <a href="#home" aria-label={nav("brandHome")} className="inline-flex rounded-md"><BrandLogo /></a>
-          <p className="mt-4 text-sm/relaxed text-muted-foreground">{t("footer.description")}</p>
+      <Container className="@container/footer max-w-[90rem] py-9 sm:py-12">
+        <div className="grid gap-x-10 gap-y-6 @min-[36rem]/footer:grid-cols-[minmax(0,1fr)_auto_auto] @min-[68rem]/footer:gap-x-20">
+          <div>
+            <a href="#home" aria-label={nav("brandHome")} className="inline-flex min-h-11 items-center rounded-md"><BrandLogo editorial /></a>
+            <p className="mt-3 max-w-sm text-sm/relaxed text-muted-foreground">{t("description")}</p>
+          </div>
+          <nav aria-label={nav("footer")}>
+            <p className="text-sm font-semibold">{t("explore")}</p>
+            <ul className="mt-1 flex flex-wrap gap-x-4 @min-[36rem]/footer:block">
+              {navigationItems.map(({ label, href }) => (
+                <li key={href}><a href={href} className={footerLink}>{nav(label)}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label={t("account")}>
+            <p className="text-sm font-semibold">{t("account")}</p>
+            <ul className="mt-1 flex flex-wrap gap-x-4 @min-[36rem]/footer:block">
+              <li><Link href="/login" className={footerLink}>{nav("login")}</Link></li>
+              <li><Link href="/register" className={footerLink}>{nav("getStarted")}</Link></li>
+            </ul>
+          </nav>
         </div>
-        <nav aria-label={nav("footer")}>
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t("footer.explore")}</p>
-          <ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap">
-            {navigationItems.map((item) => (
-              <li key={item.href}><a href={item.href} className="inline-flex min-h-11 items-center text-sm font-medium hover:text-primary hover:underline hover:underline-offset-4">{nav(item.label)}</a></li>
-            ))}
-          </ul>
-        </nav>
-        <div className="border-t pt-5 text-xs text-muted-foreground md:col-span-2 md:flex md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} Ceylon Global AI.</p>
-          <p className="mt-2 md:mt-0">{t("footer.project")}</p>
+        <div className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs/relaxed text-muted-foreground sm:mt-8">
+          <p>{t("copyright", { year: String(new Date().getFullYear()) })}</p>
+          <p>{t("project")}</p>
         </div>
       </Container>
     </footer>

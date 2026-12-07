@@ -1,67 +1,174 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { Menu, X } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
 import { Container } from "@/components/layout/container";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { navigationItems } from "@/features/landing/landing-content";
 import { cn } from "@/lib/utils";
 import { PlatformAccessDialog } from "./platform-access-dialog";
 
+function subscribeToFragment(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
+function SectionLinks({ fragment, compact = false, onClick }: {
+  fragment: string;
+  compact?: boolean;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const t = useTranslations("Navigation");
+
+  return (
+    <ul className={compact ? "grid gap-1" : "flex items-center gap-1"}>
+      {navigationItems.map(({ href, label }) => (
+        <li key={href}>
+          <a
+            href={href}
+            aria-current={fragment === href ? "location" : undefined}
+            className={cn(
+              "motion-control flex min-h-11 items-center rounded-lg px-3 py-2 text-sm/relaxed font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground",
+              !compact && "whitespace-nowrap @7xl/landing-header:px-4",
+            )}
+            onClick={onClick}
+          >
+            {t(label)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AccountLinks({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+  const t = useTranslations("Navigation");
+
+  return (
+    <>
+      <PlatformAccessDialog action="login" label={t("login")} variant={compact ? "outline" : "ghost"} onNavigate={onNavigate} />
+      <PlatformAccessDialog action="register" label={t("getStarted")} showArrow className="px-4 font-semibold" onNavigate={onNavigate} />
+    </>
+  );
+}
+
 export function LandingHeader() {
   const t = useTranslations("Navigation");
+  const fragment = useSyncExternalStore(subscribeToFragment, () => window.location.hash, () => "");
   const [menuOpen, setMenuOpen] = useState(false);
+  const brandLink = useRef<HTMLAnchorElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  const mobilePanel = useRef<HTMLDivElement>(null);
+  const desktopNavigation = useRef<HTMLElement>(null);
+  const desktopAccount = useRef<HTMLDivElement>(null);
 
-  function dismissOnEscape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !menuOpen) return;
+  useEffect(() => {
+    const toggle = menuToggle.current;
+    if (!toggle || typeof ResizeObserver === "undefined") return;
+
+    let compact = toggle.getClientRects().length > 0;
+    let lastFocused = document.activeElement;
+
+    function rememberFocus(event: FocusEvent) {
+      if (event.target instanceof HTMLElement) lastFocused = event.target;
+    }
+
+    // Observe the CSS breakpoint through the toggle so the same rule governs text resizing.
+    const observer = new ResizeObserver(() => {
+      const nowCompact = toggle.getClientRects().length > 0;
+      if (nowCompact === compact) return;
+      compact = nowCompact;
+
+      const focused = document.activeElement === document.body ? lastFocused : document.activeElement;
+      if (nowCompact) {
+        if (desktopNavigation.current?.contains(focused) || desktopAccount.current?.contains(focused)) {
+          toggle.focus({ preventScroll: true });
+        }
+      } else {
+        if (focused === toggle || mobilePanel.current?.contains(focused)) {
+          brandLink.current?.focus({ preventScroll: true });
+        }
+        setMenuOpen(false);
+      }
+    });
+
+    observer.observe(toggle);
+    document.addEventListener("focusin", rememberFocus);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", rememberFocus);
+    };
+  }, []);
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
+  function followSection(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    closeMenu();
+  }
+
+  function dismissOnEscape(event: KeyboardEvent<HTMLElement>) {
+    // The language and appearance popups handle Escape inside their own portals.
+    if (event.key !== "Escape" || !menuOpen || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
 
     event.preventDefault();
-    setMenuOpen(false);
+    closeMenu();
     menuToggle.current?.focus();
   }
 
   return (
-    <header className="@container/landing-header sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-sm">
-      <Container>
-        <div className="flex min-h-18 items-center justify-between gap-2 @5xl/landing-header:gap-4">
-          <a href="#home" aria-label={t("brandHome")} className="min-w-0 rounded-md" onClick={() => setMenuOpen(false)}>
-            <BrandLogo className="text-sm sm:text-base" />
+    <header className="landing-first-paint @container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
+      <Container className="max-w-[90rem]">
+        <div className="flex min-h-18 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @5xl/landing-header:grid @5xl/landing-header:min-h-21 @5xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+          <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>
+            <BrandLogo editorial />
           </a>
-          <nav aria-label={t("primary")} className="hidden items-center gap-1 @5xl/landing-header:flex">
-            {navigationItems.map((item, index) => (
-              <a key={item.href} href={item.href} aria-current={index === 0 ? "page" : undefined} className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground motion-control hover:bg-muted hover:text-foreground aria-[current=page]:text-primary @5xl/landing-header:px-3">
-                {t(item.label)}
-              </a>
-            ))}
+
+          <nav ref={desktopNavigation} aria-label={t("primary")} className="hidden @5xl/landing-header:block">
+            <SectionLinks fragment={fragment} />
           </nav>
-          <div className="flex shrink-0 items-center gap-1">
+
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-0.5 @5xl/landing-header:flex-nowrap">
             <LanguageSwitcher />
             <ThemeSwitcher compact />
-            <div className="hidden items-center gap-1 @5xl/landing-header:flex">
-              <PlatformAccessDialog action="login" label={t("login")} variant="ghost" />
-              <PlatformAccessDialog action="register" label={t("getStarted")} />
+            <div ref={desktopAccount} className="ml-2 hidden items-center gap-1 border-s ps-2 @5xl/landing-header:flex @7xl/landing-header:ml-3 @7xl/landing-header:gap-2 @7xl/landing-header:ps-3">
+              <AccountLinks />
             </div>
-            <Button ref={menuToggle} onKeyDown={dismissOnEscape} type="button" size="icon" variant="ghost" className="@5xl/landing-header:hidden" aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? t("close") : t("open")} onClick={() => setMenuOpen((open) => !open)}>
+            <Button
+              ref={menuToggle}
+              type="button"
+              size="icon"
+              variant="outline"
+              className="ms-1.5 @5xl/landing-header:hidden"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+              aria-label={menuOpen ? t("close") : t("open")}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
               {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             </Button>
           </div>
         </div>
-        <div id="mobile-navigation" onKeyDown={dismissOnEscape} className={cn("border-t py-4 @5xl/landing-header:hidden", menuOpen ? "block" : "hidden")}>
-          <nav aria-label={t("mobile")} className="grid gap-1">
-            {navigationItems.map((item, index) => (
-              <a key={item.href} href={item.href} aria-current={index === 0 ? "page" : undefined} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-secondary-foreground" onClick={() => setMenuOpen(false)}>
-                {t(item.label)}
-              </a>
-            ))}
+
+        <div
+          ref={mobilePanel}
+          id="mobile-navigation"
+          className={cn(
+            "border-t pt-2 pb-4 @5xl/landing-header:hidden",
+            menuOpen ? "motion-safe:animate-in motion-safe:slide-in-from-top-1 motion-safe:duration-[var(--motion-overlay)]" : "hidden",
+          )}
+        >
+          <nav aria-label={t("mobile")}>
+            <SectionLinks fragment={fragment} compact onClick={followSection} />
           </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-4">
-            <PlatformAccessDialog action="login" label={t("login")} variant="outline" />
-            <PlatformAccessDialog action="register" label={t("getStarted")} />
+          <div className="mt-2 grid gap-2 border-t pt-3 @min-[26rem]/landing-header:grid-cols-2">
+            <AccountLinks compact onNavigate={closeMenu} />
           </div>
         </div>
       </Container>

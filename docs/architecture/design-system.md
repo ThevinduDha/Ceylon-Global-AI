@@ -68,9 +68,9 @@ Embla React 8.6.0 provides swiping and snapping for the slideshow. Its attractio
 
 Use `EditorialSection` with the existing `SectionHeading` for a section intro and consistent rhythm. Use `EditorialSplit` with `EditorialPhoto` or `ProductPreview` for asymmetric compositions that stack on mobile. Set the media side on desktop and keep the text first in reading order. Use `CapabilityGrid` for short comparisons and `EditorialCallToAction` for a focused next action. Label interface mockups as illustrative. Compose these patterns inside `Container` and widen the composition where the imagery benefits.
 
-Pass `PhotoSlideshow` an ordered set of slides with unique IDs, localized titles, descriptive alternative text, and captions. Use static image imports, an accurate `sizes` value, and per-image `position` for responsive cropping. The frame and captions reserve space. A missing or failed photo keeps the frame and shows a localized fallback. Enable `prioritizeFirstImage` for an above-the-fold hero only. Later carousel images mount on selection or when revealed by dragging and use native lazy loading. Provide the `Slideshow` message namespace to the client component.
+Pass `PhotoSlideshow` an ordered set of slides with unique IDs, localized titles, descriptive alternative text, and captions. Use static image imports, an accurate `sizes` value, and per-image `position` for responsive cropping. The frame and captions reserve space. A missing or failed photo keeps the frame and shows a localized fallback. Enable `prioritizeFirstImage` for an above-the-fold hero only. Defer later images using the loading behavior described for each presentation. Provide the `Slideshow` message namespace to the client component.
 
-Autoplay defaults to off. Where enabled, the interval is seven seconds. Hover and hidden tabs suspend playback. Keyboard focus, dragging, or choosing a slide stops playback until Play is explicitly selected. Previous and next controls, slide indicators, and arrow keys in the viewport provide manual navigation. Manual changes use a polite announcement. Reduced motion disables autoplay and drag animation and keeps manual controls instantaneous. The first photograph and caption are present in the server response.
+Autoplay defaults to off. `autoplayIntervalMs` defaults to 7,000 when playback is enabled. Hover and hidden tabs suspend playback. Keyboard focus, dragging, or choosing a slide stops playback until Play is explicitly selected. Previous and next controls, slide indicators, and arrow keys in the viewport provide manual navigation. Manual changes use a polite announcement. Reduced motion disables autoplay and drag animation and keeps manual controls instantaneous. The first photograph and caption are present in the server response.
 
 #### Premium photography standard
 
@@ -78,7 +78,7 @@ Use one art direction across the public site and promotional materials. Build ea
 
 | Surface | Photography direction |
 | --- | --- |
-| Landing hero and slideshow | Lead with a finished batik piece. Follow with a studio process image and a handloom detail from the same visual series. |
+| Landing hero and slideshow | Lead with a finished Sri Lankan craft collection. Follow with the maker, technology, international markets and export presentation. |
 | About and storytelling | Use contextual portraits of real makers and founders, with accurate captions and approved credits. |
 | Authentication and business onboarding | Use a restrained textile detail where it supports the composition. Keep form labels, status, and actions on a clean surface. Onboarding examples can show what a useful product photo looks like. |
 | Product portfolios | Start with a clean full-product view. Add a detail and a styled or scale view when they help a buyer understand the piece. |
@@ -93,13 +93,67 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 
 | File | Dimensions | Bytes | Intended placement |
 | --- | --- | ---: | --- |
-| `luxury-batik.webp` | 1893 × 831 | 298,396 | Showcase slide 1. Candidate for the Phase 04 hero. |
-| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Showcase slide 2. Candidate for illustrative craft storytelling. |
-| `premium-handloom.webp` | 1672 × 941 | 387,162 | Showcase slide 3 and editorial split. Candidate for a future editorial detail. |
-| `export-collection.webp` | 1672 × 941 | 406,722 | Reserved for illustrative collection or export-readiness content. |
-| `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Reserved for illustrative entrepreneurship or onboarding content. |
+| `luxury-batik.webp` | 1893 × 831 | 298,396 | Landing platform introduction and showcase slide 1. |
+| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Landing craftsmanship story, desktop authentication illustration and showcase slide 2. |
+| `premium-handloom.webp` | 1672 × 941 | 387,162 | Landing portfolio concept, showcase slide 3 and showcase editorial split. |
+| `export-collection.webp` | 1672 × 941 | 406,722 | Landing global markets and export-readiness story. |
+| `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Landing craftsmanship and entrepreneurship story. |
 
-Keep the two reserved assets out of current page renders and preload paths. In Phase 04, review the hero crops in context, retain localized AI disclosure, and confirm applicable terms before broader promotional use. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+The five original illustrations appear once each below the landing hero. Reserve their aspect ratios, provide responsive sizes, and use the default lazy loading in `EditorialPhoto`. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+
+#### Landing hero
+
+Keep the headline, planned AI guidance and account and capability links on an opaque reading surface. On desktop, the slideshow takes 56% of the available columns in a 90rem container. Stack the copy ahead of the image on phones and tablets. Reserve a 3:2 phone frame, 2:1 tablet frame and 16:10 desktop frame. Per-image focal positions keep the finished products, maker’s hands, laptop and illustrative analytics, port and map, and export packaging in view. Use the localized illustration disclosure alongside the frame.
+
+The hero presentation of `PhotoSlideshow` uses a full rounded image frame and a compact caption and control rail. The title stays visible, with the longer description available to assistive technology. Controls retain 44px targets and wrap with longer labels or additional indicators. The lead image is eager with high fetch priority and a responsive Next.js `sizes` hint. The hero prepares just the next slide after the lead is ready. Autoplay loops every 4,000 ms when the next image is ready and holds the current frame on a slow response until the next image or its failure fallback can render. Manually selected slides and slides revealed by dragging can load lazily. The showcase keeps its full captions and starts with playback off.
+
+The project owner supplied and approved the following WebPs from ChatGPT image generation by OpenAI. All five are 1672 × 941 pixels. Captions and alternatives describe illustrative scenes. The localized disclosure identifies the people, products and scenes as fictional.
+
+| Order | File | Bytes | Editorial subject |
+| --- | --- | ---: | --- |
+| 1 | `hero-craftsmanship.webp` | 263,234 | Sri Lankan craftsmanship |
+| 2 | `hero-artisan.webp` | 180,390 | People behind the craft |
+| 3 | `hero-ai-business.webp` | 201,482 | Technology meets tradition |
+| 4 | `hero-global-market.webp` | 257,590 | Global market opportunities |
+| 5 | `hero-export.webp` | 240,510 | Preparing products for international markets |
+
+The landing header and hero use optional display for the existing self-hosted Geist, Noto Sans Sinhala and Noto Sans Tamil files. If a font is late, the first-render fallback stays in use for that visit, avoiding a late change in header widths or hero line breaks.
+
+Step 4.2 lab measurements used local production builds at DPR 1, with three fresh Chromium contexts per sample, a warmed server and no network or CPU throttling. LCP is the median and CLS is the maximum observed first-load session window. The table compares `b3b842e` with the initial batik-led version of Step 4.2.
+
+| Locale and viewport | Median LCP, before → after | Max CLS, before → after | Optimized lead image body |
+| --- | ---: | ---: | ---: |
+| English, 375px | 192 → 192 ms | 0.083 → 0 | 13,860 B |
+| English, 768px | 160 → 168 ms | 0.172 → 0 | 45,290 B |
+| English, 1440px | 200 → 136 ms | 0.00013 → 0 | 45,290 B |
+| Sinhala, 1024px | 176 → 216 ms | 0.153 → 0 | 34,190 B |
+| Tamil, 1024px | 188 → 164 ms | 0.009 → 0 | 34,190 B |
+
+Landing script transfer including response headers was 231,307 B before and 241,325 B after. Chromium reported Low initial priority for the previous SVG and High for the batik lead. The first photo advance settled in 621 ms at 375px and 636 ms at 1440px, with zero frame intervals over 50 ms in the two samples. A delayed-font test confirmed stable header and hero geometry at 768px in English and 1024px in Sinhala and Tamil. Field performance remains unmeasured.
+
+After the compact rail and four-second autoplay refinement, all 15 repeated first loads still measured CLS 0.000. Lead image response sizes and priority matched the earlier hero samples. The first manual transition settled in 610 ms on mobile and 652 ms on desktop, with zero frame intervals over 50 ms in the two samples.
+
+With the final five illustrations, all 15 local first loads again measured CLS 0.000. Median LCP at 375, 768 and 1440px in English was 156, 144 and 132 ms. The lead image transferred 17,926 B at 375px and 53,874 B at 768px and 1440px. Chromium assigned High initial priority to the lead and Low to the deferred successor. Script transfer was 241,481 B. The sampled manual advances settled in 628 ms at 375px and 659 ms at 1440px, with zero frame intervals over 50 ms.
+
+#### Landing editorial sections
+
+Use the shared 90rem landing container rhythm below the hero. `EditorialSplit` alternates the visual side while keeping copy first in the reading order. `ProductPreview` captions identify the intake and portfolio as illustrative previews of planned features. Use task prompts, review fields and example presentation details. Market comparisons and pricing guidance describe inputs and limits. The five-step journey identifies local account access separately from the planned tools.
+
+Use the brand band for the global market story and the closing registration block. Pair the entrepreneurship illustration with a detail of the craft process and a shared localized disclosure. The editorial photo hover uses the existing transform transition. The maker image pair uses the existing CSS reveal, and all essential content is visible with reduced motion or JavaScript disabled. The footer links to working section anchors and account routes. Restrict or remove development showcases before production deployment.
+
+Use rem-based container queries for editorial columns and the closing block so enlarged text can stack. A 36-case Chromium matrix covered English, Sinhala and Tamil in both resolved themes at 320, 375, 768, 1024, 1440 and 1920px, with additional 200% text samples at 1024px. The lowest sampled contrast for below-hero text was 5.10:1.
+
+In the local Step 4.3 production comparison against `4e71322`, all 15 loads per build measured CLS 0.000. English median LCP at 375, 768 and 1440px was 136, 132 and 132 ms before, and 140, 132 and 108 ms after. Script transfer was 241,481 B before and 240,027 B after. Chromium requested the two nearer lazy editorial images during the initial sample. The remaining three loaded during the full-page scroll. The five editorial responses totalled 84,696 B at 375px and 300,328 B at 1440px. The hero lead remained High priority and kept its original response sizes. Field performance is still unmeasured.
+
+#### Authentication screens
+
+Use the same wordmark, home link, language switcher and appearance controls throughout `AuthShell`. Present forms first in the reading order. The desktop grid pairs them with a jade editorial panel showing `artisan-craftsmanship.webp`, with localized alternative text and an AI image disclosure. The photo uses an optimized Next.js picture source with a reserved 16:10 frame. The shell stacks in narrow or text-enlarged layouts, and mobile receives a data-URI fallback in place of a photo download.
+
+Reuse the native form fields and shared button, input and feedback components. Keep password visibility next to its field, and use a single text input with a numeric hint and one-time-code autofill for each OTP. Localize visible progress without altering duplicate-submission or resend controls. Announce form feedback, focus confirmation panels when the visible state changes, and keep focus indicators and reduced-motion behavior. The account page applies the same layout and labels the existing name. Schemas, callbacks, provider settings, OTP and recovery semantics, ordinary-session admission and profile access remain under their existing contracts.
+
+The local Chromium production comparison against `e516964` used three fresh contexts per case at DPR 1. Maximum CLS was 0.000 in all 15 final auth samples. Median LCP at 375px login was 72 → 80 ms, 1440px login 80 → 132 ms, 1440px registration 80 → 100 ms, 1024px Sinhala verification 140 → 192 ms and 1024px Tamil reset 132 → 132 ms. The optimized desktop photo response was 54,872 B. Mobile requested no photo. Script transfer was 273,144 → 273,125 B. These measurements describe the local lab.
+
+Step 4.4 verification covered 216 route, locale, theme and width combinations plus 36 enlarged-text checks. The sampled sign-in text contrast was at least 5.65:1 and input boundary contrast was at least 3.57:1. Vitest passed 50 tests and Chromium Playwright passed 78 with 21 project skips. A disposable account against the existing loopback stack completed signup, email verification, password sign-in, profile creation and reload, logout, and password recovery with fresh sign-in. The local processes used temporary environment overrides. Nine landing samples retained CLS 0.000 and the approved hero image response sizes and priority. Field performance, native-speaker review, additional browser engines and hands-on assistive-technology checks remain open.
 
 #### Historical showcase photo credits
 
@@ -144,13 +198,19 @@ The Step 3.4 baseline was commit `a71000a`. Measurements used local production b
 
 About 702 KB of the decoded baseline showcase scripts were shared with the landing page. Shared chunks included React, Next.js, Turbopack, Base UI, and next-intl. Showcase-only chunks accounted for about 108 KB and included Embla and the interactive examples. These are chunk groupings and can contain multiple modules. An auth chunk-splitting trial added requests with negligible byte savings, so the existing auth loading boundaries were retained. Locale messages stay scoped to their client consumers. The showcase requested four script-specific font resources totaling 240,144 B because it renders multilingual samples. The English landing page requested one 29,400 B font. Keep the existing script-aware type system and Unicode ranges.
 
-The showcase keeps its first image lazy with high fetch priority when requested. Enable eager loading only when placing the first slide above the fold. Keep later slides deferred, the two reserved assets out of page renders, and the approved files intact. Preserve accurate image sizes, aspect-ratio frames, and reduced-motion behavior in Phase 04. [Next.js Image](https://nextjs.org/docs/app/api-reference/components/image)
+The showcase keeps its first image lazy with high fetch priority when requested. Enable eager loading only when placing the first slide above the fold. Keep later slides deferred and preserve the approved files, accurate image sizes, aspect-ratio frames, and reduced-motion behavior. [Next.js Image](https://nextjs.org/docs/app/api-reference/components/image)
 
 The instrumented desktop slide reached within one pixel of its resting position in 621 ms before and 631 ms after. Each observed transition had zero animation frame gaps over 50 ms. Excess long-task time across the final sampled loads was 0–3 ms on the desktop showcase and 0–48 ms on mobile. These are local observations. Field performance, low-powered devices, native-speaker copy, and hands-on assistive technology review remain open. Axe deferred the patterned landing call-to-action to manual review. Sampling its rendered text backgrounds at 375px and 1440px in both themes found a minimum estimated contrast of 4.67:1 after the fix. The mobile light-mode label improved from 3.94:1 to 8.44:1. This audit does not establish WCAG conformance.
 
+### Phase 04 final local verification
+
+The approved Step 4.4 implementation at `db7aa77` passed ESLint, TypeScript, the Next.js production build, Git whitespace checks, 50 Vitest tests and 78 of 99 Chromium project cases. The 21 intentional skips comprise 16 duplicate project runs of timing, pointer or viewport checks, four runs of swipe checks outside the designated touch project, and one tablet run of the localized showcase frame check covered on mobile and desktop. The suite verified landing anchors, hero playback, auth navigation, and locale and appearance persistence. The five editorial images decoded, and the production build with local auth disabled rendered the unavailable account state without profile controls.
+
+Step 4.5 reused the previous responsive, accessibility, performance and live local sign-in, profile and recovery evidence. The final review confirmed all ten brand file hashes and the existing image disclosures. Additional browser engines, native-speaker copy review, hands-on assistive-technology testing and field performance remain release work. GitHub integration and hosted Supabase migration and recovery preparation are pending.
+
 ## Showcase and collaboration
 
-Start the frontend with `npm.cmd run dev` from `frontend/` and open `http://127.0.0.1:3000/design-system` or follow the welcome-page link. The showcase is a temporary development reference with fictional data. Remove or exclude both the route and its welcome-page link from the final production deployment.
+Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system` or `/auth-preview` locally. These routes use fictional examples and synthetic callbacks for development review. Restrict or remove both routes and any entry links before production deployment.
 
 - Reuse existing shared components. Compose their existing variants before adding a new one. Avoid page-local copies of buttons, cards, and form components.
 - Keep feature-specific components inside their feature directories. Move a component to `shared/` once it has a reusable, feature-independent interface.

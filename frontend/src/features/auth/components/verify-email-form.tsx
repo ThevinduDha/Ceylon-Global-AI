@@ -19,7 +19,7 @@ import type {
   VerificationPending,
   VerifyEmailValues,
 } from "@/features/auth/types/auth";
-import { TextField } from "./form-controls";
+import { AuthFormFooter, TextField } from "./form-controls";
 import {
   FormErrorAlert,
   InformationPanel,
@@ -117,8 +117,8 @@ export function VerifyEmailForm({
         </InformationPanel>
       )}
       {verified && (
-        <SuccessPanel title={t("emailVerified")}>
-          <a href="/login" className="underline">{t("freshLogin")}</a>
+        <SuccessPanel title={t("emailVerified")} focusOnMount>
+          <a href="/login" className="inline-flex min-h-11 items-center rounded-sm">{t("freshLogin")}</a>
         </SuccessPanel>
       )}
       <TextField
@@ -138,14 +138,15 @@ export function VerifyEmailForm({
         registration={register("code")}
         error={errors.code}
       />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Verifying…" : t("verifyButton")}
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
+        {t(isSubmitting ? "verifying" : "verifyButton")}
       </Button>
-      <div className="flex flex-col items-center justify-between gap-2 border-t pt-5 text-sm sm:flex-row">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2 text-sm">
         <span className="text-muted-foreground">{t("noCode")}</span>
         <Button
           type="button"
           variant="ghost"
+          className="max-w-full whitespace-normal text-primary"
           disabled={cooldown > 0 || isSubmitting}
           loading={isResending}
           onClick={resend}
@@ -153,6 +154,7 @@ export function VerifyEmailForm({
           {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("resend")}
         </Button>
       </div>
+      {!verified && <AuthFormFooter prompt={t("backAccount")} href="/login" linkLabel={t("returnLogin")} />}
       {(isSubmitting || isResending || cooldown > 0) && (
         <p className="sr-only" role="status" aria-live="polite">
           {isSubmitting

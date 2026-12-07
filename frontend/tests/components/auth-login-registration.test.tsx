@@ -87,6 +87,8 @@ describe("login form", () => {
     const submit = screen.getByRole("button", { name: "Signing in…" });
     expect(submit).toBeDisabled();
     expect(submit.closest("form")).toHaveAttribute("aria-busy", "true");
+    await user.click(submit);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("presents a generic authentication failure without account-status detail", async () => {
@@ -185,6 +187,7 @@ describe("registration flow", () => {
         "If this email can be registered, we’ll send a verification code.",
       ),
     ).toBeVisible();
+    expect(screen.getByText("If this email can be registered, we’ll send a verification code.").closest('[role="status"]')).toHaveFocus();
     expect(screen.getByLabelText("Email address")).toHaveValue("Maker@Example.com");
     expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled();
   });
@@ -198,4 +201,14 @@ it("renders Tamil validation for an empty login submission", async () => {
   await user.click(screen.getByRole("button", { name: tamil.Auth.login.title }));
   expect(screen.getByLabelText(tamil.Auth.email)).toHaveAccessibleDescription(tamil.Validation.emailRequired);
   expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it("shows the localized progress label during a Tamil login submission", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn<AuthUiCallbacks["onLogin"]>(() => new Promise(() => undefined));
+  render(<LoginForm onSubmit={onSubmit} />, "ta");
+  await user.type(screen.getByLabelText(tamil.Auth.email), "maker@example.test");
+  await user.type(screen.getByLabelText(tamil.Auth.password), "synthetic password");
+  await user.click(screen.getByRole("button", { name: tamil.Auth.login.title }));
+  expect(screen.getByRole("button", { name: tamil.Auth.signingIn })).toBeDisabled();
 });

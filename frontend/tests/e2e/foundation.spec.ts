@@ -28,10 +28,17 @@ const test = base.extend<{ guardRuntime: void }>({
 
 test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: /Sri Lankan craftsmanship meets global markets/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Capabilities designed around the artisan journey" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Product Understanding" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Prepare local craftsmanship for a wider world" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sri Lankan craft. Global ambition." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Good craft deserves a clearer path to market",
+    "From product details to better business decisions",
+    "From your first product to your next market",
+    "Prepare for a market you understand",
+    "The maker knows the work best",
+    "Start with your craft",
+  ]);
+  await expect(page.locator("#features").getByRole("heading", { level: 3 })).toHaveCount(6);
+  await expect(page.locator("#how-it-works").getByRole("listitem")).toHaveCount(5);
 });
 
 test("showcase renders shared components within the current viewport", async ({ page }) => {

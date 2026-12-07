@@ -10,10 +10,11 @@ type PlatformAccessDialogProps = {
   className?: string;
   variant?: "default" | "outline" | "secondary" | "ghost";
   showArrow?: boolean;
+  onNavigate?: () => void;
 };
 
-export function PlatformAccessDialog({ action, label, className, variant = "default", showArrow = false }: PlatformAccessDialogProps) {
-  return <Link href={action === "login" ? "/login" : "/register"} className={cn(buttonVariants({ variant }), "min-w-0 whitespace-normal py-2 text-center", className)}>
+export function PlatformAccessDialog({ action, label, className, variant = "default", showArrow = false, onNavigate }: PlatformAccessDialogProps) {
+  return <Link href={action === "login" ? "/login" : "/register"} onNavigate={onNavigate} className={cn(buttonVariants({ variant }), "min-w-0 whitespace-normal py-2 text-center", className)}>
     {label}
     {showArrow && <ArrowRight aria-hidden="true" />}
   </Link>;

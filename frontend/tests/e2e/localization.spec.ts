@@ -109,8 +109,9 @@ test("landing and localized auth reflow when text is resized at the desktop brea
   test.skip(test.info().project.name !== "desktop-1440", "One browser context covers the text resize regression");
   await page.setViewportSize({ width: 1024, height: 900 });
 
-  for (const [route, messages] of [["/", en], ["/", si], ["/register", si]] as const) {
-    await context.addCookies([{ name: "ceylon-locale", value: messages === en ? "en" : "si", url: origin }]);
+  for (const [route, locale] of [["/", "en"], ["/", "si"], ["/", "ta"], ["/register", "si"]] as const) {
+    const messages = catalogs[locale];
+    await context.addCookies([{ name: "ceylon-locale", value: locale, url: origin }]);
     await page.goto(route);
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     const overflow = await page.evaluate(async () => {
@@ -119,6 +120,12 @@ test("landing and localized auth reflow when text is resized at the desktop brea
     });
     expect(overflow, route).toBeLessThanOrEqual(0);
     await expect(page.getByRole("button", { name: messages.Navigation.language })).toBeInViewport();
+    if (route === "/") {
+      const clippedHeadings = await page.locator("main h2, main h3").evaluateAll((headings) =>
+        headings.filter((heading) => heading.scrollWidth > heading.clientWidth + 2).map((heading) => heading.textContent),
+      );
+      expect(clippedHeadings, locale).toEqual([]);
+    }
   }
 
   await expect(page.getByRole("heading").first()).toHaveAccessibleName(si.Auth.register.title);

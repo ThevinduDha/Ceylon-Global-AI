@@ -5,6 +5,33 @@
 @import "@fontsource-variable/noto-sans-sinhala";
 @import "@fontsource-variable/noto-sans-tamil";
 
+/* First-paint surfaces use the same font files without swapping after first paint. */
+@font-face {
+  font-family: "Landing Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Landing Sinhala";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("@fontsource-variable/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-wght-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965,U+0D81-0DF4,U+1CF2,U+200C-200D,U+25CC,U+111E1-111F4;
+}
+
+@font-face {
+  font-family: "Landing Tamil";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("@fontsource-variable/noto-sans-tamil/files/noto-sans-tamil-tamil-wght-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965,U+0B82-0BFA,U+200C-200D,U+20B9,U+25CC;
+}
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
@@ -149,6 +176,14 @@
 }
 
 @layer utilities {
+  .landing-first-paint, .auth-first-paint {
+    font-family: "Landing Geist", "Landing Sinhala", "Landing Tamil", system-ui, sans-serif;
+  }
+
+  .landing-first-paint:lang(ta), .auth-first-paint:lang(ta) {
+    font-family: "Landing Geist", "Landing Tamil", "Landing Sinhala", system-ui, sans-serif;
+  }
+
   :lang(si), :lang(ta) {
     letter-spacing: normal;
     text-transform: none;

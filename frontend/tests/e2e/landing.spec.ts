@@ -1,4 +1,7 @@
 import { expect, test as base } from "@playwright/test";
+import en from "@/i18n/messages/en.json";
+import si from "@/i18n/messages/si.json";
+import ta from "@/i18n/messages/ta.json";
 
 const test = base.extend<{ guardRuntime: void }>({
   guardRuntime: [
@@ -8,6 +11,10 @@ const test = base.extend<{ guardRuntime: void }>({
       const pageErrors: Error[] = [];
       const externalHosts = new Set<string>();
       page.on("pageerror", (error) => pageErrors.push(error));
+      const renderingErrors: string[] = [];
+      page.on("console", (message) => {
+        if (/hydrat|MISSING_MESSAGE|FORMATTING_ERROR/i.test(message.text())) renderingErrors.push(message.text());
+      });
       await page.route("**/*", (route) => {
         const requestOrigin = new URL(route.request().url()).origin;
         if (requestOrigin === origin) return route.continue();
@@ -16,6 +23,7 @@ const test = base.extend<{ guardRuntime: void }>({
       });
       await use();
       expect(pageErrors, "Unexpected uncaught browser errors").toHaveLength(0);
+      expect(renderingErrors, "Unexpected hydration or translation errors").toEqual([]);
       expect(externalHosts.size, "Unexpected requests to external services").toBe(0);
     },
     { auto: true },
@@ -38,36 +46,175 @@ test("landing page stays within every configured viewport", async ({ page }) => 
 
 test("responsive navigation reaches internal sections with the keyboard", async ({ page }) => {
   await page.goto("/");
-  const viewport = page.viewportSize();
+  const toggle = page.locator('button[aria-controls="mobile-navigation"]');
+  const compact = await toggle.isVisible();
+  const header = page.getByRole("banner");
+  const navigation = header.getByRole("navigation", { name: compact ? "Mobile navigation" : "Primary navigation" });
 
-  if ((viewport?.width ?? 0) < 1024) {
-    const toggle = page.locator('button[aria-controls="mobile-navigation"]');
+  if (compact) {
     await expect(toggle).toHaveAccessibleName("Open navigation menu");
     await toggle.focus();
+    await expect(toggle).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAccessibleName("Close navigation menu");
-    const features = page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Features" });
-    await features.focus();
+    await page.keyboard.press("Tab");
+    const platform = navigation.getByRole("link", { name: "Platform" });
+    await expect(platform).toBeFocused();
+    await expect(platform).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Escape");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(toggle).toBeFocused();
-    await toggle.press("Enter");
-    await features.press("Enter");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  } else {
-    await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Features" }).press("Enter");
   }
 
-  await expect(page).toHaveURL(/#features$/);
-  await expect(page.getByRole("heading", { name: "Capabilities designed around the artisan journey" })).toBeVisible();
+  for (const [label, id] of [["Platform", "features"], ["How it works", "how-it-works"], ["About", "about"]]) {
+    if (compact) await toggle.press("Enter");
+    const link = navigation.getByRole("link", { name: label });
+    await expect(link).toHaveAttribute("href", `#${id}`);
+    await link.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    await expect(page.locator(`#${id} h2`)).toBeInViewport();
+    if (compact) {
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.press("Enter");
+    }
+    await expect(navigation.locator('[aria-current="location"]')).toHaveText(label);
+    if (compact) await toggle.press("Escape");
+  }
+
+  await page.goBack();
+  if (compact) await toggle.press("Enter");
+  await expect(navigation.locator('[aria-current="location"]')).toHaveText("How it works");
+  await header.getByRole("link", { name: en.Navigation.brandHome }).press("Enter");
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator("#home")).toBeFocused();
+  await expect(navigation.locator('[aria-current="location"]')).toHaveCount(0);
+});
+
+test("public header opens the existing account routes", async ({ page }) => {
+  for (const [label, route, heading] of [["Login", "login", en.Auth.login.title], ["Get Started", "register", en.Auth.register.title]]) {
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    const toggle = header.getByRole("button", { name: en.Navigation.open });
+    if (await toggle.isVisible()) await toggle.click();
+    const link = header.getByRole("link", { name: label, exact: true });
+    await expect(link).toHaveAttribute("href", `/${route}`);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/${route}$`));
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await page.goBack();
+    if (await toggle.isVisible()) {
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(page.locator("#mobile-navigation")).toBeHidden();
+    }
+  }
+});
+
+test("compact navigation restores focus and closes when moving between layouts", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "One project exercises both layouts in the same tab");
+  await page.setViewportSize({ width: 375, height: 390 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const panel = page.locator("#mobile-navigation");
+  const toggle = header.locator('button[aria-controls="mobile-navigation"]');
+  const desktopPlatform = header.getByRole("navigation", { name: en.Navigation.primary }).getByRole("link", { name: en.Navigation.platform });
+  await toggle.click();
+  await expect(panel).toHaveCSS("animation-name", "none");
+  await panel.getByRole("link", { name: en.Navigation.platform }).focus();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(header.getByRole("link", { name: en.Navigation.brandHome })).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeHidden();
+  await desktopPlatform.focus();
+  await page.setViewportSize({ width: 320, height: 390 });
+  await expect(toggle).toBeFocused();
+  await expect(panel).toBeHidden();
+  await toggle.press("Enter");
+  const language = header.getByRole("button", { name: en.Navigation.language });
+  await language.press("Enter");
+  await expect(page.getByRole("menu", { name: en.Navigation.language })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(language).toBeFocused();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(panel).toBeHidden();
+});
+
+test("public navigation stays localized and preserves its URL and appearance", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/?from=review#features");
+  const root = page.locator("html");
+  const header = page.getByRole("banner");
+  await header.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.dark }).click();
+
+  let current = en;
+  for (const [locale, name, messages] of [["si", "සිංහල", si], ["ta", "தமிழ்", ta], ["en", "English", en]] as const) {
+    const language = header.getByRole("button", { name: current.Navigation.language, exact: true });
+    await language.click();
+    const option = page.getByRole("menuitemradio", { name });
+    await expect(option.locator(`[lang="${locale}"]`)).toHaveText(name);
+    await option.click();
+    await expect(root).toHaveAttribute("lang", locale);
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    await expect(page).toHaveURL(/\/\?from=review#features$/);
+    await expect(page.locator("#features h2")).toHaveText(messages.Landing.features.title);
+    await expect(page.locator("#features figcaption").filter({ hasText: messages.Landing.features.preview })).toHaveCount(2);
+    await expect(page.locator("#journey-heading")).toHaveText(messages.Landing.journey.title);
+    await expect(page.getByRole("contentinfo").getByRole("navigation", { name: messages.Landing.footer.account })).toBeVisible();
+
+    const toggle = header.getByRole("button", { name: messages.Navigation.open });
+    const compact = await toggle.isVisible();
+    if (compact) await toggle.click();
+    const navigation = header.getByRole("navigation", { name: compact ? messages.Navigation.mobile : messages.Navigation.primary });
+    await expect(navigation.getByRole("link")).toHaveText([messages.Navigation.platform, messages.Navigation.journey, messages.Navigation.about]);
+    await expect(navigation.locator('[aria-current="location"]')).toHaveText(messages.Navigation.platform);
+    if (compact) await page.keyboard.press("Escape");
+    current = messages;
+  }
 });
 
 test("call to action opens the responsive registration page", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.getByRole("link", { name: "Explore the platform" });
+  const trigger = page.locator("#home").getByRole("link", { name: en.Landing.hero.explore });
   await trigger.click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("heading", { name: "Register" })).toBeVisible();
   await expect(page.getByLabel("Full name")).toBeVisible();
+});
+
+test("editorial media stays lazy and the closing section and footer connect to account routes", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const images = page.locator("main img:not(#home img)");
+  await expect(images).toHaveCount(5);
+  for (const image of await images.all()) {
+    await expect(image).toHaveAttribute("loading", "lazy");
+    await expect(image).toHaveAttribute("alt", /\S/);
+    expect(await image.getAttribute("fetchpriority")).toBeNull();
+  }
+  await expect(page.locator("main .motion-reveal")).toHaveCSS("animation-name", "none");
+  const features = page.locator("#features");
+  await expect(features.getByText(en.Landing.features.preview, { exact: true })).toHaveCount(2);
+  const marketLink = features.getByRole("link", { name: en.Landing.features.export.link });
+  await marketLink.press("Enter");
+  await expect(page.locator("#global-markets")).toBeFocused();
+  const marketPhoto = page.locator("#global-markets img");
+  await expect.poll(() => marketPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  const closing = page.getByRole("region", { name: en.Landing.cta.title });
+  const footer = page.getByRole("contentinfo");
+  await expect(closing.getByRole("link", { name: en.Navigation.login })).toHaveAttribute("href", "/login");
+  await expect(footer.getByRole("link", { name: en.Navigation.getStarted })).toHaveAttribute("href", "/register");
+  const register = closing.getByRole("link", { name: en.Navigation.getStarted });
+  await register.focus();
+  await expect(register).toHaveCSS("outline-style", "solid");
+  await register.press("Enter");
+  await expect(page.getByRole("heading", { name: en.Auth.register.title, exact: true })).toBeVisible();
+  await page.goto("/");
+  await footer.getByRole("link", { name: en.Navigation.login }).click();
+  await expect(page.getByRole("heading", { name: en.Auth.login.title, exact: true })).toBeVisible();
 });

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Eye, EyeOff } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useValidationMessage } from "./validation-message";
 import { NEW_PASSWORD_MIN_LENGTH } from "@/features/auth/schemas/auth-schemas";
+
+const fieldStyle = "motion-control bg-card px-3 dark:bg-card md:text-base";
 
 type TextFieldProps = {
   label: string;
@@ -47,6 +49,7 @@ export function TextField({
         inputMode={inputMode}
         disabled={disabled}
         placeholder={placeholder}
+        className={cn(fieldStyle, autoComplete === "one-time-code" && "font-mono tracking-[0.2em]")}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         {...registration}
@@ -67,6 +70,7 @@ type PasswordFieldProps = {
   autoComplete: "current-password" | "new-password";
   disabled?: boolean;
   showGuidance?: boolean;
+  labelAction?: ReactNode;
 };
 
 export function PasswordField({
@@ -76,6 +80,7 @@ export function PasswordField({
   autoComplete,
   disabled,
   showGuidance = false,
+  labelAction,
 }: PasswordFieldProps) {
   const id = useId();
   const validation = useValidationMessage();
@@ -89,7 +94,10 @@ export function PasswordField({
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <Label htmlFor={id}>{label}</Label>
+        {labelAction}
+      </div>
       <div className="relative">
         <Input
           id={id}
@@ -98,7 +106,7 @@ export function PasswordField({
           disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className="pr-12"
+          className={cn(fieldStyle, "pe-12")}
           {...registration}
         />
         <Button
@@ -108,7 +116,7 @@ export function PasswordField({
           disabled={disabled}
           aria-label={t(visible ? "hidePassword" : "showPassword", { label: label.toLowerCase() })}
           aria-pressed={visible}
-          className="absolute top-0 right-0 rounded-l-none text-muted-foreground"
+          className="absolute end-0 top-0 rounded-s-none text-muted-foreground"
           onClick={() => setVisible((value) => !value)}
         >
           {visible ? (
@@ -144,9 +152,9 @@ export function AuthFormFooter({
   className?: string;
 }) {
   return (
-    <p className={cn("text-center text-sm text-muted-foreground", className)}>
-      {prompt}{" "}
-      <a href={href} className="font-semibold text-primary hover:underline">
+    <p className={cn("flex flex-wrap items-center gap-x-2 text-sm/relaxed text-muted-foreground", className)}>
+      <span>{prompt}</span>
+      <a href={href} className="motion-control inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline-offset-4 hover:underline">
         {linkLabel}
       </a>
     </p>

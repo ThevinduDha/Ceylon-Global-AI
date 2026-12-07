@@ -71,27 +71,25 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         registration={register("email")}
         error={errors.email}
       />
-      <div className="grid gap-2">
-        <div className="flex items-end justify-end">
+      <PasswordField
+        label={t("password")}
+        autoComplete="current-password"
+        disabled={isSubmitting}
+        registration={register("password")}
+        error={errors.password}
+        labelAction={
           <a
             href="/forgot-password"
-            className="rounded-sm text-sm font-semibold text-primary hover:underline"
+            className="motion-control inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             {t("forgotLink")}
           </a>
-        </div>
-        <PasswordField
-          label={t("password")}
-          autoComplete="current-password"
-          disabled={isSubmitting}
-          registration={register("password")}
-          error={errors.password}
-        />
-      </div>
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Signing in…" : t("login.title")}
+        }
+      />
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
+        {t(isSubmitting ? "signingIn" : "login.title")}
       </Button>
-      <div className="grid gap-3 border-t pt-5">
+      <div className="grid gap-1 border-t pt-2">
         <AuthFormFooter
           prompt={t("newHere")}
           href="/register"

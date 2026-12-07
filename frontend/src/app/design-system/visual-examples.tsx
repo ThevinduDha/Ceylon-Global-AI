@@ -3,18 +3,10 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { ArrowRight, FileText, Images, Package } from "lucide-react";
 
 import { CapabilityGrid, EditorialSection, EditorialSplit } from "@/components/layout/editorial-section";
-import { PhotoSlideshow, type SlideshowPhoto } from "@/components/shared/photo-slideshow";
+import { PhotoSlideshow } from "@/components/shared/photo-slideshow";
 import { EditorialCallToAction, EditorialPhoto, ProductPreview } from "@/components/shared/visual-presentation";
 import { buttonVariants } from "@/components/ui/button";
-import batik from "../../../public/images/brand/luxury-batik.webp";
-import craft from "../../../public/images/brand/artisan-craftsmanship.webp";
-import handloom from "../../../public/images/brand/premium-handloom.webp";
-
-const assets = [
-  { id: "batik", image: batik, position: "78% 50%" },
-  { id: "craft", image: craft, position: "60% 55%" },
-  { id: "handloom", image: handloom, position: "52% 55%" },
-] as const;
+import { getBrandIllustrations } from "@/lib/brand-illustrations";
 
 const capabilities = [
   { id: "details", Icon: Package },
@@ -25,12 +17,7 @@ const capabilities = [
 export async function VisualExamples() {
   const t = await getTranslations("Visuals");
   const { Slideshow } = await getMessages();
-  const slides: SlideshowPhoto[] = assets.map((asset) => ({
-    ...asset,
-    alt: t(`photos.${asset.id}.alt`),
-    title: t(`photos.${asset.id}.title`),
-    description: t(`photos.${asset.id}.description`),
-  }));
+  const slides = await getBrandIllustrations();
   const photo = slides[2];
 
   return (
@@ -46,7 +33,7 @@ export async function VisualExamples() {
 
       <EditorialSplit
         mediaSide="start"
-        media={<EditorialPhoto image={handloom} alt={photo.alt} position={photo.position}
+        media={<EditorialPhoto image={photo.image} alt={photo.alt} position={photo.position}
           sizes="(min-width: 1280px) 701px, (min-width: 768px) 58vw, calc(100vw - 32px)"
           caption={t("imageCredit")}
         />}

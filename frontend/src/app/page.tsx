@@ -2,14 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { localizedMetadata } from "@/i18n/metadata";
 
 import { CallToActionSection } from "@/features/landing/components/call-to-action-section";
+import { CraftsmanshipSection } from "@/features/landing/components/craftsmanship-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
 import { LandingFooter } from "@/features/landing/components/landing-footer";
 import { LandingHeader } from "@/features/landing/components/landing-header";
+import { MarketReadinessSection } from "@/features/landing/components/market-readiness-section";
 import { ProblemSection } from "@/features/landing/components/problem-section";
-import { SolutionSection } from "@/features/landing/components/solution-section";
-import { TargetUsersSection } from "@/features/landing/components/target-users-section";
 
 export const generateMetadata = () => localizedMetadata("home");
 
@@ -27,10 +27,10 @@ export default async function Home() {
       <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <ProblemSection />
-        <SolutionSection />
         <FeaturesSection />
         <HowItWorksSection />
-        <TargetUsersSection />
+        <MarketReadinessSection />
+        <CraftsmanshipSection />
         <CallToActionSection />
       </main>
       <LandingFooter />
