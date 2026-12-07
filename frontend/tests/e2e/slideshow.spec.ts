@@ -139,6 +139,8 @@ test("localized slides keep a stable frame and accessible controls in both theme
     if (index > 0) await next.click();
     const photo = carousel.getByRole("img", { name: alt });
     await expect(photo).toBeVisible();
+    await expect(photo).toHaveAttribute("loading", "lazy");
+    if (index === 0) await expect(photo).toHaveAttribute("fetchpriority", "high");
     await expect.poll(() => photo.evaluate((image: HTMLImageElement, expectedSource) =>
       image.complete && image.naturalWidth > 0 && image.currentSrc.includes(expectedSource),
     source)).toBe(true);

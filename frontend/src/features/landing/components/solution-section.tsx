@@ -6,9 +6,9 @@ import { solutionPillars } from "@/features/landing/landing-content";
 export async function SolutionSection() {
   const t = await getTranslations("Landing");
   return (
-    <section id="about" aria-labelledby="solution-heading" className="scroll-mt-20 bg-brand-band py-16 text-brand-band-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
+    <section id="about" aria-labelledby="solution-heading" className="@container scroll-mt-20 bg-brand-band py-16 text-brand-band-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
       <Container>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)] lg:items-center lg:gap-20">
+        <div className="grid gap-12 @5xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)] @5xl:items-center @5xl:gap-20">
           <div>
             <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-accent uppercase">{t("solution.eyebrow")}</p>
             <h2 id="solution-heading" className="max-w-2xl text-3xl/tight font-semibold tracking-tight md:text-4xl/tight">{t("solution.title")}</h2>
@@ -25,7 +25,7 @@ export async function SolutionSection() {
               <div key={id} className="grid grid-cols-[auto_1fr] gap-4 rounded-xl border border-white/15 bg-white/5 p-5 sm:p-6">
                 <div className="grid size-11 place-items-center rounded-lg bg-accent text-accent-foreground"><Icon aria-hidden="true" className="size-5" /></div>
                 <div>
-                  <p className="mb-1 text-xs font-medium tracking-wider text-accent uppercase">0{index + 1}</p>
+                  <p className="mb-1 text-xs font-medium tracking-wider text-brand-band-foreground uppercase">0{index + 1}</p>
                   <h3 className="font-semibold">{t(`items.${id}.title`)}</h3>
                   <p className="mt-1 text-sm/relaxed text-muted-foreground">{t(`items.${id}.description`)}</p>
                 </div>

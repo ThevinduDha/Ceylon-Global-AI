@@ -47,7 +47,13 @@ test("responsive navigation reaches internal sections with the keyboard", async 
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAccessibleName("Close navigation menu");
-    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Features" }).press("Enter");
+    const features = page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Features" });
+    await features.focus();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+    await toggle.press("Enter");
+    await features.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   } else {
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Features" }).press("Enter");

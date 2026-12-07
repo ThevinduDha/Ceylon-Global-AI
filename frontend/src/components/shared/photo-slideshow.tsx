@@ -184,7 +184,7 @@ export function PhotoSlideshow({
                   fill
                   sizes={sizes}
                   loading={index === 0 && prioritizeFirstImage ? "eager" : "lazy"}
-                  fetchPriority={index === 0 && prioritizeFirstImage ? "high" : undefined}
+                  fetchPriority={index === 0 ? "high" : undefined}
                   draggable={false}
                   className="object-cover"
                   style={{ objectPosition: slide.position }}

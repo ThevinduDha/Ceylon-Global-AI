@@ -104,3 +104,23 @@ test("localized routes fit every target width in both themes", async ({ page, co
   }
   expect(errors).toEqual([]);
 });
+
+test("landing and localized auth reflow when text is resized at the desktop breakpoint", async ({ page, context }) => {
+  test.skip(test.info().project.name !== "desktop-1440", "One browser context covers the text resize regression");
+  await page.setViewportSize({ width: 1024, height: 900 });
+
+  for (const [route, messages] of [["/", en], ["/", si], ["/register", si]] as const) {
+    await context.addCookies([{ name: "ceylon-locale", value: messages === en ? "en" : "si", url: origin }]);
+    await page.goto(route);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const overflow = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.documentElement.scrollWidth - innerWidth;
+    });
+    expect(overflow, route).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("button", { name: messages.Navigation.language })).toBeInViewport();
+  }
+
+  await expect(page.getByRole("heading").first()).toHaveAccessibleName(si.Auth.register.title);
+  await expect(page.getByLabel(si.Auth.fullName)).toBeVisible();
+});

@@ -128,6 +128,26 @@ For forms, use a visible label, connect errors with `aria-describedby`, and mark
 
 Aim for a minimum of 4.5:1 for ordinary text, 3:1 for large text and relevant non-text boundaries, and visible focus on each surface. Respect reduced-motion preferences and verify the actual combinations used in each feature. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
+## Accessibility and performance verification
+
+Give each page one primary heading and mark decorative supporting copy separately. Keep keyboard focus visible, return it to the trigger when a disclosure or dialog closes with Escape, and pair each validation message with its field. Use semantic foreground tokens at full strength for small text, including decorative numerals. Use container widths in rem for layouts that would otherwise force columns or desktop navigation at larger text sizes. Keep native form controls, localized accessible names, live feedback, carousel pause controls, and AI image disclosures in Phase 04. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [WAI navigation disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+
+The Step 3.4 baseline was commit `a71000a`. Measurements used local production builds, Chromium at DPR 1, fresh browser contexts after a warm-up, and no network or CPU throttling. LCP is the median of three loads. Encoded JavaScript is compressed response-body size and transfer size also includes response headers.
+
+| Measurement | Baseline | Step 3.4 |
+| --- | ---: | ---: |
+| Showcase JavaScript, decoded / encoded / transferred | 809,942 / 257,249 / 260,249 B | 809,944 / 257,251 / 260,251 B |
+| 1440px showcase lead image | 216,092 B at 1920px, Low priority | 107,352 B at 1280px, High priority |
+| 375px showcase lead image | 13,860 B at 384px, Low priority | 13,860 B at 384px, High priority |
+| Showcase LCP, 1440px / 375px | 164 / 204 ms | 204 / 200 ms |
+| Observed showcase layout shift, 1440px / 375px | 0 / 0.0489 | 0 / 0.0489 |
+
+About 702 KB of the decoded baseline showcase scripts were shared with the landing page. Shared chunks included React, Next.js, Turbopack, Base UI, and next-intl. Showcase-only chunks accounted for about 108 KB and included Embla and the interactive examples. These are chunk groupings and can contain multiple modules. An auth chunk-splitting trial added requests with negligible byte savings, so the existing auth loading boundaries were retained. Locale messages stay scoped to their client consumers. The showcase requested four script-specific font resources totaling 240,144 B because it renders multilingual samples. The English landing page requested one 29,400 B font. Keep the existing script-aware type system and Unicode ranges.
+
+The showcase keeps its first image lazy with high fetch priority when requested. Enable eager loading only when placing the first slide above the fold. Keep later slides deferred, the two reserved assets out of page renders, and the approved files intact. Preserve accurate image sizes, aspect-ratio frames, and reduced-motion behavior in Phase 04. [Next.js Image](https://nextjs.org/docs/app/api-reference/components/image)
+
+The instrumented desktop slide reached within one pixel of its resting position in 621 ms before and 631 ms after. Each observed transition had zero animation frame gaps over 50 ms. Excess long-task time across the final sampled loads was 0–3 ms on the desktop showcase and 0–48 ms on mobile. These are local observations. Field performance, low-powered devices, native-speaker copy, and hands-on assistive technology review remain open. Axe deferred the patterned landing call-to-action to manual review. Sampling its rendered text backgrounds at 375px and 1440px in both themes found a minimum estimated contrast of 4.67:1 after the fix. The mobile light-mode label improved from 3.94:1 to 8.44:1. This audit does not establish WCAG conformance.
+
 ## Showcase and collaboration
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `http://127.0.0.1:3000/design-system` or follow the welcome-page link. The showcase is a temporary development reference with fictional data. Remove or exclude both the route and its welcome-page link from the final production deployment.
