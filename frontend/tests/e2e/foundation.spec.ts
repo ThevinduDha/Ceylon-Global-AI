@@ -64,11 +64,23 @@ test("showcase renders shared components within the current viewport", async ({ 
 test("production does not serve the synthetic workspace or unimplemented application routes", async ({ page }) => {
   await page.goto("/design-system");
   await expect(page.getByRole("link", { name: "Workspace preview" })).toHaveCount(0);
-  for (const path of ["/design-system/workspace", "/dashboard", "/onboarding", "/settings", "/settings/business"]) {
+  for (const path of ["/design-system/workspace", "/dashboard", "/settings", "/settings/business"]) {
     const result = await page.request.get(path);
     expect(result.status(), path).toBe(404);
     expect(await result.text()).not.toContain("Kandyan Thread Studio");
   }
+});
+
+test("production onboarding fails closed without the approved local Auth mode", async ({ page }) => {
+  await page.goto("/onboarding");
+  await expect(page.getByText("Business setup is unavailable")).toBeVisible();
+  await expect(page.getByLabel("Business name")).toHaveCount(0);
+  const denied = await page.request.post("/onboarding/complete", {
+    headers: { Origin: "http://localhost:3000" },
+    data: {},
+  });
+  expect(denied.status()).toBe(503);
+  expect(denied.headers()["cache-control"]).toBe("private, no-store");
 });
 
 test("dialog opens from the keyboard, traps focus, and restores it on Escape", async ({ page }) => {

@@ -1,6 +1,6 @@
 # Business onboarding and application architecture
 
-**Phase 05 · Approved architecture.** Step 5.3 implements and verifies the local data layer. Later frontend milestones follow the [business API contract](../api/business-onboarding-contract.md) and [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding).
+**Phase 05 · Approved architecture.** Step 5.3 supplies the local data layer. Step 5.4 connects the protected onboarding form to it. Follow the [business API contract](../api/business-onboarding-contract.md) and [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding).
 
 ## Existing boundaries
 
@@ -28,6 +28,10 @@ Phase 05 adds business data within the existing Next.js and FastAPI applications
 The public `/login`, `/register`, `/verify-email`, `/forgot-password` and `/reset-password` keep their existing behavior. Credential failures use the existing account-neutral messages. Recovery stays within its isolated exchange and returns the user to fresh login. The public login page stays usable after a protected redirect. Redirects use fixed internal paths, and errors or unknown state stop navigation on the requested route without private content. [Authentication UI handoff](../requirements/authentication-ui-contract.md) · [Existing Auth callback](../../frontend/src/app/auth/callback/route.ts)
 
 ## What to ask during onboarding
+
+In Step 5.4 fresh login lands on `/account`. Users with a display profile and no business see a setup link. The pathless application group serves `/onboarding` only after ordinary-session admission and a valid `GET /me` snapshot. An admitted user with a missing display profile or a saved business returns to `/account`. A verified completion also returns there, where the saved business name and completion notice come from a fresh server-side read. Step 5.5 replaces this temporary completion destination with the guarded dashboard.
+
+The compact onboarding header reuses the existing brand, language, appearance and account controls. The client form uses React Hook Form and Zod, keeps both sections in memory, and retains answers during section and language changes. Province is displayed from the selected district. The wizard uses the approved sales experience code to cover local and international sales. The form's same-origin write adapter is `POST /onboarding/complete`. [Business write contract](../api/business-onboarding-contract.md#complete-onboarding)
 
 Use two short sections within one form on `/onboarding`. **Business basics** collects the five required answers. **Sales and goals** is skippable and makes future guidance more relevant. Show an accessible “Step 1 of 2” or “Step 2 of 2” and a final save action. Keep back navigation within the form and preserve its values across language and theme changes. Use the same field labels and values in the business editor.
 
@@ -75,7 +79,7 @@ Use the following draft labels in `en`, `si`, and `ta`. Use the codes in storage
 | | `improve_pricing` | Improve pricing | මිල නියම කිරීම වැඩිදියුණු කිරීම | விலை நிர்ணயத்தை மேம்படுத்துதல் |
 | | `improve_product_offer` | Improve the product range | නිෂ්පාදන පරාසය වැඩිදියුණු කිරීම | தயாரிப்பு வகைகளை மேம்படுத்துதல் |
 
-`other_craft` supports the workspace and future category growth. Phase 05 makes no claim of AI coverage for it. Use small allowlists and coordinated schema and catalog changes to add codes when needed. Use names from the Department of Census and Statistics' English, Sinhala and Tamil district and province headings as the localized location labels. Translate field names, instructions, validation, status, navigation and accessibility text through the same locale catalogs. [Census of Population and Housing 2024 trilingual reports](https://www.statistics.gov.lk/Population/StaticalInformation/CPH2024/)
+`other_craft` supports the workspace and future category growth. Phase 05 makes no claim of AI coverage for it. Use small allowlists and coordinated schema and catalog changes to add codes when needed. Localize field names, instructions, validation, status, navigation and accessibility text through the same locale catalogs. The district labels use Department of Census and Statistics spellings. Native-language review of the interface remains open. [Census of Population and Housing 2024 trilingual reports](https://www.statistics.gov.lk/Population/StaticalInformation/CPH2024/) · [Statistical Pocket Book, Sinhala and Tamil](https://www.statistics.gov.lk/Publication/PocketBook2025Si_Ta)
 
 | Derived province code | Accepted district codes |
 | --- | --- |
