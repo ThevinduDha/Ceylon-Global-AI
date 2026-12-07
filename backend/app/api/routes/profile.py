@@ -1,64 +1,34 @@
 import json
-from datetime import datetime
+import logging
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
-from app.core.admission import AdmissionError, admit
+from app.api.protected import admitted_identity, failure, reply
+from app.core.admission import AdmissionError
 from app.core.profile_database import ProfileDatabaseError, profile_transaction
-from app.core.supabase import SupabaseConfigurationError, get_supabase_config
+from app.modules.business.service import read_account
+from app.schemas.business import Business
+from app.schemas.profile import PROFILE_COLUMNS, Profile, normalize_name
 
 router = APIRouter()
-FIELDS = "id, full_name, created_at, updated_at"
+logger = logging.getLogger(__name__)
+FIELDS = ", ".join(PROFILE_COLUMNS)
 SELECT = f"SELECT {FIELDS} FROM public.profiles WHERE id = %s"
 INSERT = (
     "INSERT INTO public.profiles (id, full_name) VALUES (%s, %s) "
     f"ON CONFLICT (id) DO NOTHING RETURNING {FIELDS}"
 )
-NAME_SPACE = "\u0009\u000a\u000b\u000c\u000d\u0020\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
-ERRORS = {
-    401: ("AUTH_REQUIRED", "Sign in to continue."),
-    403: ("FORBIDDEN", "This session cannot access the requested resource."),
-    422: ("VALIDATION_ERROR", "Enter a valid full name."),
-    503: ("SERVICE_UNAVAILABLE", "The account service is temporarily unavailable."),
-}
-
-
-class Profile(BaseModel):
-    id: UUID
-    full_name: str
-    created_at: datetime
-    updated_at: datetime
 
 
 class Account(BaseModel):
     id: UUID
     profile: Profile | None
-    onboarding_status: str = "not_started"
-
-
-def reply(content: dict, status: int) -> JSONResponse:
-    headers = {"Cache-Control": "private, no-store"}
-    if status == 401:
-        headers["WWW-Authenticate"] = "Bearer"
-    return JSONResponse(content, status_code=status, headers=headers)
-
-
-async def admitted_identity(request: Request) -> UUID:
-    headers = request.headers.getlist("authorization")
-    if len(headers) != 1 or not headers[0].lower().startswith("bearer "):
-        raise AdmissionError(401)
-    config = request.app.state.settings
-    if not config.local_auth or config.environment != "development":
-        raise AdmissionError(503)
-    try:
-        origin, key = get_supabase_config(config)
-        client = request.app.state.auth_http
-    except (SupabaseConfigurationError, AttributeError):
-        raise AdmissionError(503) from None
-    return await admit(headers[0][7:], origin, key, client)
+    onboarding_status: Literal["not_started", "complete"]
+    business: Business | None
 
 
 async def full_name(request: Request) -> str:
@@ -77,45 +47,33 @@ async def full_name(request: Request) -> str:
         or not isinstance(value["full_name"], str)
     ):
         raise AdmissionError(422)
-    name = value["full_name"].strip(NAME_SPACE)
-    if not 1 <= len(name) <= 100 or any(
-        c == "\0" or 0xD800 <= ord(c) <= 0xDFFF for c in name
-    ):
-        raise AdmissionError(422)
-    return name
-
-
-async def account_operation(request: Request, create: bool) -> JSONResponse:
     try:
-        user_id = await admitted_identity(request)
-        name = await full_name(request) if create else None
-        pool = await request.app.state.get_profile_pool()
-        created = False
-        async with profile_transaction(pool, user_id) as conn:
-            row = None
-            if name is not None:
-                row = await (await conn.execute(INSERT, (user_id, name))).fetchone()
-                created = row is not None
-            if row is None:
-                row = await (await conn.execute(SELECT, (user_id,))).fetchone()
-            if create and row is None:
-                raise ProfileDatabaseError("Profile write returned no row")
-        profile = (
-            Profile(**dict(zip(FIELDS.split(", "), row, strict=True))) if row else None
-        )
-        result = profile if create else Account(id=user_id, profile=profile)
-        return reply(result.model_dump(mode="json"), 201 if created else 200)
-    except AdmissionError as exc:
-        status = exc.status
-    except (ProfileDatabaseError, ValidationError, AttributeError):
-        status = 503
-    code, message = ERRORS[status]
-    return reply({"error": {"code": code, "message": message}}, status)
+        return normalize_name(value["full_name"])
+    except ValueError:
+        raise AdmissionError(422) from None
 
 
 @router.get("/me", response_model=Account)
 async def me(request: Request) -> JSONResponse:
-    return await account_operation(request, False)
+    try:
+        user_id = await admitted_identity(request)
+        pool = await request.app.state.get_profile_pool()
+        async with profile_transaction(pool, user_id) as conn:
+            profile, business = await read_account(conn, user_id)
+        account = Account(
+            id=user_id,
+            profile=profile,
+            onboarding_status="complete" if business is not None else "not_started",
+            business=business,
+        )
+        return reply(account.model_dump(mode="json"), 200)
+    except AdmissionError as exc:
+        return failure(exc.status)
+    except (ProfileDatabaseError, ValidationError, AttributeError):
+        return failure(503)
+    except Exception:  # noqa: BLE001 - never expose details from unexpected faults
+        logger.error("Unexpected account snapshot failure")
+        return failure(500)
 
 
 @router.post(
@@ -125,4 +83,22 @@ async def me(request: Request) -> JSONResponse:
     responses={200: {"model": Profile}},
 )
 async def provision(request: Request) -> JSONResponse:
-    return await account_operation(request, True)
+    try:
+        user_id = await admitted_identity(request)
+        name = await full_name(request)
+        pool = await request.app.state.get_profile_pool()
+        async with profile_transaction(pool, user_id) as conn:
+            row = await (await conn.execute(INSERT, (user_id, name))).fetchone()
+            created = row is not None
+            if row is None:
+                row = await (await conn.execute(SELECT, (user_id,))).fetchone()
+            if row is None:
+                raise ProfileDatabaseError("Profile write returned no row")
+        profile = Profile(**dict(zip(PROFILE_COLUMNS, row, strict=True)))
+        return reply(profile.model_dump(mode="json"), 201 if created else 200)
+    except AdmissionError as exc:
+        if exc.status == 422:
+            return failure(422, ("VALIDATION_ERROR", "Enter a valid full name."))
+        return failure(exc.status)
+    except (ProfileDatabaseError, ValidationError, AttributeError):
+        return failure(503)

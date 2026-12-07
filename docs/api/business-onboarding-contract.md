@@ -1,6 +1,6 @@
 # Business onboarding API contract
 
-**Phase 05 · Step 5.1 proposal for review.** The contracts below extend the implemented FastAPI account flow. The [architecture](../architecture/business-onboarding-architecture.md) defines the data model, allowed codes, route behavior and verification plan. The [authentication contract](authentication-contract.md) supplies the existing admission and error conventions.
+**Phase 05 · Step 5.3 implemented and verified locally.** These contracts extend the existing FastAPI account flow. The [architecture](../architecture/business-onboarding-architecture.md) defines the data model, codes and route behavior. The [authentication contract](authentication-contract.md) supplies the existing admission and error conventions.
 
 ## Operations
 
@@ -16,7 +16,7 @@
 
 Every operation requires exactly one bearer header with a currently admitted ordinary session. Use the existing FastAPI admission logic, including the local integration gate, independently of the Next.js guard. Verify trusted signed password-origin evidence, exact-bearer provider liveness and confirmed email. Derive the PostgreSQL owner from the verified subject UUID. Both writes require an existing display profile for that subject. Use the existing request boundary to authorize before protected body validation and before acquiring a PostgreSQL connection. Recovery or verification sessions cannot enter the module. [Current admission implementation](../../backend/app/core/admission.py)
 
-Use a server-only Next.js client to call the explicitly configured FastAPI local origin, with the admitted token in the Authorization header. The browser submits to a same-origin Next.js handler with the existing origin and JSON content-type checks. FastAPI receives no ambient cookies. The server-to-server pattern needs no new allowed CORS methods or origins. Reuse bounded network and SQL timeouts and send `Cache-Control: private, no-store` on all responses, including errors. Return success only after the database transaction exits successfully.
+Use a server-only Next.js client to call the explicitly configured FastAPI local origin, with the admitted token in the Authorization header. In Step 5.4 the browser will submit to a same-origin Next.js handler with origin and JSON content-type checks. FastAPI receives no ambient cookies. The server-to-server pattern needs no new allowed CORS methods or origins. The endpoints use bounded network and SQL timeouts, send `Cache-Control: private, no-store` on all responses, and return success after the database transaction exits successfully.
 
 ## Schemas
 
@@ -133,4 +133,4 @@ Use the existing `error.code` and `error.message` envelope. A validation respons
 | 500 | `INTERNAL_ERROR` | Unexpected fault. Return generic copy and record sanitized context. |
 | 503 | `SERVICE_UNAVAILABLE` | Verification, connectivity, pool, database or required state lookup unavailable. Keep private UI gated and offer retry where safe. |
 
-Define the admission and sanitized response adapter in shared HTTP infrastructure, preserving existing profile behavior. Add business routes in `backend/app/api/routes/business.py` and register them through the existing router. Keep Pydantic contracts in `backend/app/schemas/` when shared by the business and account routes. Put business persistence and write rules in `backend/app/modules/business/` and reuse the current pool and transaction integration in `app/core/`. Treat OpenAPI models, response examples, frontend Zod schemas and fixtures as one contract during 5.3 and 5.4.
+The current business validators return the generic `VALIDATION_ERROR` envelope. Step 5.4 can use Zod for field-specific guidance and localize API errors by code. Use the canonical business response after saving and re-read `GET /me` when reconciling conflicts or uncertain write outcomes. Preserve the existing `/account` entry for 5.4. [Local verification commands](../deployment/local-supabase-development.md#verify-local-business-onboarding)

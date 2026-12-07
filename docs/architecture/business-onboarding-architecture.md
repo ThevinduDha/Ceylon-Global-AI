@@ -1,10 +1,10 @@
 # Business onboarding and application architecture
 
-**Phase 05 · Step 5.1 proposal for review.** The implementation baseline is `6b463fb` on `develop`, including Phase 04. Follow the [business API contract](../api/business-onboarding-contract.md) and the [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding) after approval.
+**Phase 05 · Approved architecture.** Step 5.3 implements and verifies the local data layer. Later frontend milestones follow the [business API contract](../api/business-onboarding-contract.md) and [Phase 05 roadmap](development-roadmap.md#phase-05-application-dashboard-and-business-onboarding).
 
 ## Existing boundaries
 
-Next.js serves the public site, authenticates protected navigation, and forwards the exact admitted bearer to FastAPI over the server-side account integration. Supabase Auth owns credentials, email verification and sessions. FastAPI independently verifies the bearer and ordinary-session admission before obtaining the restricted PostgreSQL connection. The current `GET /me` reads the signed-in user's nullable profile and returns a constant `not_started`. `POST /me/profile` provisions a display profile on demand. Use the code and migrations at the baseline for current behavior and the authentication decisions for security requirements. [Next.js account integration](../../frontend/src/features/auth/server/account.ts) · [FastAPI profile routes](../../backend/app/api/routes/profile.py) · [Ordinary-session admission](ordinary-session-admission-decision.md) · [Profile grants and policies](profile-runtime-access-decision.md)
+Next.js serves the public site, authenticates protected navigation, and forwards the exact admitted bearer to FastAPI over the server-side account integration. Supabase Auth owns credentials, email verification and sessions. FastAPI independently verifies the bearer and ordinary-session admission before obtaining the restricted PostgreSQL connection. `GET /me` reads the display profile and business in one owner-scoped query and derives onboarding status from that snapshot. `POST /me/profile` provisions a display profile on demand. The existing account view consumes the original response fields. [Next.js account integration](../../frontend/src/features/auth/server/account.ts) · [FastAPI profile routes](../../backend/app/api/routes/profile.py) · [Ordinary-session admission](ordinary-session-admission-decision.md) · [Profile grants and policies](profile-runtime-access-decision.md)
 
 Phase 05 adds business data within the existing Next.js and FastAPI applications. Use the explicit local development mode and existing loopback Auth and database configuration. Hosted activation, production signing and provider behavior, and hosted restricted-role connectivity remain separately gated. [Local development](../deployment/local-supabase-development.md) · [Hosted readiness](../deployment/hosted-supabase-migration-readiness.md)
 
@@ -93,6 +93,8 @@ Use the following draft labels in `en`, `si`, and `ta`. Use the codes in storage
 
 One business per display profile is sufficient for this pilot. Use a separate `public.business_profiles` table with an independent UUID business key and a unique owner FK. The key makes future product and portfolio relations stable. The owner constraint can evolve when multiple businesses are needed. Keep business data separate from the existing minimal `public.profiles` identity record.
 
+The forward migration `20261207185000_create_business_profiles.sql` is applied locally. It creates the table, enables RLS, assigns only the reviewed column privileges, and maintains edit metadata through an invoker trigger. [Migration](../../supabase/migrations/20261207185000_create_business_profiles.sql) · [Local catalog verification](../../supabase/verification/verify_business_profiles.sql)
+
 ```mermaid
 erDiagram
     AUTH_USERS ||--o| PROFILES : "owns display profile"
@@ -151,7 +153,7 @@ The editor validates the same required fields, replaces the editable values atom
 
 Reuse `cgai_profile_login`, its inherited `cgai_profile_runtime` capability, the existing bounded Psycopg pool, and `cgai.profile_user_id` for the local pilot. Business operations sit in the same FastAPI trust boundary and use the same admitted subject as the `profiles` join. A separate login and pool would isolate business grants but would require another credential, connection budget and lookup path. Explicitly review the added business capability for the existing login in 5.3. Revisit separation when a different process or privilege policy needs business access.
 
-| Principal or operation | Proposed business-table scope |
+| Principal or operation | Verified local business-table scope |
 | --- | --- |
 | Owner and reviewed infrastructure | Migration authority and existing provider infrastructure exceptions, reviewed at rollout. The application login owns no objects and has no `BYPASSRLS`, admin authority or role-assumption path. |
 | Runtime `SELECT` | Column grants on the documented columns for owner filtering, join, response, contention and `RETURNING`. RLS `USING` matches `owner_profile_id` to the transaction identity. Read the display profile using its existing grants. |

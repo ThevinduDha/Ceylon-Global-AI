@@ -1,20 +1,20 @@
 # Authenticated API contract
 
-**Status** · The profile contract includes the [approved Step 2.3.3.2 boundary](../architecture/closed-profile-access-decision.md). The existing API exposes public liveness and documentation. Protected routes await implementation.
+**Status** · The profile routes run in approved local development mode under the [closed profile access boundary](../architecture/closed-profile-access-decision.md). Phase 05 extends the account read with the [business onboarding contract](business-onboarding-contract.md).
 
 ## Operation ownership
 
 | Operation | Owner |
 | --- | --- |
 | Signup, password login, verification, resend, recovery and logout | Supabase Auth. Next.js adapts presentation, email-proof POST handling and navigation. FastAPI receives no passwords or email codes. |
-| Current application user and onboarding state | Proposed FastAPI `GET /me`. Authenticated read, side-effect free. |
-| Initial profile provisioning | Proposed FastAPI `POST /me/profile`. Authenticated create-if-absent operation that may safely be retried. |
+| Current application user and onboarding state | FastAPI `GET /me`. Authenticated read, side-effect free. |
+| Initial profile provisioning | FastAPI `POST /me/profile`. Authenticated create-if-absent operation that may safely be retried. |
 | Profile editing | Future profile feature. Add a dedicated update contract only when needed. |
-| Business data and onboarding writes | Phase 03 FastAPI feature contracts. Authenticated business operations will guard ownership independently. |
+| Business data and onboarding writes | Phase 05 FastAPI endpoints independently enforce admission and ownership. [Business onboarding contract](business-onboarding-contract.md) |
 
-Proposed `GET /me` requires verified identity and ordinary-session admission. It returns the verified UUID as `id`, a nullable `profile` with `id`, `full_name`, `created_at`, and `updated_at`, and `onboarding_status` as `not_started`, `in_progress`, or `complete`. Use RFC 3339 timestamps. Until Phase 03 provides authoritative business state, return `not_started`. This read never provisions a profile. Return an error on failed lookup and never infer completion.
+`GET /me` requires verified identity and ordinary-session admission. It returns the verified UUID as `id` and a nullable `profile` with `id`, `full_name`, `created_at`, and `updated_at`. The account read also returns nullable `business` and `onboarding_status` as `not_started` or `complete`, derived from the same owner-bound snapshot. Timestamps use RFC 3339. This read never provisions a profile and returns a sanitized error on failed lookup. [Account response](business-onboarding-contract.md#account)
 
-Proposed `POST /me/profile` requires verified identity and ordinary-session admission after fresh password login following email confirmation. Accept only `full_name` and apply the [canonical name contract](../architecture/authentication-data-model.md#canonical-full-name). Derive `id` from verified `sub`. Insert with `ON CONFLICT (id) DO NOTHING`. Return `201` with the newly created profile, or read the existing row in a subsequent statement and return `200` for a valid replay or concurrent conflict. Preserve existing profile values and timestamps. Use a transaction design where the follow-up read observes the committed winner, such as separate statements at `READ COMMITTED`. Keep `GET /me` side-effect free.
+`POST /me/profile` requires verified identity and ordinary-session admission after fresh password login following email confirmation. It accepts only `full_name` and applies the [canonical name contract](../architecture/authentication-data-model.md#canonical-full-name). It derives `id` from verified `sub` and inserts with `ON CONFLICT (id) DO NOTHING`. It returns `201` with the newly created profile, or reads the existing row in a subsequent statement at `READ COMMITTED` and returns `200` for a valid replay or concurrent conflict. Existing profile values and timestamps are preserved.
 
 ## Bearer token verification
 

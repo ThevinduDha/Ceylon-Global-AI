@@ -548,3 +548,30 @@ Previously executed regressions passed 256 pytest, 32 Vitest and 30 Playwright t
 Developer A ran the disposable local OTP matrix and reported exit code `0`. The explicit `signup` and `recovery` types each rejected the other purpose's fresh code and accepted the correct one. Aged, superseded and replayed codes returned HTTP `403 otp_expired`. Immediate reissue returned HTTP `429 over_email_send_rate_limit` for both types. Local Auth acknowledged sign-out. Provider response evidence leaves delivery during throttled attempts unverified. Keep the verification type server-selected in future application handlers. [Complete security evidence](../architecture/authentication-security-verification.md#local-otp-lifecycle-evidence)
 
 Supported local Auth admin deletion removed the two exact disposable identities. Independent checks found no remaining dependent Auth rows and verified the designated fixtures were unchanged. Selective Mailpit cleanup removed seven exact-recipient messages and preserved all ten unrelated messages. Final local checks confirmed zero profile rows and the approved runtime authorization boundary. [Cleanup evidence](../architecture/authentication-security-verification.md#disposable-fixture-cleanup)
+
+## Verify local business onboarding
+
+Step 5.3 applied only `20261207185000_create_business_profiles.sql` to the verified loopback stack after a rollback-only rehearsal. The local history now contains this migration and the three existing profile migrations. Use the pinned CLI in the repository root to review the local history. Apply pending migrations only after confirming the verified project and exact pending file.
+
+```powershell
+npx.cmd --offline --no-install supabase@3.5.0 migration list --local --workdir .
+```
+
+After verifying the container identity as described above, run the business catalog check from the repository root.
+
+```powershell
+$catalog = [IO.File]::ReadAllText((Resolve-Path 'supabase/verification/verify_business_profiles.sql').Path)
+$catalog.Replace("`r`n", "`n") | docker --host npipe:////./pipe/docker_engine exec -i supabase_db_Ceylon-Global-AI psql -X -w -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U supabase_admin -d postgres
+```
+
+The check confirms the foreign key, constraints, edit trigger, three owner-scoped policies and column privileges for the existing restricted login and capability. It checks effective Data API denial and retained profile column permissions. The historical profile verifier documents the narrower pre-business role inventory. [Business architecture](../architecture/business-onboarding-architecture.md#database-runtime-security)
+
+From `backend/` on the approved local stack, run the dedicated integration verifier. It checks the loopback target and Mailpit configuration before creating two new synthetic identities. It uses the existing ignored backend SCRAM credential and the local CLI publishable key in memory. The command opts into fixture creation, verification and exact cleanup.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_business_onboarding --local-disposable
+```
+
+The live run exercised FastAPI through ASGI with real local Auth and restricted PostgreSQL connections. It passed independent admission, both OTP session denials, display-profile creation and replay, incomplete and completed reads, canonical replay, conflicting replay, rollback, cross-owner denial, concurrent completion and editing, stale revision rejection and pooled reuse. All nine anonymous, ordinary and recovery Data API read, insert and update probes returned SQLSTATE `42501`. Guarded cleanup removed the two exact Auth identities and their dependent business and profile rows, plus three exact Mailpit messages. Existing Auth, profile and business row fingerprints matched after cleanup. [Mailpit API](https://mailpit.axllent.org/docs/api-v1/)
+
+Python dependency consistency, Ruff lint and format, and all 363 Pytest tests passed. The business suite adds schema, request, transaction and API coverage. Existing frontend account consumers continue to read `id` and `profile` from `GET /me`. Frontend ESLint, type checking, the production build and a sequential run of all 51 Vitest tests passed. Earlier overlapping frontend runs hit an intermittent account-menu test failure. Step 5.4 owns the same-origin onboarding handler, localized form validation and integration with the saved response. Hosted runtime verification remains a separate rollout gate. [Business API contract](../api/business-onboarding-contract.md)
