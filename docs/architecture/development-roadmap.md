@@ -18,7 +18,7 @@ Establish the locale, theme and accessibility conventions during the first new u
 | --- | --- |
 | Completed and verified | Phase 01 foundation includes the responsive landing page, shared UI, FastAPI liveness, Supabase client foundations and automated checks. The preservation checkpoint at `e781dcf` saved hosted-preflight work. Local testing verified signup and recovery OTP behavior, ordinary-session admission evidence, restricted profile roles, transaction-local ownership, owner-bound RLS and direct Data API denial. |
 | Local authentication foundation | Phase 02 connected the local account flow, protected navigation and FastAPI profile endpoints. The preview retains synthetic callbacks. Hosted authentication and database rollout remain deferred. |
-| Public website in progress | Steps 4.1–4.3 provide the navigation, five-image hero, capability previews, workflow, editorial stories and closing links. Public-page review and authentication redesign follow in Steps 4.4–4.6. |
+| Public website in progress | Steps 4.1–4.3 provide the navigation, five-image hero, capability previews, workflow, editorial stories and closing links. Step 4.4 brings the existing authentication screens into the same visual system. |
 | Pending product features | Dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 05–13. |
 | Deferred hosted infrastructure | Hosted migration, backup and isolated restore validation are postponed. The hosted read-only inventory completed. VHDX detachment confirmation remains pending and does not block unrelated local software development. |
 | Unverified production assumptions | Confirm hosted OTP and session behavior, signing key rotation, exact-bearer liveness, restricted-role connectivity and effective grants on the deployment network, Linux runtime behavior, and end-to-end authorization before release. A successful local run or administrative preflight supplies evidence for its own environment. |
@@ -66,8 +66,8 @@ The landing page opens with **navigation and a photographic-style hero** (`#home
 | **4.1** | Establish creative direction and landing structure. Implement the wordmark, section navigation, preference controls and account links. |
 | **4.2** | Pair the localized hero copy with an asymmetric five-image `PhotoSlideshow` spanning craftsmanship, enterprise and export. Reserve the media frame, prioritize the first image, and verify four-second autoplay, manual controls, reduced motion and first-load stability. |
 | **4.3** | Complete the public landing page with editorial splits, illustrative capability previews, a five-step journey, market and maker stories, registration and login links, and a footer. |
-| **4.4** | Review and refine the integrated public landing page. Confirm copy, disclosures, navigation, and visual rhythm across themes and languages before authentication UI work. |
-| **4.5** | Refine the existing authentication pages and approved states, including mobile forms and feedback, using the established security boundaries. |
+| **4.4** | Redesign sign-in, registration, verification and recovery using the existing authentication forms and boundaries. Give the account page basic visual consistency. |
+| **4.5** | Review the integrated landing-to-account experience, approved authentication states, localized copy and any follow-up polish. |
 | **4.6** | Verify the complete public and authentication experience across locales, themes and viewport sizes. Review accessibility, layout stability, performance and navigation before integration. |
 
 ## Technology strategy

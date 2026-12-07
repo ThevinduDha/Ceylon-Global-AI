@@ -5,7 +5,7 @@
 @import "@fontsource-variable/noto-sans-sinhala";
 @import "@fontsource-variable/noto-sans-tamil";
 
-/* The landing header and hero use the same font files without swapping after first paint. */
+/* First-paint surfaces use the same font files without swapping after first paint. */
 @font-face {
   font-family: "Landing Geist";
   font-style: normal;
@@ -176,11 +176,11 @@
 }
 
 @layer utilities {
-  .landing-first-paint {
+  .landing-first-paint, .auth-first-paint {
     font-family: "Landing Geist", "Landing Sinhala", "Landing Tamil", system-ui, sans-serif;
   }
 
-  .landing-first-paint:lang(ta) {
+  .landing-first-paint:lang(ta), .auth-first-paint:lang(ta) {
     font-family: "Landing Geist", "Landing Tamil", "Landing Sinhala", system-ui, sans-serif;
   }
 

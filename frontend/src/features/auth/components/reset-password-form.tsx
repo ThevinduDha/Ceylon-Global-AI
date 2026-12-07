@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { resetPasswordSchema } from "@/features/auth/schemas/auth-schemas";
 import type {
   FormError,
@@ -63,12 +63,12 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
   if (resetComplete) {
     return (
       <div className="grid gap-5">
-        <SuccessPanel title={t("passwordUpdated")}>
+        <SuccessPanel title={t("passwordUpdated")} focusOnMount>
           {t("passwordUpdatedDetail")}
         </SuccessPanel>
         <a
           href="/login"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
+          className={buttonVariants({ size: "lg", className: "whitespace-normal py-2 text-center" })}
         >
           {t("returnLogin")}
         </a>
@@ -111,10 +111,10 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
         registration={register("confirmPassword")}
         error={errors.confirmPassword}
       />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Updating password…" : t("resetButton")}
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
+        {t(isSubmitting ? "updating" : "resetButton")}
       </Button>
-      <div className="grid gap-3 border-t pt-5">
+      <div className="grid gap-1 border-t pt-2">
         <AuthFormFooter
           prompt={t("needRecovery")}
           href="/forgot-password"

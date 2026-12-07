@@ -25,7 +25,8 @@ export function RegistrationFlow({
   if (pendingEmail) {
     return (
       <div id="verify-email" className="grid gap-5">
-        <InformationPanel>
+        <h2 className="text-xl font-semibold tracking-tight">{t("verify.title")}</h2>
+        <InformationPanel focusOnMount>
           {t("verificationPending")}
         </InformationPanel>
         <VerifyEmailForm

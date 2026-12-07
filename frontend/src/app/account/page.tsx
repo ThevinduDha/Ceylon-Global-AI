@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { AuthShell } from "@/features/auth/components/auth-shell";
+import { FormErrorAlert } from "@/features/auth/components/form-feedback";
 import { AccountForm } from "@/features/auth/components/live-auth";
 import { getTranslations } from "next-intl/server";
 import { accountApi, accountSession } from "@/features/auth/server/account";
@@ -39,11 +40,16 @@ export default async function AccountPage() {
   if (rejected) redirect("/login");
 
   const t = await getTranslations("Account");
-  const auth = await getTranslations("Auth.errors");
+  const auth = await getTranslations("Auth");
   return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}>
     {account ? <div className="grid gap-5">
-      {account.profile && <p className="break-words font-medium">{account.profile.full_name}</p>}
+      {account.profile && (
+        <dl className="border-s-2 border-accent bg-card px-4 py-3">
+          <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
+          <dd className="mt-1 font-semibold wrap-anywhere">{account.profile.full_name}</dd>
+        </dl>
+      )}
       <AccountForm needsProfile={!account.profile} />
-    </div> : <p role="alert">{auth("service_unavailable")}</p>}
+    </div> : <FormErrorAlert error={{ code: "service_unavailable" }} />}
   </AuthShell></AuthIntl>;
 }

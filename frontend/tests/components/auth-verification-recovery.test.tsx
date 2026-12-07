@@ -30,7 +30,12 @@ describe("email verification", () => {
       "Enter the six-digit code.",
     );
 
-    await user.type(screen.getByLabelText("Verification code"), "001204");
+    const code = screen.getByLabelText("Verification code");
+    expect(code).toHaveAttribute("type", "text");
+    expect(code).toHaveAttribute("inputmode", "numeric");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    await user.click(code);
+    await user.paste("001204");
     await user.click(screen.getByRole("button", { name: "Verify email" }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
@@ -39,6 +44,7 @@ describe("email verification", () => {
       }),
     );
     expect(screen.getByText("Email verified")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveFocus();
   });
 
   it("shows invalid or expired code feedback", async () => {
@@ -99,6 +105,7 @@ describe("password recovery", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "If an account matches this email, we’ll send a recovery code.",
     );
+    expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.getByRole("link", { name: "Enter recovery code" })).toHaveAttribute(
       "href",
       "/reset-password",

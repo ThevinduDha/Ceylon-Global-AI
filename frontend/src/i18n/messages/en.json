@@ -56,35 +56,33 @@
     "login": {
       "eyebrow": "Account access",
       "title": "Sign in",
-      "description": "Open your Ceylon Global AI account."
+      "description": "Welcome back. Sign in to your Ceylon Global AI account."
     },
     "register": {
       "eyebrow": "Create an account",
       "title": "Register",
-      "description": "Verify your email to get started."
+      "description": "Create your account with your name and email. You’ll need a six-digit code to verify your email."
     },
     "verify": {
       "eyebrow": "Account verification",
       "title": "Verify your email",
-      "description": "Enter the six-digit code from your email."
+      "description": "Enter the six-digit verification code from your email, including any leading zeros."
     },
     "forgot": {
       "eyebrow": "Account help",
       "title": "Recover your account",
-      "description": "Request a password reset code."
+      "description": "Enter your email address to request a six-digit recovery code."
     },
     "reset": {
       "eyebrow": "Password recovery",
       "title": "Choose a new password",
-      "description": "Enter your recovery code and a new password."
+      "description": "Enter the six-digit recovery code and choose a new password. Sign in again after the reset."
     },
     "shell": {
-      "eyebrow": "From local craft to global opportunity",
-      "title": "Build your export journey with clarity.",
-      "description": "A focused workspace for Sri Lankan artisans to present their work, understand new markets, and prepare for international growth.",
-      "readiness": "A guided export-readiness workspace",
-      "accessible": "An accessible account experience",
-      "artisans": "Designed for Sri Lankan craft businesses"
+      "title": "The care behind every piece",
+      "description": "Ceylon Global AI is being built for Sri Lankan makers who want to present their craft and prepare for new markets.",
+      "imageAlt": "Hands guide a brass wax tool across a floral pattern on cream batik fabric.",
+      "imageDisclosure": "AI-generated brand illustration."
     },
     "email": "Email address",
     "fullName": "Full name",
@@ -104,7 +102,7 @@
     "createAccount": "Create account",
     "verifyButton": "Verify email",
     "signedIn": "Sign-in complete",
-    "signedInDetail": "Your authentication adapter can now continue to the approved destination.",
+    "signedInDetail": "Your sign-in is complete.",
     "signingIn": "Signing in…",
     "creating": "Creating account…",
     "verifying": "Verifying…",

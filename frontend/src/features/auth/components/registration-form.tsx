@@ -98,14 +98,14 @@ export function RegistrationForm({
         registration={register("confirmPassword")}
         error={errors.confirmPassword}
       />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-        {isSubmitting ? "Creating account…" : t("createAccount")}
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
+        {t(isSubmitting ? "creating" : "createAccount")}
       </Button>
       <AuthFormFooter
         prompt={t("alreadyAccount")}
         href="/login"
         linkLabel={t("login.title")}
-        className="border-t pt-5"
+        className="border-t pt-2"
       />
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">

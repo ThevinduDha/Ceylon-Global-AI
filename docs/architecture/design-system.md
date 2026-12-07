@@ -94,7 +94,7 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 | File | Dimensions | Bytes | Intended placement |
 | --- | --- | ---: | --- |
 | `luxury-batik.webp` | 1893 × 831 | 298,396 | Landing platform introduction and showcase slide 1. |
-| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Landing craftsmanship story and showcase slide 2. |
+| `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Landing craftsmanship story, desktop authentication illustration and showcase slide 2. |
 | `premium-handloom.webp` | 1672 × 941 | 387,162 | Landing portfolio concept, showcase slide 3 and showcase editorial split. |
 | `export-collection.webp` | 1672 × 941 | 406,722 | Landing global markets and export-readiness story. |
 | `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Landing craftsmanship and entrepreneurship story. |
@@ -144,6 +144,16 @@ Use the brand band for the global market story and the closing registration bloc
 Use rem-based container queries for editorial columns and the closing block so enlarged text can stack. A 36-case Chromium matrix covered English, Sinhala and Tamil in both resolved themes at 320, 375, 768, 1024, 1440 and 1920px, with additional 200% text samples at 1024px. The lowest sampled contrast for below-hero text was 5.10:1.
 
 In the local Step 4.3 production comparison against `4e71322`, all 15 loads per build measured CLS 0.000. English median LCP at 375, 768 and 1440px was 136, 132 and 132 ms before, and 140, 132 and 108 ms after. Script transfer was 241,481 B before and 240,027 B after. Chromium requested the two nearer lazy editorial images during the initial sample. The remaining three loaded during the full-page scroll. The five editorial responses totalled 84,696 B at 375px and 300,328 B at 1440px. The hero lead remained High priority and kept its original response sizes. Field performance is still unmeasured.
+
+#### Authentication screens
+
+Use the same wordmark, home link, language switcher and appearance controls throughout `AuthShell`. Present forms first in the reading order. The desktop grid pairs them with a jade editorial panel showing `artisan-craftsmanship.webp`, with localized alternative text and an AI image disclosure. The photo uses an optimized Next.js picture source with a reserved 16:10 frame. The shell stacks in narrow or text-enlarged layouts, and mobile receives a data-URI fallback in place of a photo download.
+
+Reuse the native form fields and shared button, input and feedback components. Keep password visibility next to its field, and use a single text input with a numeric hint and one-time-code autofill for each OTP. Localize visible progress without altering duplicate-submission or resend controls. Announce form feedback, focus confirmation panels when the visible state changes, and keep focus indicators and reduced-motion behavior. The account page applies the same layout and labels the existing name. Schemas, callbacks, provider settings, OTP and recovery semantics, ordinary-session admission and profile access remain under their existing contracts.
+
+The local Chromium production comparison against `e516964` used three fresh contexts per case at DPR 1. Maximum CLS was 0.000 in all 15 final auth samples. Median LCP at 375px login was 72 → 80 ms, 1440px login 80 → 132 ms, 1440px registration 80 → 100 ms, 1024px Sinhala verification 140 → 192 ms and 1024px Tamil reset 132 → 132 ms. The optimized desktop photo response was 54,872 B. Mobile requested no photo. Script transfer was 273,144 → 273,125 B. These measurements describe the local lab.
+
+Step 4.4 verification covered 216 route, locale, theme and width combinations plus 36 enlarged-text checks. The sampled sign-in text contrast was at least 5.65:1 and input boundary contrast was at least 3.57:1. Vitest passed 50 tests and Chromium Playwright passed 78 with 21 project skips. A disposable account against the existing loopback stack completed signup, email verification, password sign-in, profile creation and reload, logout, and password recovery with fresh sign-in. The local processes used temporary environment overrides. Nine landing samples retained CLS 0.000 and the approved hero image response sizes and priority. Field performance, native-speaker review, additional browser engines and hands-on assistive-technology checks remain open.
 
 #### Historical showcase photo credits
 
