@@ -114,7 +114,7 @@ describe("login form", () => {
 describe("registration flow", () => {
   const verificationSuccess: AuthUiCallbacks["onVerifyEmail"] = async () => ({
     status: "success",
-    result: { kind: "authenticated", destination: "/onboarding" },
+    result: { kind: "email_verified", destination: "/login" },
   });
   const resendSuccess: AuthUiCallbacks["onResendVerification"] = async () => ({
     status: "success",
@@ -184,6 +184,6 @@ describe("registration flow", () => {
       ),
     ).toBeVisible();
     expect(screen.getByLabelText("Email address")).toHaveValue("Maker@Example.com");
-    expect(screen.getByRole("button", { name: "Resend in 30s" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled();
   });
 });

@@ -57,14 +57,11 @@ test("responsive navigation reaches internal sections with the keyboard", async 
   await expect(page.getByRole("heading", { name: "Capabilities designed around the artisan journey" })).toBeVisible();
 });
 
-test("call to action explains unavailable registration and restores focus", async ({ page }) => {
+test("call to action opens the responsive registration page", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Explore the platform" });
+  const trigger = page.getByRole("link", { name: "Explore the platform" });
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Registration is coming soon" });
-  await expect(dialog).toContainText("/register");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByRole("heading", { name: "Register" })).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeVisible();
 });

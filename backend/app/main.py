@@ -1,24 +1,63 @@
+import asyncio
+from contextlib import AsyncExitStack, asynccontextmanager
+
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import Settings
+from app.core.profile_database import (
+    LocalProfileDatabase,
+    ProfileDatabaseError,
+    open_local_profile_pool,
+)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings if settings is not None else Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with AsyncExitStack() as resources:
+            app.state.auth_http = await resources.enter_async_context(
+                httpx.AsyncClient(timeout=4, trust_env=False, follow_redirects=False)
+            )
+            pool = None
+            lock = asyncio.Lock()
+
+            async def get_profile_pool():
+                nonlocal pool
+                async with lock:
+                    if pool is None:
+                        if not config.local_auth or config.environment != "development":
+                            raise ProfileDatabaseError(
+                                "Local profile access is disabled"
+                            )
+                        pool = await resources.enter_async_context(
+                            open_local_profile_pool(
+                                LocalProfileDatabase(config.profile_db_password)
+                            )
+                        )
+                    return pool
+
+            app.state.get_profile_pool = get_profile_pool
+            yield
+
     api = FastAPI(
         title=config.app_name,
         description="Backend API for the Ceylon Global AI platform",
         version=config.app_version,
         debug=config.debug,
+        lifespan=lifespan,
     )
     api.state.settings = config
 
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_allowed_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
     )
     api.include_router(api_router)
     return api

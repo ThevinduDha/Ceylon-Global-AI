@@ -89,7 +89,7 @@ export function createAuthPreviewCallbacks(
       if (formError) return { status: "error", formError };
       return {
         status: "success",
-        result: { kind: "authenticated", destination: "/onboarding" },
+        result: { kind: "email_verified", destination: "/login" },
       };
     },
     onResendVerification: async () => {

@@ -49,6 +49,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
     });
     resetField("newPassword");
     resetField("confirmPassword");
+    resetField("code");
     if (result.status === "error") {
       applyFieldErrors(result.fieldErrors, setError);
       setFormError(result.formError);
@@ -87,6 +88,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
       />
       <TextField
         label="Recovery code"
+        inputMode="numeric"
         autoComplete="one-time-code"
         disabled={isSubmitting}
         registration={register("code")}

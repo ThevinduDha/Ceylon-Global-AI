@@ -12,16 +12,30 @@ class SupabaseConfigurationError(RuntimeError):
 
 
 def get_supabase_config(settings: Settings) -> tuple[str, str]:
-    url = settings.supabase_url.strip()
-    key = settings.supabase_publishable_key.get_secret_value().strip()
+    url = (
+        settings.local_supabase_url if settings.local_auth else settings.supabase_url
+    ).strip()
+    secret = (
+        settings.local_supabase_publishable_key
+        if settings.local_auth
+        else settings.supabase_publishable_key
+    )
+    key = secret.get_secret_value().strip()
     if not url or not key:
         raise SupabaseConfigurationError(
-            "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in backend/.env."
+            "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for the configured mode."
         )
     if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", key):
         raise SupabaseConfigurationError(
             "SUPABASE_PUBLISHABLE_KEY must be a modern publishable key."
         )
+
+    if settings.local_auth:
+        if settings.environment != "development" or url != "http://127.0.0.1:54321":
+            raise SupabaseConfigurationError(
+                "Expected the approved local Supabase origin."
+            )
+        return url, key
 
     try:
         origin = urlsplit(url)

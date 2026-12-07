@@ -18,7 +18,7 @@ type TextFieldProps = {
   autoComplete?: string;
   disabled?: boolean;
   placeholder?: string;
-  inputMode?: "email";
+  inputMode?: "email" | "numeric";
 };
 
 export function TextField({

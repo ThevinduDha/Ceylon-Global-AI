@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
     debug: bool = False
+    local_auth: bool = False
+    local_supabase_url: str = Field(default="", repr=False)
+    local_supabase_publishable_key: SecretStr = SecretStr("")
+    profile_db_password: SecretStr = SecretStr("")
     cors_allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )

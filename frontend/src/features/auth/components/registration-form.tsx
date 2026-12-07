@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { registrationSchema } from "@/features/auth/schemas/auth-schemas";
+import { canonicalName, registrationSchema } from "@/features/auth/schemas/auth-schemas";
 import type {
   FormError,
   RegistrationValues,
@@ -46,7 +46,7 @@ export function RegistrationForm({
     setFormError(undefined);
     const normalized = {
       ...values,
-      fullName: values.fullName.trim(),
+      fullName: canonicalName(values.fullName),
       email: normalizeEmail(values.email),
     };
     const result = await onSubmit(normalized);
