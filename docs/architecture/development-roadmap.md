@@ -1,6 +1,6 @@
 # Ceylon Global AI development roadmap
 
-**Phase 03 is integrated into `develop` at `6222ed0` through PR #4. Phase 04 is in progress.** Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
+**Phase 04 implementation is complete and locally verified. GitHub integration into `develop` is pending.** Phase 03 was integrated at `6222ed0` through PR #4. Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
 
 ## Product quality requirements
 
@@ -18,7 +18,7 @@ Establish the locale, theme and accessibility conventions during the first new u
 | --- | --- |
 | Completed and verified | Phase 01 foundation includes the responsive landing page, shared UI, FastAPI liveness, Supabase client foundations and automated checks. The preservation checkpoint at `e781dcf` saved hosted-preflight work. Local testing verified signup and recovery OTP behavior, ordinary-session admission evidence, restricted profile roles, transaction-local ownership, owner-bound RLS and direct Data API denial. |
 | Local authentication foundation | Phase 02 connected the local account flow, protected navigation and FastAPI profile endpoints. The preview retains synthetic callbacks. Hosted authentication and database rollout remain deferred. |
-| Public website in progress | Steps 4.1–4.3 provide the navigation, five-image hero, capability previews, workflow, editorial stories and closing links. Step 4.4 brings the existing authentication screens into the same visual system. |
+| Public website and auth UI complete locally | Steps 4.1–4.5 deliver the approved navigation, five-image hero, planned capability previews, editorial sections and redesigned existing authentication and account interfaces. GitHub review and CI are pending. |
 | Pending product features | Dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 05–13. |
 | Deferred hosted infrastructure | Hosted migration, backup and isolated restore validation are postponed. The hosted read-only inventory completed. VHDX detachment confirmation remains pending and does not block unrelated local software development. |
 | Unverified production assumptions | Confirm hosted OTP and session behavior, signing key rotation, exact-bearer liveness, restricted-role connectivity and effective grants on the deployment network, Linux runtime behavior, and end-to-end authorization before release. A successful local run or administrative preflight supplies evidence for its own environment. |
@@ -32,8 +32,8 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | **01 · Completed** | Project foundation | Preserve the repository, landing page, UI components, API skeleton and test tooling. |
 | **02 · Local foundation** | Repository recovery and essential authentication integration | Preserve the completed checkpoint. Connect existing forms, ordinary-session guards and restricted profile endpoints against local Supabase. Prove one complete account flow and denial paths. |
 | **03 · Completed** | Premium design system, internationalization and themes | Reusable visual foundations verified and integrated into `develop`. |
-| **04 · In progress** | Professional public website and authentication UI | Refine the landing page and real auth routes across languages, themes and viewport sizes. Connect public entry points and handle all approved auth states. |
-| **05** | Dashboard and business onboarding | Deliver a protected workspace and resumable onboarding with server-owned completion state. |
+| **04 · Complete locally** | Professional public website and authentication UI | The approved landing page and authentication UI passed local verification across languages and themes. Integration into `develop` is pending. |
+| **05 · Next planned** | Dashboard and business onboarding | Deliver a protected workspace and resumable onboarding with server-owned completion state. |
 | **06** | Product management and digital portfolio | Support owner-scoped CRUD, private product images, portfolio preview and explicit publication of selected fields. |
 | **07** | Data engineering, market datasets and knowledge base | Prepare versioned datasets and authoritative sources with provenance, usage rights, update dates and evaluation fixtures. |
 | **08** | AI product understanding and computer vision | Produce structured product attributes from images and let artisans verify or correct suggestions. Evaluate vision on pilot samples. |
@@ -67,8 +67,13 @@ The landing page opens with **navigation and a photographic-style hero** (`#home
 | **4.2** | Pair the localized hero copy with an asymmetric five-image `PhotoSlideshow` spanning craftsmanship, enterprise and export. Reserve the media frame, prioritize the first image, and verify four-second autoplay, manual controls, reduced motion and first-load stability. |
 | **4.3** | Complete the public landing page with editorial splits, illustrative capability previews, a five-step journey, market and maker stories, registration and login links, and a footer. |
 | **4.4** | Redesign sign-in, registration, verification and recovery using the existing authentication forms and boundaries. Give the account page basic visual consistency. |
-| **4.5** | Review the integrated landing-to-account experience, approved authentication states, localized copy and any follow-up polish. |
-| **4.6** | Verify the complete public and authentication experience across locales, themes and viewport sizes. Review accessibility, layout stability, performance and navigation before integration. |
+| **4.5** | Close implementation with final frontend checks, review the integrated landing-to-account experience, reuse prior responsive and local auth evidence, and confirm GitHub integration readiness. |
+
+Final local verification at `db7aa77` passed ESLint, TypeScript, the Next.js production build, Git whitespace checks, 50 Vitest tests and 78 Chromium Playwright cases. The 21 intentional project skips are documented in the design system. Live `develop` at `6222ed0` was an ancestor of the feature branch when checked. GitHub review and CI, including the standard backend checks, remain pending. [Final verification notes](design-system.md#phase-04-final-local-verification)
+
+Release work remains open for Firefox and WebKit coverage, native-speaker Sinhala and Tamil review, hands-on assistive-technology testing, and production field performance. Restrict or remove `/design-system` and `/auth-preview` before deployment. Hosted Supabase migration and recovery preparation remain deferred. [Design system verification](design-system.md) · [Hosted migration readiness](../deployment/hosted-supabase-migration-readiness.md)
+
+Phase 05 can reuse the workspace layout and state components, the signed-in account flow, and FastAPI’s existing profile endpoints. Define business onboarding and its server-owned progression separately from profile presence. Enforce ordinary-session admission at both application boundaries and resolve dashboard access from verified onboarding state.
 
 ## Technology strategy
 
