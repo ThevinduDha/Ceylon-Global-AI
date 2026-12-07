@@ -1,6 +1,6 @@
 # Ceylon Global AI development roadmap
 
-**Current phase · Phase 02, Repository recovery and essential authentication integration.** Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
+**Phase 03 implementation complete and awaiting integration into `develop`.** Developer A is the primary solo developer using VS Code and Codex. Teammate contributions are optional and independently scoped. Every milestone can be completed by Developer A. Preserve and reuse the existing implementations, interfaces, migrations and tests. Group related work into milestones with a working outcome and relevant tests. [Contributor instructions](../../AGENTS.md)
 
 ## Product quality requirements
 
@@ -17,8 +17,8 @@ Establish the locale, theme and accessibility conventions during the first new u
 | Status | Evidence or remaining work |
 | --- | --- |
 | Completed and verified | Phase 01 foundation includes the responsive landing page, shared UI, FastAPI liveness, Supabase client foundations and automated checks. The preservation checkpoint at `e781dcf` saved hosted-preflight work. Local testing verified signup and recovery OTP behavior, ordinary-session admission evidence, restricted profile roles, transaction-local ownership, owner-bound RLS and direct Data API denial. |
-| Implemented, integration pending | The auth preview includes reusable login, signup, verification, resend and recovery forms with synthetic callbacks. The local restricted database pool and transaction wrapper exist. The browser session flow, protected navigation, FastAPI admission and profile endpoints still need to be wired together. |
-| Pending product features | Premium multilingual and themed UI, dashboard, business onboarding, product management, portfolio and the AI and export capabilities in Phases 03–13. |
+| Local authentication foundation | Phase 02 connected the local account flow, protected navigation and FastAPI profile endpoints. The preview retains synthetic callbacks. Hosted authentication and database rollout remain deferred. |
+| Pending product features | The Phase 04 public website and authentication redesign, dashboard, business onboarding, product management, portfolio, and the AI and export capabilities in Phases 04–13. |
 | Deferred hosted infrastructure | Hosted migration, backup and isolated restore validation are postponed. The hosted read-only inventory completed. VHDX detachment confirmation remains pending and does not block unrelated local software development. |
 | Unverified production assumptions | Confirm hosted OTP and session behavior, signing key rotation, exact-bearer liveness, restricted-role connectivity and effective grants on the deployment network, Linux runtime behavior, and end-to-end authorization before release. A successful local run or administrative preflight supplies evidence for its own environment. |
 
@@ -29,8 +29,8 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | Phase | Milestone | Acceptance outcome |
 | --- | --- | --- |
 | **01 · Completed** | Project foundation | Preserve the repository, landing page, UI components, API skeleton and test tooling. |
-| **02 · Current** | Repository recovery and essential authentication integration | Preserve the completed checkpoint. Connect existing forms, ordinary-session guards and restricted profile endpoints against local Supabase. Prove one complete account flow and denial paths. |
-| **03** | Premium design system, internationalization and themes | Extend the existing components with craft-inspired branding, script-appropriate typography, the three locale catalogs, persistent themes and responsive accessibility checks. |
+| **02 · Local foundation** | Repository recovery and essential authentication integration | Preserve the completed checkpoint. Connect existing forms, ordinary-session guards and restricted profile endpoints against local Supabase. Prove one complete account flow and denial paths. |
+| **03 · Implementation complete** | Premium design system, internationalization and themes | Reusable visual foundations verified on the feature branch. Integration into `develop` is pending. |
 | **04** | Professional public website and authentication UI | Refine the landing page and real auth routes across languages, themes and viewport sizes. Connect public entry points and handle all approved auth states. |
 | **05** | Dashboard and business onboarding | Deliver a protected workspace and resumable onboarding with server-owned completion state. |
 | **06** | Product management and digital portfolio | Support owner-scoped CRUD, private product images, portfolio preview and explicit publication of selected fields. |
@@ -44,14 +44,24 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 
 Low-risk AI research can begin early using synthetic or approved samples. Evaluate dataset licenses and coverage, assemble authoritative export sources, and design test cases without making later AI dependencies prerequisites for the local account milestone. Run focused tests with each milestone and retain the existing CI workflow. [Testing strategy](testing-strategy.md) · [CI workflow](../deployment/ci-workflow.md)
 
-## Phase 04 landing page design requirements
+## Phase 03 completion and verification
+
+- **3.1** established the jade and craft-gold design tokens, shared primitives, persistent light, dark and system themes, and reduced-motion behavior.
+- **3.2** localized the existing public and authentication interfaces to English, Sinhala and Tamil, with server-side locale resolution and script-appropriate fonts.
+- **3.3** delivered reusable editorial layouts, a keyboard- and touch-operable slideshow, and five approved AI-generated brand illustrations with documented provenance.
+- **3.4** improved contrast, Escape focus restoration and text reflow at 200% size. The local desktop slideshow lead image decreased from 216,092 B to 107,352 B.
+- **3.5** verified `cabf454` locally with ESLint, TypeScript, Git whitespace checks, a Next.js production build, 49 passing Vitest tests, and 54 passing Chromium Playwright tests. Nine Playwright project cases were intentionally skipped and zero failed. GitHub CI is pending the pull request.
+
+Native-speaker Sinhala and Tamil review, Firefox and WebKit verification, assistive-technology testing, and real-user performance validation remain open. Remove or restrict the design-system showcase and its public entry link before production deployment. [Design system and verification evidence](design-system.md)
+
+## Phase 04 public website and authentication design requirements
 
 - Rebalance the hero and widen the desktop composition. Use strong typography and an immersive photographic hero with smooth, accessible slideshow transitions. Source authentic Sri Lankan craftsmanship photography with documented usage rights.
 - Replace repetitive feature cards with varied editorial and product-led sections. Use photography and a clear narrative to explain the platform's AI capabilities.
-- Build professional navigation with language and appearance controls. Verify English, Sinhala, and Tamil and both resolved themes from mobile through wide desktop.
+- Build distinctive brand navigation with language and appearance controls. Verify English, Sinhala and Tamil in light, dark and system modes from mobile through wide desktop.
 - Use purposeful scroll reveals and microinteractions. Verify keyboard access, reduced motion, layout stability, and performance on lower-powered devices. Avoid generic layouts, excessive gradients, glow, and continuous decorative motion.
 
-Phase 03 establishes multilingual support and reusable slideshow components before the full landing page redesign.
+Build premium authentication interfaces for the existing routes and approved states. Preserve the established authentication security boundaries while refining mobile layouts, typography and accessible feedback.
 
 ## Technology strategy
 
@@ -68,6 +78,6 @@ Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the fron
 
 Keep the existing application boundaries and select new services only when a milestone has a concrete need. Technology proposals in this roadmap do not authorize dependency installation or hosted changes.
 
-## Phase 02 next milestone · Step 2.4
+## Phase 02 local account flow · Step 2.4
 
-Implement a local account flow over the preserved foundation. Add an explicit development-only loopback Supabase mode while preserving strict hosted HTTPS, connect the existing auth forms to local Auth and Mailpit, and implement isolated signup and recovery exchanges and the approved protected-session checks. Add `GET /me` and retry-safe `POST /me/profile` using the restricted connection. Introduce the locale and theme conventions for the touched interfaces, with broader visual refinement in Phases 03 and 04. Verify the flow with synthetic accounts, including fresh password login, logout, OTP-session denial and two-user isolation. [Local development runbook](../deployment/local-supabase-development.md) · [Auth testing strategy](authentication-testing-strategy.md)
+The local account flow uses an explicit development-only loopback Supabase mode, local Auth and Mailpit, isolated signup and recovery exchanges, and the approved protected-session checks. Strict hosted HTTPS remains in place. The API provides `GET /me` and retry-safe `POST /me/profile` using the restricted connection. The local runbook covers synthetic-account verification of fresh password login, logout, OTP-session denial and two-user isolation. [Local development runbook](../deployment/local-supabase-development.md) · [Auth testing strategy](authentication-testing-strategy.md)
