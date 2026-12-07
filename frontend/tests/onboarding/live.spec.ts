@@ -73,7 +73,18 @@ async function register(page: Page, email: string) {
   await expect(page).toHaveURL(/\/onboarding$/);
 }
 
-async function getAccount(request: APIRequestContext, email: string) {
+async function verifyDirectReadDenial(request: APIRequestContext, bearer?: string) {
+  for (const table of ["profiles", "business_profiles"]) {
+    const response = await request.get(gateway + "/rest/v1/" + table + "?select=id", {
+      headers: { apikey: key, ...(bearer ? { Authorization: "Bearer " + bearer } : {}) },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(bearer ? 403 : 401);
+    expect((await response.json()).code).toBe("42501");
+  }
+}
+
+async function getAccount(request: APIRequestContext, email: string, checkDirectRead = false) {
   const login = await request.post(gateway + "/auth/v1/token?grant_type=password", {
     headers: { apikey: key }, data: { email, password }, maxRedirects: 0,
   });
@@ -84,6 +95,7 @@ async function getAccount(request: APIRequestContext, email: string) {
   try {
     const response = await request.get("http://127.0.0.1:8000/me", { headers, maxRedirects: 0 });
     if (!response.ok()) throw new Error("The local account snapshot did not load.");
+    if (checkDirectRead) await verifyDirectReadDenial(request, token);
     return accountSnapshotSchema.parse(await response.json());
   } finally {
     const signOut = await request.post(gateway + "/auth/v1/logout?scope=local", {
@@ -115,6 +127,37 @@ async function keyboardLogout(page: Page) {
   await expect(logout).toBeVisible();
   await logout.press("Enter", { timeout: 5_000 });
   await expect(page).toHaveURL(/\/login$/);
+}
+
+async function pointerLogoutWithFailureFeedback(page: Page) {
+  const trigger = page.getByRole("button", { name: en.Workspace.accountMenu });
+  await expect(page.getByRole("button", { name: new RegExp(en.Appearance.label) })).toBeEnabled();
+  const menu = page.getByRole("menu", { name: en.Workspace.accountMenu });
+  const signOut = menu.getByRole("menuitem", { name: en.Account.logout });
+  const callback = origin + "/auth/callback";
+  let failureRequests = 0;
+  await page.route(callback, async (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({ intent: "logout" });
+    failureRequests++;
+    await route.fulfill({ status: 503, json: {
+      status: "error", formError: { code: "service_unavailable", detail: "logout" },
+    } });
+  }, { times: 1 });
+  await trigger.click();
+  await signOut.click();
+  await expect(menu.getByRole("alert").getByText(en.Auth.errors.logout, { exact: true })).toBeVisible();
+  await expect(signOut).toBeVisible();
+  expect(failureRequests).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(menu.getByRole("menuitem", { name: en.Workspace.account, exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(signOut).toBeFocused();
+  await signOut.click();
+  await expect(page).toHaveURL("/login");
 }
 
 async function snapshotViews(page: Page) {
@@ -278,6 +321,8 @@ async function verifyBusinessEditing(page: Page, context: BrowserContext, origin
   await page.getByRole("link", { name: settings.editor }).click();
   await expect(page).toHaveURL(editorPath);
   await expect(name).toHaveValue(firstName);
+  const unloadAllowed = () => page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+  expect(await unloadAllowed()).toBe(true);
   await expect(save).toBeDisabled();
   await expect(page.getByRole("checkbox", { name: t.options.direct_in_person })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: t.options.find_export_markets })).toBeChecked();
@@ -290,6 +335,7 @@ async function verifyBusinessEditing(page: Page, context: BrowserContext, origin
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: en.Navigation.open })).toBeFocused();
   await name.fill(newName);
+  expect(await unloadAllowed()).toBe(false);
   await page.getByRole("button", { name: settings.cancel }).click();
   await page.getByRole("button", { name: settings.keepEditing }).click();
   await expect(name).toHaveValue(newName);
@@ -319,6 +365,7 @@ async function verifyBusinessEditing(page: Page, context: BrowserContext, origin
   await expect(page.getByText(t.province.replace("{province}", t.provinces.central))).toBeVisible();
   await save.click();
   await expect(page.getByText(settings.saved, { exact: true })).toBeVisible();
+  expect(await unloadAllowed()).toBe(true);
   const firstEdit = await getAccount(page.request, emails[0]);
   expect(firstEdit.business).toMatchObject({ name: newName, province_code: "central", revision: original.business.revision + 1 });
   await staleName.fill("Stale draft");
@@ -433,7 +480,8 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(t.completeTitle, { exact: true })).toBeVisible();
     await expect(page.getByText(firstName, { exact: true })).toBeVisible();
-    const first = await getAccount(page.request, emails[0]);
+    await verifyDirectReadDenial(page.request);
+    const first = await getAccount(page.request, emails[0], true);
     expect(first.onboarding_status).toBe("complete");
     expect(first.business).toMatchObject({
       name: firstName, district_code: "galle", province_code: "southern",
@@ -473,7 +521,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(firstName, { exact: true })).toBeVisible();
     const edited = await verifyBusinessEditing(page, context, first);
-    await keyboardLogout(page);
+    await pointerLogoutWithFailureFeedback(page);
     expect(runtimeErrors).toHaveLength(0);
     await page.goto(editorPath);
     await expect(page).toHaveURL("/login");

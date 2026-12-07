@@ -39,6 +39,36 @@ test("account menu selects a sample profile and restores keyboard focus on Escap
   await expect(page.getByRole("heading", { name: en.Workspace.sampleProfile })).toBeVisible();
 });
 
+for (const input of ["mouse", "touch"] as const) {
+  test(`account menu opens and selects the account link with ${input}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      hasTouch: input === "touch",
+      isMobile: input === "touch",
+      viewport: input === "touch" ? { width: 375, height: 850 } : { width: 1440, height: 900 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(preview);
+      await expect(page.getByRole("button", { name: /Appearance/ })).toBeEnabled();
+      const trigger = page.getByRole("button", { name: en.Workspace.accountMenu });
+      const menu = page.getByRole("menu", { name: en.Workspace.accountMenu });
+      if (input === "touch") await trigger.tap();
+      else await trigger.click();
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      const account = menu.getByRole("menuitem", { name: en.Workspace.account, exact: true });
+      await expect(account).toBeVisible();
+      if (input === "touch") await account.tap();
+      else await account.click();
+      await expect(page).toHaveURL(preview + "?view=account");
+      await expect(page.getByRole("heading", { name: en.Workspace.sampleProfile })).toBeVisible();
+      await expect(menu).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("drawer traps focus, closes on navigation and releases scroll lock at the desktop breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 620 });
   await page.goto(preview);

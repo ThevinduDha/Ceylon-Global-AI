@@ -35,6 +35,7 @@ export function WorkspaceAccountMenu({ name, label, accountLabel, accountHref, a
           >
             <p className="border-b px-3 py-2 text-sm font-semibold wrap-anywhere">{name}</p>
             {accountHref && <Menu.LinkItem
+              closeOnClick
               render={<Link href={accountHref} prefetch={false} />}
               className="flex min-h-11 items-center gap-2 rounded-md px-3 py-1.5 text-sm wrap-anywhere outline-none data-highlighted:bg-muted data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-ring"
             >

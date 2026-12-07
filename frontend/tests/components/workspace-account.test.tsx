@@ -1,13 +1,15 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { WorkspaceAccountMenu } from "@/features/workspace/workspace-account-menu";
 import en from "@/i18n/messages/en.json";
 import { render } from "../render-with-intl";
 
-it("uses the existing logout intent and keeps failure feedback visible in the account menu", async () => {
+afterEach(() => vi.unstubAllGlobals());
+
+it("opens the account menu with a pointer and keeps logout failure feedback visible", async () => {
   const fetchRequest = vi.fn().mockResolvedValue(new Response(JSON.stringify({
     status: "error",
     formError: { code: "service_unavailable", detail: "logout" },
@@ -22,9 +24,8 @@ it("uses the existing logout intent and keeps failure feedback visible in the ac
     action={<AccountLogoutItem />}
   />);
 
-  await user.tab();
-  expect(screen.getByRole("button", { name: en.Workspace.accountMenu })).toHaveFocus();
-  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: en.Workspace.accountMenu }));
+  // Base UI opens from mousedown on an animation frame.
   await user.click(await screen.findByRole("menuitem", { name: en.Account.logout }));
 
   expect(fetchRequest).toHaveBeenCalledExactlyOnceWith("/auth/callback", {
