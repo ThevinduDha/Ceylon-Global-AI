@@ -44,6 +44,15 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 
 Low-risk AI research can begin early using synthetic or approved samples. Evaluate dataset licenses and coverage, assemble authoritative export sources, and design test cases without making later AI dependencies prerequisites for the local account milestone. Run focused tests with each milestone and retain the existing CI workflow. [Testing strategy](testing-strategy.md) · [CI workflow](../deployment/ci-workflow.md)
 
+## Phase 04 landing page design requirements
+
+- Rebalance the hero and widen the desktop composition. Use strong typography and an immersive photographic hero with smooth, accessible slideshow transitions. Source authentic Sri Lankan craftsmanship photography with documented usage rights.
+- Replace repetitive feature cards with varied editorial and product-led sections. Use photography and a clear narrative to explain the platform's AI capabilities.
+- Build professional navigation with language and appearance controls. Verify English, Sinhala, and Tamil and both resolved themes from mobile through wide desktop.
+- Use purposeful scroll reveals and microinteractions. Verify keyboard access, reduced motion, layout stability, and performance on lower-powered devices. Avoid generic layouts, excessive gradients, glow, and continuous decorative motion.
+
+Phase 03 establishes multilingual support and reusable slideshow components before the full landing page redesign.
+
 ## Technology strategy
 
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.

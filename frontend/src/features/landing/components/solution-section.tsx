@@ -4,7 +4,7 @@ import { solutionPillars } from "@/features/landing/landing-content";
 
 export function SolutionSection() {
   return (
-    <section id="about" aria-labelledby="solution-heading" className="scroll-mt-20 bg-primary-strong py-16 text-primary-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
+    <section id="about" aria-labelledby="solution-heading" className="scroll-mt-20 bg-brand-band py-16 text-brand-band-foreground md:py-20 lg:py-24 [--muted-foreground:rgb(255_255_255_/_0.72)] [--ring:var(--accent)]">
       <Container>
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)] lg:items-center lg:gap-20">
           <div>
@@ -13,7 +13,7 @@ export function SolutionSection() {
             <p className="mt-5 max-w-2xl text-base/relaxed text-muted-foreground md:text-lg/relaxed">
               Ceylon Global AI is being built as a decision-support system that connects digital product management, market context, and export-readiness guidance. It is designed to make preparation clearer while keeping every business decision with the artisan or entrepreneur.
             </p>
-            <p className="mt-6 flex items-start gap-3 border-l-2 border-accent pl-4 text-sm/relaxed text-primary-foreground/90">
+            <p className="mt-6 flex items-start gap-3 border-l-2 border-accent pl-4 text-sm/relaxed text-brand-band-foreground/90">
               <Layers3 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
               The platform will not promise export success, profits, or marketplace approval. Its role is to help users organise evidence and make more informed choices.
             </p>

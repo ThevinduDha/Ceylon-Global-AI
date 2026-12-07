@@ -1,35 +1,52 @@
 # Ceylon Global AI design system
 
-Use a light, quiet visual foundation for Sri Lankan craftsmanship and international trade. Jade green anchors actions, warm gold highlights selected elements, and a pale neutral background gives content room to breathe. `BrandLogo` is a temporary wordmark with a Lucide globe.
+Use deep jade, craft gold, open space, and fine rules inspired by the edges and rhythm of Sri Lankan handwoven textiles. Keep page compositions quiet and editorial. Give imagery room and use real, credited craft photography when suitable. Use color, typography, and alignment to establish hierarchy. Reserve elevation, rounded containers, and accent color for places where they communicate meaning. The shared globe wordmark remains in use.
 
-## Color tokens
+## Themes and semantic tokens
 
-Define colors once in `frontend/src/app/globals.css`. The `--brand-*` variables hold the reference palette, and semantic variables connect that palette to Tailwind utilities and shadcn/ui. Use `bg-card`, `text-foreground`, and similar utilities in components.
+Use `bg-card`, `text-foreground`, and other semantic utilities in components. Static `--brand-*` colors are palette references. The semantic values in `frontend/src/app/globals.css` respond to `data-theme`.
 
-| Brand role | Value | Use |
+| Role | Light | Dark |
 | --- | --- | --- |
-| Primary | `#176B55` | Primary action and focus ring |
-| Primary dark | `#123E34` | Primary hover and deep green surfaces |
-| Accent gold | `#C9A46A` | Highlight fill with dark text, or text on deep green |
-| Background | `#F5F7F4` | Page canvas |
-| Surface | `#FFFFFF` | Cards, popovers and primary button text |
-| Primary text | `#172B2B` | Headings and body copy |
-| Muted reference | `#64748B` | Reference swatch |
-| Border | `#E2E8E5` | Decorative dividers and boundaries |
-| Success | `#15803D` | Positive status |
-| Warning | `#B45309` | Attention needed |
-| Error | `#B91C1C` | Errors and destructive actions |
-| Information | `#2563EB` | Informational status |
+| Canvas / text | `#F5F7F4` / `#172B2B` | `#111A17` / `#EEF3ED` |
+| Card / popover | `#FFFFFF` / `#FFFFFF` | `#192520` / `#202D26` |
+| Primary / ink / hover fill | `#176B55` / `#FFFFFF` / `#123E34` | `#83CFAD` / `#0D241B` / `#A0DFBF` |
+| Brand band / ink | `#123E34` / `#F8F5EC` | `#142E25` / `#F8F5EC` |
+| Secondary / ink | `#E6F0EB` / `#123E34` | `#263B30` / `#D5ECE0` |
+| Muted fill / supporting ink | `#EDF1EE` / `#536476` | `#22312A` / `#AFBEB6` |
+| Gold / ink | `#C9A46A` / `#172B2B` | `#E1BF83` / `#272013` |
+| Divider / control boundary / focus | `#E2E8E5` / `#788C82` / `#176B55` | `#34483E` / `#82998B` / `#83CFAD` |
+| Success / soft fill | `#15803D` / `#F0F8F1` | `#8FDEAC` / `#1C3227` |
+| Warning / soft fill | `#B45309` / `#FFF6E8` | `#F0BC7E` / `#362C22` |
+| Destructive / soft fill | `#B91C1C` / `#FFF1F0` | `#FFAAA3` / `#382323` |
+| Information / soft fill | `#2563EB` / `#EFF5FF` | `#A7CBFF` / `#202F42` |
 
-The canvas uses `background` and `foreground`. Cards and popovers have paired foregrounds. `secondary` uses a pale jade fill with deep green text. `muted-foreground` uses `#536476` for small text on light surfaces. Use `accent-foreground` on gold. Use the stronger `input` border `#788C82` on form controls and outline buttons. Use `ring` for focus and switch it to gold on deep green surfaces. Status colors pair with their corresponding `-soft` fills. The `chart-1` through `chart-5` tokens are jade, blue, amber, plum, and slate. Pair each data series with a label, marker or pattern so the comparison remains readable without color.
+Use the stronger control boundary for actionable outlines. On the jade band, use gold focus against the dark surface. Chart tokens pair jade, blue, amber, plum, and slate with labels, markers, or patterns.
+
+The root provider uses `next-themes` with a system default and persists the selection under `ceylon-theme`. Its inline bootstrap resolves the theme before hydration and sets the browser color scheme. The showcase uses native radios. The public and authentication headers use the compact appearance menu with the same options, a 44px trigger, keyboard navigation, and a visible selection mark. Both presentations reserve the same space before and after hydration. If a future Content Security Policy restricts inline scripts, wire the approved nonce into the provider. [next-themes](https://github.com/pacocoursey/next-themes)
 
 ## Type and layout
 
-Use the local system sans-serif stack. Page titles use 30px on phones and 48px from the tablet breakpoint. Section titles use 24px and 30px at the same breakpoints. Standard body copy is 16px, supporting text is 14px, and short labels can use 12px when the contrast and layout support it.
+Use self-hosted Geist for Latin text, with Noto Sans Sinhala and Noto Sans Tamil selected through language metadata. The font packages supply Unicode ranges, so the browser requests the font files as their characters are used. Mark embedded script samples with `lang="si"` or `lang="ta"`, use comfortable line height, and allow labels and paragraphs to wrap. Keep condensed tracking for Latin headings. Do not set fixed text heights for multilingual copy.
 
-Use Tailwind's 4px spacing scale. Use 16–24px for card padding and gaps, and 48px between showcase sections on phones or 64px from tablet widths. Shared radii run from 8px for compact elements through 12px for controls, 16px for cards and 24px for larger panels. Use `shadow-panel` for low elevation and reserve higher elevation for overlays.
+Use 30px page titles on phones and up to 48px from tablet widths. Use 24px and 30px section titles, 16px body text, and 14px supporting text. Use Tailwind's 4px spacing scale, 16–24px panel padding, and 48–64px section gaps. Use 8px for compact elements, 12px for standard controls, 16px for cards, and 24px for larger panels. Use `shadow-panel` for low elevation and reserve higher elevation for overlays.
 
-Use `Container` for a centered width of up to 80rem with 16px, 24px, and 32px side gutters at the base, `sm`, and `lg` breakpoints. `PageShell` adds a semantic main landmark and consistent block spacing. Start with one column, use `sm` (640px) for small pairs, `md` (768px) for tablet layouts, and `lg` (1024px) for wider compositions. Check at 375px, 768px, and 1440px.
+Reuse `Container` for the 80rem maximum width with 16px, 24px, and 32px gutters at the base, `sm`, and `lg` breakpoints. Reuse `PageShell` for the main landmark and section rhythm. Start with one column and check the layout at 320, 375, 768, 1024, 1440, and 1920px.
+
+## Motion
+
+| Interaction | Convention |
+| --- | --- |
+| Controls and navigation | 150ms press and 200ms hover. Use `motion-control` for color, border, shadow, and tiny press feedback. Keep focus visible immediately. |
+| Dialogs and dropdowns | 220ms for short fades and small scale changes. Use the existing Base UI focus handling. |
+| Scroll reveals | 300–500ms for timed reveals. The showcase demonstrates a small scroll-linked translation on supported browsers and stationary content elsewhere. Keep essential content visible throughout. |
+| Loading, progress, charts, and AI analysis | Reserve layout space and use meaningful status text. Use motion only to clarify a state change or comparison. Keep the reduced-motion state readable and static. |
+| Page transitions | 200–350ms if the transition adds context. Never gate navigation or authentication on animation. |
+| Future photography | Start with 500–800ms transitions and a 6–8 second interval if rotation is used. Prefer manual controls, support keyboard and touch, provide pause and previous/next controls, and stop rotation on focus and hover. Disable automatic rotation for reduced motion. Reserve an aspect ratio, use Next.js Image, and defer offscreen image loads. |
+
+Prefer opacity and transform over layout changes. Keep reduced-motion rules active for interaction feedback and overlay animations. Avoid constant decorative movement, heavy effects, and large parallax shifts. Measure layout shifts and profile animation on lower-powered devices before making performance claims.
+
+Motion for React supports the installed React major and is a candidate for coordinated state or chart transitions. Embla is a candidate for swipe, snapping, and slide controls in Step 3.3. Both stay out of this step because the current examples use CSS and existing primitives. [Motion for React](https://motion.dev/docs/react-installation) · [Embla React](https://github.com/davidjerleke/embla-carousel/tree/master/packages/embla-carousel-react) · [WAI carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)
 
 ## Components
 
@@ -58,7 +75,7 @@ Aim for a minimum of 4.5:1 for ordinary text, 3:1 for large text and relevant no
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `http://127.0.0.1:3000/design-system` or follow the welcome-page link. The showcase is a temporary development reference with fictional data. Remove or exclude both the route and its welcome-page link from the final production deployment.
 
-- Both developers must reuse existing shared components. Compose their existing variants before adding a new one. Avoid page-local copies of buttons, cards, and form components.
+- Reuse existing shared components. Compose their existing variants before adding a new one. Avoid page-local copies of buttons, cards, and form components.
 - Keep feature-specific components inside their feature directories. Move a component to `shared/` once it has a reusable, feature-independent interface.
 - Coordinate edits to `globals.css`, design tokens, and existing shared components with the team leader before starting. Use a small pull request for shared changes, including the showcase example and accessibility checks. Agree on ownership of files before editing in parallel.
 - Frontend UI components must never contain privileged credentials or direct database administration logic.

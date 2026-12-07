@@ -13,6 +13,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { StatCard } from "@/components/shared/stat-card";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -28,16 +29,17 @@ export const metadata: Metadata = {
 };
 
 const palette = [
-  ["Primary", "primary"], ["Deep green", "primary-dark"], ["Accent gold", "gold"],
-  ["Background", "background"], ["Surface", "surface"], ["Primary text", "text"],
-  ["Muted reference", "muted"], ["Border", "border"], ["Success", "success"],
-  ["Warning", "warning"], ["Error", "error"], ["Information", "information"],
+  ["Primary action", "primary"], ["Brand surface", "brand-band"], ["Craft gold", "accent"],
+  ["Canvas", "background"], ["Surface", "card"], ["Body text", "foreground"],
+  ["Supporting text", "muted-foreground"], ["Control boundary", "input"], ["Success", "success"],
+  ["Warning", "warning"], ["Error", "destructive"], ["Information", "information"],
 ] as const;
 
 const sections = [
   ["Foundations", "foundations"],
   ["Controls", "controls"],
   ["Feedback", "feedback"],
+  ["Motion", "motion"],
   ["Application states", "application-states"],
 ] as const;
 
@@ -55,7 +57,7 @@ export default function DesignSystemPage() {
         Skip to content
       </a>
       <header className="border-b bg-card">
-        <Container className="flex min-h-16 items-center justify-between gap-4 py-3">
+        <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
           <BrandLogo />
           <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline">
             <ArrowLeft aria-hidden="true" className="size-4" />
@@ -65,7 +67,7 @@ export default function DesignSystemPage() {
       </header>
 
       <PageShell id="design-system-content" tabIndex={-1}>
-        <div className="relative isolate grid gap-8 rounded-2xl bg-primary-strong p-6 text-primary-foreground [--muted-foreground:var(--primary-foreground)] [--ring:var(--accent)] md:p-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end lg:p-12">
+        <div className="grid gap-8 border-t-2 border-accent bg-brand-band p-6 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] md:p-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end lg:p-12">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-accent uppercase">
               <span className="h-px w-6 bg-accent" aria-hidden="true" /> Development reference
@@ -75,7 +77,7 @@ export default function DesignSystemPage() {
               description="Shared foundations and interface components for Ceylon Global AI."
             />
           </div>
-          <nav aria-label="On this page" className="grid gap-1 border-t border-primary-foreground/25 pt-4 sm:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+          <nav aria-label="On this page" className="grid gap-1 border-t border-brand-band-foreground/25 pt-4 sm:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
             {sections.map(([label, id]) => (
               <a key={id} href={`#${id}`} className="group flex min-h-10 items-center justify-between gap-3 rounded-sm py-2 text-sm font-medium hover:text-accent">
                 {label}
@@ -86,15 +88,16 @@ export default function DesignSystemPage() {
         </div>
 
         <section id="foundations" aria-labelledby="foundations-heading" className="scroll-mt-6 space-y-6">
-          <SectionHeading id="foundations-heading" title="Foundations" description="Jade green, warm gold, and soft neutrals set the visual tone. Semantic tokens keep these colors consistent across components." />
+          <SectionHeading id="foundations-heading" title="Foundations" description="Jade, craft gold, and quiet neutrals take their cues from Sri Lankan handwoven textiles." />
+          <ThemeSwitcher />
           <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="shadow-panel">
-              <CardHeader><h3 className="font-semibold">Brand palette</h3></CardHeader>
+              <CardHeader><h3 className="font-semibold">Semantic palette</h3></CardHeader>
               <CardContent>
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                   {palette.map(([label, token]) => (
                     <li key={token} className="min-w-0 space-y-1.5">
-                      <span aria-hidden="true" className="block h-12 rounded-md border" style={{ backgroundColor: `var(--brand-${token})` }} />
+                      <span aria-hidden="true" className="block h-12 rounded-md border" style={{ backgroundColor: `var(--${token})` }} />
                       <span className="block text-xs font-medium sm:text-sm">{label}</span>
                     </li>
                   ))}
@@ -118,6 +121,11 @@ export default function DesignSystemPage() {
                   <p className="text-xs font-medium text-muted-foreground">Body and supporting text</p>
                   <p className="text-sm/relaxed">Compare markets for handmade goods.</p>
                   <p className="text-sm/relaxed text-muted-foreground">Currency and lead time are shown per market.</p>
+                </div>
+                <Separator />
+                <div className="grid gap-2 text-base font-medium">
+                  <p lang="si">ශ්‍රී ලාංකික අත්කම්</p>
+                  <p lang="ta">இலங்கைக் கைவினைகள்</p>
                 </div>
               </CardContent>
             </Card>
@@ -178,6 +186,16 @@ export default function DesignSystemPage() {
                 </Progress>
               </CardContent>
             </Card>
+          </div>
+        </section>
+
+        <section id="motion" aria-labelledby="motion-heading" className="scroll-mt-6 space-y-6">
+          <SectionHeading id="motion-heading" title="Motion" description="Controls respond quickly, overlays settle once, and progress communicates the current state." />
+          <div className="motion-reveal border-y border-border py-5 sm:py-8">
+            <h3 className="font-semibold">Scroll reveal</h3>
+            <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
+              This example shifts gently into place as it enters the viewport. With reduced motion, it stays still and the content remains fully visible.
+            </p>
           </div>
         </section>
 

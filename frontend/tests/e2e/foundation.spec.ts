@@ -36,7 +36,7 @@ test("home presents the public platform story", async ({ page }) => {
 
 test("showcase renders shared components within the current viewport", async ({ page }) => {
   expect((await page.goto("/design-system"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Brand palette" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Semantic palette" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sample form" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No saved samples" })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Sample checklist" })).toBeVisible();
