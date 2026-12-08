@@ -2,7 +2,7 @@
 
 **Phase 06 · Step 6.1 contract approved.** This contract defines the FastAPI and Next.js boundaries for the [product and portfolio architecture](../architecture/product-portfolio-architecture.md). The existing [account and onboarding API](business-onboarding-contract.md) supplies session admission and business state. Keep OpenAPI, Pydantic, shared TypeScript/Zod schemas and fixtures aligned as endpoints ship.
 
-Step 6.2 implements the ten product and image operations under `/me/products` for the approved local development environment. `portfolio_unpublished` is currently false. Steps 6.5 and 6.6 add draft and edition maintenance inside the source-mutation transactions. Portfolio, public delivery and the Next.js product handlers are pending. [Local verification and startup](../deployment/local-supabase-development.md#phase-06-product-backend-and-private-storage)
+Step 6.2 implements the ten product and image operations under `/me/products` for the approved local development environment. Step 6.3 connects the protected Next.js catalogue, product detail and private image reads. `portfolio_unpublished` is currently false. Step 6.4 adds the Next.js mutation handlers. Steps 6.5 and 6.6 add draft and edition maintenance inside the source-mutation transactions, including public delivery. [Local verification and startup](../deployment/local-supabase-development.md#phase-06-product-backend-and-private-storage)
 
 ## Transport and admission
 

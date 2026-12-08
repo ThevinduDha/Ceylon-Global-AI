@@ -54,6 +54,24 @@ After approval, cleanup removed seven physical WebP objects through the Storage 
 
 Search remains accent-sensitive. The backend suite reported the existing Starlette TestClient deprecation warning. The live Storage run verified successful operations and access denial. Partial-failure and concurrency coverage used injected tests.
 
+### Phase 06 product catalogue visual review
+
+With the Storage-enabled local stack running, follow the [process-only local Auth startup](#start-the-apps-for-manual-dashboard-review) and use `.\.venv\Scripts\python.exe -m scripts.run_local_api --product-storage` for the backend command. Open `http://localhost:3000/login`, then enter `/products` directly. Product and Portfolio navigation entries remain inactive. Product links open `/products/[productId]`. Both pages verify ordinary-session admission and the authoritative display profile and business state before loading product information. The same-origin `/api/products/[productId]/images/[imageId]` route verifies account state and forwards only checked, private no-store WebP bytes. Product images skip the shared Next.js optimizer.
+
+Run the browser verification from `backend/` with both applications running. It provisions two new synthetic owners through local Auth, seeds the first owner's catalogue through FastAPI, and keeps the other catalogue empty. It leaves the exact fixture IDs in `frontend/tests/products/test-results/visual/cleanup-candidates.json` and saves ignored PNGs in the same directory, outside the production browser run's output directory. Run it once per intended pair and obtain approval for exact fixture cleanup.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_product_browser --local-disposable
+```
+
+For a future review, use a disposable fixture from that run through the local login and Mailpit recovery flow. Review `/products` and the first product, combine search and filters, use Next page and browser Back, and verify the archived filter. Select gallery thumbnails by click and keyboard. Compare desktop and mobile in light and dark, switch English, Sinhala and Tamil while keeping the filtered URL, and check the long sample name and 200% text sizing. The empty fixture exercises the empty catalogue and cross-owner denial. The API supplies a page count and cursor. Prices appear on the detail page because the list response has no price field. Search uses literal, accent-sensitive matching. Native Sinhala and Tamil terminology review remains a release requirement.
+
+Three live Chromium scenarios exercised Next.js, FastAPI, Supabase Auth, PostgreSQL and private Storage with two disposable owners. They verified the archive filter, cursor history, private no-store WebP delivery, keyboard gallery selection, empty and filtered states, cross-owner `404` responses, logout, English, Sinhala and Tamil preferences, and layout at 320, 375, 768, 1024 and 1440 px with 200% text resizing. Eleven screenshots were captured. Frontend lint, TypeScript, the 143-case Vitest suite, the production build, and 15 focused production Chromium regression cases passed.
+
+Technical approval and all 14 manual visual checks passed. Controlled cleanup removed the four approved private objects through the Storage API. All four existed before cleanup. The exact account cleanup removed two Auth accounts, two display profiles, two businesses, 22 products, four image records and one disposable session. There were no pending image reservations. All six approved Mailpit messages were removed. Independent checks matched unrelated data against the immediate pre-cleanup fingerprints and preserved the 11 original messages, private bucket and five-entry migration ledger. The ignored screenshots and cleanup manifest remain as historical evidence.
+
+The older full Auth-row fingerprint still differs. The original manual-review profile and business matched the Step 6.2 fingerprints. The manual-review account and all three designated fixtures remain confirmed with matching email identity links and password credentials present. Local audit events include ordinary manual-review sign-in, token refresh and revocation. Historical evidence lacks field-level values for an exact comparison, so it cannot establish which values explain the older difference. The investigation found no evidence of an unexpected identity, credential, confirmation or ownership change. The full unrelated Auth fingerprint matched immediately before and after cleanup.
+
 | Service | Local address |
 | --- | --- |
 | Application origin | `http://localhost:3000` |
