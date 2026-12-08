@@ -102,6 +102,12 @@ BEGIN
                     AND m.grantor = 'supabase_admin'::regrole AND m.admin_option
                     AND NOT m.inherit_option AND NOT m.set_option
                 )
+                AND (
+                    r.rolname = 'cgai_evidence_writer' AND r.oid = m.roleid
+                    AND m.member = to_regrole('cgai_ingestion_login')
+                    AND m.grantor = 'supabase_admin'::regrole AND NOT m.admin_option
+                    AND m.inherit_option AND NOT m.set_option
+                ) IS NOT TRUE
         ) THEN
             RAISE EXCEPTION 'Unexpected evidence role attributes or memberships';
         END IF;
