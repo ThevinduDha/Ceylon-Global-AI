@@ -48,7 +48,7 @@ async def remove(connection, business_id, row, image_id, expected):
     target = await lookup_ready(connection, business_id, row["id"], image_id)
     service.check_revision(row, expected)
     service.check_editable(row)
-    # Future portfolio draft cleanup and edition revocation must run here in
+    # Future published-edition revocation must run here in
     # this transaction, including when the current draft differs from the edition.
     await retire(connection, business_id, row["id"], image_id, "ready")
     await service.defer_ranks(connection)
@@ -168,7 +168,7 @@ async def finalize(connection, business_id, row, upload, reservation):
     if upload.target:
         target = await lookup_ready(connection, business_id, product_id, upload.target)
         position = target["position"]
-        # Future portfolio draft cleanup and edition revocation belong here.
+        # The retirement trigger clears draft references. Edition revocation belongs here in Step 6.6.
         await retire(connection, business_id, product_id, upload.target, "ready")
     else:
         position = len(await service.ready_images(connection, business_id, product_id))

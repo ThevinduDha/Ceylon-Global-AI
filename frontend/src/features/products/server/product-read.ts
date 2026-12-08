@@ -46,7 +46,7 @@ function readRequest(token: string, path: string) {
   return serverAuthFetch(localProductUrl(path), { headers: { Authorization: "Bearer " + token } });
 }
 
-async function readProduct<T>(token: string, path: string, schema: z.ZodType<T>): Promise<ReadResult<T>> {
+export async function readPrivateProductApi<T>(token: string, path: string, schema: z.ZodType<T>): Promise<ReadResult<T>> {
   try {
     const response = await readRequest(token, path);
     if (response.status === 401 || response.status === 403) return { kind: "redirect", to: "/login" };
@@ -68,12 +68,12 @@ async function readProduct<T>(token: string, path: string, schema: z.ZodType<T>)
 }
 
 export function loadProducts(token: string, query: ProductQuery) {
-  return readProduct(token, "/me/products" + productQueryString(query), productPageSchema);
+  return readPrivateProductApi(token, "/me/products" + productQueryString(query), productPageSchema);
 }
 
 export async function loadProduct(token: string, id: string) {
   if (!productIdSchema.safeParse(id).success) return { kind: "missing" } as const;
-  const result = await readProduct(token, "/me/products/" + id, productDetailSchema);
+  const result = await readPrivateProductApi(token, "/me/products/" + id, productDetailSchema);
   return result.kind === "ready" && result.data.id !== id ? { kind: "unavailable" } as const : result;
 }
 

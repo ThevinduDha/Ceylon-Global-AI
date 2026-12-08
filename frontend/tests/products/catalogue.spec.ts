@@ -76,7 +76,7 @@ test("protected catalogue, filters, detail and private gallery with Owner A", as
   const sidebar = page.locator("#workspace-sidebar");
   await expect(sidebar.getByRole("link", { name: en.Workspace.overview })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: en.Workspace.products, exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(sidebar.getByRole("link", { name: en.Workspace.portfolio, exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: en.Workspace.portfolio, exact: true })).toHaveAttribute("href", "/portfolio");
 
   await page.getByRole("link", { name: en.Products.nextPage }).click();
   await expect(page).toHaveURL(/cursor=/);

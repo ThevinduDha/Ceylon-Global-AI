@@ -9,9 +9,9 @@ import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspaceShell } from "@/features/workspace/workspace-shell";
 import "./product-atelier.css";
 
-export function ProductWorkspace({ name, children }: { name?: string; children: ReactNode }) {
+export function ProductWorkspace({ name, children, active = "products" }: { name?: string; children: ReactNode; active?: "products" | "portfolio" }) {
   return (
-    <WorkspaceShell active="products" links={workspaceLinks} accountName={name}
+    <WorkspaceShell active={active} links={workspaceLinks} accountName={name}
       accountAction={name ? <AuthIntl><AccountLogoutItem /></AuthIntl> : undefined}>
       {children}
     </WorkspaceShell>

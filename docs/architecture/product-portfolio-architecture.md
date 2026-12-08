@@ -130,6 +130,8 @@ Phase 08 can propose attributes from authorized images, Phase 09 can use confirm
 
 Step 6.2 implements the product and image tables. Step 6.5 adds draft tables and extends product/archive and image replacement/removal transactions to maintain draft references. The private preview can report readiness immediately. Step 6.6 adds projection tables, approval proofs and transactional revocation for those same source changes. This keeps each implementation usable against the schema in its own step.
 
+The Step 6.5 migration adds only `portfolios` and `portfolio_items`. Restricted invoker triggers remove archived selections, compact ranks, and clear retired image and cover references in the existing business-locked source transactions. The preview reads the saved draft, current business name and active product and ready image fields in one statement. Its readiness result is available locally, with approval proofs and public delivery reserved for Step 6.6. [Local migration and verification](../deployment/local-supabase-development.md#step-65-private-portfolio)
+
 | Step | Evidence required |
 | --- | --- |
 | 6.2 · Restricted backend and Storage | Pytest strict fields, lifecycle, retries, conflicts and ownership, image formats/bombs/limits, metadata stripping, and mock fault cases for Storage/DB success or failure. Local catalog/ACL tests check owner isolation, immutable columns, context cleanup on pooled reuse and direct anonymous/admitted Data API denial across operations. Two disposable owners verify upload, replacement, old-key denial, bucket bounds and recovery. |

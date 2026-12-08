@@ -1,0 +1,113 @@
+import "server-only";
+
+import { serverAuthFetch } from "@/lib/supabase/server";
+import { loadProduct, loadProductAccess, localProductUrl, readPrivateProductApi } from "@/features/products/server/product-read";
+import { productPageSchema, productQueryString, type ProductQuery } from "@/features/products/product-contract";
+import { portfolioSchema, previewSchema, updateSchema, type PortfolioChoice } from "../portfolio-contract";
+
+export function loadPortfolio(token: string) {
+  return readPrivateProductApi(token, "/me/portfolio", portfolioSchema);
+}
+
+export function loadPortfolioPreview(token: string) {
+  return readPrivateProductApi(token, "/me/portfolio/preview", previewSchema);
+}
+
+export async function loadChoices(token: string, selected: string[], query: ProductQuery) {
+  const params = new URLSearchParams(productQueryString({ ...query, status: "active" }));
+  params.set("limit", "8");
+  const page = await readPrivateProductApi(token, "/me/products?" + params, productPageSchema);
+  if (page.kind !== "ready") return page;
+  const candidates = page.data.items.map((item) => item.id);
+  const ids = [...new Set([...selected, ...candidates])];
+  const choices: Record<string, PortfolioChoice> = {};
+  for (let i = 0; i < ids.length; i += 3) {
+    const details = await Promise.all(ids.slice(i, i + 3).map((id) => loadProduct(token, id)));
+    for (const result of details) {
+      if (result.kind === "missing") continue;
+      if (result.kind !== "ready") return result;
+      const product = result.data;
+      if (product.status === "active") {
+        choices[product.id] = { id: product.id, name: product.name, category: product.category,
+          images: product.images.map(({ id, alt_text }) => ({ id, alt_text })) };
+      }
+    }
+  }
+  return { kind: "ready" as const, choices, candidates: candidates.filter((id) => id in choices), next: page.data.next_cursor };
+}
+
+const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+const errors: Record<number, string[]> = {
+  401: ["AUTH_REQUIRED"], 403: ["FORBIDDEN"], 404: ["RESOURCE_NOT_FOUND"],
+  409: ["PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "PORTFOLIO_VERSION_CONFLICT"],
+  413: ["PAYLOAD_TOO_LARGE"], 415: ["UNSUPPORTED_MEDIA_TYPE"], 422: ["VALIDATION_ERROR"],
+};
+
+function fail(status: number, code = errors[status]?.[0] ?? "SERVICE_UNAVAILABLE") {
+  return Response.json({ error: { code } }, { status, headers });
+}
+
+async function readRequest(request: Request, limit: number) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let size = 0;
+  let body = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return body + decoder.decode();
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+  } finally { reader.releaseLock(); }
+}
+
+export async function portfolioHandler(request: Request) {
+  const method = request.method;
+  if (method !== "GET" && request.headers.get("origin") !== "http://localhost:3000") return fail(403);
+  const access = await loadProductAccess();
+  if (access.kind === "unavailable") return fail(503);
+  if (access.kind === "redirect") {
+    if (access.to === "/login") return fail(401);
+    return fail(409, access.to === "/account" ? "PROFILE_REQUIRED" : "ONBOARDING_REQUIRED");
+  }
+  if (new URL(request.url).search) return fail(422);
+  let body: string | undefined;
+  if (method !== "GET") {
+    const content = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    const encoding = request.headers.get("content-encoding");
+    if ((encoding && encoding !== "identity") || (method === "PUT" && content !== "application/json")) return fail(415);
+    try {
+      const raw = await readRequest(request, method === "PUT" ? 32 * 1024 : 0);
+      if (raw === null) return fail(method === "PUT" ? 413 : 422);
+      if (method === "PUT") {
+        const checked = updateSchema.safeParse(JSON.parse(raw));
+        if (!checked.success) return fail(422);
+        body = JSON.stringify(checked.data);
+      }
+    } catch { return fail(422); }
+  }
+
+  try {
+    const result = await serverAuthFetch(localProductUrl("/me/portfolio"), {
+      method, body, headers: { Authorization: "Bearer " + access.token, ...(body ? { "Content-Type": "application/json" } : {}) },
+    });
+    if (result.status === 200 || (method === "POST" && result.status === 201)) {
+      const checked = portfolioSchema.safeParse(await result.json());
+      if (checked.success) return Response.json(checked.data, { status: result.status, headers });
+    }
+    const allowed = errors[result.status];
+    if (allowed) {
+      const code = (await result.json())?.error?.code;
+      if (allowed.includes(code)) return fail(result.status, code);
+    }
+  } catch {
+    // A write whose response is lost must be reconciled using an authorized read.
+  }
+  return fail(503);
+}

@@ -117,6 +117,20 @@ test("production product editors fail closed and leave no mutation controls avai
   expect(await response.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" } });
 });
 
+test("production private portfolio and preview fail closed", async ({ page }) => {
+  for (const path of ["/portfolio", "/portfolio/preview"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", path);
+    await expect(page.getByRole("button", { name: "Save portfolio" })).toHaveCount(0);
+  }
+  const mutation = await page.request.post("/api/portfolio", { headers: { Origin: "http://localhost:3000" } });
+  expect(mutation.status()).toBe(503);
+  expect(mutation.headers()["cache-control"]).toBe("private, no-store");
+  expect(await mutation.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" } });
+});
+
 test("dialog opens from the keyboard, traps focus, and restores it on Escape", async ({ page }) => {
   await page.goto("/design-system");
   const trigger = page.getByRole("button", { name: "Open example dialog" });

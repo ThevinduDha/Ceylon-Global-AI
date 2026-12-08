@@ -27,11 +27,11 @@ const navigation = [
 export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
-export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products" } satisfies WorkspaceLinks;
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio" } satisfies WorkspaceLinks;
 
 export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; links: WorkspaceLinks }) {
   const t = useTranslations("Workspace");
-  const atelier = active === "products";
+  const atelier = active === "products" || active === "portfolio";
 
   return (
     <nav aria-label={t("navigation")} className={atelier ? "space-y-6" : "space-y-5"}>

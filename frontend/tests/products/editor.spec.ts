@@ -48,7 +48,7 @@ test("two owners manage a private draft across retries, concurrent edits, image 
   await activeProducts.click();
   await expect(page).toHaveURL(/\/products$/);
   await expect(activeProducts).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("#workspace-sidebar").getByRole("link", { name: en.Workspace.portfolio, exact: true })).toHaveCount(0);
+  await expect(page.locator("#workspace-sidebar").getByRole("link", { name: en.Workspace.portfolio, exact: true })).toHaveAttribute("href", "/portfolio");
   await page.getByRole("link", { name: e.add }).first().click();
   await expect(page.getByRole("heading", { name: e.add })).toBeVisible();
   await expect(activeProducts).toHaveAttribute("aria-current", "page");

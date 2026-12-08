@@ -242,8 +242,8 @@ async def change_status(connection, business_id, row, status: Status, expected: 
             (status, business_id, row["id"]),
         )
         if status == "archived":
-            # Phase 6.5/6.6 add draft maintenance and edition revocation here,
-            # in this same locked transaction before publishing can be enabled.
+            # The status trigger maintains the draft. Step 6.6 must revoke the
+            # current edition inside this same locked transaction.
             await connection.execute(
                 "UPDATE public.product_images SET state = 'retired' "
                 "WHERE business_id = %s AND product_id = %s AND state = 'pending'",
