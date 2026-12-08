@@ -33,7 +33,12 @@ describe("locale contract", () => {
       expect(message.trim(), key).not.toBe("");
       const expected = reference.get(key)!;
       expect(placeholders(message), key).toEqual(placeholders(expected));
-      if (key !== "Metadata.root.title" && key !== "Landing.footer.copyright") expect(message, key).not.toBe(expected);
+      if (key === "Showcase.platform") {
+        expect(expected, key).toBe("Ceylon Global AI");
+        expect(message, key).toBe(expected);
+      } else if (key !== "Metadata.root.title" && key !== "Landing.footer.copyright") {
+        expect(message, key).not.toBe(expected);
+      }
       const values = Object.fromEntries(placeholders(message).map((name) => [name, name === "highlight" ? (value: ReactNode) => value : 12]));
       const t = createTranslator({ locale, messages: { entry: message }, onError: (error) => { throw error; } });
       expect(t.rich("entry", values), key).toBeTruthy();
