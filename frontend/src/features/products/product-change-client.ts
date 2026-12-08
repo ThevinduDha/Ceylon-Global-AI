@@ -2,7 +2,7 @@ import { productDetailSchema, type ProductDetail } from "./product-contract";
 import { mutationErrorSchema, productFormSchema, productFormValues, type MutationError, type ProductInput } from "./product-edit-contract";
 
 export type ProductAttempt = { path: string; method: "POST" | "PUT" | "DELETE"; body?: object | FormData; key?: string };
-export type ChangeResult = { ok: true; product: ProductDetail } | { ok: false; code: MutationError; uncertain: boolean };
+export type ChangeResult = { ok: true; product: ProductDetail; unpublished?: boolean } | { ok: false; code: MutationError; uncertain: boolean };
 
 export async function productRequest(request: ProductAttempt | { path: string; method: "GET" }): Promise<ChangeResult> {
   const attempt = "body" in request ? request.body : undefined;
@@ -18,7 +18,7 @@ export async function productRequest(request: ProductAttempt | { path: string; m
     const data = await response.json();
     if (response.ok) {
       const parsed = productDetailSchema.safeParse(data?.product ?? data);
-      if (parsed.success) return { ok: true, product: parsed.data };
+      if (parsed.success) return { ok: true, product: parsed.data, ...(data?.portfolio_unpublished === true ? { unpublished: true } : {}) };
     } else {
       const code = mutationErrorSchema.safeParse(data?.error?.code);
       if (code.success) return { ok: false, code: code.data, uncertain: data.uncertain === true };

@@ -22,6 +22,7 @@ export function ProductLifecycle({ product }: { product: ProductDetail }) {
   const [error, setError] = useState<MutationError>();
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [unpublished, setUnpublished] = useState(false);
   const actionClass = "min-h-11 max-w-full whitespace-normal wrap-anywhere text-center";
 
   async function run(status?: ProductDetail["status"]) {
@@ -30,6 +31,7 @@ export function ProductLifecycle({ product }: { product: ProductDetail }) {
     setBusy(true);
     setError(undefined);
     setSaved(false);
+    setUnpublished(false);
     try {
       const result = status ? await productRequest({
         method: "PUT", path: "/api/products/" + current.id + "/status",
@@ -39,6 +41,7 @@ export function ProductLifecycle({ product }: { product: ProductDetail }) {
         setCurrent(result.product);
         setNeedsRefresh(false);
         setSaved(Boolean(status));
+        setUnpublished(Boolean(result.unpublished));
         router.refresh();
         return;
       }
@@ -68,10 +71,10 @@ export function ProductLifecycle({ product }: { product: ProductDetail }) {
       {needsRefresh && <Button variant="outline" className={actionClass} disabled={busy} onClick={() => void run()}>{t("refresh")}</Button>}
     </div>
     {busy && <p role="status" className="text-sm text-muted-foreground">{t("pending")}</p>}
-    {saved && <p role="status" className="text-sm text-muted-foreground">{t("statusSaved")}</p>}
+    {saved && <p role="status" className="text-sm text-muted-foreground">{t("statusSaved")}{unpublished && " " + t("showcaseWithdrawn")}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{t("errors." + error)}</p>}
     <ProductConfirm open={Boolean(target)} onClose={() => setTarget(undefined)} onConfirm={() => { if (target) void run(target); }}
-      title={target ? t("lifecycle." + target) : ""} description={target ? t("lifecycleHelp." + target) : ""}
+      title={target ? t("lifecycle." + target) : ""} description={target ? t("lifecycleHelp." + target) + (target === "archived" ? " " + t("showcaseWithdrawal") : "") : ""}
       label={target ? t("lifecycle." + target) : ""} destructive={target === "archived"} />
   </div>;
 }

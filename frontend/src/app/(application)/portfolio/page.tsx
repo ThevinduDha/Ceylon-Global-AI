@@ -28,9 +28,9 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   if ((draft.kind !== "ready" && draft.kind !== "missing") || (candidates && candidates.kind !== "ready")) {
     return <ProductWorkspace active="portfolio" name={access.name}><ProductIssue kind="unavailable" href="/portfolio" /></ProductWorkspace>;
   }
-  const { Portfolio, Products } = await getMessages();
+  const { Portfolio, Products, Publication, ProductEditor } = await getMessages();
   return <ProductWorkspace active="portfolio" name={access.name}>
-    <NextIntlClientProvider messages={{ Portfolio, Products }}>
+    <NextIntlClientProvider messages={{ Portfolio, Products, Publication, ProductEditor }}>
       <PortfolioEditor initial={draft.kind === "ready" ? draft.data : null} choices={candidates?.choices ?? {}}
         candidates={candidates?.candidates ?? []} next={candidates?.next ?? null} search={query.q} cursor={query.cursor} />
     </NextIntlClientProvider>

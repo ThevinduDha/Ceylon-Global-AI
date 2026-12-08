@@ -395,6 +395,11 @@ async def change_status(request: Request, product_id: str):
         row = await service.owned_product(
             connection, business_id, canonical_id(product_id)
         )
+        unpublished = (
+            update.status == "archived"
+            and row["status"] != "archived"
+            and await service.edition_uses_source(connection, business_id, row["id"])
+        )
         return response(
             ProductMutation(
                 product=await service.change_status(
@@ -403,7 +408,8 @@ async def change_status(request: Request, product_id: str):
                     row,
                     update.status,
                     update.expected_revision,
-                )
+                ),
+                portfolio_unpublished=unpublished,
             )
         )
 
@@ -491,12 +497,11 @@ async def delete_image(request: Request, product_id: str, image_id: str):
         row = await service.owned_product(
             connection, business_id, canonical_id(product_id)
         )
+        product, unpublished = await media.remove(
+            connection, business_id, row, canonical_id(image_id), expected
+        )
         return response(
-            ProductMutation(
-                product=await media.remove(
-                    connection, business_id, row, canonical_id(image_id), expected
-                )
-            )
+            ProductMutation(product=product, portfolio_unpublished=unpublished)
         )
 
 

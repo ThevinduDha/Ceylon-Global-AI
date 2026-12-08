@@ -48,8 +48,9 @@ async def remove(connection, business_id, row, image_id, expected):
     target = await lookup_ready(connection, business_id, row["id"], image_id)
     service.check_revision(row, expected)
     service.check_editable(row)
-    # Future published-edition revocation must run here in
-    # this transaction, including when the current draft differs from the edition.
+    unpublished = await service.edition_uses_source(
+        connection, business_id, row["id"], image_id
+    )
     await retire(connection, business_id, row["id"], image_id, "ready")
     await service.defer_ranks(connection)
     await connection.execute(
@@ -58,7 +59,7 @@ async def remove(connection, business_id, row, image_id, expected):
         (business_id, row["id"], target["position"]),
     )
     updated = await service.advance(connection, business_id, row["id"])
-    return await service.detail(connection, business_id, updated)
+    return await service.detail(connection, business_id, updated), unpublished
 
 
 def pending() -> service.ProductError:
@@ -165,22 +166,26 @@ async def finalize(connection, business_id, row, upload, reservation):
             )
         return obsolete()
 
+    unpublished = False
     if upload.target:
         target = await lookup_ready(connection, business_id, product_id, upload.target)
         position = target["position"]
-        # The retirement trigger clears draft references. Edition revocation belongs here in Step 6.6.
+        unpublished = await service.edition_uses_source(
+            connection, business_id, product_id, upload.target
+        )
         await retire(connection, business_id, product_id, upload.target, "ready")
     else:
         position = len(await service.ready_images(connection, business_id, product_id))
     await connection.execute(
-        "UPDATE public.product_images SET state = 'ready', position = %s "
+        "UPDATE public.product_images SET state = 'ready', position = %s, portfolio_unpublished = %s "
         "WHERE business_id = %s AND product_id = %s AND id = %s AND state = 'pending'",
-        (position, business_id, product_id, reservation["id"]),
+        (position, unpublished, business_id, product_id, reservation["id"]),
     )
     updated = await service.advance(connection, business_id, product_id)
     return ImageMutation(
         product=await service.detail(connection, business_id, updated),
         image_id=reservation["id"],
+        portfolio_unpublished=unpublished,
     )
 
 

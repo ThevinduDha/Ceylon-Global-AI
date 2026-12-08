@@ -205,7 +205,10 @@ def test_openapi_has_all_private_product_operations_and_media_content():
     assert "multipart/form-data" in images["put"]["requestBody"]["content"]
     assert set(schema["paths"]["/me/portfolio"]) == {"get", "post", "put"}
     assert set(schema["paths"]["/me/portfolio/preview"]) == {"get"}
-    assert "/me/portfolio/publish" not in schema["paths"]
+    assert set(schema["paths"]["/me/portfolio/publish"]) == {"post"}
+    assert set(schema["paths"]["/me/portfolio/unpublish"]) == {"post"}
+    public = schema["paths"]["/public/portfolios/{slug}/images/{asset_id}"]
+    assert "image/webp" in public["get"]["responses"]["200"]["content"]
 
 
 @pytest.mark.parametrize("status", [401, 403, 503])

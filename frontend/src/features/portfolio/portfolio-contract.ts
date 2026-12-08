@@ -27,9 +27,16 @@ export const inputSchema = z.strictObject({
   (cover_image_id === null || items.some(({ image_id }) => image_id === cover_image_id)));
 
 export const updateSchema = z.strictObject({ portfolio: inputSchema, expected_revision: revisionSchema });
+export const showcaseSlugSchema = z.string().length(24).regex(/^artisan-[0-9a-f]{16}$/);
+export const approvalTokenSchema = z.string().length(75).regex(/^[A-Za-z0-9_-]{75}$/);
+export const portfolioRevisionSchema = z.strictObject({ expected_revision: revisionSchema });
+export const publishSchema = portfolioRevisionSchema.extend({ approval_token: approvalTokenSchema });
 export const portfolioSchema = inputSchema.safeExtend({
   id: productIdSchema, revision: revisionSchema, created_at: z.iso.datetime({ offset: true }),
-  updated_at: z.iso.datetime({ offset: true }), publication: z.null(),
+  updated_at: z.iso.datetime({ offset: true }),
+  publication: z.strictObject({
+    slug: showcaseSlugSchema, published_at: z.iso.datetime({ offset: true }), has_unpublished_changes: z.boolean(),
+  }).nullable(),
 });
 
 const imageSchema = z.strictObject({
@@ -50,9 +57,38 @@ export const previewSchema = z.strictObject({
     code: z.enum(["TITLE_REQUIRED", "INTRODUCTION_REQUIRED", "PRODUCT_REQUIRED", "ITEM_IMAGE_REQUIRED", "COVER_REQUIRED"]),
     product_id: productIdSchema.nullable().optional(),
   })),
-  approval_token: z.null(), expires_at: z.null(),
+  approval_token: approvalTokenSchema.nullable(), expires_at: z.iso.datetime({ offset: true }).nullable(),
+}).refine(({ issues, approval_token, expires_at }) => issues.length
+  ? approval_token === null && expires_at === null
+  : approval_token !== null && expires_at !== null);
+
+function boundedText(minimum: number, maximum: number) {
+  return z.string().refine((value) => {
+    const length = Array.from(value).length;
+    return length >= minimum && length <= maximum;
+  });
+}
+
+const publicImageSchema = z.strictObject({
+  asset_id: z.uuidv4(), width: z.number().int().min(1).max(1920), height: z.number().int().min(1).max(1920),
+  alt_text: boundedText(0, 160).nullable(),
+});
+export const publicPortfolioSchema = z.strictObject({
+  slug: showcaseSlugSchema, title: boundedText(1, 120), introduction: boundedText(1, 1500),
+  business_name: boundedText(1, 100), cover_image: publicImageSchema,
+  items: z.array(z.strictObject({
+    name: boundedText(1, 120), description: boundedText(0, 2000).nullable(),
+    category: z.enum(categories), craft_type: z.enum(crafts), image: publicImageSchema,
+  })).min(1).max(portfolioLimit),
+}).refine(({ cover_image, items }) => {
+  const images = new Map(items.map(({ image }) => [image.asset_id, image]));
+  const cover = images.get(cover_image.asset_id);
+  return images.size === items.length && cover && cover.width === cover_image.width &&
+    cover.height === cover_image.height && cover.alt_text === cover_image.alt_text;
 });
 
+export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>;
+export type PublicImage = z.infer<typeof publicImageSchema>;
 export type Portfolio = z.infer<typeof portfolioSchema>;
 export type PortfolioInput = z.infer<typeof inputSchema>;
 export type PortfolioPreview = z.infer<typeof previewSchema>;
@@ -61,6 +97,14 @@ export type PortfolioChoice = {
   id: string; name: string; category: (typeof categories)[number];
   images: { id: string; alt_text: string | null }[];
 };
+
+export function showcaseHref(slug: string) {
+  return "/showcase/" + slug;
+}
+
+export function showcaseImageHref(slug: string, asset: string) {
+  return "/api/public/portfolios/" + slug + "/images/" + asset;
+}
 
 export function portfolioInput(draft: Portfolio): PortfolioInput {
   return { title: draft.title, introduction: draft.introduction, cover_image_id: draft.cover_image_id, items: draft.items };

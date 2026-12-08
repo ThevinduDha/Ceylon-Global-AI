@@ -5,7 +5,8 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from functools import partial
+from typing import Any, ClassVar
 from uuid import UUID
 
 import psycopg
@@ -31,6 +32,7 @@ class ProfileDatabaseError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class LocalProfileDatabase:
+    expected_login: ClassVar[str] = LOGIN
     password: SecretStr = field(repr=False)
     host: str = "127.0.0.1"
     port: int = 54322
@@ -42,7 +44,7 @@ class LocalProfileDatabase:
             "127.0.0.1",
             54322,
             "postgres",
-            LOGIN,
+            self.expected_login,
         ):
             raise ProfileDatabaseError("Unapproved local profile database target")
         if not isinstance(self.password, SecretStr):
@@ -79,6 +81,17 @@ class LocalProfileDatabase:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class LocalPublicationDatabase(LocalProfileDatabase):
+    expected_login: ClassVar[str] = "cgai_publication_login"
+    username: str = expected_login
+
+    def connection_options(self) -> dict[str, Any]:
+        options = super(LocalPublicationDatabase, self).connection_options()
+        options["options"] += " -c default_transaction_read_only=on"
+        return options
+
+
 class _LocalConnection(Connection):
     @classmethod
     async def connect(cls, *args: Any, **kwargs: Any) -> "_LocalConnection":
@@ -91,7 +104,7 @@ class _LocalConnection(Connection):
             ) from None
 
 
-async def _require_clean(connection: Connection) -> None:
+async def _require_clean(connection: Connection, login: str = LOGIN) -> None:
     if connection.info.transaction_status != TransactionStatus.IDLE:
         raise ProfileDatabaseError("Profile connection is not idle")
     try:
@@ -104,14 +117,14 @@ async def _require_clean(connection: Connection) -> None:
         raise ProfileDatabaseError(
             "Could not verify profile connection state"
         ) from None
-    if row not in ((LOGIN, LOGIN, None), (LOGIN, LOGIN, "")):
+    if row not in ((login, login, None), (login, login, "")):
         raise ProfileDatabaseError("Unexpected profile connection identity or state")
 
 
-async def _reset(connection: Connection) -> None:
+async def _reset(connection: Connection, login: str = LOGIN) -> None:
     try:
         await connection.execute("DISCARD ALL")
-        await _require_clean(connection)
+        await _require_clean(connection, login)
     except (psycopg.Error, ProfileDatabaseError):
         # psycopg_pool closes a connection whose reset fails.
         raise ProfileDatabaseError("Profile connection reset failed") from None
@@ -125,14 +138,14 @@ async def open_local_profile_pool(
     pool = AsyncConnectionPool(
         connection_class=_LocalConnection,
         kwargs=configuration.connection_options(),
-        name="local-profile",
+        name=configuration.username,
         open=False,
         min_size=1,
         max_size=1,
         max_waiting=4,
         timeout=3,
-        configure=_require_clean,
-        reset=_reset,
+        configure=partial(_require_clean, login=configuration.username),
+        reset=partial(_reset, login=configuration.username),
     )
     try:
         try:

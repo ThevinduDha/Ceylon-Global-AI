@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
@@ -57,12 +57,30 @@ class PortfolioUpdate(StrictModel):
     expected_revision: Revision
 
 
+Slug = Annotated[str, Field(pattern=r"^artisan-[0-9a-f]{16}$")]
+ApprovalToken = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{75}$")]
+
+
+class PortfolioRevision(StrictModel):
+    expected_revision: Revision
+
+
+class PortfolioPublish(PortfolioRevision):
+    approval_token: ApprovalToken
+
+
+class PublicationStatus(StrictModel):
+    slug: Slug
+    published_at: datetime
+    has_unpublished_changes: bool
+
+
 class Portfolio(PortfolioInput):
     id: UUID
     revision: Revision
     created_at: datetime
     updated_at: datetime
-    publication: None = None
+    publication: PublicationStatus | None = None
 
 
 class PreviewImage(StrictModel):
@@ -104,5 +122,42 @@ class PortfolioPreview(StrictModel):
     revision: Revision
     candidate: PreviewCandidate
     issues: list[PreviewIssue]
-    approval_token: None = None
-    expires_at: None = None
+    approval_token: ApprovalToken | None = None
+    expires_at: datetime | None = None
+
+
+ImageEdge = Annotated[int, Field(ge=1, le=1920)]
+
+
+class PublicImage(StrictModel):
+    asset_id: UUID
+    width: ImageEdge
+    height: ImageEdge
+    alt_text: str | None = Field(max_length=160)
+
+
+class PublicItem(StrictModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(max_length=2000)
+    category: Category
+    craft_type: Craft
+    image: PublicImage
+
+
+class PublicPortfolio(StrictModel):
+    slug: Slug
+    title: str = Field(min_length=1, max_length=120)
+    introduction: str = Field(min_length=1, max_length=1500)
+    business_name: str = Field(min_length=1, max_length=100)
+    cover_image: PublicImage
+    items: list[PublicItem] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def check_assets(self):
+        images = {item.image.asset_id: item.image for item in self.items}
+        if (
+            len(images) != len(self.items)
+            or images.get(self.cover_image.asset_id) != self.cover_image
+        ):
+            raise ValueError("Invalid published image selection.")
+        return self

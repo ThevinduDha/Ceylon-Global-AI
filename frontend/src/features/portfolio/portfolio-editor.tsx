@@ -4,37 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { productImageHref } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
 import {
-  chooseImage, inputSchema, moveItem, portfolioInput, portfolioLimit, portfolioSchema, removeItem,
+  chooseImage, inputSchema, moveItem, portfolioInput, portfolioLimit, removeItem,
   type Portfolio, type PortfolioChoice, type PortfolioInput,
 } from "./portfolio-contract";
+import { requestPortfolio } from "./portfolio-request";
+import { PublicationManagement } from "./publication-controls";
 
 const field = "atelier-field w-full min-w-0 min-h-11 rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const action = "min-h-11 max-w-full whitespace-normal wrap-anywhere";
 const empty: PortfolioInput = { title: null, introduction: null, cover_image_id: null, items: [] };
-
-async function request(method: "GET" | "POST" | "PUT", body?: object): Promise<{ draft: Portfolio } | { error: string }> {
-  try {
-    const result = await fetch("/api/portfolio", {
-      method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(12_000),
-      ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}),
-    });
-    const data = await result.json();
-    if (result.ok) {
-      const parsed = portfolioSchema.safeParse(data);
-      if (parsed.success) return { draft: parsed.data } as const;
-    }
-    if (typeof data?.error?.code === "string") return { error: data.error.code } as const;
-  } catch {
-    // The latest saved draft is required after an uncertain update.
-  }
-  return { error: "SERVICE_UNAVAILABLE" } as const;
-}
 
 export function PortfolioEditor({ initial, choices, candidates, next, search, cursor }: {
   initial: Portfolio | null; choices: Record<string, PortfolioChoice>; candidates: string[];
@@ -69,7 +53,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
     setMessage("");
     try {
       const body = checked?.success && saved ? { portfolio: checked.data, expected_revision: saved.revision } : undefined;
-      const result = await request(method, body);
+      const result = await requestPortfolio(method, body);
       if ("error" in result) {
         const destinations = new Map([["AUTH_REQUIRED", "/login"], ["FORBIDDEN", "/login"], ["PROFILE_REQUIRED", "/account"], ["ONBOARDING_REQUIRED", "/onboarding"]]);
         const destination = destinations.get(result.error);
@@ -115,12 +99,16 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
   return <div className="space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0 border-s-2 border-accent ps-4">
-        <p className="mb-1 text-xs font-semibold text-muted-foreground">{t("privateDraft")}</p>
         <h1 className="atelier-display text-3xl/tight sm:text-4xl">{saved?.title ?? t("title")}</h1>
         <p className="mt-2 max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
       </div>
-      {saved && <Link href="/portfolio/preview" prefetch={false} className={buttonVariants({ variant: "outline", className: action })}><Eye aria-hidden="true" />{t("preview")}</Link>}
     </header>
+
+    {saved && <PublicationManagement saved={saved} blocked={busy || recover || dirty}
+      dirty={dirty} onUpdate={(next) => {
+        setSaved(next);
+        setDraft((values) => JSON.stringify(values) === JSON.stringify(portfolioInput(saved)) ? portfolioInput(next) : values);
+      }} />}
 
     <div ref={feedback} tabIndex={-1} className="space-y-3 focus-visible:outline-2 focus-visible:outline-ring">
       {error && <p role="alert" className="border-s-2 border-destructive bg-destructive-soft p-3 text-sm text-destructive">

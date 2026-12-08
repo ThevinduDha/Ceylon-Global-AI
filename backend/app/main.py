@@ -9,6 +9,7 @@ from app.api.router import api_router
 from app.core.config import Settings
 from app.core.profile_database import (
     LocalProfileDatabase,
+    LocalPublicationDatabase,
     ProfileDatabaseError,
     open_local_profile_pool,
 )
@@ -27,6 +28,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             pool = None
             lock = asyncio.Lock()
+            publication_pool = None
+            publication_lock = asyncio.Lock()
 
             async def get_profile_pool():
                 nonlocal pool
@@ -44,6 +47,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     return pool
 
             app.state.get_profile_pool = get_profile_pool
+
+            async def get_publication_pool():
+                nonlocal publication_pool
+                async with publication_lock:
+                    if publication_pool is None:
+                        if not config.local_auth or config.environment != "development":
+                            raise ProfileDatabaseError(
+                                "Local publication access is disabled"
+                            )
+                        publication_pool = await resources.enter_async_context(
+                            open_local_profile_pool(
+                                LocalPublicationDatabase(config.publication_db_password)
+                            )
+                        )
+                    return publication_pool
+
+            app.state.get_publication_pool = get_publication_pool
             yield
 
     api = FastAPI(

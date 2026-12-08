@@ -223,6 +223,20 @@ async def advance(connection: Connection, business_id: UUID, product_id: UUID):
     )
 
 
+async def edition_uses_source(
+    connection, business_id, product_id, image_id=None
+) -> bool:
+    return (
+        await one(
+            connection,
+            "SELECT portfolio_id FROM public.portfolio_publication_assets "
+            "WHERE business_id = %s AND product_id = %s AND image_id = coalesce(%s, image_id)",
+            (business_id, product_id, image_id),
+        )
+        is not None
+    )
+
+
 async def change_status(connection, business_id, row, status: Status, expected: int):
     check_revision(row, expected)
     allowed = {
@@ -242,8 +256,7 @@ async def change_status(connection, business_id, row, status: Status, expected: 
             (status, business_id, row["id"]),
         )
         if status == "archived":
-            # The status trigger maintains the draft. Step 6.6 must revoke the
-            # current edition inside this same locked transaction.
+            # The status trigger maintains the draft and revokes the affected edition.
             await connection.execute(
                 "UPDATE public.product_images SET state = 'retired' "
                 "WHERE business_id = %s AND product_id = %s AND state = 'pending'",

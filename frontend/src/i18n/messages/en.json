@@ -76,6 +76,8 @@
       "archived": "Archive",
       "draft": "Restore as draft"
     },
+    "showcaseWithdrawal": "If this product or photo appears in the public showcase, the showcase will be unpublished.",
+    "showcaseWithdrawn": "The public showcase was unpublished.",
     "lifecycleHelp": {
       "active": "The product becomes active in your private catalogue. It will remain private.",
       "archived": "Archived products stay in your catalogue. Restore this product as a draft before editing it again.",
@@ -961,6 +963,53 @@
     "verify": "Verify email",
     "forgot": "Forgot password",
     "reset": "Reset password"
+  },
+  "Publication": {
+    "status": "Showcase publication",
+    "private": "Private draft",
+    "published": "Published",
+    "unpublished": "Unpublished",
+    "changes": "Unpublished changes",
+    "saveFirst": "Save your draft before reviewing it for publication.",
+    "publishedHelp": "Buyers see the last approved edition. Saved edits stay private until you approve a new edition.",
+    "privateHelp": "Review the saved collection before sharing it with buyers.",
+    "review": "Review for publication",
+    "reviewUpdate": "Review and publish updates",
+    "view": "View public showcase",
+    "copy": "Copy public link",
+    "copied": "Public link copied.",
+    "copyManual": "Select and copy the public link below.",
+    "publicLink": "Public showcase link",
+    "unpublish": "Unpublish",
+    "unpublishConfirm": "The showcase and its images will become unavailable through this link. Your private draft stays saved. Downloaded images and other copies can still exist.",
+    "approval": "Confirm what buyers will see",
+    "publicFields": "The business name, portfolio title and introduction, and the products, descriptions, craft details and photos shown above will become public. Check the text and photos for personal information before sharing.",
+    "approve": "Approve and publish",
+    "publishUpdate": "Approve and publish update",
+    "publishConfirm": "Publish this exact preview for anyone with the public link? A new approval is required when the reviewed content changes.",
+    "publishedNow": "The approved edition is published.",
+    "unpublishedNow": "The public showcase is now unavailable.",
+    "statusChecked": "Publication status checked.",
+    "working": "Checking publication…",
+    "checkStatus": "Check current publication status",
+    "refreshPreview": "Review the latest preview",
+    "errors": {
+      "PREVIEW_STALE": "This preview changed or expired. Review the latest preview and approve it again.",
+      "PORTFOLIO_NOT_READY": "The saved collection needs changes before it can be published.",
+      "PORTFOLIO_VERSION_CONFLICT": "The portfolio changed. Check its current publication status before trying again.",
+      "SERVICE_UNAVAILABLE": "The result could not be confirmed. Check the current publication status before retrying."
+    }
+  },
+  "Showcase": {
+    "platform": "Ceylon Global AI",
+    "attribution": "Presented with Ceylon Global AI",
+    "collection": "The collection",
+    "untitled": "Untitled collection",
+    "noPhoto": "Photo unavailable",
+    "empty": "There are no products in this collection.",
+    "unavailable": "Showcase unavailable",
+    "unavailableHelp": "This link does not open a current showcase.",
+    "temporarilyUnavailable": "The showcase could not be loaded. Please refresh the page in a moment."
   },
   "Portfolio": {
     "privateDraft": "Private draft",

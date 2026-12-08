@@ -1,3 +1,7 @@
 import { portfolioHandler } from "@/features/portfolio/server/portfolio-api";
 
-export { portfolioHandler as GET, portfolioHandler as POST, portfolioHandler as PUT };
+function handle(request: Request) {
+  return portfolioHandler(request);
+}
+
+export { handle as GET, handle as POST, handle as PUT };

@@ -14,6 +14,7 @@ from app.schemas.portfolio import (
     PreviewImage,
     PreviewIssue,
     PreviewItem,
+    PublicationStatus,
 )
 
 DRAFT_COLUMNS = (
@@ -22,24 +23,28 @@ DRAFT_COLUMNS = (
 
 
 async def read(connection: Connection, business_id: UUID) -> Portfolio:
-    rows = await service.many(
-        connection,
-        """SELECT p.id, p.title, p.introduction, p.cover_image_id, p.revision,
-                  p.created_at, p.updated_at, i.product_id, i.image_id
-           FROM public.portfolios p LEFT JOIN public.portfolio_items i
-             ON (i.business_id, i.portfolio_id) = (p.business_id, p.id)
-           WHERE p.business_id = %s ORDER BY i.position""",
-        (business_id,),
-    )
-    if not rows:
-        raise service.missing()
+    rows = await load_rows(connection, business_id)
     fields = {key: rows[0][key] for key in DRAFT_COLUMNS.split(", ")}
+    first = rows[0]
+    publication = None
+    if first["published_at"] is not None:
+        publication = PublicationStatus(
+            slug=first["slug"],
+            published_at=first["published_at"],
+            has_unpublished_changes=(
+                candidate_fingerprint(project(rows).candidate)
+                != first["candidate_fingerprint"]
+            ),
+        )
     return Portfolio(
         **fields,
+        publication=publication,
         items=[
-            PortfolioItem(product_id=r["product_id"], image_id=r["image_id"])
+            PortfolioItem(
+                product_id=r["selected_product"], image_id=r["selected_image"]
+            )
             for r in rows
-            if r["product_id"] is not None
+            if r["selected_product"] is not None
         ],
     )
 
@@ -186,20 +191,33 @@ def project(rows: list[dict]) -> PortfolioPreview:
     )
 
 
-async def preview(connection: Connection, business_id: UUID) -> PortfolioPreview:
+def candidate_fingerprint(candidate: PreviewCandidate) -> bytes:
+    return service.fingerprint(candidate.model_dump(mode="json"))
+
+
+async def load_rows(connection: Connection, business_id: UUID) -> list[dict]:
     rows = await service.many(
         connection,
-        """SELECT d.title, d.introduction, d.cover_image_id, d.revision,
+        """SELECT d.id, d.slug, d.title, d.introduction, d.cover_image_id, d.revision,
+                  d.created_at, d.updated_at, e.published_at, e.candidate_fingerprint,
+                  e.approved_revision, e.approval_digest,
+                  s.product_id AS selected_product, s.image_id AS selected_image,
                   b.name AS business_name, p.id AS product_id, p.name, p.description,
-                  p.category, p.craft_type, i.id AS image_id, i.width, i.height, i.alt_text
+                  p.category, p.craft_type, i.id AS image_id, i.width, i.height, i.alt_text,
+                  i.object_key, i.byte_size
            FROM public.portfolios d JOIN public.business_profiles b ON b.id = d.business_id
-           LEFT JOIN (public.portfolio_items s JOIN public.products p
-               ON (p.business_id, p.id) = (s.business_id, s.product_id) AND p.status = 'active')
+           LEFT JOIN public.portfolio_publications e
+             ON (e.business_id, e.portfolio_id) = (d.business_id, d.id)
+           LEFT JOIN public.portfolio_items s
              ON (s.business_id, s.portfolio_id) = (d.business_id, d.id)
+           LEFT JOIN public.products p
+             ON (p.business_id, p.id) = (s.business_id, s.product_id) AND p.status = 'active'
            LEFT JOIN public.product_images i
              ON (i.business_id, i.product_id, i.id) = (s.business_id, s.product_id, s.image_id)
-             AND i.state = 'ready'
+             AND i.state = 'ready' AND p.id IS NOT NULL
            WHERE d.business_id = %s ORDER BY s.position""",
         (business_id,),
     )
-    return project(rows)
+    if not rows:
+        raise service.missing()
+    return rows

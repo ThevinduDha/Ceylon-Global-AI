@@ -79,7 +79,7 @@ export async function loadProduct(token: string, id: string) {
 
 const imageLimit = 2 * 1024 * 1024;
 
-async function verifiedWebp(response: Response) {
+export async function verifiedWebp(response: Response) {
   const length = Number(response.headers.get("content-length"));
   if (response.headers.get("content-type") !== "image/webp" ||
       !Number.isInteger(length) || length < 20 || length > imageLimit || !response.body) return null;

@@ -100,7 +100,7 @@ test("verified portfolio owner curates a collection and sees the saved private p
   await page.getByRole("button", { name: ta.Navigation.language }).click();
   await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("link", { name: t.preview, exact: true }).click();
+  await page.getByRole("link", { name: en.Publication.review, exact: true }).click();
   await expect(page.getByText(t.privatePreview)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Indigo and Loom · Collection" })).toBeVisible();
   await expect(page.getByText("An unsaved review note.")).toHaveCount(0);

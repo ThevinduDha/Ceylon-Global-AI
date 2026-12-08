@@ -25,7 +25,10 @@ const initial: Portfolio = {
 const translations = en.Portfolio;
 
 function editor(draft: Portfolio | null, products = [one, two]) {
-  return render(<NextIntlClientProvider locale="en" messages={{ Portfolio: translations, Products: en.Products }}>
+  return render(<NextIntlClientProvider locale="en" messages={{
+    Portfolio: translations, Products: en.Products, Publication: en.Publication,
+    ProductEditor: en.ProductEditor, Accessibility: en.Accessibility,
+  }}>
     <PortfolioEditor initial={draft} choices={choices} candidates={products} next={null} search="" />
   </NextIntlClientProvider>);
 }
@@ -50,7 +53,7 @@ it("announces initialization in progress until the authorized draft arrives", as
     expect(initialize).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(translations.working);
     respond(Response.json(initial, { status: 201 }));
-    expect(await screen.findByRole("link", { name: translations.preview })).toBeVisible();
+    expect(await screen.findByRole("link", { name: en.Publication.review })).toBeVisible();
   } finally { mock.mockRestore(); }
 });
 
@@ -99,7 +102,7 @@ it("matches message keys and substitutions and rejects unapproved preview fields
   expect(shape(ta.Portfolio)).toEqual(shape(en.Portfolio));
   expect(inputSchema.safeParse({ title: null, introduction: null, cover_image_id: image, items: [] }).success).toBe(false);
   const preview = { revision: 1, candidate: { title: null, introduction: null, business_name: "Atelier", cover_image: null, items: [] },
-    issues: [], approval_token: null, expires_at: null };
+    issues: [{ code: "TITLE_REQUIRED" }], approval_token: null, expires_at: null };
   expect(previewSchema.safeParse(preview).success).toBe(true);
   expect(previewSchema.safeParse({ ...preview, candidate: { ...preview.candidate, production_cost: "12.00" } }).success).toBe(false);
 });

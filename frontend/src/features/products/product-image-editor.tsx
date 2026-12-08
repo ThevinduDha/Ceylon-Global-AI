@@ -138,7 +138,11 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
     try {
       if (recover || !attempt) { await refresh(attempt); return; }
       const result = await productRequest(attempt.request);
-      if (result.ok) { accept(result.product, attempt.kind); return; }
+      if (result.ok) {
+        accept(result.product, attempt.kind);
+        if (result.unpublished) setMessage("showcaseWithdrawn");
+        return;
+      }
       showError(result.code);
       if (attempt.request.key && (result.uncertain || result.code === "REQUEST_IN_PROGRESS" || (pending && result.code === "RATE_LIMITED"))) {
         setPending(attempt);
@@ -229,6 +233,7 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
         {replace ? t("replacementTitle", { number: replace.position + 1 }) : t("choosePhoto")}
       </label>
       <p id="product-image-rules" className="max-w-prose text-sm/relaxed text-muted-foreground">{t("uploadHelp")}</p>
+      {replace && <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("showcaseWithdrawal")}</p>}
       <input id="product-image-file" ref={picker} type="file" accept={imageAccept} disabled={disabled}
         aria-describedby="product-image-rules" className="block min-h-11 w-full min-w-0 rounded-md text-sm file:me-2 file:min-h-11 file:max-w-full file:rounded-md file:border file:bg-background file:px-3 focus-visible:outline-2 focus-visible:outline-ring"
         onChange={(event) => void choose(event.target.files)} />
@@ -258,7 +263,7 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
       {needsRefresh && <Button variant="outline" className={actionClass} disabled={busy || blocked}
         onClick={() => void perform(pending, true)}>{t("refresh")}</Button>}
     </div>}
-    <ProductConfirm open={Boolean(remove)} onClose={() => setRemove(undefined)} title={t("removeTitle")} description={t("removeHelp")}
+    <ProductConfirm open={Boolean(remove)} onClose={() => setRemove(undefined)} title={t("removeTitle")} description={t("removeHelp") + " " + t("showcaseWithdrawal")}
       label={t("remove")} destructive onConfirm={() => {
         if (!remove) return;
         void perform({ kind: "remove", request: { method: "DELETE", path: path + "/" + remove.id + "?expected_revision=" + product.revision },

@@ -3,7 +3,9 @@ import "server-only";
 import { serverAuthFetch } from "@/lib/supabase/server";
 import { loadProduct, loadProductAccess, localProductUrl, readPrivateProductApi } from "@/features/products/server/product-read";
 import { productPageSchema, productQueryString, type ProductQuery } from "@/features/products/product-contract";
-import { portfolioSchema, previewSchema, updateSchema, type PortfolioChoice } from "../portfolio-contract";
+import {
+  portfolioRevisionSchema, portfolioSchema, previewSchema, publishSchema, updateSchema, type PortfolioChoice,
+} from "../portfolio-contract";
 
 export function loadPortfolio(token: string) {
   return readPrivateProductApi(token, "/me/portfolio", portfolioSchema);
@@ -39,7 +41,7 @@ export async function loadChoices(token: string, selected: string[], query: Prod
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 const errors: Record<number, string[]> = {
   401: ["AUTH_REQUIRED"], 403: ["FORBIDDEN"], 404: ["RESOURCE_NOT_FOUND"],
-  409: ["PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "PORTFOLIO_VERSION_CONFLICT"],
+  409: ["PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "PORTFOLIO_VERSION_CONFLICT", "PREVIEW_STALE", "PORTFOLIO_NOT_READY"],
   413: ["PAYLOAD_TOO_LARGE"], 415: ["UNSUPPORTED_MEDIA_TYPE"], 422: ["VALIDATION_ERROR"],
 };
 
@@ -67,8 +69,9 @@ async function readRequest(request: Request, limit: number) {
   } finally { reader.releaseLock(); }
 }
 
-export async function portfolioHandler(request: Request) {
+export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish") {
   const method = request.method;
+  if (operation && method !== "POST") return fail(405);
   if (method !== "GET" && request.headers.get("origin") !== "http://localhost:3000") return fail(403);
   const access = await loadProductAccess();
   if (access.kind === "unavailable") return fail(503);
@@ -79,14 +82,16 @@ export async function portfolioHandler(request: Request) {
   if (new URL(request.url).search) return fail(422);
   let body: string | undefined;
   if (method !== "GET") {
+    const schema = operation === "publish" ? publishSchema : operation === "unpublish" ? portfolioRevisionSchema
+      : method === "PUT" ? updateSchema : null;
     const content = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     const encoding = request.headers.get("content-encoding");
-    if ((encoding && encoding !== "identity") || (method === "PUT" && content !== "application/json")) return fail(415);
+    if ((encoding && encoding !== "identity") || (schema && content !== "application/json")) return fail(415);
     try {
-      const raw = await readRequest(request, method === "PUT" ? 32 * 1024 : 0);
-      if (raw === null) return fail(method === "PUT" ? 413 : 422);
-      if (method === "PUT") {
-        const checked = updateSchema.safeParse(JSON.parse(raw));
+      const raw = await readRequest(request, operation ? 1024 : schema ? 32 * 1024 : 0);
+      if (raw === null) return fail(schema ? 413 : 422);
+      if (schema) {
+        const checked = schema.safeParse(JSON.parse(raw));
         if (!checked.success) return fail(422);
         body = JSON.stringify(checked.data);
       }
@@ -94,10 +99,10 @@ export async function portfolioHandler(request: Request) {
   }
 
   try {
-    const result = await serverAuthFetch(localProductUrl("/me/portfolio"), {
+    const result = await serverAuthFetch(localProductUrl("/me/portfolio" + (operation ? "/" + operation : "")), {
       method, body, headers: { Authorization: "Bearer " + access.token, ...(body ? { "Content-Type": "application/json" } : {}) },
     });
-    if (result.status === 200 || (method === "POST" && result.status === 201)) {
+    if (result.status === 200 || (!operation && method === "POST" && result.status === 201)) {
       const checked = portfolioSchema.safeParse(await result.json());
       if (checked.success) return Response.json(checked.data, { status: result.status, headers });
     }
