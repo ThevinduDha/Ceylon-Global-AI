@@ -1,0 +1,167 @@
+import { ArrowRight, ChevronDown, Package, Search, SlidersHorizontal, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+
+import { EmptyState } from "@/components/shared/empty-state";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  categories, crafts, hasProductFilters, productImageHref, productListHref, productQueryString,
+  sorts, statusFilters, type ProductPage, type ProductQuery, type ProductSummary,
+} from "./product-contract";
+import { ProductPhoto } from "./product-media";
+
+export function ProductStatus({ status }: { status: ProductSummary["status"] }) {
+  const t = useTranslations("Products");
+  return <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground">
+    <span aria-hidden="true" className={status === "active" ? "size-1.5 shrink-0 rounded-full bg-success"
+      : status === "draft" ? "size-1.5 shrink-0 rounded-full bg-warning" : "size-1.5 shrink-0 rounded-full bg-muted-foreground"} />
+    {t(`status.${status}`)}
+  </span>;
+}
+
+const selectClass = "min-h-11 w-full min-w-0 rounded-md border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const actionClass = "min-h-11 max-w-full py-2 text-center whitespace-normal";
+
+export function ProductFilters({ query }: { query: ProductQuery }) {
+  const t = useTranslations("Products");
+  const applied = [
+    query.q && { label: query.q, next: { q: "" } },
+    query.category && { label: t(`categories.${query.category}`), next: { category: undefined } },
+    query.craft_type && { label: t(`crafts.${query.craft_type}`), next: { craft_type: undefined } },
+    query.status !== "current" && { label: t(`status.${query.status}`), next: { status: "current" as const } },
+  ];
+  return (
+    <form key={productQueryString(query)} action="/products" method="get" aria-label={t("filters")}
+      className="@container min-w-0 space-y-2.5 border-b border-t py-3">
+      <div className="grid min-w-0 items-start gap-2.5 @xs:grid-cols-2 @3xl:grid-cols-[minmax(7rem,1fr)_minmax(0,10rem)_minmax(0,11rem)_auto_auto]">
+        <div className="relative min-w-0 @xs:col-span-2 @3xl:col-span-1">
+          <Label htmlFor="product-search" className="sr-only">{t("search")}</Label>
+          <Search className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" name="q" id="product-search" defaultValue={query.q} maxLength={200}
+            placeholder={t("searchPlaceholder")} className="min-h-11 min-w-0 rounded-md bg-card ps-9 dark:bg-card" />
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor="product-status" className="sr-only">{t("lifecycle")}</Label>
+          <select className={selectClass} id="product-status" name="status" defaultValue={query.status}>
+            {statusFilters.map((value) => <option key={value} value={value}>{t(`status.${value}`)}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor="product-sort" className="sr-only">{t("sortLabel")}</Label>
+          <select className={selectClass} id="product-sort" name="sort" defaultValue={query.sort}>
+            {sorts.map((value) => <option key={value} value={value}>{t(`sorts.${value}`)}</option>)}
+          </select>
+        </div>
+      <details className="atelier-filters group relative min-w-0 @xs:open:col-span-2 @3xl:open:col-span-1">
+        <summary className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />{t("filterOptions")}
+          <ChevronDown className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="mt-2 grid gap-2.5 rounded-md border bg-card p-3 @lg:grid-cols-2 @3xl:absolute @3xl:end-0 @3xl:z-20 @3xl:w-96 @3xl:shadow-md">
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="product-category">{t("category")}</Label>
+          <select className={selectClass} id="product-category" name="category" defaultValue={query.category ?? ""}>
+            <option value="">{t("anyCategory")}</option>
+            {categories.map((value) => <option key={value} value={value}>{t(`categories.${value}`)}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="product-craft">{t("craftType")}</Label>
+          <select className={selectClass} id="product-craft" name="craft_type" defaultValue={query.craft_type ?? ""}>
+            <option value="">{t("anyCraft")}</option>
+            {crafts.map((value) => <option key={value} value={value}>{t(`crafts.${value}`)}</option>)}
+          </select>
+        </div>
+        </div>
+      </details>
+        <Button type="submit" variant="outline" className={actionClass + " bg-card border-input"}>{t("apply")}</Button>
+      </div>
+      {(applied.some(Boolean) || query.sort !== "recently_updated" || query.cursor) &&
+        <div className="flex min-w-0 flex-wrap items-start gap-1.5" role="group" aria-label={t("appliedFilters")}>
+          {applied.map((entry, index) => entry &&
+            <Link key={index} prefetch={false} href={productListHref({ ...query, ...entry.next, cursor: undefined })}
+              aria-label={t("removeFilter", { filter: entry.label })}
+              className="flex min-h-11 max-w-full items-center gap-1.5 rounded-md bg-muted px-2.5 text-sm wrap-anywhere hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
+              <span className="min-w-0">{entry.label}</span><X className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>)}
+          <Link prefetch={false} href="/products" className={buttonVariants({ variant: "ghost", className: actionClass })}>{t("clear")}</Link>
+        </div>}
+    </form>
+  );
+}
+
+export function ProductCard({ product, search }: { product: ProductSummary; search: string }) {
+  const t = useTranslations("Products");
+  const image = product.primary_image;
+  return (
+    <article className="atelier-card group relative flex h-full min-w-0 flex-col border-b pb-4 motion-safe:transition-colors motion-safe:duration-150 hover:border-primary">
+      <ProductPhoto key={image?.id} src={image ? productImageHref(product.id, image.id) : undefined}
+        alt="" unavailable={t("imageUnavailable")} fit="contain"
+        sizes="(min-width: 1600px) 21vw, (min-width: 1024px) 27vw, (min-width: 640px) 44vw, 100vw"
+        className="atelier-card-photo aspect-4/5 rounded-md ring-1 ring-inset ring-border" />
+      <div className="flex flex-1 flex-col items-start gap-2 pt-3.5">
+        <p className="text-xs/relaxed font-medium text-muted-foreground">{t(`categories.${product.category}`)}</p>
+        <h3 className="text-lg/snug font-semibold wrap-anywhere">
+          <Link prefetch={false} href={"/products/" + product.id + search}
+            className="rounded-sm underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            {product.name}
+          </Link>
+        </h3>
+        <div className="mt-auto flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-1.5">
+          <p className="text-sm text-muted-foreground">{t(`crafts.${product.craft_type}`)}</p>
+          <ProductStatus status={product.status} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ProductResults({ data, query }: { data: ProductPage; query: ProductQuery }) {
+  const t = useTranslations("Products");
+  const editor = useTranslations("ProductEditor");
+  if (!data.items.length) {
+    const filtered = hasProductFilters(query) || Boolean(query.cursor);
+    return <EmptyState title={t(filtered ? "noMatches" : "empty")}
+      description={t(filtered ? "noMatchesDescription" : "emptyDescription")}
+      icon={filtered ? <Search /> : <Package />}
+      action={<Link prefetch={false} href={filtered ? "/products" : "/products/new"}
+        className={buttonVariants({ variant: "outline", className: actionClass })}>{filtered ? t("clear") : editor("add")}</Link>} />;
+  }
+  return (
+    <section aria-labelledby="product-collection" className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="product-collection" className="sr-only">{t("collection")}</h2>
+        <p className="text-sm text-muted-foreground">{t("pageCount", { count: data.items.length })}</p>
+      </div>
+      <ul className="atelier-grid grid gap-x-5 gap-y-7">
+        {data.items.map((product) => (
+          <li key={product.id} className="min-w-0"><ProductCard product={product} search={productQueryString(query)} /></li>
+        ))}
+      </ul>
+      {(query.cursor || data.next_cursor) && <nav aria-label={t("pagination")} className="flex flex-wrap justify-end gap-2 border-t pt-4">
+        {query.cursor && <Link prefetch={false} href={productListHref({ ...query, cursor: undefined })}
+          className={buttonVariants({ variant: "outline", className: actionClass })}>{t("firstPage")}</Link>}
+        {data.next_cursor && <Link prefetch={false} href={productListHref({ ...query, cursor: data.next_cursor })}
+          className={buttonVariants({ variant: "outline", className: actionClass })}>
+          {t("nextPage")}<ArrowRight aria-hidden="true" />
+        </Link>}
+      </nav>}
+    </section>
+  );
+}
+
+export function ProductCatalogueSkeleton() {
+  const t = useTranslations("Products");
+  return <section role="status" className="space-y-4">
+    <p className="text-sm text-muted-foreground">{t("loading")}</p>
+    <div aria-hidden="true" className="atelier-grid grid gap-x-5 gap-y-7">
+      {[0, 1, 2].map((slot) => <div key={slot} className="space-y-3 border-b pb-4">
+        <div className="atelier-photo aspect-4/5 rounded-md" />
+        <div className="h-4 w-2/3 bg-muted" />
+        <div className="h-3 w-1/3 bg-muted" />
+      </div>)}
+    </div>
+  </section>;
+}

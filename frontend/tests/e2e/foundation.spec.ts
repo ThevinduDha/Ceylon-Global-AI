@@ -102,6 +102,35 @@ test("production onboarding fails closed without the approved local Auth mode", 
   expect(denied.headers()["cache-control"]).toBe("private, no-store");
 });
 
+test("production product editors fail closed and leave no mutation controls available", async ({ page }) => {
+  const product = "d700f0c5-13bb-456c-8b75-3827e802e389";
+  for (const path of ["/products/new", "/products/" + product + "/edit"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Products are temporarily unavailable");
+    await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", path);
+    await expect(page.getByLabel("Product name")).toHaveCount(0);
+  }
+  const response = await page.request.post("/api/products", { headers: { Origin: "http://localhost:3000" }, data: {} });
+  expect(response.status()).toBe(503);
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
+  expect(await response.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" } });
+});
+
+test("production private portfolio and preview fail closed", async ({ page }) => {
+  for (const path of ["/portfolio", "/portfolio/preview"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute("href", path);
+    await expect(page.getByRole("button", { name: "Save portfolio" })).toHaveCount(0);
+  }
+  const mutation = await page.request.post("/api/portfolio", { headers: { Origin: "http://localhost:3000" } });
+  expect(mutation.status()).toBe(503);
+  expect(mutation.headers()["cache-control"]).toBe("private, no-store");
+  expect(await mutation.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" } });
+});
+
 test("dialog opens from the keyboard, traps focus, and restores it on Escape", async ({ page }) => {
   await page.goto("/design-system");
   const trigger = page.getByRole("button", { name: "Open example dialog" });

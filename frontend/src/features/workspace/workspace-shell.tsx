@@ -23,13 +23,14 @@ type WorkspaceShellProps = {
 
 function WorkspaceSidebarContent({ active, links, workspaceName }: Pick<WorkspaceShellProps, "active" | "links" | "workspaceName">) {
   const t = useTranslations("Workspace");
+  const atelier = active === "products" || active === "portfolio";
   return (
-    <div className="space-y-5">
-      <div className="border-b px-2.5 pb-4">
-        <BrandLogo />
-        <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere">
+    <div className={atelier ? "space-y-6" : "space-y-5"}>
+      <div className={atelier ? "border-b px-2.5 pb-5" : "border-b px-2.5 pb-4"}>
+        <BrandLogo editorial={atelier} />
+        {!atelier && <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere">
           {workspaceName ?? t("workspace")}
-        </p>
+        </p>}
       </div>
       <WorkspaceNavigation active={active} links={links} />
     </div>
@@ -38,13 +39,15 @@ function WorkspaceSidebarContent({ active, links, workspaceName }: Pick<Workspac
 
 function WorkspaceHeader({ active, links, workspaceName, accountName, accountAction, preview }: Omit<WorkspaceShellProps, "children">) {
   const t = useTranslations("Workspace");
+  const atelier = active === "products" || active === "portfolio";
   return (
-    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <WorkspaceMobileNavigation title={t("navigation")}>
+    <header className={cn("flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8",
+      atelier && "min-h-14 bg-background py-1.5 xl:px-10")}>
+      <div className={cn("flex min-w-0 flex-1 items-center gap-2", atelier && "min-w-[min(100%,9rem)]")}>
+        <WorkspaceMobileNavigation title={t("navigation")} atelier={atelier}>
           <WorkspaceSidebarContent active={active} links={links} workspaceName={workspaceName} />
         </WorkspaceMobileNavigation>
-        <p className="min-w-0 text-sm font-semibold wrap-anywhere">
+        <p className={cn("min-w-0 text-sm font-semibold wrap-anywhere", atelier && "font-medium")}>
           <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")} <span aria-hidden="true">/</span>{" "}</span>
           {t(active)}
         </p>
@@ -64,18 +67,22 @@ function WorkspaceHeader({ active, links, workspaceName, accountName, accountAct
 export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const a11y = useTranslations("Accessibility");
   const t = useTranslations("Workspace");
+  const atelier = props.active === "products" || props.active === "portfolio";
   return (
-    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15rem,21vw,18rem)_minmax(0,1fr)]">
+    <div className={cn("min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15rem,21vw,18rem)_minmax(0,1fr)]",
+      atelier && "product-atelier lg:grid-cols-[14.5rem_minmax(0,1fr)]")}>
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>
-      <aside id="workspace-sidebar" className="sticky top-0 hidden max-h-dvh flex-col overflow-y-auto overscroll-contain border-e bg-card px-3 py-5 lg:flex">
+      <aside id="workspace-sidebar" className={cn("sticky top-0 hidden max-h-dvh flex-col overflow-y-auto overscroll-contain border-e bg-card px-3 py-5 lg:flex",
+        atelier && "atelier-chrome py-6")}>
         <WorkspaceSidebarContent active={props.active} links={props.links} workspaceName={props.workspaceName} />
         {props.preview && <p className="mt-5 border-t px-2.5 pt-4 text-xs font-medium text-muted-foreground">{t("previewLabel")}</p>}
       </aside>
       <div className="min-w-0">
         <WorkspaceHeader {...props} />
-        <PageShell id="workspace-content" tabIndex={-1} className="py-6 wrap-anywhere sm:py-9 lg:py-10" containerClassName="space-y-7 md:space-y-9">
+        <PageShell id="workspace-content" tabIndex={-1} className={cn("py-6 wrap-anywhere sm:py-9 lg:py-10", atelier && "sm:py-8 lg:py-9")}
+          containerClassName={atelier ? "max-w-[95rem] space-y-6 md:space-y-8" : "space-y-7 md:space-y-9"}>
           {children}
         </PageShell>
       </div>

@@ -2,9 +2,15 @@ from fastapi import APIRouter
 
 from app.api.routes.business import router as business_router
 from app.api.routes.health import router as health_router
+from app.api.routes.portfolio import router as portfolio_router
+from app.api.routes.products import router as products_router
 from app.api.routes.profile import router as profile_router
+from app.api.routes.public_portfolios import router as public_portfolios_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(profile_router)
 api_router.include_router(business_router)
+api_router.include_router(products_router)
+api_router.include_router(portfolio_router)
+api_router.include_router(public_portfolios_router)

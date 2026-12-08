@@ -7,8 +7,30 @@ import uvicorn
 
 
 def main() -> None:
+    application = "app.main:app"
+    if sys.argv[1:] == ["--product-storage"]:
+        from app.core.config import Settings
+        from app.main import create_app
+        from scripts.product_storage_cli import local_storage_secret
+        from scripts.smoke_local_supabase_auth import SmokeTestError
+
+        try:
+            settings = Settings()
+            if not settings.local_auth or settings.environment != "development":
+                raise SmokeTestError(
+                    "Enable the existing local account flow before product Storage."
+                )
+            application = create_app(
+                settings.model_copy(
+                    update={
+                        "local_product_storage_secret": local_storage_secret(),
+                    }
+                )
+            )
+        except SmokeTestError as exc:
+            raise SystemExit(str(exc)) from None
     server = uvicorn.Server(
-        uvicorn.Config("app.main:app", host="127.0.0.1", port=8000, access_log=False)
+        uvicorn.Config(application, host="127.0.0.1", port=8000, access_log=False)
     )
     loop = (
         asyncio.SelectorEventLoop()
