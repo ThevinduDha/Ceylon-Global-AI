@@ -75,7 +75,7 @@ test("protected catalogue, filters, detail and private gallery with Owner A", as
   await expect(page.getByRole("link", { name: longName })).toBeVisible();
   const sidebar = page.locator("#workspace-sidebar");
   await expect(sidebar.getByRole("link", { name: en.Workspace.overview })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: en.Workspace.products, exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: en.Workspace.products, exact: true })).toHaveAttribute("aria-current", "page");
   await expect(sidebar.getByRole("link", { name: en.Workspace.portfolio, exact: true })).toHaveCount(0);
 
   await page.getByRole("link", { name: en.Products.nextPage }).click();
@@ -86,11 +86,14 @@ test("protected catalogue, filters, detail and private gallery with Owner A", as
   await expect(page.getByText("20 products on this page")).toBeVisible();
 
   await page.getByRole("searchbox").fill("ÉCHARPE");
+  await page.getByText(en.Products.filterOptions, { exact: true }).click();
   await page.getByLabel(en.Products.category, { exact: true }).selectOption("accessory");
   await page.getByLabel(en.Products.lifecycle).selectOption("active");
   await page.getByLabel(en.Products.sortLabel).selectOption("oldest");
   await page.getByRole("button", { name: en.Products.apply }).click();
-  await expect(page).toHaveURL(/category=accessory.*status=active.*sort=oldest/);
+  await expect(page).toHaveURL((url) => Object.entries({
+    category: "accessory", status: "active", sort: "oldest",
+  }).every(([key, value]) => url.searchParams.get(key) === value));
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expect(page.getByText("1 product on this page")).toBeVisible();
   await expect(page.getByRole("link", { name: en.Products.nextPage })).toHaveCount(0);

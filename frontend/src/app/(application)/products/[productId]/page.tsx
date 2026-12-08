@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { normalizeProductQuery, productListHref, productQueryString, type ProductSearchParams } from "@/features/products/product-contract";
 import { ProductDetails, ProductReturnLink } from "@/features/products/product-detail";
+import { ProductLifecycle } from "@/features/products/product-lifecycle";
+import { ProductManagementIntl } from "@/features/products/product-management-intl";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProduct, loadProductAccess } from "@/features/products/server/product-read";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
@@ -27,7 +29,10 @@ export default async function ProductPage({ params, searchParams }: {
     if (result.kind === "redirect") redirect(result.to);
     if (result.kind === "missing" || result.kind === "invalid") notFound();
     if (result.kind === "ready") {
-      return <ProductWorkspace name={access.name}><ProductDetails product={result.data} backHref={backHref} /></ProductWorkspace>;
+      return <ProductWorkspace name={access.name}>
+        <ProductDetails product={result.data} backHref={backHref}
+          actions={<ProductManagementIntl><ProductLifecycle key={result.data.revision} product={result.data} /></ProductManagementIntl>} />
+      </ProductWorkspace>;
     }
   }
   const t = await getTranslations("Products");

@@ -222,6 +222,12 @@ Step 5.2 passed ESLint, TypeScript, the Next.js production build, 51 Vitest test
 
 Four local cold-load preview captures at 375px and 1440px measured CLS below 0.001 and 1,075,426 bytes of script transfer per load, including the Next.js development runtime. Sampled text and icon contrast was at least 5.33:1, and visible header controls were at least 44px in each dimension. Production checks exercised preview isolation. Production shell performance, native-language review, and hands-on assistive technology testing remain open.
 
+### Artisan Atelier workspace standard
+
+Artisan Atelier is the approved design standard for future authenticated workspace features. Reuse `WorkspaceShell`, the shared UI primitives, the existing appearance preference and the semantic token values defined for the product workspace in `frontend/src/features/products/product-atelier.css`. The light workspace uses warm ivory, the dark workspace uses charcoal, jade marks primary actions and focus, and champagne marks accents. English display headings use Georgia with the existing sans-serif fallback. Sinhala and Tamil retain the shared script-appropriate fonts.
+
+Follow the Products reference for compact filters, responsive card grids, 4:5 catalogue photo frames and full uploaded-image containment. Use clear card headings and readable detail groups. Keep navigation and controls keyboard operable with visible focus. On larger screens the editor section index indicates the current section. The form marks required and optional fields, labels material chips and colour swatches, and places one Save and Cancel group in the normal flow after the form sections. Keep image management accessible and give upcoming destinations quiet text indicators until they become available.
+
 ## Showcase and collaboration
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system` or `/auth-preview` locally. These routes use fictional examples and synthetic callbacks for development review. Restrict or remove both routes and any entry links before production deployment.

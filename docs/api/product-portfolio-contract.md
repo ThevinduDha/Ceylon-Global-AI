@@ -2,7 +2,7 @@
 
 **Phase 06 · Step 6.1 contract approved.** This contract defines the FastAPI and Next.js boundaries for the [product and portfolio architecture](../architecture/product-portfolio-architecture.md). The existing [account and onboarding API](business-onboarding-contract.md) supplies session admission and business state. Keep OpenAPI, Pydantic, shared TypeScript/Zod schemas and fixtures aligned as endpoints ship.
 
-Step 6.2 implements the ten product and image operations under `/me/products` for the approved local development environment. Step 6.3 connects the protected Next.js catalogue, product detail and private image reads. `portfolio_unpublished` is currently false. Step 6.4 adds the Next.js mutation handlers. Steps 6.5 and 6.6 add draft and edition maintenance inside the source-mutation transactions, including public delivery. [Local verification and startup](../deployment/local-supabase-development.md#phase-06-product-backend-and-private-storage)
+Step 6.2 implements the ten product and image operations under `/me/products` for the approved local development environment. Step 6.3 connects the protected Next.js catalogue, product detail and private image reads. Step 6.4 connects the protected editor and the product and photo mutation handlers. `portfolio_unpublished` is currently false. Steps 6.5 and 6.6 add draft and edition maintenance inside the source-mutation transactions, including public delivery. [Local verification and startup](../deployment/local-supabase-development.md#phase-06-product-management-review)
 
 ## Transport and admission
 
@@ -28,6 +28,14 @@ Step 6.2 implements the ten product and image operations under `/me/products` fo
 | `DELETE /me/products/{product_id}/images/{image_id}` | `expected_revision` query parameter, empty body | `200 ProductMutation` with remaining images |
 
 `ProductMutation` is `{product: ProductDetail, portfolio_unpublished: boolean}`. `ImageMutation` adds `image_id`. The flag indicates whether that operation revoked the published edition. On replay return the outcome flag from the original successful upload alongside the current product. No owner endpoint permanently deletes a product. Use the status operation for activation, archival and restore-to-draft. Enforce the [lifecycle rules](../architecture/product-portfolio-architecture.md#product-model-and-lifecycle).
+
+### Next.js product editor boundary
+
+`/products/new` and `/products/[productId]/edit` use the same independent account and business checks as the protected catalogue. After a confirmed draft save, the editor navigates to the existing product and unlocks photo management. An archived product must first be restored from its details page.
+
+The browser submits writes to `/api/products` and its product, status and image subpaths with the same methods and payloads as the FastAPI write contract. The Next.js handlers require the configured local application origin, verify the ordinary session and account state independently, apply the request limits and validate fields before forwarding to fixed loopback FastAPI endpoints with a server-side bearer. All responses are private no-store. Only approved error codes are forwarded. An unconfirmed upstream write returns `503` with `error.code: "SERVICE_UNAVAILABLE"` and `uncertain: true`. `GET /api/products/[productId]` resolves a latest version for editor conflict recovery with the same owner-scoped detail and admission rules.
+
+An uncertain form creation or photo upload retains the exact payload and idempotency key in the open editor for replay. A full reload, closing the tab or leaving and remounting the editor loses this in-memory retry state. After leaving an uncertain creation, inspect the catalogue for the saved draft before starting another one. A new editor generates a new key, and identical names are permitted. A stale product edit preserves the draft while showing the latest saved values. The user must explicitly accept the newer revision before saving again. Photo ordering submits the complete permutation and selecting a primary moves that photo before the others. The editor displays confirmed product state after each write. Storage normalization, reservations and reconciliation remain FastAPI responsibilities.
 
 ### Portfolio and public delivery
 

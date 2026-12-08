@@ -32,7 +32,7 @@ const detail: ProductDetail = {
   availability: null, lead_time_days: 0, images,
 };
 function show(node: ReactNode) {
-  return render(<NextIntlClientProvider locale="en" timeZone="Asia/Colombo" messages={{ Products: en.Products, Common: en.Common }}>{node}</NextIntlClientProvider>);
+  return render(<NextIntlClientProvider locale="en" timeZone="Asia/Colombo" messages={{ Products: en.Products, ProductEditor: en.ProductEditor, Common: en.Common }}>{node}</NextIntlClientProvider>);
 }
 
 describe("catalogue contracts", () => {
@@ -63,6 +63,8 @@ describe("catalogue contracts", () => {
         : flatten(entry, prefix + key + "."));
     expect(flatten(si.Products)).toEqual(flatten(en.Products));
     expect(flatten(ta.Products)).toEqual(flatten(en.Products));
+    expect(flatten(si.ProductEditor)).toEqual(flatten(en.ProductEditor));
+    expect(flatten(ta.ProductEditor)).toEqual(flatten(en.ProductEditor));
   });
 });
 

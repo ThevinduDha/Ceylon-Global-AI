@@ -1,4 +1,5 @@
 import { productIdSchema } from "@/features/products/product-contract";
+import { mutateProduct } from "@/features/products/server/product-mutate";
 import { loadProductAccess, loadProductImage } from "@/features/products/server/product-read";
 
 const headers = {
@@ -6,6 +7,18 @@ const headers = {
   "X-Content-Type-Options": "nosniff",
   "Cross-Origin-Resource-Policy": "same-origin",
 };
+
+type Context = { params: Promise<{ productId: string; imageId: string }> };
+
+export async function PUT(request: Request, { params }: Context) {
+  const { productId, imageId } = await params;
+  return mutateProduct(request, "replace", productId, imageId);
+}
+
+export async function DELETE(request: Request, { params }: Context) {
+  const { productId, imageId } = await params;
+  return mutateProduct(request, "remove", productId, imageId);
+}
 
 export async function GET(_request: Request, context: { params: Promise<{ productId: string; imageId: string }> }) {
   const access = await loadProductAccess();

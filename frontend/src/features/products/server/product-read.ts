@@ -33,13 +33,17 @@ type ReadResult<T> =
   | { kind: "redirect"; to: Destination }
   | { kind: "missing" | "invalid" | "unavailable" };
 
-function readRequest(token: string, path: string) {
+export function localProductUrl(path: string) {
   const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
   if (origin !== "http://127.0.0.1:8000" || process.env.NODE_ENV !== "development" ||
       process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") {
     throw new Error("Local product API is unavailable.");
   }
-  return serverAuthFetch(origin + path, { headers: { Authorization: "Bearer " + token } });
+  return origin + path;
+}
+
+function readRequest(token: string, path: string) {
+  return serverAuthFetch(localProductUrl(path), { headers: { Authorization: "Bearer " + token } });
 }
 
 async function readProduct<T>(token: string, path: string, schema: z.ZodType<T>): Promise<ReadResult<T>> {
