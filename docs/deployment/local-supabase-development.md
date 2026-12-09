@@ -981,4 +981,100 @@ Bronze files are under ignored `data/raw/knowledge/`. Silver files and manifests
 
 Gold contains two documents, two active versions and 122 chunks. Two Bronze captures and two Gold loads bring the run count to ten. The new loads added 95 quality outcomes, including 92 accepted sections, two quarantines and one warning. The two replays inserted zero rows. All chunk hashes and both citation samples matched. Foreign-key failure rolled back the prior write. Reader tests excluded superseded, withdrawn, rights-restricted and synthetic market records. Direct anonymous and authenticated Data API reads and writes were denied.
 
-All 110 focused Pytest cases, Ruff lint and format, dependency consistency and the rollback-only SQL verifier passed. The existing WDI, synthetic, historical quality, registry, raw and Silver artifacts, manual-review records, original image, portfolio, storage and ignored configuration fingerprints matched. PostgreSQL remains at 17.12 with nine ledger entries. pgvector 0.8.2 is available and uninstalled. The project owner granted final technical approval for the locally verified Step 7.5 implementation. The corpus covers the two reviewed EU editions. Step 7.6 remains pending, and generating embeddings requires a separate authorization decision. The registry's embedding permission remains disabled.
+All 110 focused Pytest cases, Ruff lint and format, dependency consistency and the rollback-only SQL verifier passed. The existing WDI, synthetic, historical quality, registry, raw and Silver artifacts, manual-review records, original image, portfolio, storage and ignored configuration fingerprints matched. At Step 7.5 completion, PostgreSQL 17.12 had nine ledger entries and pgvector 0.8.2 was available for installation. The project owner granted final technical approval for the locally verified Step 7.5 implementation. The two reviewed EU editions were searchable as text. Embedding permission remained disabled at this checkpoint.
+
+## Step 7.6 local official vector retrieval
+
+The 9 December 2026 local deployment used Windows 11, an i5-12500H, 15.7 GiB RAM, an RTX 3050 Ti with 4 GiB VRAM, Docker Desktop 29.10.1 on WSL2, PostgreSQL 17.12 and Python 3.10.6. Free disk was 27.12 GiB. The user freed memory after the 0.87 GiB preflight, and 1.58 GiB was available at inference launch. The run used CPU inference with two Torch threads and one passage per batch.
+
+The [vector migration](../../supabase/migrations/20261209160000_create_knowledge_vector_retrieval.sql) passed a rollback rehearsal, including denied retrieval without grants and invalid vector dimension handling. Supabase CLI 3.5.0 applied migration `20261209160000` to `127.0.0.1:54322`. pgvector 0.8.2 is installed in `extensions`, and the ledger has ten entries. The two [edition grants](../architecture/phase-07-source-assessment.md#step-76-scoped-embedding-grant) use `step-7.6-eu-embeddings-v1` and cover 43 textile and 79 product-safety chunks. Only the scoped EUR-Lex registry flag changed. The source and document revision `step-7.1` remains recorded.
+
+From `backend/`, install the optional CLI runtime and explicitly download the reviewed candidate if the verified cache is missing. FastAPI and ordinary backend CI use their existing dependency files. PyTorch is BSD-3-Clause, Transformers, Hugging Face Hub, Tokenizers and safetensors are Apache-2.0, and NumPy is BSD-3-Clause. The Windows CPU wheel is about 114 MB. The complete model bundle uses about 488 MB. [PyTorch CPU builds](https://pytorch.org/get-started/previous-versions/) · [Optional requirements](../../backend/requirements-embeddings.txt) · [Pinned MIT-licensed E5 model](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu --only-binary=:all: torch==2.10.0+cpu
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-embeddings.txt
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge models
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge authorization
+$env:HF_HUB_DISABLE_XET = '1'
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge download-model --model e5-small
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge tokenize --corpus fictional
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus fictional --split development
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus fictional --split held-out
+```
+
+Model files are cached outside the checkout under `~/.cache/cgai-embeddings/`. The CLI uses only the pinned safetensors bundle, verifies the weight SHA-256 and keeps remote code disabled. Inference loads the cached model and tokenizer locally. Fictional evaluation and routine automated tests use original fixture text.
+
+The pinned multilingual-e5-small CPU run indexed six original fictional passages, each 41–59 tokens, with a 45.5 median and 59 p95. It used two Torch CPU threads and batches of two. Each evaluation split had nine queries, six answerable and three out of corpus. The held-out results below have two answerable queries per language, with draft translations.
+
+| Held-out group | Semantic Recall@1 / @3 / @5 | Semantic MRR@5 | Lexical Recall@1 / @3 / @5 |
+| --- | --- | ---: | --- |
+| English | 1.00 / 1.00 / 1.00 | 1.00 | 1.00 / 1.00 / 1.00 |
+| Sinhala | 0.50 / 1.00 / 1.00 | 0.67 | 0.00 / 0.00 / 0.00 |
+| Tamil | 0.50 / 0.50 / 1.00 | 0.60 | 0.00 / 0.00 / 0.00 |
+| Overall | 0.67 / 0.83 / 1.00 | 0.76 | 0.33 / 0.33 / 0.33 |
+
+The fictional held-out run measured 33.3 ms p95 for inference, 0.41 ms p95 for in-memory ranking and about 628 MiB peak working set. Out-of-corpus top scores ranged from 0.738 to 0.788 across the fictional splits.
+
+### Restricted local access
+
+The SCRAM login `cgai_retrieval_login` connects only through the CLI's fixed loopback target and inherits `cgai_evidence_reader` with `ADMIN FALSE, INHERIT TRUE, SET FALSE`. For another approved local installation, use the administrative psql procedure above. Create the login initially as `NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, grant only the specified reader membership and database CONNECT, use `SET LOCAL password_encryption = 'scram-sha-256'` and the hidden `\password cgai_retrieval_login` prompt, then enable LOGIN. Store the credential as `CEYLON_RETRIEVAL_DB_PASSWORD` in ignored `backend/.env.retrieval`. Generation and loading use the existing, separate `cgai_ingestion_login`.
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+$artifact = 'd06b5ca3584cf10f6cacfa48e375d8a06e9413a3f71006be35b07e1fcdbdd3a1'
+.\.venv\Scripts\python.exe -m scripts.verify_local_evidence --vector-access
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge authorization
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge tokenize --corpus eur-lex
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge generate --batch-size 1
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge inspect $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge load $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge replay $artifact
+.\.venv\Scripts\python.exe -m scripts.verify_local_evidence --vector-coverage
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge search 'Who is responsible for the textile label?' --language en --jurisdiction EU --top-k 5
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus eur-lex --split development --reference $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus eur-lex --split held-out --reference $artifact
+```
+
+Use the existing artifact SHA-256 to replay this run. A fresh `generate` produces a new artifact ID that includes its own timestamp and generation provenance.
+
+### Official vector and retrieval measurements
+
+The generation used `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Original formatted inputs had a minimum of 39 tokens, median 274.5, p95 546 and maximum 649. Eight parents exceeded 512 tokens. Lossless spans produced 130 final inputs with a maximum of 512 tokens. The final corpus has 48 textile vectors and 82 product-safety vectors. All are finite, nonzero, 384-dimensional and normalized. Peak working set was 671 MiB. Encoding took 19.17 seconds and the entire generation took 41.98 seconds, including 22.51 seconds for model loading.
+
+The DB stores 130 vectors across 122 original chunks and one model profile. Vector column payload is 200,200 bytes and the table with indexes is 737,280 bytes. Generation ID is `74e0fe03-5b5b-47be-b8f5-675a8d2d2f75`, and the ordered corpus digest is `7d61b3a9a96f04fd3a30c515941862bac5ebcd87bf52912cabc6b02f8d0c47d8`. An injected pre-commit failure rolled back all 130 candidate rows and the model profile. The subsequent normal load committed them, and duplicate loading and replay added zero rows.
+
+The judged fixture was frozen before inference at SHA-256 `4198a12e7c9fe71eba3f6dfaa40d649ebbd7d08c2ff38f7c753a8d218f309c7`. Judgments point to one edition/article per answerable need, reviewed against its stored passage. Each split has six answerable and two out-of-corpus needs in each language, with 24 queries overall. Translations remain drafts awaiting native-speaker review. Recall@K counts the fraction of relevant locators returned. With one judged locator per answerable query in this dataset, it equals that query's hit indicator. The table shows hit counts for semantic and lexical retrieval alongside MRR.
+
+| Split | Group | Answerable | Semantic hits at 1 / 3 / 5 | Semantic MRR@5 | Lexical hits at 1 / 3 / 5 | Lexical MRR@5 |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| Development | English | 6 | 5 / 6 / 6 | .917 | 1 / 5 / 5 | .472 |
+| Development | Sinhala | 6 | 1 / 3 / 4 | .375 | 0 / 0 / 0 | .000 |
+| Development | Tamil | 6 | 0 / 3 / 3 | .194 | 0 / 0 / 0 | .000 |
+| Development | All | 18 | 6 / 12 / 13 | .495 | 1 / 5 / 5 | .157 |
+| Held-out | English | 6 | 5 / 5 / 5 | .833 | 4 / 5 / 5 | .722 |
+| Held-out | Sinhala | 6 | 2 / 3 / 3 | .417 | 0 / 0 / 0 | .000 |
+| Held-out | Tamil | 6 | 2 / 2 / 2 | .333 | 0 / 0 / 0 | .000 |
+| Held-out | All | 18 | 9 / 10 / 10 | .528 | 4 / 5 / 5 | .241 |
+
+Development inference p50/p95 was 21.84/51.29 ms, with PostgreSQL retrieval at 16.29/31.60 ms. Held-out inference was 28.27/47.00 ms, with PostgreSQL retrieval at 16.11/24.67 ms. CLI model loading took 11.57–13.59 seconds and peak working set was about 633 MiB. Rankings, scores within `1e-5`, and exact span citations agreed with the in-memory reference for all 48 queries.
+
+| Out-of-corpus need | Split | English / Sinhala / Tamil top cosine |
+| --- | --- | --- |
+| Sri Lankan export customs declaration | Development | .815 / .804 / .804 |
+| Etsy fees | Development | .809 / .805 / .807 |
+| US textile duties | Held-out | .818 / .797 / .803 |
+| Shipping cost to Germany | Held-out | .813 / .801 / .805 |
+
+The top result was Regulation (EU) No 1007/2011 Annex V for 11 of 12 out-of-corpus queries. The Sinhala declaration query returned Article 24 of the same regulation. Top answerable-query scores ranged from .794 to .911 and overlapped the out-of-corpus range. English online-offer retrieval also missed its judged Article 19 within the top five despite a top score of .850. A similarity-only decision would risk false positives and could suppress difficult answerable queries. Phase 10 needs a separate answerability and abstention mechanism.
+
+The provisional held-out targets were Recall@5 of .80 in each language and overall MRR@5 of .65. English met its target at 5/6, Sinhala reached 3/6 and Tamil reached 2/6. Overall MRR@5 reached .528. E5-small is approved as the development baseline. Multilingual quality acceptance and production model selection remain pending. Phase 10 owns the remaining retrieval optimization, including native-speaker query review, bilingual terminology matching, query translation and hybrid retrieval evaluation, and alternative model comparison if justified. Tune with development queries, preserve the original held-out results, and use a fresh holdout for final model selection where appropriate.
+
+### Live checks and preservation
+
+The SQL verifiers passed effective grants, incompatible profiles and dimensions, top-K bounds, exact edition and chunk scope, revocation, expiry, withdrawal, supersession, rights restriction, synthetic exclusion, and fail-closed incomplete coverage. The anonymous and authenticated Data API probes returned HTTP 406 with `PGRST106` for table reads, writes and search RPC. The reader cannot mutate evidence or assume the reader group with SET ROLE. The writer cannot modify the source registry or grants.
+
+All 86 focused Pytest cases, Ruff lint and format, dependency consistency and both SQL verification paths passed. FastAPI health and OpenAPI returned HTTP 200 without loading Torch or Transformers. All 90 preservation comparisons matched after accounting for the approved EUR-Lex flag. The expected additions were one migration and extension, two edition grants, one model profile, 130 vector rows, the ignored vector artifact and the ignored local reader credential. The Step 7.6 foundation is complete, technically approved and locally verified. Step 7.7 remains pending.
