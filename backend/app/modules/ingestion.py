@@ -135,7 +135,7 @@ class LocalRuns:
         return DataSource.model_validate(row)
 
     def start(
-        self, source: DataSource, run_type: Literal["market", "trade"]
+        self, source: DataSource, run_type: Literal["market", "trade", "knowledge"]
     ) -> IngestionRun:
         run_id = uuid4()
         run = IngestionRun(

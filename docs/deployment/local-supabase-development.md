@@ -940,4 +940,45 @@ The rollback rehearsal preserved old rows and catalog definitions, round-tripped
 
 The `silver-v2` reprocessing run `3b15153e-9d06-4efc-a15a-a7852149deeb` used the original WDI Bronze manifest. It accepted 90 rows, reconciled 65 equivalent existing records and inserted 25. The Silver bundle SHA-256 is `f3e6d6e6f8a984768f5c81854b314c4266f4baaa93350669171094ea47328032`. All 89 numeric values match Bronze exactly, including the 25 rows with 13 fractional digits. The US 2025 null remains valid. The 25 historical quarantine results match the corrected acceptance results by Bronze blob and row key. The corrected run added 91 quality results, bringing the total to 1,382 across six runs, including three immutable Bronze runs. The 300 synthetic listings and 900 observations were preserved.
 
-Corrected replay matched all 90 existing WDI records and inserted zero. The observed reader returned 90 WDI records and zero synthetic market records. Anonymous and authenticated Data API denial and restricted ingestion access passed. All 55 affected Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only verifier. The 48 preservation comparisons and all 14 historical Silver file hashes matched. Step 7.4 awaits final approval. Step 7.5 remains pending, with document-level reuse clearance required.
+Corrected replay matched all 90 existing WDI records and inserted zero. The observed reader returned 90 WDI records and zero synthetic market records. Anonymous and authenticated Data API denial and restricted ingestion access passed. All 55 affected Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only verifier. The 48 preservation comparisons and all 14 historical Silver file hashes matched. Step 7.4 was approved and pushed at `115e74c`.
+
+## Step 7.5 local official knowledge ingestion
+
+The corpus contains two reviewed English EU legal consolidations. The [EUR-Lex notice](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en) licenses EU-owned consolidated text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and refers to [Commission Decision 2011/833/EU](https://eur-lex.europa.eu/eli/dec/2011/833/oj/eng). The document review on 9 December 2026 cleared local acquisition and retention of the pinned manifestations, text extraction, normalization, chunking, indexing and internal citation. Attribute the EU and EUR-Lex, link the edition and license, and disclose extraction and segmentation. Consult the original Official Journal acts for the authentic legal text. Access2Markets packaging guidance, EDB, Sri Lanka Customs and Department of Commerce remain link-only. The existing source registry permission revision remains `step-7.1`.
+
+The EUR-Lex web responses returned HTTP 202 during the access check. The two original XHTML manifestations were then retrieved over HTTPS through the Publications Office's documented [CELLAR REST API](https://op.europa.eu/en/web/cellar/cellar-data/publications). The client verifies TLS, limits responses to 2 MiB and allows only the pinned manifestation redirect, using its HTTPS endpoint. Only `retrieve` without `--dry-run` makes external requests. The CLI uses the existing restricted loopback ingestion login.
+
+| Edition | Original publication and application | Retrieval (Sri Lanka time) | Text sections and chunks |
+| --- | --- | --- | --- |
+| [Regulation (EU) No 1007/2011](https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng), `32011R1007`, consolidation `02011R1007-20180215` | 18 October 2011 and 8 May 2012 | 9 December 2026 at 19:12:19 | 36 sections and 43 chunks |
+| [Regulation (EU) 2023/988](https://eur-lex.europa.eu/eli/reg/2023/988/2026-05-29/eng), `32023R0988`, consolidation `02023R0988-20260529` | 23 May 2023 and 13 December 2024 | 9 December 2026 at 19:12:21 | 56 sections and 79 chunks |
+
+| Capture | Bronze XHTML SHA-256 | Silver bundle SHA-256 |
+| --- | --- | --- |
+| Textile labelling | `54409c4de555446a460f51222722bcb9be60d4f08975694ff6729ff25f3d0008` | `22967966c0ec49cd535aff42716369fed4821fd86e9d5b987fd04f6ba4698923` |
+| General product safety | `e780aaafb7e5da0b0d7db3928a949e1e4e6706816d760a2ec952710ec7fe986e` | `ca5028050a6408b917c346b00bb1027ad291fe1fc70fc48638d4f3a9042bc7cd` |
+
+The standard-library XHTML extractor uses the official act container and reviewed article and annex inventories. It preserves headings, article and annex labels, Unicode, paragraphs, lists and table cells. The raw textile edition contains embedded statutory figures. Annexes I and VIII were quarantined from text retrieval to avoid incomplete figure-dependent passages. The ancillary legislative statement was excluded with a warning. The corpus is scoped to articles and annexes and preserves the source language. Each chunk cites the edition, exact article or annex, source block range and a verified HTML anchor where unique. No HTML page numbers are assigned. The default target is 320 words, with a 500-word cap and up to 45 words of overlap at a block boundary. These are word counts. Comparison samples matched Textile Article 14 and Product Safety Article 19 against the source XHTML.
+
+From `backend/`, use the existing virtual environment. The listed raw IDs already exist locally. Use `retrieve <document>` for a fresh authorized capture when needed, and pass its run ID to the later commands.
+
+```powershell
+$textiles = '4339bfcb-d2d8-42cf-841b-53f097725179'
+$safety = 'dffb5e5b-49fa-4686-82ef-22d9dfed7e9b'
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge candidates
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge source eu-textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge retrieve eu-textiles --dry-run
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge raw eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge validate eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge process eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge citations eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge load eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge replay eu-product-safety $safety
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge status e1f3b5a9-0ff2-469a-a1de-581167ec1ba6
+```
+
+Bronze files are under ignored `data/raw/knowledge/`. Silver files and manifests are under ignored `data/knowledge_base/processed/`. Loads compare Silver against verified Bronze and commit document, version, chunk, quality and successful run status together. Exact replay verifies stored metadata and every chunk. Same-edition byte conflicts fail closed. A reviewed newer applicable edition can supersede an active edition in one transaction. Unknown applicability is recorded as draft. An exact replay never restores withdrawn or superseded content. Review new source editions and rights before admitting them.
+
+Gold contains two documents, two active versions and 122 chunks. Two Bronze captures and two Gold loads bring the run count to ten. The new loads added 95 quality outcomes, including 92 accepted sections, two quarantines and one warning. The two replays inserted zero rows. All chunk hashes and both citation samples matched. Foreign-key failure rolled back the prior write. Reader tests excluded superseded, withdrawn, rights-restricted and synthetic market records. Direct anonymous and authenticated Data API reads and writes were denied.
+
+All 110 focused Pytest cases, Ruff lint and format, dependency consistency and the rollback-only SQL verifier passed. The existing WDI, synthetic, historical quality, registry, raw and Silver artifacts, manual-review records, original image, portfolio, storage and ignored configuration fingerprints matched. PostgreSQL remains at 17.12 with nine ledger entries. pgvector 0.8.2 is available and uninstalled. The project owner granted final technical approval for the locally verified Step 7.5 implementation. The corpus covers the two reviewed EU editions. Step 7.6 remains pending, and generating embeddings requires a separate authorization decision. The registry's embedding permission remains disabled.
