@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+from decimal import Decimal
 from pathlib import Path
 
 from psycopg import sql
@@ -132,6 +133,38 @@ $verify$;
         if table != "data_sources":
             commands.extend(insert(table, row) for row in rows)
 
+    if not rehearse:
+        trade = fixtures["trade_indicator_observations"][1] | {
+            "id": source["id"],
+            "observation_key": "precision-boundary",
+            "observed_value": Decimal("1.123456789012345678"),
+        }
+        commands.extend(
+            [
+                insert("trade_indicator_observations", trade),
+                rejects(
+                    insert(
+                        "trade_indicator_observations",
+                        trade | {"observed_value": Decimal("1.1234567890123456789")},
+                    ),
+                    "check_violation",
+                ),
+                """
+DO $verify$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM evidence.trade_indicator_observations
+        WHERE is_synthetic AND observation_key = 'precision-boundary'
+          AND observed_value = 1.123456789012345678 AND scale(observed_value) = 18
+    ) THEN
+        RAISE EXCEPTION 'Corrected trade precision did not round trip exactly';
+    END IF;
+END
+$verify$;
+""",
+            ]
+        )
+
     commands.extend(
         [
             rejects(
@@ -224,20 +257,24 @@ $verify$;
             ),
             """
 DO $verify$
+DECLARE
+    fixture_source uuid := (SELECT id FROM evidence.data_sources WHERE code = 'synthetic-foundation-spec');
 BEGIN
-    IF (SELECT count(*) FROM evidence.market_observations WHERE is_synthetic) <> 2
-        OR NOT EXISTS (SELECT FROM evidence.market_observations WHERE is_synthetic AND asking_price IS NULL)
+    IF (SELECT count(*) FROM evidence.market_observations WHERE source_id = fixture_source AND is_synthetic) <> 2
         OR NOT EXISTS (SELECT FROM evidence.market_observations
-            WHERE is_synthetic AND asking_price = 13.98765432 AND shipping_price = 0)
+            WHERE source_id = fixture_source AND is_synthetic AND asking_price IS NULL)
+        OR NOT EXISTS (SELECT FROM evidence.market_observations
+            WHERE source_id = fixture_source AND is_synthetic AND asking_price = 13.98765432 AND shipping_price = 0)
         OR NOT EXISTS (SELECT FROM evidence.trade_indicator_observations
-            WHERE is_synthetic AND observation_status = 'missing' AND observed_value IS NULL)
+            WHERE source_id = fixture_source AND is_synthetic AND observation_status = 'missing' AND observed_value IS NULL)
         OR NOT EXISTS (SELECT FROM evidence.trade_indicator_observations
-            WHERE is_synthetic AND observation_status = 'observed' AND observed_value = 0)
-        OR (SELECT count(*) FROM evidence.knowledge_document_versions WHERE is_synthetic) <> 2
+            WHERE source_id = fixture_source AND is_synthetic AND observation_status = 'observed' AND observed_value = 0)
+        OR (SELECT count(*) FROM evidence.knowledge_document_versions WHERE source_id = fixture_source AND is_synthetic) <> 2
         OR NOT EXISTS (SELECT FROM evidence.knowledge_chunks c
             JOIN evidence.knowledge_document_versions v ON v.id = c.version_id
             WHERE v.is_synthetic AND v.status = 'active' AND c.page_number = 1)
-        OR (SELECT count(*) FROM evidence.data_quality_results) <> 4
+        OR (SELECT count(*) FROM evidence.data_quality_results q
+            JOIN evidence.ingestion_runs r ON r.id = q.run_id WHERE r.source_id = fixture_source) <> 4
     THEN
         RAISE EXCEPTION 'Fixture round trip did not preserve history, precision or citation';
     END IF;
@@ -247,9 +284,9 @@ RESET ROLE;
 SET LOCAL ROLE cgai_evidence_reader;
 DO $verify$
 BEGIN
-    IF EXISTS (SELECT FROM evidence.current_market_evidence)
-        OR EXISTS (SELECT FROM evidence.current_trade_evidence)
-        OR EXISTS (SELECT FROM evidence.current_knowledge_evidence)
+    IF EXISTS (SELECT FROM evidence.current_market_evidence WHERE source_code IN ('synthetic-foundation-spec','synthetic-development'))
+        OR EXISTS (SELECT FROM evidence.current_trade_evidence WHERE source_code IN ('synthetic-foundation-spec','synthetic-development'))
+        OR EXISTS (SELECT FROM evidence.current_knowledge_evidence WHERE official_url IS NULL)
     THEN
         RAISE EXCEPTION 'Synthetic evidence reached an observed-only view';
     END IF;

@@ -55,6 +55,26 @@ def test_money_and_trade_distinguish_null_from_zero() -> None:
     assert zero_trade.observed_value == Decimal(0)
 
 
+@pytest.mark.parametrize(
+    "value",
+    ["1.2345678912345", "-1234.123456789012345678", "999999999999999999"],
+)
+def test_trade_contract_preserves_exact_value(value: str) -> None:
+    record = TradeIndicatorObservation.model_validate(
+        FIXTURES["trade_indicator_observations"][1] | {"observed_value": value}
+    )
+    assert record.observed_value == Decimal(value)
+    assert record.model_dump(mode="json")["observed_value"] == value
+
+
+@pytest.mark.parametrize("value", ["1.1234567890123456789", "1000000000000000000"])
+def test_trade_contract_rejects_excess_scale_or_magnitude(value: str) -> None:
+    with pytest.raises(ValidationError):
+        TradeIndicatorObservation.model_validate(
+            FIXTURES["trade_indicator_observations"][1] | {"observed_value": value}
+        )
+
+
 @pytest.mark.parametrize("price", [float("inf"), 13.5, "NaN", "-1", "1.000000000"])
 def test_reject_inexact_or_invalid_money(price: object) -> None:
     with pytest.raises(ValidationError):

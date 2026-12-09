@@ -891,4 +891,53 @@ On 8 December 2026 at 15:34 Sri Lanka time, the CLI retrieved WDI source 2 from 
 
 The synthetic replay reused all three content blobs. Both runs generated 300 listings, 900 historical observations and a separate 13-case validation fixture. Listings include 90 scarves, 60 batik clothing items, 60 bags, 45 cushion covers and 45 table textiles, with 60 listings in each of the five fictional markets. The live WDI and two synthetic runs are the three new durable database records. A restricted login check denied Auth, artisan product, portfolio and Storage reads, registry writes and unauthorized role switching. Failed run and permission-transition probes rolled back. The 58 focused Pytest cases, Ruff lint and format, dependency check and local evidence SQL verifier passed.
 
-The before-and-after checks matched all eight ledger entries, ten source decisions, existing application records, the active manual-review scarf and original private image, draft revision 4, published source revision 3 and showcase mappings. The three historical fixtures, database and Storage volumes, private bucket, two existing environment files and seven cleanup manifests also matched. The project owner granted technical approval for the locally verified Step 7.3 implementation. Step 7.4 transformation and loading remain pending.
+The before-and-after checks matched all eight ledger entries, ten source decisions, existing application records, the active manual-review scarf and original private image, draft revision 4, published source revision 3 and showcase mappings. The three historical fixtures, database and Storage volumes, private bucket, two existing environment files and seven cleanup manifests also matched. The project owner granted technical approval for the locally verified Step 7.3 implementation.
+
+## Step 7.4 local evidence ETL
+
+The Silver pipeline checks the existing Bronze run, manifest, bundle and blob hashes, format, record counts, source policy and classification. It uses standard-library JSON with `Decimal`, existing Pydantic contracts and Psycopg. Transformations make no external requests. Ignored `data/processed/evidence/` contains content-addressed JSON, per-input Silver manifests and per-load quality reports. Silver metadata preserves source revision, attribution and Bronze provenance. Quality rows reference the source blob and row index. The loader derives the expected Silver bytes again from authorized Bronze before inserting. WDI uses `silver-v2` after the precision correction. Synthetic market artifacts remain on `silver-v1`.
+
+From `backend/`, use the existing restricted ingestion login.
+
+```powershell
+$wdi = 'b7113e24-025c-438f-af36-3ed996f2dead'
+$market = '8d8e29d3-64f4-4d22-a4c9-3902a1dd6619'
+$equivalent = '56362b24-6c12-4b5b-9415-05cbdedef88a'
+.\.venv\Scripts\python.exe -m scripts.etl_evidence inspect $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $wdi --dry-run
+.\.venv\Scripts\python.exe -m scripts.etl_evidence quality $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence processed $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence transform $equivalent
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $equivalent
+```
+
+Use `transform` to persist Silver without loading and `load` to load verified Silver. After an initial load, use `replay` for a rollback-only check. The writer takes a transaction-scoped lock per source and inserts listings before observations. On uniqueness conflicts it compares stored and incoming validated evidence. An exact match keeps the first persisted lineage. Same-key changed content rolls back the batch and records a sanitized quarantined conflict in the failed attempt. A later valid observation or WDI source revision has its own key. A failed or interrupted run can be retried as a new attempt. Success is recorded in the transaction that commits evidence and quality data. The Step 7.3 runs remain immutable.
+
+Quality counts reconcile input as accepted, rejected, quarantined or exact input replays. Warnings are additional outcomes on accepted rows. Rules cover source and dataset provenance, required identity, pilot taxonomy, units, currency, finite money, exact scale, timestamps, listing relationships and duplicate content. The 13 cases in the isolated fixture matched their expected outcomes and were evaluated without Gold writes. Unknown price, missing optional attributes and the missing trade value triggered warnings. Zero shipping, exact precision and separate history remained valid. The exact duplicate counted as a replay. Unsupported currency, invalid unit, invalid timestamp and missing identity were rejected. Inconsistent provenance and the restricted source case were quarantined.
+
+| Initial capture | Input | Loaded | Quarantined | Rejected | Warnings | Silver bundle SHA-256 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| WDI | 90 | 65 | 25 | 0 | 1 | `b0fbef36e97059f573ed365fd3c1c047e4c2a6ad4bd7ecc7210d8782be59873c` |
+| Synthetic | 1,200 | 1,200 | 0 | 0 | 0 | `7cc9747463e904e33b62624af196d004b77b3d9b1eb219c49826bf70449e4f9f` |
+
+The WDI Bronze input contains 89 supplied values and one valid null for US trade share in 2025. Of the supplied values, 25 trade-share values require 13 fractional digits. The original 12-place SQL and Python checks prevented exact storage and the `silver-v1` run quarantined them. The raw values, row references and historical quality outcomes were preserved.
+
+The initial runs `8978218a-54d9-4eb8-af0f-8e7c3a9d6198` and `499a9829-f9d1-49d8-b971-e0c617d78bc5` inserted 65 WDI rows, 300 synthetic listings, 900 synthetic observations and 1,291 quality results. Synthetic listings include 90 scarves, 60 clothing items, 60 bags, 45 cushion covers and 45 table textiles, with 60 listings per fictional market. Every listing has three historical observations. Currency counts by observation were AUD 180, EUR 360, GBP 180 and USD 180.
+
+Replaying WDI and both synthetic manifests inserted zero records and preserved stored row fingerprints. All loaded numeric values matched Silver exactly. Rollback-only conflict and foreign-key probes left no partial rows and a corrected retry succeeded. The observed reader returned 65 WDI rows and zero synthetic listings. Anonymous and authenticated Data API reads and writes were denied. Future demo access requires a separately reviewed synthetic reader.
+
+All 82 initial focused Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only evidence SQL verifier. The initial 43 preservation comparisons matched.
+
+### Trade precision correction
+
+[Migration 20261209130000](../../supabase/migrations/20261209130000_expand_trade_indicator_scale.sql) raises the trade-only scale check to 18 and keeps the existing magnitude range of ±999,999,999,999,999,999. The column remains unconstrained `numeric`, which avoids implicit PostgreSQL scale rounding. The 18-place limit fits the measured 13-place maximum with room for later source revisions. The Python validation and WDI ETL use the same scale. The reader projection, indexes, market money contract and privileges retain their previous definitions.
+
+The rollback rehearsal preserved old rows and catalog definitions, round-tripped 18-place values, and denied 19-place values and integer overflow. Supabase CLI 3.5.0 applied the single migration on loopback PostgreSQL 17.12. There are now nine ledger entries. pgvector 0.8.2 is available and uninstalled.
+
+The `silver-v2` reprocessing run `3b15153e-9d06-4efc-a15a-a7852149deeb` used the original WDI Bronze manifest. It accepted 90 rows, reconciled 65 equivalent existing records and inserted 25. The Silver bundle SHA-256 is `f3e6d6e6f8a984768f5c81854b314c4266f4baaa93350669171094ea47328032`. All 89 numeric values match Bronze exactly, including the 25 rows with 13 fractional digits. The US 2025 null remains valid. The 25 historical quarantine results match the corrected acceptance results by Bronze blob and row key. The corrected run added 91 quality results, bringing the total to 1,382 across six runs, including three immutable Bronze runs. The 300 synthetic listings and 900 observations were preserved.
+
+Corrected replay matched all 90 existing WDI records and inserted zero. The observed reader returned 90 WDI records and zero synthetic market records. Anonymous and authenticated Data API denial and restricted ingestion access passed. All 55 affected Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only verifier. The 48 preservation comparisons and all 14 historical Silver file hashes matched. Step 7.4 awaits final approval. Step 7.5 remains pending, with document-level reuse clearance required.

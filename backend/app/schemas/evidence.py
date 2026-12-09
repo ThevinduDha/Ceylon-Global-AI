@@ -35,6 +35,7 @@ JsonObject = dict[str, object]
 FieldState = Literal["observed", "derived", "unknown", "missing", "not_applicable"]
 RunStatus = Literal["running", "succeeded", "partial", "failed"]
 ReviewStatus = Literal["verified", "pending", "restricted"]
+TRADE_MAX_SCALE = 18
 
 
 def exact_decimal_input(value: object) -> object:
@@ -50,8 +51,10 @@ def check_money_scale(value: Decimal) -> Decimal:
 
 
 def check_trade_scale(value: Decimal) -> Decimal:
-    if value.as_tuple().exponent < -12:
-        raise ValueError("Trade value scale must be at most twelve decimal places")
+    if value.as_tuple().exponent < -TRADE_MAX_SCALE:
+        raise ValueError(
+            f"Trade value scale must be at most {TRADE_MAX_SCALE} decimal places"
+        )
     return value
 
 
