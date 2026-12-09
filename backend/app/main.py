@@ -23,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with AsyncExitStack() as resources:
             app.state.product_image_slots = asyncio.Semaphore(2)
             app.state.product_decode_slots = asyncio.Semaphore(1)
+            app.state.product_analysis_slot = asyncio.Lock()
             app.state.auth_http = await resources.enter_async_context(
                 httpx.AsyncClient(timeout=4, trust_env=False, follow_redirects=False)
             )

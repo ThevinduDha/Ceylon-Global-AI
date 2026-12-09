@@ -1121,3 +1121,29 @@ Git contains the migrations, implementation, tests, fictional fixtures and froze
 For routine verification, use the saved artifacts and their paired database state. From `backend/`, use the existing Step 7.4 and Step 7.5 `replay` commands with the saved run IDs, and Step 7.6 `replay` with the saved artifact digest and pinned local cache. Run `scripts.verify_local_evidence` with no flag, `--vector-access` and `--vector-coverage` on the established local stack. Use the standard backend checks in the contributor instructions. A fresh checkout can run ordinary CI directly from the tracked fixtures and mocks.
 
 To restore this exact snapshot on a separately approved local stack, restore its authorized database backup and matching artifacts, verify the ten-entry ledger and manifest hashes, and validate the two restricted logins and the scoped grants before replay. A fresh reconstruction starts with the tracked migrations and restricted identities, then uses the Step 7.3 authorized WDI capture and seeded generator, Step 7.4 Silver processing and Gold load, and Step 7.5 pinned official captures and knowledge load. After reviewing the resulting content hashes and the edition grants, use the Step 7.6 pinned model and input profile to generate, verify and load vectors. A new WDI request may return a later source revision, and new captures and vector generation create their own provenance. Preserve the historical artifacts and baseline rather than replacing them with a fresh build. [Bronze commands](#step-73-local-bronze-ingestion) · [ETL commands](#step-74-local-evidence-etl) · [Knowledge commands](#step-75-local-official-knowledge-ingestion) · [Vector commands](#step-76-local-official-vector-retrieval)
+
+## Step 8.2 local product AI analysis foundation
+
+Step 8.2 is implemented, technically approved and locally verified. PostgreSQL 17.12 and pgvector 0.8.2 were already running on the existing loopback stack. After a rollback rehearsal confirmed the ledger stayed at ten entries, Supabase CLI 3.5.0 applied only `20261209173000_create_product_ai_analyses.sql`. The new ledger has eleven entries and the private `product_ai.analyses` table is empty after rollback-only verification. Composite foreign keys tie each analysis to its owning business, product and selected image. The table stores the image SHA-256, product revision, model and request identities, immutable execution result, revisioned review and explicit confirmation. [Applied migration](../../supabase/migrations/20261209173000_create_product_ai_analyses.sql) · [API contract](../api/product-ai-analysis-contract.md)
+
+The backend uses the existing ordinary-session checks and the restricted owner-bound runtime. It returns `503 SERVICE_UNAVAILABLE` on eligible new analyses while the adapter is disabled. Tests drive `running`, `succeeded` and `failed` with synthetic inputs. Replays reuse the same attempt or confirmation. An owner can accept, correct or reject suggestions with a revisioned review, then apply only selected catalogue fields in one product transaction. Product edits, retired photos, archiving and changed configured model profiles make a prior result stale. The database and code preserve source and review history.
+
+Run the focused database check from the repository root. The verifier inserts synthetic SQL fixtures within a transaction and rolls them back. The database container and target must be the existing local checkout.
+
+```powershell
+npx.cmd --offline --no-install supabase@3.5.0 migration list --local --workdir .
+Get-Content -Raw supabase/verification/verify_product_ai_analyses.sql | docker exec -i supabase_db_Ceylon-Global-AI psql -Xqw -v ON_ERROR_STOP=1 -h /var/run/postgresql -U supabase_admin -d postgres
+```
+
+From `backend/`, run the focused suite and dependency checks.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_product_ai.py tests/test_products.py tests/test_portfolio.py tests/test_portfolio_publication.py tests/test_profile_database.py tests/test_profile_routes.py tests/test_health.py
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+.\.venv\Scripts\python.exe -m pip check
+```
+
+All 153 focused tests passed, including 35 analysis cases, with one existing Starlette `TestClient` deprecation warning. Ruff checks and dependency consistency passed. FastAPI health and OpenAPI returned 200 with all 16 previous paths and four analysis paths. Startup succeeded with optional model imports blocked. The evidence schema remains separate. The live restricted login could read its authorized scope and was denied role switching and evidence access. Direct anonymous and authenticated Data API reads and writes returned `406 PGRST106`. The live PostgreSQL route probe used rollback-only fixtures and an in-memory adapter. It passed creation, replay, owner review, revision conflict, confirmation and cross-owner denial. Business, product/Storage and publication catalog verifiers also passed.
+
+Before-and-after comparisons preserved the ten historical ledger entries, application and Phase 07 records, both volumes, 41 Storage files and 66 local or tracked files. The scarf remained at product revision 5, portfolio draft revision 4 and approved publication revision 3, with one ready photo and one published asset. No persistent test rows or Storage objects were added. Step 8.3 remains pending and will add full image verification and versioned preprocessing. Retention, provider access and real-photo approval remain separate gates for later inference.
