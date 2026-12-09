@@ -1,0 +1,114 @@
+{
+  "evaluation": {
+    "corpus": "fictional",
+    "translation_review": "draft-not-native-reviewed",
+    "needs": [
+      {
+        "id": "loom-reservation",
+        "split": "development",
+        "queries": {
+          "en": "How do I book time on a loom?",
+          "si": "රෙදි වියන යන්ත්‍රයක් භාවිත කිරීමට වේලාවක් වෙන් කරන්නේ කොහොමද?",
+          "ta": "தறியைப் பயன்படுத்த நேரத்தை எப்படி முன்பதிவு செய்வது?"
+        },
+        "relevant": [
+          "loom-reservation"
+        ],
+        "out_of_corpus": false
+      },
+      {
+        "id": "damaged-tools",
+        "split": "development",
+        "queries": {
+          "en": "Where should I return a broken tool?",
+          "si": "කැඩුණු මෙවලමක් ආපසු භාර දෙන්නේ කොහේද?",
+          "ta": "உடைந்த கருவியை எங்கே திருப்பிக் கொடுக்க வேண்டும்?"
+        },
+        "relevant": [
+          "damaged-tools"
+        ],
+        "out_of_corpus": false
+      },
+      {
+        "id": "dye-residue",
+        "split": "held-out",
+        "queries": {
+          "en": "Where should I pour leftover fabric dye?",
+          "si": "ඉතිරි වූ රෙදි සායම් දමන්නේ කොහෙටද?",
+          "ta": "மீதமுள்ள துணிச்சாயத்தை எங்கே ஊற்ற வேண்டும்?"
+        },
+        "relevant": [
+          "dye-residue"
+        ],
+        "out_of_corpus": false
+      },
+      {
+        "id": "pickup-deadline",
+        "split": "held-out",
+        "queries": {
+          "en": "What is the deadline to pick up a finished weaving project?",
+          "si": "වියා අවසන් කළ රෙදි වැඩක් රැගෙන යා හැකි අවසාන දිනය කවදාද?",
+          "ta": "நெய்து முடித்த துணியை எடுத்துச் செல்ல கடைசி நாள் எது?"
+        },
+        "relevant": [
+          "pickup-deadline"
+        ],
+        "out_of_corpus": false
+      },
+      {
+        "id": "train-fare",
+        "split": "held-out",
+        "queries": {
+          "en": "How much is a train ticket to the coast?",
+          "si": "වෙරළට යන දුම්රිය ප්‍රවේශ පත්‍රයක මිල කීයද?",
+          "ta": "கடற்கரைக்குச் செல்லும் ரயில் பயணச்சீட்டின் விலை என்ன?"
+        },
+        "relevant": [],
+        "out_of_corpus": true
+      },
+      {
+        "id": "cafeteria-hours",
+        "split": "development",
+        "queries": {
+          "en": "When does the cafeteria start serving breakfast?",
+          "si": "ආපනශාලාවේ උදෑසන ආහාර සපයන්න පටන් ගන්නේ කීයටද?",
+          "ta": "உணவகத்தில் காலை உணவு எப்போது வழங்கத் தொடங்குகிறது?"
+        },
+        "relevant": [],
+        "out_of_corpus": true
+      }
+    ]
+  },
+  "passages": {
+    "loom-reservation": [
+      "Weaving studio handbook",
+      "Equipment reservations",
+      "Members reserve a loom before using it. Sign up on the studio calendar by the front desk for a two-hour session. A cheerful pear is this fictional studio's mascot."
+    ],
+    "damaged-tools": [
+      "Weaving studio handbook",
+      "Damaged supplies",
+      "Place broken or damaged tools in the red repair bin beside the check-in counter. Attach a note describing the problem. Staff handle repairs."
+    ],
+    "dye-residue": [
+      "Weaving studio handbook",
+      "Dye cleanup",
+      "Pour unused fabric dye into the labelled waste jar in the dye room. Keep leftover dye away from the sinks used for handwashing."
+    ],
+    "pickup-deadline": [
+      "Weaving studio handbook",
+      "Finished textiles",
+      "Collect completed weaving projects from the blue shelf within seven days. A studio volunteer can extend the pickup deadline by one week."
+    ],
+    "studio-access": [
+      "Weaving studio handbook",
+      "Studio opening",
+      "The weaving studio opens at nine on weekdays. Members may borrow protective aprons at check-in."
+    ],
+    "ticket-draw": [
+      "Weaving studio handbook",
+      "Open day prize",
+      "Visitors may collect one free ticket for the raffle. The prize is a handmade wall hanging. The draw takes place after breakfast."
+    ]
+  }
+}

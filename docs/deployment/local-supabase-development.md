@@ -146,7 +146,7 @@ The public reader has a separate bounded read-only pool with select grants on th
 
 **Manual review on the running local services.** Sign in at `http://localhost:3000/login` and open `/portfolio`. Save any draft changes, choose **Review for publication**, and check the exact business name, title, introduction, product ordering, descriptions and photos. Choose **Approve and publish** and confirm. Use **Copy public link** and open that link in a private browser window. Try light, dark and system appearances or switch to Sinhala or Tamil. If you choose to test withdrawal, return to Portfolio and confirm **Unpublish**, then reload the buyer page and a previously loaded image URL. Both should be unavailable. A new edition needs a fresh approval. The signed-in review uses the shared buyer layout inside Artisan Atelier, and buyers receive the standalone page.
 
-The showcase and its checked image route are dynamic and send no-store and noindex controls. Unavailable and revoked links share a generic page. Published URLs use the browser's actual local origin. Downloaded images, screenshots and external copies can outlive withdrawal. Native-speaker Sinhala and Tamil terminology review, hosted rollout and Phase 06 integration remain pending.
+The showcase and its checked image route are dynamic and send no-store and noindex controls. Unavailable and revoked links share a generic page. Published URLs use the browser's actual local origin. Downloaded images, screenshots and external copies can outlive withdrawal. Native-speaker Sinhala and Tamil terminology review and hosted rollout remain pending. [Phase 06 final integration verification](#phase-06-final-integration-verification)
 
 Focused verification passed 78 Pytest cases, 27 Vitest cases and three distinct live Chromium scenarios, along with Ruff lint and format, ESLint, TypeScript and a production build. The Pytest run reported one Starlette test-client deprecation warning. Finalization changed the completion documentation and retained the existing implementation, dependencies and test configuration. Three HTTP checks against the built app verified anonymous 404 status, no-store and robots headers. The browser covered explicit owner approval, copying the public link, anonymous media delivery, unpublication, browser Back and reload, 320–1920 px layouts, keyboard focus, light and dark appearance, and Sinhala and Tamil reflow at 200% text size. Live API checks covered stale and duplicate approval, immutable editions, cross-owner denial, eight direct Data API denials, and revocation from archival, replacement and removal. An independent PostgreSQL connection observed publication waiting for the business lock. A rollback probe verified that an uncommitted withdrawal was invisible to public readers and that rollback preserved the revision, projection and approved image URL.
 
@@ -838,4 +838,286 @@ A fresh baseline and post-run comparison matched the manual-review account, prof
 
 The ignored `frontend/tests/products/test-results/step-6.7/cleanup-candidates.json` records two Auth accounts and identities, two display profiles, two businesses, two products, four image rows and four private objects, including two retired images, one portfolio draft with one remaining selection and six exact Mailpit messages. It records three withdrawn editions and their six former asset mappings. Zero current editions, mappings, pending image reservations, sessions and refresh-token records remained. Fixture maintenance stays deferred under the existing Storage grace period.
 
-Phase 06 is locally verified and ready for a reviewed pull request to `develop`. The existing CI workflow covers the frontend lint, type, unit, build and production Chromium checks and the backend dependency, lint, format and Pytest checks without checked-in credentials or local environment files. GitHub pull request CI and final merge approval remain pending. Firefox and WebKit, native-speaker Sinhala and Tamil terminology review and hosted rollout remain pending. Phase 07 is pending.
+Phase 06 completed local verification. The frontend and backend GitHub CI jobs passed, and PR #7 merged into `develop` at `b6f3ca47bec0448587c410502c36c7dacd31ef3f`. The existing CI workflow covers the frontend lint, type, unit, build and production Chromium checks and the backend dependency, lint, format and Pytest checks without checked-in credentials or local environment files. Firefox and WebKit, native-speaker Sinhala and Tamil terminology review and hosted rollout remain pending. [Pull request](https://github.com/ThevinduDha/Ceylon-Global-AI/pull/7) · [GitHub CI](https://github.com/ThevinduDha/Ceylon-Global-AI/actions/runs/48012276662)
+
+## Step 7.2 local evidence foundation
+
+Supabase CLI 3.5.0 applied [migration 20261208160000](../../supabase/migrations/20261208160000_create_evidence_foundation.sql) on the existing loopback PostgreSQL 17.12 stack after a rollback rehearsal. The ledger has eight entries. pgvector 0.8.2 is available in the local image and remains uninstalled. Step 7.6 owns extension setup, embedding storage and vector dimension selection. Future embeddings will reference the stable chunk ID and its exact document version, together with the model revision and embedding profile.
+
+The private `evidence` schema contains nine tables for the source registry, ingestion runs, listings, market observations, country trade observations, quality results, knowledge documents, document versions and citation chunks. PostgreSQL constraints enforce source and run relationships, evidence classification, replay keys, exact decimals, run completion and version identity. The `cgai_evidence_writer` capability can load evidence and update selected lifecycle fields. The `cgai_evidence_reader` capability can select three observed-only projections that recheck current rights. Both are `NOLOGIN`, and there is no provisioned ingestion or evidence-reader login in this step. The local migration administrator has the default admin-only membership without inherit or set-role access. Existing application roles have no evidence grants and the schema is outside the Data API exposure list.
+
+The migration seeds ten source decisions. Etsy and eBay remain pending. World Bank WDI is limited to three approved indicators. The first project API verification is recorded in Step 7.3 below. UN Comtrade remains deferred. EU knowledge versions need document-level clearance, and Sri Lankan guidance remains link-only. Synthetic rows are isolated from ordinary evidence reads. [Source assessment](../architecture/phase-07-source-assessment.md) · [Data contracts](../../backend/app/schemas/evidence.py) · [Deterministic fixtures](../../backend/tests/fixtures/synthetic_evidence.json)
+
+From `backend/`, run the focused verifier on the established local Docker stack. Use `--rehearse` only before applying the migration. The verifier inserts synthetic records inside a transaction that rolls back.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_local_evidence
+.\.venv\Scripts\python.exe -m pytest -q tests/test_evidence.py tests/test_profile_database.py tests/test_health.py
+```
+
+The rehearsal and installed-schema checks passed, including replay, exact decimals, missing values, citation versions, source denial and effective privileges. Anonymous and authenticated Data API reads and writes returned HTTP 406 with `PGRST106`. All 55 focused Pytest cases passed, as did Ruff lint and format, dependency consistency and FastAPI startup. Health and OpenAPI responded with HTTP 200, with 16 OpenAPI paths. Only the source registry records persisted in the new schema.
+
+Pre- and post-migration fingerprints matched for all seven historical ledger rows, the manual-review account and profiles, the active Ceylon Indigo Batik Scarf and original private image bytes, draft revision 4, published source revision 3, the stable showcase slug and the approved image mapping. The three designated historical accounts, existing business and Storage records, database volume, private bucket, seven ignored cleanup manifests and two ignored environment files also matched. Historical Auth and Mailpit findings remain documented above. The project owner granted technical approval for the locally verified Step 7.2 implementation.
+
+## Step 7.3 local Bronze ingestion
+
+From `backend/`, use the existing virtual environment and the verified loopback stack. Only `world-bank` without `--dry-run` makes external requests. Dry runs check the live registry without creating a database row or artifact. Marketplace commands exit 3 before HTTP. The WDI client uses the official HTTPS endpoint, verifies TLS, declines redirects and bounds pagination, responses, timeouts and retries.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence source world-bank-wdi
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence marketplace etsy
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence marketplace ebay
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence world-bank --dry-run
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence world-bank --countries LKA USA GBR DEU FRA AUS --start-year 2021 --end-year 2025
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence synthetic --seed 73 --listings 300 --observations 3 --reference-date 2026-12-08
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence run b7113e24-025c-438f-af36-3ed996f2dead
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence artifact world_bank b7113e24-025c-438f-af36-3ed996f2dead
+.\.venv\Scripts\python.exe -m scripts.ingest_evidence artifact market 8d8e29d3-64f4-4d22-a4c9-3902a1dd6619
+```
+
+The dedicated `cgai_ingestion_login` inherits only `cgai_evidence_writer` with no membership administration or SET ROLE grant. Its generated local secret is in ignored `backend/.env.ingestion` under `CEYLON_EVIDENCE_DB_PASSWORD`. For another approved local installation, use the administrative psql session documented above. Create that role with `NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, grant `cgai_evidence_writer` with `ADMIN FALSE, INHERIT TRUE, SET FALSE`, and grant CONNECT on `postgres`. Set SCRAM with `SET LOCAL password_encryption = 'scram-sha-256'` in a transaction, set the unique password with the hidden `\password cgai_ingestion_login` prompt, then enable LOGIN and commit. Save the same value in the ignored file with an editor and keep it out of shell arguments and logs.
+
+Source identity, active status, current permission revision, collection, retention, analytics, expiry and attribution are checked before collection and again before processing or writing. Original WDI bytes and canonical synthetic JSON live in ignored SHA-256-addressed blobs under `data/raw/world_bank/` and `data/synthetic/market/`. Each run has a UUID-named manifest. Blob files are published atomically and the manifest is written last. A verified manifest and matching succeeded run checkpoint identify completed raw input. The writer records the digest in the existing checkpoint grant. Transformation and loading remain pending and their counters remain zero. For a stopped run with a complete manifest, `recover <group> <run-id>` verifies the current rights and hashes and finalizes the existing run without HTTP. An incomplete manifest cannot be recovered by that command.
+
+On 8 December 2026 at 15:34 Sri Lanka time, the CLI retrieved WDI source 2 from `https://api.worldbank.org/v2/country/LKA;USA;GBR;DEU;FRA;AUS/indicator/{indicator}` using JSON, page 1, 100 rows per page and 2021–2025. Three requests returned HTTP 200. Each series returned 30 rows across all five years. The source reported a last update of 11 November 2026. The run has 90 rows. The United States trade-share value for 2025 remains null. The original registry decision records the Step 7.2 assessment, and the run manifest records the later live verification. Attribute the World Bank, WDI and the providers named in each indicator's metadata. These rows are aggregate trade context. [API syntax](https://datahelpdesk.worldbank.org/knowledgebase/articles/898581-api-basic-call-structures) · [Reuse terms](https://data.worldbank.org/summary-terms-of-use) · [Exports metadata](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/BX.GSR.MRCH.CD) · [Imports metadata](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/BM.GSR.MRCH.CD) · [Trade share metadata](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/NE.TRD.GNFS.ZS)
+
+| Artifact | Null rows | SHA-256 |
+| --- | ---: | --- |
+| `BX.GSR.MRCH.CD.p1` | 0 | `e479518212da4b82f25cc151748dc793d9f72c8c4b32b0cce2abe08d4506fcb2` |
+| `BM.GSR.MRCH.CD.p1` | 0 | `93026607670a4743f6816dbaa98ae3a4d9747de1236c1f6531b26d97c63de3c2` |
+| `NE.TRD.GNFS.ZS.p1` | 1 | `0bd39c2f5146ab1c763f66da82ba6f299bf8936be5c84100e62172107888a784` |
+| WDI bundle | 1 | `769df16ea2143d95b79294167bbae992998b39fb378d38f11e5b4c7a7afe2ca5` |
+| Synthetic bundle | — | `cdfae898716a2f4e70da385fce0ab89b026ed8ce97efedd87213c9b453bea20d` |
+
+The synthetic replay reused all three content blobs. Both runs generated 300 listings, 900 historical observations and a separate 13-case validation fixture. Listings include 90 scarves, 60 batik clothing items, 60 bags, 45 cushion covers and 45 table textiles, with 60 listings in each of the five fictional markets. The live WDI and two synthetic runs are the three new durable database records. A restricted login check denied Auth, artisan product, portfolio and Storage reads, registry writes and unauthorized role switching. Failed run and permission-transition probes rolled back. The 58 focused Pytest cases, Ruff lint and format, dependency check and local evidence SQL verifier passed.
+
+The before-and-after checks matched all eight ledger entries, ten source decisions, existing application records, the active manual-review scarf and original private image, draft revision 4, published source revision 3 and showcase mappings. The three historical fixtures, database and Storage volumes, private bucket, two existing environment files and seven cleanup manifests also matched. The project owner granted technical approval for the locally verified Step 7.3 implementation.
+
+## Step 7.4 local evidence ETL
+
+The Silver pipeline checks the existing Bronze run, manifest, bundle and blob hashes, format, record counts, source policy and classification. It uses standard-library JSON with `Decimal`, existing Pydantic contracts and Psycopg. Transformations make no external requests. Ignored `data/processed/evidence/` contains content-addressed JSON, per-input Silver manifests and per-load quality reports. Silver metadata preserves source revision, attribution and Bronze provenance. Quality rows reference the source blob and row index. The loader derives the expected Silver bytes again from authorized Bronze before inserting. WDI uses `silver-v2` after the precision correction. Synthetic market artifacts remain on `silver-v1`.
+
+From `backend/`, use the existing restricted ingestion login.
+
+```powershell
+$wdi = 'b7113e24-025c-438f-af36-3ed996f2dead'
+$market = '8d8e29d3-64f4-4d22-a4c9-3902a1dd6619'
+$equivalent = '56362b24-6c12-4b5b-9415-05cbdedef88a'
+.\.venv\Scripts\python.exe -m scripts.etl_evidence inspect $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $wdi --dry-run
+.\.venv\Scripts\python.exe -m scripts.etl_evidence quality $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence run $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence processed $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $wdi
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $market
+.\.venv\Scripts\python.exe -m scripts.etl_evidence transform $equivalent
+.\.venv\Scripts\python.exe -m scripts.etl_evidence replay $equivalent
+```
+
+Use `transform` to persist Silver without loading and `load` to load verified Silver. After an initial load, use `replay` for a rollback-only check. The writer takes a transaction-scoped lock per source and inserts listings before observations. On uniqueness conflicts it compares stored and incoming validated evidence. An exact match keeps the first persisted lineage. Same-key changed content rolls back the batch and records a sanitized quarantined conflict in the failed attempt. A later valid observation or WDI source revision has its own key. A failed or interrupted run can be retried as a new attempt. Success is recorded in the transaction that commits evidence and quality data. The Step 7.3 runs remain immutable.
+
+Quality counts reconcile input as accepted, rejected, quarantined or exact input replays. Warnings are additional outcomes on accepted rows. Rules cover source and dataset provenance, required identity, pilot taxonomy, units, currency, finite money, exact scale, timestamps, listing relationships and duplicate content. The 13 cases in the isolated fixture matched their expected outcomes and were evaluated without Gold writes. Unknown price, missing optional attributes and the missing trade value triggered warnings. Zero shipping, exact precision and separate history remained valid. The exact duplicate counted as a replay. Unsupported currency, invalid unit, invalid timestamp and missing identity were rejected. Inconsistent provenance and the restricted source case were quarantined.
+
+| Initial capture | Input | Loaded | Quarantined | Rejected | Warnings | Silver bundle SHA-256 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| WDI | 90 | 65 | 25 | 0 | 1 | `b0fbef36e97059f573ed365fd3c1c047e4c2a6ad4bd7ecc7210d8782be59873c` |
+| Synthetic | 1,200 | 1,200 | 0 | 0 | 0 | `7cc9747463e904e33b62624af196d004b77b3d9b1eb219c49826bf70449e4f9f` |
+
+The WDI Bronze input contains 89 supplied values and one valid null for US trade share in 2025. Of the supplied values, 25 trade-share values require 13 fractional digits. The original 12-place SQL and Python checks prevented exact storage and the `silver-v1` run quarantined them. The raw values, row references and historical quality outcomes were preserved.
+
+The initial runs `8978218a-54d9-4eb8-af0f-8e7c3a9d6198` and `499a9829-f9d1-49d8-b971-e0c617d78bc5` inserted 65 WDI rows, 300 synthetic listings, 900 synthetic observations and 1,291 quality results. Synthetic listings include 90 scarves, 60 clothing items, 60 bags, 45 cushion covers and 45 table textiles, with 60 listings per fictional market. Every listing has three historical observations. Currency counts by observation were AUD 180, EUR 360, GBP 180 and USD 180.
+
+Replaying WDI and both synthetic manifests inserted zero records and preserved stored row fingerprints. All loaded numeric values matched Silver exactly. Rollback-only conflict and foreign-key probes left no partial rows and a corrected retry succeeded. The observed reader returned 65 WDI rows and zero synthetic listings. Anonymous and authenticated Data API reads and writes were denied. Future demo access requires a separately reviewed synthetic reader.
+
+All 82 initial focused Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only evidence SQL verifier. The initial 43 preservation comparisons matched.
+
+### Trade precision correction
+
+[Migration 20261209130000](../../supabase/migrations/20261209130000_expand_trade_indicator_scale.sql) raises the trade-only scale check to 18 and keeps the existing magnitude range of ±999,999,999,999,999,999. The column remains unconstrained `numeric`, which avoids implicit PostgreSQL scale rounding. The 18-place limit fits the measured 13-place maximum with room for later source revisions. The Python validation and WDI ETL use the same scale. The reader projection, indexes, market money contract and privileges retain their previous definitions.
+
+The rollback rehearsal preserved old rows and catalog definitions, round-tripped 18-place values, and denied 19-place values and integer overflow. Supabase CLI 3.5.0 applied the single migration on loopback PostgreSQL 17.12. There are now nine ledger entries. pgvector 0.8.2 is available and uninstalled.
+
+The `silver-v2` reprocessing run `3b15153e-9d06-4efc-a15a-a7852149deeb` used the original WDI Bronze manifest. It accepted 90 rows, reconciled 65 equivalent existing records and inserted 25. The Silver bundle SHA-256 is `f3e6d6e6f8a984768f5c81854b314c4266f4baaa93350669171094ea47328032`. All 89 numeric values match Bronze exactly, including the 25 rows with 13 fractional digits. The US 2025 null remains valid. The 25 historical quarantine results match the corrected acceptance results by Bronze blob and row key. The corrected run added 91 quality results, bringing the total to 1,382 across six runs, including three immutable Bronze runs. The 300 synthetic listings and 900 observations were preserved.
+
+Corrected replay matched all 90 existing WDI records and inserted zero. The observed reader returned 90 WDI records and zero synthetic market records. Anonymous and authenticated Data API denial and restricted ingestion access passed. All 55 affected Pytest cases passed, along with Ruff lint and format, dependency consistency and the rollback-only verifier. The 48 preservation comparisons and all 14 historical Silver file hashes matched. Step 7.4 was approved and pushed at `115e74c`.
+
+## Step 7.5 local official knowledge ingestion
+
+The corpus contains two reviewed English EU legal consolidations. The [EUR-Lex notice](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en) licenses EU-owned consolidated text under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and refers to [Commission Decision 2011/833/EU](https://eur-lex.europa.eu/eli/dec/2011/833/oj/eng). The document review on 9 December 2026 cleared local acquisition and retention of the pinned manifestations, text extraction, normalization, chunking, indexing and internal citation. Attribute the EU and EUR-Lex, link the edition and license, and disclose extraction and segmentation. Consult the original Official Journal acts for the authentic legal text. Access2Markets packaging guidance, EDB, Sri Lanka Customs and Department of Commerce remain link-only. The existing source registry permission revision remains `step-7.1`.
+
+The EUR-Lex web responses returned HTTP 202 during the access check. The two original XHTML manifestations were then retrieved over HTTPS through the Publications Office's documented [CELLAR REST API](https://op.europa.eu/en/web/cellar/cellar-data/publications). The client verifies TLS, limits responses to 2 MiB and allows only the pinned manifestation redirect, using its HTTPS endpoint. Only `retrieve` without `--dry-run` makes external requests. The CLI uses the existing restricted loopback ingestion login.
+
+| Edition | Original publication and application | Retrieval (Sri Lanka time) | Text sections and chunks |
+| --- | --- | --- | --- |
+| [Regulation (EU) No 1007/2011](https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng), `32011R1007`, consolidation `02011R1007-20180215` | 18 October 2011 and 8 May 2012 | 9 December 2026 at 19:12:19 | 36 sections and 43 chunks |
+| [Regulation (EU) 2023/988](https://eur-lex.europa.eu/eli/reg/2023/988/2026-05-29/eng), `32023R0988`, consolidation `02023R0988-20260529` | 23 May 2023 and 13 December 2024 | 9 December 2026 at 19:12:21 | 56 sections and 79 chunks |
+
+| Capture | Bronze XHTML SHA-256 | Silver bundle SHA-256 |
+| --- | --- | --- |
+| Textile labelling | `54409c4de555446a460f51222722bcb9be60d4f08975694ff6729ff25f3d0008` | `22967966c0ec49cd535aff42716369fed4821fd86e9d5b987fd04f6ba4698923` |
+| General product safety | `e780aaafb7e5da0b0d7db3928a949e1e4e6706816d760a2ec952710ec7fe986e` | `ca5028050a6408b917c346b00bb1027ad291fe1fc70fc48638d4f3a9042bc7cd` |
+
+The standard-library XHTML extractor uses the official act container and reviewed article and annex inventories. It preserves headings, article and annex labels, Unicode, paragraphs, lists and table cells. The raw textile edition contains embedded statutory figures. Annexes I and VIII were quarantined from text retrieval to avoid incomplete figure-dependent passages. The ancillary legislative statement was excluded with a warning. The corpus is scoped to articles and annexes and preserves the source language. Each chunk cites the edition, exact article or annex, source block range and a verified HTML anchor where unique. No HTML page numbers are assigned. The default target is 320 words, with a 500-word cap and up to 45 words of overlap at a block boundary. These are word counts. Comparison samples matched Textile Article 14 and Product Safety Article 19 against the source XHTML.
+
+From `backend/`, use the existing virtual environment. The listed raw IDs already exist locally. Use `retrieve <document>` for a fresh authorized capture when needed, and pass its run ID to the later commands.
+
+```powershell
+$textiles = '4339bfcb-d2d8-42cf-841b-53f097725179'
+$safety = 'dffb5e5b-49fa-4686-82ef-22d9dfed7e9b'
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge candidates
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge source eu-textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge retrieve eu-textiles --dry-run
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge raw eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge validate eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge process eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge citations eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge load eu-textiles $textiles
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge replay eu-product-safety $safety
+.\.venv\Scripts\python.exe -m scripts.ingest_knowledge status e1f3b5a9-0ff2-469a-a1de-581167ec1ba6
+```
+
+Bronze files are under ignored `data/raw/knowledge/`. Silver files and manifests are under ignored `data/knowledge_base/processed/`. Loads compare Silver against verified Bronze and commit document, version, chunk, quality and successful run status together. Exact replay verifies stored metadata and every chunk. Same-edition byte conflicts fail closed. A reviewed newer applicable edition can supersede an active edition in one transaction. Unknown applicability is recorded as draft. An exact replay never restores withdrawn or superseded content. Review new source editions and rights before admitting them.
+
+Gold contains two documents, two active versions and 122 chunks. Two Bronze captures and two Gold loads bring the run count to ten. The new loads added 95 quality outcomes, including 92 accepted sections, two quarantines and one warning. The two replays inserted zero rows. All chunk hashes and both citation samples matched. Foreign-key failure rolled back the prior write. Reader tests excluded superseded, withdrawn, rights-restricted and synthetic market records. Direct anonymous and authenticated Data API reads and writes were denied.
+
+All 110 focused Pytest cases, Ruff lint and format, dependency consistency and the rollback-only SQL verifier passed. The existing WDI, synthetic, historical quality, registry, raw and Silver artifacts, manual-review records, original image, portfolio, storage and ignored configuration fingerprints matched. At Step 7.5 completion, PostgreSQL 17.12 had nine ledger entries and pgvector 0.8.2 was available for installation. The project owner granted final technical approval for the locally verified Step 7.5 implementation. The two reviewed EU editions were searchable as text. Embedding permission remained disabled at this checkpoint.
+
+## Step 7.6 local official vector retrieval
+
+The 9 December 2026 local deployment used Windows 11, an i5-12500H, 15.7 GiB RAM, an RTX 3050 Ti with 4 GiB VRAM, Docker Desktop 29.10.1 on WSL2, PostgreSQL 17.12 and Python 3.10.6. Free disk was 27.12 GiB. The user freed memory after the 0.87 GiB preflight, and 1.58 GiB was available at inference launch. The run used CPU inference with two Torch threads and one passage per batch.
+
+The [vector migration](../../supabase/migrations/20261209160000_create_knowledge_vector_retrieval.sql) passed a rollback rehearsal, including denied retrieval without grants and invalid vector dimension handling. Supabase CLI 3.5.0 applied migration `20261209160000` to `127.0.0.1:54322`. pgvector 0.8.2 is installed in `extensions`, and the ledger has ten entries. The two [edition grants](../architecture/phase-07-source-assessment.md#step-76-scoped-embedding-grant) use `step-7.6-eu-embeddings-v1` and cover 43 textile and 79 product-safety chunks. Only the scoped EUR-Lex registry flag changed. The source and document revision `step-7.1` remains recorded.
+
+From `backend/`, install the optional CLI runtime and explicitly download the reviewed candidate if the verified cache is missing. FastAPI and ordinary backend CI use their existing dependency files. PyTorch is BSD-3-Clause, Transformers, Hugging Face Hub, Tokenizers and safetensors are Apache-2.0, and NumPy is BSD-3-Clause. The Windows CPU wheel is about 114 MB. The complete model bundle uses about 488 MB. [PyTorch CPU builds](https://pytorch.org/get-started/previous-versions/) · [Optional requirements](../../backend/requirements-embeddings.txt) · [Pinned MIT-licensed E5 model](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu --only-binary=:all: torch==2.10.0+cpu
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-embeddings.txt
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge models
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge authorization
+$env:HF_HUB_DISABLE_XET = '1'
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge download-model --model e5-small
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge tokenize --corpus fictional
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus fictional --split development
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus fictional --split held-out
+```
+
+Model files are cached outside the checkout under `~/.cache/cgai-embeddings/`. The CLI uses only the pinned safetensors bundle, verifies the weight SHA-256 and keeps remote code disabled. Inference loads the cached model and tokenizer locally. Fictional evaluation and routine automated tests use original fixture text.
+
+The pinned multilingual-e5-small CPU run indexed six original fictional passages, each 41–59 tokens, with a 45.5 median and 59 p95. It used two Torch CPU threads and batches of two. Each evaluation split had nine queries, six answerable and three out of corpus. The held-out results below have two answerable queries per language, with draft translations.
+
+| Held-out group | Semantic Recall@1 / @3 / @5 | Semantic MRR@5 | Lexical Recall@1 / @3 / @5 |
+| --- | --- | ---: | --- |
+| English | 1.00 / 1.00 / 1.00 | 1.00 | 1.00 / 1.00 / 1.00 |
+| Sinhala | 0.50 / 1.00 / 1.00 | 0.67 | 0.00 / 0.00 / 0.00 |
+| Tamil | 0.50 / 0.50 / 1.00 | 0.60 | 0.00 / 0.00 / 0.00 |
+| Overall | 0.67 / 0.83 / 1.00 | 0.76 | 0.33 / 0.33 / 0.33 |
+
+The fictional held-out run measured 33.3 ms p95 for inference, 0.41 ms p95 for in-memory ranking and about 628 MiB peak working set. Out-of-corpus top scores ranged from 0.738 to 0.788 across the fictional splits.
+
+### Restricted local access
+
+The SCRAM login `cgai_retrieval_login` connects only through the CLI's fixed loopback target and inherits `cgai_evidence_reader` with `ADMIN FALSE, INHERIT TRUE, SET FALSE`. For another approved local installation, use the administrative psql procedure above. Create the login initially as `NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, grant only the specified reader membership and database CONNECT, use `SET LOCAL password_encryption = 'scram-sha-256'` and the hidden `\password cgai_retrieval_login` prompt, then enable LOGIN. Store the credential as `CEYLON_RETRIEVAL_DB_PASSWORD` in ignored `backend/.env.retrieval`. Generation and loading use the existing, separate `cgai_ingestion_login`.
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+$artifact = 'd06b5ca3584cf10f6cacfa48e375d8a06e9413a3f71006be35b07e1fcdbdd3a1'
+.\.venv\Scripts\python.exe -m scripts.verify_local_evidence --vector-access
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge authorization
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge tokenize --corpus eur-lex
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge generate --batch-size 1
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge inspect $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge load $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge replay $artifact
+.\.venv\Scripts\python.exe -m scripts.verify_local_evidence --vector-coverage
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge search 'Who is responsible for the textile label?' --language en --jurisdiction EU --top-k 5
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus eur-lex --split development --reference $artifact
+.\.venv\Scripts\python.exe -m scripts.retrieve_knowledge evaluate --corpus eur-lex --split held-out --reference $artifact
+```
+
+Use the existing artifact SHA-256 to replay this run. A fresh `generate` produces a new artifact ID that includes its own timestamp and generation provenance.
+
+### Official vector and retrieval measurements
+
+The generation used `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Original formatted inputs had a minimum of 39 tokens, median 274.5, p95 546 and maximum 649. Eight parents exceeded 512 tokens. Lossless spans produced 130 final inputs with a maximum of 512 tokens. The final corpus has 48 textile vectors and 82 product-safety vectors. All are finite, nonzero, 384-dimensional and normalized. Peak working set was 671 MiB. Encoding took 19.17 seconds and the entire generation took 41.98 seconds, including 22.51 seconds for model loading.
+
+The DB stores 130 vectors across 122 original chunks and one model profile. Vector column payload is 200,200 bytes and the table with indexes is 737,280 bytes. Generation ID is `74e0fe03-5b5b-47be-b8f5-675a8d2d2f75`, and the ordered corpus digest is `7d61b3a9a96f04fd3a30c515941862bac5ebcd87bf52912cabc6b02f8d0c47d8`. An injected pre-commit failure rolled back all 130 candidate rows and the model profile. The subsequent normal load committed them, and duplicate loading and replay added zero rows.
+
+The judged fixture was frozen before inference at SHA-256 `4198a12e7c9fe71eb6a3f6dfaa40d649ebbd7d08c2ff38f7c753a8d218f309c7`. Judgments point to one edition/article per answerable need, reviewed against its stored passage. Each split has six answerable and two out-of-corpus needs in each language, with 24 queries overall. Translations remain drafts awaiting native-speaker review. Recall@K counts the fraction of relevant locators returned. With one judged locator per answerable query in this dataset, it equals that query's hit indicator. The table shows hit counts for semantic and lexical retrieval alongside MRR.
+
+| Split | Group | Answerable | Semantic hits at 1 / 3 / 5 | Semantic MRR@5 | Lexical hits at 1 / 3 / 5 | Lexical MRR@5 |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| Development | English | 6 | 5 / 6 / 6 | .917 | 1 / 5 / 5 | .472 |
+| Development | Sinhala | 6 | 1 / 3 / 4 | .375 | 0 / 0 / 0 | .000 |
+| Development | Tamil | 6 | 0 / 3 / 3 | .194 | 0 / 0 / 0 | .000 |
+| Development | All | 18 | 6 / 12 / 13 | .495 | 1 / 5 / 5 | .157 |
+| Held-out | English | 6 | 5 / 5 / 5 | .833 | 4 / 5 / 5 | .722 |
+| Held-out | Sinhala | 6 | 2 / 3 / 3 | .417 | 0 / 0 / 0 | .000 |
+| Held-out | Tamil | 6 | 2 / 2 / 2 | .333 | 0 / 0 / 0 | .000 |
+| Held-out | All | 18 | 9 / 10 / 10 | .528 | 4 / 5 / 5 | .241 |
+
+Development inference p50/p95 was 21.84/51.29 ms, with PostgreSQL retrieval at 16.29/31.60 ms. Held-out inference was 28.27/47.00 ms, with PostgreSQL retrieval at 16.11/24.67 ms. CLI model loading took 11.57–13.59 seconds and peak working set was about 633 MiB. Rankings, scores within `1e-5`, and exact span citations agreed with the in-memory reference for all 48 queries.
+
+| Out-of-corpus need | Split | English / Sinhala / Tamil top cosine |
+| --- | --- | --- |
+| Sri Lankan export customs declaration | Development | .815 / .804 / .804 |
+| Etsy fees | Development | .809 / .805 / .807 |
+| US textile duties | Held-out | .818 / .797 / .803 |
+| Shipping cost to Germany | Held-out | .813 / .801 / .805 |
+
+The top result was Regulation (EU) No 1007/2011 Annex V for 11 of 12 out-of-corpus queries. The Sinhala declaration query returned Article 24 of the same regulation. Top answerable-query scores ranged from .794 to .911 and overlapped the out-of-corpus range. English online-offer retrieval also missed its judged Article 19 within the top five despite a top score of .850. A similarity-only decision would risk false positives and could suppress difficult answerable queries. Phase 10 needs a separate answerability and abstention mechanism.
+
+The provisional held-out targets were Recall@5 of .80 in each language and overall MRR@5 of .65. English met its target at 5/6, Sinhala reached 3/6 and Tamil reached 2/6. Overall MRR@5 reached .528. E5-small is approved as the development baseline. Multilingual quality acceptance and production model selection remain pending. Phase 10 owns the remaining retrieval optimization, including native-speaker query review, bilingual terminology matching, query translation and hybrid retrieval evaluation, and alternative model comparison if justified. Tune with development queries, preserve the original held-out results, and use a fresh holdout for final model selection where appropriate.
+
+### Live checks and preservation
+
+The SQL verifiers passed effective grants, incompatible profiles and dimensions, top-K bounds, exact edition and chunk scope, revocation, expiry, withdrawal, supersession, rights restriction, synthetic exclusion, and fail-closed incomplete coverage. The anonymous and authenticated Data API probes returned HTTP 406 with `PGRST106` for table reads, writes and search RPC. The reader cannot mutate evidence or assume the reader group with SET ROLE. The writer cannot modify the source registry or grants.
+
+All 86 focused Pytest cases, Ruff lint and format, dependency consistency and both SQL verification paths passed. FastAPI health and OpenAPI returned HTTP 200 without loading Torch or Transformers. All 90 preservation comparisons matched after accounting for the approved EUR-Lex flag. The expected additions were one migration and extension, two edition grants, one model profile, 130 vector rows, the ignored vector artifact and the ignored local reader credential. The Step 7.6 foundation is complete, technically approved and locally verified. Step 7.7 records final integration below.
+
+## Step 7.7 final Phase 07 integration verification
+
+Technically approved and locally verified on 9 December 2026. The Phase 07 implementation is locally complete. The clean verification baseline on `feature/data-engineering-knowledge-base` was `bceeb788eda78c0457da3e054b47601033a896ed`. Its remote-tracking ref and live GitHub branch matched. `develop` and `main` matched `b6f3ca47bec0448587c410502c36c7dacd31ef3f` and `9d3182a`, respectively. The baseline review found six Phase 07 commits and no frontend or application startup changes. GitHub review, CI and integration into `develop` are pending.
+
+Docker Desktop 29.10.1 was running. Loopback Supabase Auth, PostgREST, private Storage and both restricted PostgreSQL logins responded. The existing backend virtual environment used Python 3.10.6. Preflight showed about 0.89 GiB free RAM and 27.1 GiB free disk. Verification reused the cached tokenizer, existing artifacts and stored vectors.
+
+The live PostgreSQL 17.12 ledger matched all ten tracked migration filenames in order. Seven entries predate Phase 07. The three Phase 07 migrations are `20261208160000_create_evidence_foundation.sql`, `20261209130000_expand_trade_indicator_scale.sql` and `20261209160000_create_knowledge_vector_retrieval.sql`. pgvector 0.8.2 is installed in `extensions`. The evidence catalog has 17 validated foreign keys, 15 unique constraints and zero unvalidated constraints. The trade value remains unconstrained `numeric` with a separately checked scale, which rejects excess precision before any rounding.
+
+| Local database inventory | Verified count |
+| --- | ---: |
+| Source identities | 10 |
+| WDI observations | 90, with 89 exact values and one valid null |
+| Synthetic market listings and historical observations | 300 and 900, for 1,290 core structured records including WDI |
+| Official documents and active editions | 2 and 2 |
+| Original knowledge chunks | 122, with 43 textile and 79 product-safety chunks |
+| Stored vectors | 130 at 384 dimensions, with 48 textile and 82 product-safety spans |
+| Edition grants and model profiles | 2 and 1 |
+| Historical quality outcomes and ingestion or processing runs | 1,477 and 10 |
+
+All nine recorded SHA-256 values and referenced content blobs matched. The historical WDI `silver-v1` bundle and equivalent synthetic replay manifests also matched. The run checkpoints link Bronze and Silver, and Gold replay compared stored evidence to the verified inputs. All 90 WDI keys and values matched the original responses directly, including the USA 2025 `NE.TRD.GNFS.ZS` null and 25 values with 13 fractional digits. Source 2 and the 11 November 2026 upstream revision matched. All 25 initial precision quarantines reconciled by Bronze row key and blob hash to corrected accepted outcomes.
+
+The synthetic evidence had three observations per listing and 60 listings per fictional market across Australia, France, Germany, the United Kingdom and the United States. The category counts were 90 scarves, 60 batik garments, 60 textile bags, 45 cushion covers and 45 table textiles. Replay matched the exact monetary fields, currencies, units, listing identities and historical relationships. Existing validation and SQL probes preserved unknown versus zero semantics. The observed reader returned 90 trade rows, zero commercial observations and 122 official text chunks. Synthetic records support contract verification and demos. WDI supports aggregate trade context.
+
+The two official editions, their source content hashes, all 122 stored chunks, citation locators, active status, reuse metadata and attribution matched. Historical extraction recorded 92 accepted sections, two quarantined textile annexes and one warning for the excluded ancillary statement. The vector replay reconstructed input hashes and lossless spans using the pinned tokenizer and compared all 130 stored vectors without inference. Eight parents were split. Generation `74e0fe03-5b5b-47be-b8f5-675a8d2d2f75` ties the stored vectors to the verified artifact, timestamp, and runtime metadata. Vector generation added zero ingestion-run rows. Two representative stored-vector searches returned five unique parents each, with matching source links, locators, input hashes and citation spans. The WDI, original and equivalent synthetic, both official knowledge and vector replays each reported zero inserts.
+
+The foundation, vector-access and vector-coverage SQL verifiers passed. Rollback probes covered source and edition scope, expiry, revocation, withdrawal, supersession, rights restrictions, model revision and dimension compatibility, top-K bounds and incomplete vector coverage. Both restricted logins were denied broader role switching and Auth, artisan and Storage reads. The writer was denied registry and edition-grant edits, and the reader was denied vector writes. Anonymous and authenticated Data API reads, writes and evidence RPC calls returned HTTP 406 (`PGRST106`). The public-schema search RPC returned HTTP 404. The existing private image was denied through public and direct user Storage paths and returned HTTP 200 through the authorized server role.
+
+The current business, product and portfolio publication catalog verifiers passed. Read-only owner and non-owner probes covered profiles, businesses, the active scarf and its private image, portfolio drafts and publications. The profile-policy definitions matched the migration. The historical closed-profile verifier describes the earlier no-policy schema. The historical profile-only verifier rejected the later business, product and portfolio grants in its dependency assertion. The current catalog and behavioral checks cover the active schema.
+
+The complete ordinary backend suite passed all **560 tests** with one existing Starlette `TestClient` deprecation warning. Ruff lint, the Ruff format check of 91 files and `pip check` passed. FastAPI completed its lifespan and returned HTTP 200 for health and OpenAPI, with all 16 routes present and optional ML imports blocked during the smoke check. Frontend application files and dependencies are identical to `develop`, so frontend browser verification remains with the existing PR CI. The backend workflow installs only the standard development requirements. Its normal jobs use tracked fixtures and mocks without provider credentials, a live local database, external corpus acquisition, a model cache, GPU access or generated artifacts.
+
+Before-and-after comparisons matched all 60 PostgreSQL tables, both local volumes, the private bucket, 41 Storage files and 66 local or tracked files, including six environment files, seven ignored cleanup manifests and the frozen evaluation judgments. The manual-review account, active scarf and image, draft revision 4, approved publication revision 3, showcase slug and asset mapping, historical designated fixtures and unrelated records were preserved. Hosted deployment and deferred fixture cleanup remain separate work.
+
+The previously recorded official held-out evaluation remains the Phase 10 baseline. Recall@5 was **83.3% English (5/6), 50.0% Sinhala (3/6), 33.3% Tamil (2/6) and 55.6% overall (10/18)**. Overall MRR@5 was **0.528**. The provisional goals were 80% Recall@5 per language and 0.65 overall MRR@5. English met its goal. The 12 out-of-corpus queries produced top cosine scores of 0.797–0.818, and 11 ranked textile Annex V first. The English online-offer query missed its judged article despite a 0.850 top score. Treat cosine similarity as a ranking score. Production model selection, native-speaker review, bilingual terminology, translation and hybrid retrieval evaluation, independent answerability and explicit abstention carry forward to Phase 10. A fresh held-out set can support final model selection where appropriate. [Phase 10 handoff](../architecture/phase-07-data-architecture.md#later-phase-interfaces)
+
+### Verify or reconstruct a local Phase 07 snapshot
+
+Git contains the migrations, implementation, tests, fictional fixtures and frozen judgments. The local database holds Gold data, run history and reviewed edition grants. The ignored `data/` directories hold Bronze, Silver, vector and evaluation artifacts. Local login credentials reside in ignored environment files, and the optional pinned model cache resides outside Git. Keep authorized database backups and generated artifacts in approved private storage with the corresponding manifests and rights records.
+
+For routine verification, use the saved artifacts and their paired database state. From `backend/`, use the existing Step 7.4 and Step 7.5 `replay` commands with the saved run IDs, and Step 7.6 `replay` with the saved artifact digest and pinned local cache. Run `scripts.verify_local_evidence` with no flag, `--vector-access` and `--vector-coverage` on the established local stack. Use the standard backend checks in the contributor instructions. A fresh checkout can run ordinary CI directly from the tracked fixtures and mocks.
+
+To restore this exact snapshot on a separately approved local stack, restore its authorized database backup and matching artifacts, verify the ten-entry ledger and manifest hashes, and validate the two restricted logins and the scoped grants before replay. A fresh reconstruction starts with the tracked migrations and restricted identities, then uses the Step 7.3 authorized WDI capture and seeded generator, Step 7.4 Silver processing and Gold load, and Step 7.5 pinned official captures and knowledge load. After reviewing the resulting content hashes and the edition grants, use the Step 7.6 pinned model and input profile to generate, verify and load vectors. A new WDI request may return a later source revision, and new captures and vector generation create their own provenance. Preserve the historical artifacts and baseline rather than replacing them with a fresh build. [Bronze commands](#step-73-local-bronze-ingestion) · [ETL commands](#step-74-local-evidence-etl) · [Knowledge commands](#step-75-local-official-knowledge-ingestion) · [Vector commands](#step-76-local-official-vector-retrieval)
