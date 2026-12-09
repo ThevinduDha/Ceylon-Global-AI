@@ -11,6 +11,14 @@ REQUEST_LIMIT = 9 * 1024 * 1024
 PIXEL_LIMIT = 24_000_000
 LONG_EDGE = 1920
 FORMATS = {"JPEG", "PNG", "WEBP"}
+PILLOW_ERRORS = (
+    UnidentifiedImageError,
+    Image.DecompressionBombError,
+    OSError,
+    ValueError,
+    SyntaxError,
+)
+PRIVATE_METADATA = {"exif", "icc_profile", "xmp"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +40,27 @@ def unsupported() -> ProductError:
     )
 
 
+def valid_image_shape(
+    image: Image.Image, *, min_edge: int, max_edge: int, pixel_limit: int
+) -> bool:
+    width, height = image.size
+    return (
+        min(width, height) >= min_edge
+        and max(width, height) <= max_edge
+        and width * height <= pixel_limit
+        and getattr(image, "n_frames", 1) == 1
+    )
+
+
+def encode_bounded_webp(pixels: Image.Image) -> bytes | None:
+    for quality in (82, 70, 55):
+        with BytesIO() as encoded:
+            pixels.save(encoded, format="WEBP", quality=quality, method=4)
+            if encoded.tell() <= OUTPUT_LIMIT:
+                return encoded.getvalue()
+    return None
+
+
 def normalize_image(data: bytes) -> NormalizedImage:
     if len(data) > SOURCE_LIMIT:
         raise too_large()
@@ -39,12 +68,8 @@ def normalize_image(data: bytes) -> NormalizedImage:
         with Image.open(BytesIO(data)) as probe:
             if probe.format not in FORMATS:
                 raise unsupported()
-            width, height = probe.size
-            if (
-                not 320 <= min(width, height)
-                or max(width, height) > 8192
-                or width * height > PIXEL_LIMIT
-                or getattr(probe, "n_frames", 1) != 1
+            if not valid_image_shape(
+                probe, min_edge=320, max_edge=8192, pixel_limit=PIXEL_LIMIT
             ):
                 raise invalid()
             probe.verify()
@@ -55,32 +80,16 @@ def normalize_image(data: bytes) -> NormalizedImage:
                 oriented.thumbnail((LONG_EDGE, LONG_EDGE), Image.Resampling.LANCZOS)
                 with oriented.convert("RGBA" if has_alpha else "RGB") as pixels:
                     pixels.info.clear()
-                    for quality in (82, 70, 55):
-                        with BytesIO() as encoded:
-                            pixels.save(
-                                encoded, format="WEBP", quality=quality, method=4
-                            )
-                            if encoded.tell() <= OUTPUT_LIMIT:
-                                result = encoded.getvalue()
-                                with Image.open(
-                                    BytesIO(result), formats=["WEBP"]
-                                ) as verified:
-                                    verified.load()
-                                    if (
-                                        verified.size != pixels.size
-                                        or verified.info.keys()
-                                        & {"exif", "icc_profile", "xmp"}
-                                    ):
-                                        raise invalid()
-                                return NormalizedImage(
-                                    result, pixels.width, pixels.height
-                                )
-    except (
-        UnidentifiedImageError,
-        Image.DecompressionBombError,
-        OSError,
-        ValueError,
-        SyntaxError,
-    ):
+                    result = encode_bounded_webp(pixels)
+                    if result is not None:
+                        with Image.open(BytesIO(result), formats=["WEBP"]) as verified:
+                            verified.load()
+                            if (
+                                verified.size != pixels.size
+                                or verified.info.keys() & PRIVATE_METADATA
+                            ):
+                                raise invalid()
+                        return NormalizedImage(result, pixels.width, pixels.height)
+    except PILLOW_ERRORS:
         raise invalid() from None
     raise invalid()

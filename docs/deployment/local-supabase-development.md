@@ -1146,4 +1146,26 @@ From `backend/`, run the focused suite and dependency checks.
 
 All 153 focused tests passed, including 35 analysis cases, with one existing Starlette `TestClient` deprecation warning. Ruff checks and dependency consistency passed. FastAPI health and OpenAPI returned 200 with all 16 previous paths and four analysis paths. Startup succeeded with optional model imports blocked. The evidence schema remains separate. The live restricted login could read its authorized scope and was denied role switching and evidence access. Direct anonymous and authenticated Data API reads and writes returned `406 PGRST106`. The live PostgreSQL route probe used rollback-only fixtures and an in-memory adapter. It passed creation, replay, owner review, revision conflict, confirmation and cross-owner denial. Business, product/Storage and publication catalog verifiers also passed.
 
-Before-and-after comparisons preserved the ten historical ledger entries, application and Phase 07 records, both volumes, 41 Storage files and 66 local or tracked files. The scarf remained at product revision 5, portfolio draft revision 4 and approved publication revision 3, with one ready photo and one published asset. No persistent test rows or Storage objects were added. Step 8.3 remains pending and will add full image verification and versioned preprocessing. Retention, provider access and real-photo approval remain separate gates for later inference.
+Before-and-after comparisons preserved the ten historical ledger entries, application and Phase 07 records, both volumes, 41 Storage files and 66 local or tracked files. The scarf remained at product revision 5, portfolio draft revision 4 and approved publication revision 3, with one ready photo and one published asset. No persistent test rows or Storage objects were added. Retention, provider access and real-photo approval remain separate gates for later inference.
+
+## Step 8.3 local product image preprocessing
+
+The project owner granted Step 8.3 technical approval based on the recorded local verification. Docker Desktop and loopback Storage responded. PostgreSQL 17.12 and pgvector 0.8.2 remained in place. The ledger still has 11 entries and `product_ai.analyses` remains empty. The read-only probe exercised the existing owner-bound database transaction and private Storage adapter. The authorized 388×515 image prepared as metadata-free RGB WebP. Its SHA-256 matched the independently read volume bytes before and after. Disabled inference, a second owner and a stale product revision made zero Storage reads. The probe stopped before claiming a row. [Preprocessing profiles and thresholds](../architecture/phase-08-ai-product-architecture.md#image-processing-and-privacy)
+
+Focused verification from `backend/` passed 103 tests for preprocessing, existing product image and Storage behavior, and analysis. The suite emitted the existing Starlette `TestClient` deprecation warning. Ruff lint, Ruff format for 97 files and `pip check` passed. FastAPI health and OpenAPI returned 200 and all 20 paths matched. Startup succeeded with optional ML and NumPy imports blocked.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_product_preprocessing.py tests/test_products.py tests/test_product_ai.py
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+.\.venv\Scripts\python.exe -m pip check
+```
+
+Measured on the Windows development machine with Python 3.10.6, Pillow 12.3.0 and libwebp 1.6.0. Each profile processed the same fictional 1,920×1,920 RGBA WebP 20 times, sequentially in a separate process. The 68,736-byte lossless input used a repeated 128×128 pseudorandom RGBA tile generated with seed 83. Timing covers hash, decode, quality assessment and preparation. Memory is the Windows process working set, including Python and Pillow. These measurements cover this input and exclude model loading and inference.
+
+| Profile | Median | p95 | Baseline working set | Peak working set | Prepared bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `product-vision-webp-v1` | 517.5 ms | 736.1 ms | 41.6 MiB | 123.8 MiB | 471,248 |
+| `laion-vit-b32-224-rgb-v1` | 181.8 ms | 284.5 ms | 42.0 MiB | 106.2 MiB | 150,528 |
+
+Before-and-after fingerprints matched for 61 database tables, both volumes, 41 Storage files and 66 local or tracked files, including seven cleanup manifests, environment files and the frozen retrieval judgments. The scarf and portfolio remained at revisions 5, 4 and 3 for the product, draft and approved publication. Step 8.4 remains pending. The prepared WebP and provenance are ready for its adapter integration. Hosted inference requires approved access, eligibility, budget, privacy and retention. Step 8.5 owns CLIP tensor conversion and model execution. The source and prepared objects stayed local during verification.

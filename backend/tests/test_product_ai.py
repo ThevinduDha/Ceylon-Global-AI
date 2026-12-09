@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
@@ -11,11 +12,12 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from pydantic import ValidationError
 
-from app.api.routes import products
+from app.api.routes import product_ai, products
 from app.core.admission import AdmissionError
 from app.core.product_storage import StorageFailure
 from app.main import create_app
 from app.modules.products import analysis, service
+from app.modules.products.preprocessing import VISION_VERSION, PreparedImage
 from app.schemas.product import ProductInput
 from app.schemas.product_ai import (
     REVIEW_VALUES,
@@ -93,6 +95,8 @@ class FixtureStore:
                 "state": "ready",
                 "object_key": f"{owner}/{product}/{id_}.webp",
                 "byte_size": len(self.bytes),
+                "width": 320,
+                "height": 320,
             }
             for id_, owner, product in (
                 (PHOTO, OWNER, PRODUCT),
@@ -146,7 +150,15 @@ class FixtureStore:
             row = self.photos.get(photo)
             if row and (row["business_id"], row["product_id"]) == (business, product):
                 return {
-                    key: row[key] for key in ("id", "object_key", "byte_size", "state")
+                    key: row[key]
+                    for key in (
+                        "id",
+                        "object_key",
+                        "byte_size",
+                        "width",
+                        "height",
+                        "state",
+                    )
                 }
             return None
         if query.startswith("SELECT") and analysis.TABLE in query:
@@ -249,8 +261,12 @@ class FixtureStore:
             raise StorageFailure()
         return self.bytes
 
-    async def analyze(self, data, locale):
-        assert not self.in_scope and data == self.bytes and locale == "en"
+    async def analyze(self, image, locale):
+        assert not self.in_scope and locale == "en"
+        assert isinstance(image, PreparedImage) and image.version == VISION_VERSION
+        assert image.original_sha256 == hashlib.sha256(self.bytes).digest()
+        assert image.source.image_id == PHOTO and image.source.product_revision == 1
+        assert image.size == (320, 320) and image.format == "image/webp"
         self.calls += 1
         return {"suggestions": suggestions(), "input_tokens": 25}
 
@@ -266,7 +282,7 @@ def api_fixture(monkeypatch):
             model_revision="v1",
             prompt_version="v1",
             schema_version="v1",
-            preprocessing_version="v1",
+            preprocessing_version=VISION_VERSION,
         ),
         "fixture-v1",
         False,
@@ -461,7 +477,42 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
         )
         assert replay["analysis"]["review_state"] == "stale"
     assert store.downloads == store.calls == 1 and len(store.rows) == 1
-    assert len(next(iter(store.rows.values()))["image_sha256"]) == 32
+    assert (
+        next(iter(store.rows.values()))["image_sha256"]
+        == hashlib.sha256(store.bytes).digest()
+    )
+
+
+def test_invalid_photo_fails_before_claim_and_before_analysis(api_fixture):
+    app, store = api_fixture
+    store.bytes = b"RIFF\x0c\x00\x00\x00WEBPVP8 \x00\x00\x00\x00"
+    store.photos[PHOTO]["byte_size"] = len(store.bytes)
+    with TestClient(app) as client:
+        result = client.post(URL, json=REQUEST, headers=request_headers())
+    assert (
+        result.status_code == 422 and result.json()["error"]["code"] == "IMAGE_INVALID"
+    )
+    assert store.downloads == 1 and store.calls == 0 and not store.rows
+
+
+def test_changed_product_is_rechecked_after_preparation(api_fixture, monkeypatch):
+    app, store = api_fixture
+    prepare_image = product_ai.prepare_image
+
+    def prepare_and_edit(data, snapshot):
+        assert not store.in_scope
+        result = prepare_image(data, snapshot)
+        store.products[PRODUCT]["revision"] += 1
+        return result
+
+    monkeypatch.setattr(product_ai, "prepare_image", prepare_and_edit)
+    with TestClient(app) as client:
+        result = client.post(URL, json=REQUEST, headers=request_headers())
+    assert (
+        result.status_code == 409
+        and result.json()["error"]["code"] == "PRODUCT_VERSION_CONFLICT"
+    )
+    assert store.downloads == 1 and store.calls == 0 and not store.rows
 
 
 @pytest.mark.parametrize("changed", ["revision", "archive", "image", "model"])

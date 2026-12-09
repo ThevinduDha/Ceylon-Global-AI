@@ -1,16 +1,17 @@
 """HTTP boundary for owner-scoped product analysis and confirmation."""
 
 import asyncio
-import hashlib
 from time import monotonic
 
 from fastapi import APIRouter, Request
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app.api.protected import reply
 from app.api.routes import products
 from app.core.product_storage import StorageFailure
 from app.modules.products import analysis, service
+from app.modules.products.preprocessing import ImageSnapshot, prepare_image
 from app.schemas.product import canonical_id
 from app.schemas.product_ai import (
     Analysis,
@@ -28,7 +29,7 @@ router = APIRouter(
 
 
 def adapter_for(request: Request) -> analysis.Analyzer | None:
-    # Step 8.2 has no configured adapter. Tests supply an isolated one here.
+    # Inference stays disabled. Isolated tests supply an adapter here.
     return getattr(request.app.state, "product_analyzer", None)
 
 
@@ -106,16 +107,18 @@ async def request_analysis(request: Request, product_id: str):
             raise service.ProductError(
                 503, "IMAGE_UNAVAILABLE", "The selected image is unavailable."
             ) from None
-        if (
-            len(data) < 12
-            or data[:4] != b"RIFF"
-            or data[8:12] != b"WEBP"
-            or int.from_bytes(data[4:8], "little") + 8 != len(data)
-        ):
-            raise service.ProductError(
-                422, "IMAGE_INVALID", "Select a usable product photo."
-            )
-        digest = hashlib.sha256(data).digest()
+        snapshot = ImageSnapshot(
+            business_id=business_id,
+            product_id=product_uuid,
+            product_revision=product["revision"],
+            image_id=photo["id"],
+            width=photo["width"],
+            height=photo["height"],
+            byte_size=photo["byte_size"],
+            expected_sha256=None,
+        )
+        prepared = await run_in_threadpool(prepare_image, data, snapshot)
+        del data
 
         async with products.scoped(request, lock=True) as (connection, business_id):
             product, prior, latest_photo = await analysis.prepare(
@@ -128,10 +131,22 @@ async def request_analysis(request: Request, product_id: str):
                 return result_response(
                     result, 202 if result.state == "running" else 200
                 )
-            if latest_photo != photo or adapter_for(request) is not adapter:
+            if (
+                business_id != snapshot.business_id
+                or product["revision"] != snapshot.product_revision
+                or latest_photo != photo
+                or adapter_for(request) is not adapter
+            ):
                 raise analysis.stale("Refresh the product and start a new analysis.")
             row = await analysis.claim(
-                connection, business_id, product, photo, payload, key, adapter, digest
+                connection,
+                business_id,
+                product,
+                photo,
+                payload,
+                key,
+                adapter,
+                prepared.original_sha256,
             )
 
         output = None
@@ -139,7 +154,7 @@ async def request_analysis(request: Request, product_id: str):
         try:
             timeout = max(0, min(25, 35 - (monotonic() - started)))
             raw = await asyncio.wait_for(
-                adapter.analyze(data, payload.locale), timeout=timeout
+                adapter.analyze(prepared, payload.locale), timeout=timeout
             )
             output = analysis.AnalysisOutput.model_validate(raw)
         except ValidationError:
@@ -151,7 +166,7 @@ async def request_analysis(request: Request, product_id: str):
         except Exception:  # noqa: BLE001 - isolate untrusted adapter errors
             failure = "PROVIDER_UNAVAILABLE"
         finally:
-            del data
+            del prepared
 
         async with products.scoped(request, lock=True) as (connection, business_id):
             if adapter_for(request) is not adapter:

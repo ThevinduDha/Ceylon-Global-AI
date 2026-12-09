@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 from pydantic import Field
 
 from app.modules.products import service
+from app.modules.products.preprocessing import VISION_VERSION, PreparedImage
 from app.schemas.product import ProductInput, StrictModel
 from app.schemas.product_ai import (
     DESCRIPTION_LOCALES,
@@ -62,7 +63,11 @@ class Analyzer:
     model: ModelSummary
     notice_version: NoticeVersion
     external: bool
-    analyze: Callable[[bytes, Locale], Awaitable[dict]]
+    analyze: Callable[[PreparedImage, Locale], Awaitable[dict]]
+
+    def __post_init__(self) -> None:
+        if self.model.preprocessing_version != VISION_VERSION:
+            raise ValueError("Unsupported product analysis preprocessing version.")
 
 
 class AnalysisProcessingError(Exception):
@@ -110,7 +115,7 @@ async def find(connection, business_id, product_id, analysis_id):
 async def image(connection, business_id, product_id, image_id):
     return await service.one(
         connection,
-        "SELECT id, object_key, byte_size, state FROM public.product_images "
+        "SELECT id, object_key, byte_size, width, height, state FROM public.product_images "
         f"WHERE {SCOPE} AND id = %s",
         (business_id, product_id, image_id),
     )
