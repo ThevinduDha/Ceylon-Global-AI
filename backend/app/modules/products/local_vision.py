@@ -38,9 +38,11 @@ RESPONSE_LIMIT = 4096
 TIMING = logging.getLogger("app.vision.timing")
 WORKER_STAGES = frozenset(
     b"started request_in host_admission torch_import imports cuda_admission processor "
-    b"load_admission model_init model_transfer input_transfer generation encoding serialized response_out".split()
+    b"load_admission model_init model_transfer input_transfer generation encoding image_encoding text_encoding serialized response_out".split()
 )
-RESOURCE_METRICS = frozenset(b"host_free load_host_free gpu_free load_gpu_free".split())
+RESOURCE_METRICS = frozenset(
+    b"host_free load_host_free gpu_free load_gpu_free peak_host peak_gpu_allocated peak_gpu_reserved".split()
+)
 ARTIFACTS = {
     "added_tokens.json": (
         4739,
@@ -195,7 +197,11 @@ def _environment() -> dict[str, str]:
 
 
 def _exchange(
-    command: list[str], request: bytes, cancelled: Event, timeout: float
+    command: list[str],
+    request: bytes,
+    cancelled: Event,
+    timeout: float,
+    response_limit: int = RESPONSE_LIMIT,
 ) -> bytes:
     started_at = monotonic()
     deadline = started_at + timeout
@@ -239,7 +245,7 @@ def _exchange(
         with process.stdout as pipe:
             try:
                 while chunk := pipe.read1(1024):
-                    if len(payload) + len(chunk) > RESPONSE_LIMIT:
+                    if len(payload) + len(chunk) > response_limit:
                         oversized.set()
                         return
                     payload.extend(chunk)
@@ -333,10 +339,18 @@ def _verify_artifacts(path: Path, artifacts=None):
     return identity
 
 
-async def run_worker(command: list[str], request: bytes, timeout: float) -> bytes:
+async def run_worker(
+    command: list[str],
+    request: bytes,
+    timeout: float,
+    *,
+    response_limit: int = RESPONSE_LIMIT,
+) -> bytes:
     cancelled = Event()
     execution = asyncio.create_task(
-        asyncio.to_thread(_exchange, command, request, cancelled, timeout)
+        asyncio.to_thread(
+            _exchange, command, request, cancelled, timeout, response_limit
+        )
     )
     try:
         return await asyncio.shield(execution)

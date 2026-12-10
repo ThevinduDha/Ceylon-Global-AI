@@ -10,14 +10,15 @@ from pathlib import Path
 from runpy import run_path
 
 SCRIPTS = Path(__file__).resolve().parent
+PROTOCOL = run_path(str(SCRIPTS / "product_clip_protocol.py"))
 SIDE = 224
-DIMENSION = 512
+DIMENSION = PROTOCOL["DIMENSION"]
 INPUT_BYTES = SIDE * SIDE * 3
 MEAN = (0.48145466, 0.4578275, 0.40821073)
 STD = (0.26862954, 0.26130258, 0.27577711)
 
 
-def infer(path: Path, raw: bytes, shared: dict) -> dict:
+def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict:
     mark = shared["mark"]
     measure = shared["resource_reading"]
     error = shared["WorkerError"]
@@ -44,11 +45,15 @@ def infer(path: Path, raw: bytes, shared: dict) -> dict:
     mark("load_admission")
     labels = run_path(str(SCRIPTS / "product_clip_labels.py"))
     groups = labels["CATEGORIES"] | labels["PATTERNS"]
-    texts = [
-        labels["TEMPLATE"].format(phrase)
-        for group in groups.values()
-        for phrase in group
-    ]
+    texts = (
+        [text]
+        if text is not None
+        else [
+            labels["TEMPLATE"].format(phrase)
+            for group in groups.values()
+            for phrase in group
+        ]
+    )
     try:
         model, loading = CLIPModel.from_pretrained(
             path,
@@ -80,14 +85,22 @@ def infer(path: Path, raw: bytes, shared: dict) -> dict:
         image = (
             ((chw.float() / 255 - mean) / std).unsqueeze(0).contiguous().to("cuda:0")
         )
-        inputs = tokenizer(texts, padding=True, return_tensors="pt").to("cuda:0")
+        inputs = tokenizer(
+            texts, padding=True, truncation=False, return_tensors="pt"
+        ).to("cuda:0")
         tokens = inputs["input_ids"].shape[1]
         if not 1 <= tokens <= 77:
-            raise error("unavailable")
+            raise error("invalid")
         mark("processor")
         with torch.inference_mode():
             image_vector = model.get_image_features(image)
+            if text is not None:
+                torch.cuda.synchronize()
+                mark("image_encoding")
             text_vectors = model.get_text_features(**inputs)
+            if text is not None:
+                torch.cuda.synchronize()
+                mark("text_encoding")
             if image_vector.shape != (1, DIMENSION) or text_vectors.shape != (
                 len(texts),
                 DIMENSION,
@@ -104,6 +117,15 @@ def infer(path: Path, raw: bytes, shared: dict) -> dict:
                 rtol=0,
             ):
                 raise error("invalid")
+            if text is not None:
+                measure("peak_host", shared["peak_ram"]() * shared["MIB"])
+                measure("peak_gpu_allocated", torch.cuda.max_memory_allocated())
+                measure("peak_gpu_reserved", torch.cuda.max_memory_reserved())
+                return {
+                    "profile_id": PROTOCOL["PAIR_PROFILE"],
+                    "visual": image_vector[0].tolist(),
+                    "text": text_vectors[0].tolist(),
+                }
             prototypes = torch.stack(
                 [
                     normalize(group.mean(dim=0), dim=0)
@@ -125,7 +147,8 @@ def infer(path: Path, raw: bytes, shared: dict) -> dict:
 
 
 def main():
-    if len(sys.argv) != 2:
+    pair = len(sys.argv) == 3 and sys.argv[2] == PROTOCOL["PAIR_OPERATION"]
+    if len(sys.argv) != 2 and not pair:
         return
     shared = run_path(str(SCRIPTS / "local_vision_worker.py"))
     mark = shared["mark"]
@@ -134,11 +157,13 @@ def main():
         mark("started")
         sys.addaudithook(shared["deny_network"])
         with redirect_stdout(sys.stderr), shared["gpu_slot"]():
-            raw = sys.stdin.buffer.read(INPUT_BYTES + 1)
-            if len(raw) != INPUT_BYTES:
+            limit = PROTOCOL["TEXT_LIMIT"] if pair else 0
+            raw = sys.stdin.buffer.read(INPUT_BYTES + limit + 1)
+            if not INPUT_BYTES + int(pair) <= len(raw) <= INPUT_BYTES + limit:
                 raise error("invalid")
+            text = raw[INPUT_BYTES:].decode("utf-8") if pair else None
             mark("request_in")
-            result = infer(Path(sys.argv[1]), raw, shared)
+            result = infer(Path(sys.argv[1]), raw[:INPUT_BYTES], shared, text)
     except error as exc:
         result = {"error": exc.code}
     except Exception:

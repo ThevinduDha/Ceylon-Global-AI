@@ -2,10 +2,11 @@
 
 import asyncio
 import hashlib
+import math
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, field_validator
 
 from app.core.config import BACKEND_DIR, Settings
 from app.core.product_storage import OUTPUT_LIMIT
@@ -27,6 +28,13 @@ from app.modules.products.preprocessing import (
 from app.schemas.product import StrictModel
 from app.schemas.product_ai import REVIEW_VALUES, Locale, ModelSummary
 from scripts.product_clip_labels import CATEGORIES, PATTERNS, VERSION, select
+from scripts.product_clip_protocol import (
+    DIMENSION,
+    PAIR_OPERATION,
+    PAIR_PROFILE,
+    PAIR_RESPONSE_LIMIT,
+    TEXT_LIMIT,
+)
 
 MODEL_ID = "laion/CLIP-ViT-B-32-laion2B-s34B-b79K"
 MODEL_REVISION = CLIP_REVISION
@@ -69,6 +77,22 @@ class WorkerScores(StrictModel):
     scores: dict[str, Cosine]
 
 
+Vector = Annotated[list[Cosine], Field(min_length=DIMENSION, max_length=DIMENSION)]
+
+
+class WorkerEmbeddings(StrictModel):
+    profile_id: Literal["laion-vit-b32-paired-v1"]
+    visual: Vector
+    text: Vector
+
+    @field_validator("visual", "text")
+    @classmethod
+    def unit_vector(cls, value: list[float]) -> list[float]:
+        if abs(math.sqrt(math.fsum(v * v for v in value)) - 1) > 1e-5:
+            raise ValueError("Expected a finite unit vector")
+        return value
+
+
 def parse_scores(payload: bytes) -> WorkerScores:
     try:
         result = WorkerScores.model_validate(local_vision.worker_response(payload))
@@ -92,15 +116,23 @@ def _checked_image(image: PreparedImage) -> PreparedHybridImage:
         or hashlib.sha256(image.data).digest() != image.prepared_sha256
         or image.clip.source != image.source
         or image.clip.original_sha256 != image.original_sha256
-        or image.clip.version != CLIP_VERSION
-        or image.clip.format != "rgb8-hwc"
-        or image.clip.profile != "laion-vit-b32"
-        or image.clip.size != (CLIP_SIDE, CLIP_SIDE)
-        or len(image.clip.data) != CLIP_SIDE * CLIP_SIDE * 3
-        or hashlib.sha256(image.clip.data).digest() != image.clip.prepared_sha256
     ):
         raise AnalysisProcessingError("IMAGE_INVALID")
+    _checked_clip(image.clip)
     return image
+
+
+def _checked_clip(image: PreparedImage) -> bytes:
+    if (
+        image.version != CLIP_VERSION
+        or image.format != "rgb8-hwc"
+        or image.profile != "laion-vit-b32"
+        or image.size != (CLIP_SIDE, CLIP_SIDE)
+        or len(image.data) != CLIP_SIDE * CLIP_SIDE * 3
+        or hashlib.sha256(image.data).digest() != image.prepared_sha256
+    ):
+        raise AnalysisProcessingError("IMAGE_INVALID")
+    return image.data
 
 
 def _suggestions(image: PreparedHybridImage, scores: WorkerScores) -> dict:
@@ -144,8 +176,7 @@ class HybridVision:
         self.identity = local_vision._verify_artifacts(model_dir, ARTIFACTS)
         self.slot = asyncio.Lock()
 
-    async def analyze(self, image: PreparedImage, _locale: Locale) -> dict:
-        prepared = _checked_image(image)
+    async def _execute(self, data: bytes, *, pair: bool = False) -> bytes:
         if self.slot.locked():
             raise AnalysisProcessingError("PROVIDER_RATE_LIMITED")
         async with self.slot:
@@ -157,24 +188,51 @@ class HybridVision:
                     raise ValueError("Model artifacts changed.")
             except (OSError, ValueError):
                 raise AnalysisProcessingError("PROVIDER_UNAVAILABLE") from None
-            payload = await local_vision.run_worker(
-                [str(self.python), "-I", str(WORKER), str(self.model_dir)],
-                prepared.clip.data,
+            command = [str(self.python), "-I", str(WORKER), str(self.model_dir)]
+            if pair:
+                command.append(PAIR_OPERATION)
+            return await local_vision.run_worker(
+                command,
+                data,
                 local_vision.WORKER_TIMEOUT,
+                response_limit=PAIR_RESPONSE_LIMIT
+                if pair
+                else local_vision.RESPONSE_LIMIT,
             )
-            scores = parse_scores(payload)
-            return await asyncio.to_thread(_suggestions, prepared, scores)
+
+    async def analyze(self, image: PreparedImage, _locale: Locale) -> dict:
+        prepared = _checked_image(image)
+        scores = parse_scores(await self._execute(prepared.clip.data))
+        return await asyncio.to_thread(_suggestions, prepared, scores)
+
+    async def embed(self, image: PreparedImage, text: str) -> WorkerEmbeddings:
+        description = text.encode("utf-8")
+        if not 1 <= len(description) <= TEXT_LIMIT:
+            raise AnalysisProcessingError("MODEL_OUTPUT_INVALID")
+        payload = await self._execute(_checked_clip(image) + description, pair=True)
+        try:
+            result = WorkerEmbeddings.model_validate(
+                local_vision.worker_response(payload)
+            )
+        except ValidationError:
+            raise AnalysisProcessingError("MODEL_OUTPUT_INVALID") from None
+        if result.profile_id != PAIR_PROFILE:
+            raise AnalysisProcessingError("MODEL_OUTPUT_INVALID")
+        return result
 
 
-def configure(settings: Settings) -> Analyzer:
+def configured_runtime(settings: Settings) -> HybridVision:
     try:
-        runtime = HybridVision(
+        return HybridVision(
             *local_vision.configured_paths(settings, WORKER, MODEL_REVISION)
         )
     except (OSError, ValueError, RuntimeError):
         raise RuntimeError(
             "Invalid isolated local vision configuration or model artifacts."
         ) from None
+
+
+def analyzer(runtime: HybridVision) -> Analyzer:
     return Analyzer(
         model=ModelSummary(
             provider="local-openclip-hybrid",
@@ -191,3 +249,7 @@ def configure(settings: Settings) -> Analyzer:
         prepare_input=prepare_hybrid_image,
         colour_profile=colour_extraction.VERSION,
     )
+
+
+def configure(settings: Settings) -> Analyzer:
+    return analyzer(configured_runtime(settings))
