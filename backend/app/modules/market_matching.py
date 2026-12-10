@@ -80,6 +80,20 @@ async def product_snapshot(
     )
     if context.comparison_type is None:
         return MatchProduct(context, Attributes())
+    attributes = await catalogue_attributes(connection, business_id, context, product)
+    # Check owner embedding metadata only for the explicit hybrid precondition.
+    status = None
+    if request.signal_policy == "require_hybrid":
+        status = (await embeddings.status(connection, business_id, product_id)).status
+    return MatchProduct(context, attributes, status)
+
+
+async def catalogue_attributes(
+    connection: Connection,
+    business_id: UUID,
+    context: market.ProductContext,
+    product: dict,
+) -> Attributes:
     confirmed = await service.many(
         connection,
         """
@@ -92,21 +106,24 @@ async def product_snapshot(
             AND a.confirmed_values #>> '{pattern,basis}' = 'human_confirmed'
         LIMIT 2
         """,
-        (business_id, product_id, context.revision),
+        (business_id, context.product_id, context.revision),
     )
     pattern = confirmed[0]["pattern"] if len(confirmed) == 1 else None
-    attributes = Attributes(
+    return Attributes(
         production_technique=product["production_technique"],
         pattern=pattern.lower() if pattern in get_args(Pattern) else None,
         colours=tuple(sorted(product["colours"])),
         materials=tuple(sorted(product["materials"])),
     )
-    # The live market projection has no embeddings. Check current owner metadata
-    # only for the explicit hybrid precondition, without loading vectors or images.
-    status = None
-    if request.signal_policy == "require_hybrid":
-        status = (await embeddings.status(connection, business_id, product_id)).status
-    return MatchProduct(context, attributes, status)
+
+
+def candidate_attributes(candidate: market.Candidate) -> Attributes:
+    return Attributes(
+        production_technique=candidate.craft_technique,
+        pattern=candidate.pattern,
+        colours=tuple(candidate.colours or ()),
+        materials=tuple(candidate.materials or ()),
+    )
 
 
 def require_current_pair(snapshot: MatchProduct) -> None:
@@ -167,12 +184,7 @@ def explain(
     checked_at: datetime,
     vectors: VectorInputs | None,
 ) -> tuple[MatchExplanation, float | None, tuple[MatchField, ...]]:
-    evidence = Attributes(
-        production_technique=candidate.craft_technique,
-        pattern=candidate.pattern,
-        colours=tuple(candidate.colours or ()),
-        materials=tuple(candidate.materials or ()),
-    )
+    evidence = candidate_attributes(candidate)
     comparisons = [
         compare_field(
             field, getattr(product.attributes, field), getattr(evidence, field)

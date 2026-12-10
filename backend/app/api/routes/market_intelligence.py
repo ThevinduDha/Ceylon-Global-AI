@@ -1,4 +1,4 @@
-"""Owner-scoped evidence availability, matching and pricing."""
+"""Owner-scoped market intelligence operations."""
 
 from datetime import datetime, timezone
 from typing import TypeVar, get_args
@@ -8,10 +8,12 @@ from pydantic import ValidationError
 
 from app.api.routes import products
 from app.core.profile_database import ProfileDatabaseError
+from app.modules import market_gaps as gaps
 from app.modules import market_intelligence as market
 from app.modules import market_matching as matching
 from app.modules import market_pricing as pricing
 from app.modules.products import service
+from app.schemas.market_gaps import GapRequest, GapResponse
 from app.schemas.market_intelligence import (
     Availability,
     AvailabilityQuery,
@@ -54,6 +56,7 @@ async def scoped_json(request: Request, model: type[ScopePayload]) -> ScopePaylo
                 continue
             if code := {
                 "currency": "UNSUPPORTED_CURRENCY",
+                "comparison_currency": "UNSUPPORTED_CURRENCY",
                 "offer_basis": "UNSUPPORTED_OFFER_BASIS",
             }.get(error["loc"][-1]):
                 raise service.ProductError(
@@ -205,3 +208,40 @@ async def price_product(request: Request, product_id: str):
             unavailable=checked_at is None,
         )
     )
+
+
+@router.post(
+    "/gaps",
+    response_model=GapResponse,
+    openapi_extra=products.json_schema(GapRequest),
+)
+async def analyse_gaps(request: Request, product_id: str):
+    identity = canonical_id(product_id)
+    query = await scoped_json(request, GapRequest)
+    async with products.scoped(request) as (connection, business_id):
+        snapshot = await gaps.product_snapshot(connection, business_id, identity, query)
+
+    scope = market.Scope.current(query, snapshot.context)
+    comparison = gaps.assortment_scopes(scope, query)
+    primary = None
+    pool = None
+    if snapshot.context.comparison_type is not None:
+        pool = await request.app.state.get_market_pool()
+        primary = await market.retrieve(pool, scope)
+    if not isinstance(comparison, str):
+        try:
+            if pool is None:
+                pool = await request.app.state.get_market_pool()
+            comparison = await gaps.read_assortment(pool, comparison)
+        except ProfileDatabaseError:
+            comparison = "comparison_market_unavailable"
+
+    async with products.scoped(request) as (connection, business_id):
+        current = await gaps.product_snapshot(connection, business_id, identity, query)
+    if current != snapshot:
+        raise service.conflict(
+            "PRODUCT_VERSION_CONFLICT",
+            "The product analysis context changed. Refresh it and try again.",
+        )
+    checked = await gaps.verify_cohort(pool, primary) if primary is not None else None
+    return products.response(gaps.analyse(query, snapshot, scope, checked, comparison))
