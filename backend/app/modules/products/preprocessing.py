@@ -67,6 +67,11 @@ class PreparedImage:
     quality: ImageQuality
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedHybridImage(PreparedImage):
+    clip: PreparedImage = field(repr=False)
+
+
 def invalid_image() -> ProductError:
     return ProductError(422, "IMAGE_INVALID", "Select a usable product photo.")
 
@@ -200,6 +205,28 @@ def prepare_image(
     data: bytes, snapshot: ImageSnapshot, *, profile: Profile = "vision-webp"
 ) -> PreparedImage:
     """Verify one snapshot and prepare one profile without persisting derivatives."""
+    return _prepare_images(data, snapshot, (profile,))[0]
+
+
+def prepare_hybrid_image(data: bytes, snapshot: ImageSnapshot) -> PreparedHybridImage:
+    full, clip = _prepare_images(data, snapshot, ("vision-webp", "laion-vit-b32"))
+    return PreparedHybridImage(
+        full.source,
+        full.original_sha256,
+        full.data,
+        full.prepared_sha256,
+        full.size,
+        full.format,
+        full.profile,
+        full.version,
+        full.quality,
+        clip,
+    )
+
+
+def _prepare_images(
+    data: bytes, snapshot: ImageSnapshot, profiles: tuple[Profile, ...]
+) -> tuple[PreparedImage, ...]:
     digest = _source_digest(data, snapshot)
     try:
         with (
@@ -223,16 +250,29 @@ def prepare_image(
                 raise invalid_image()
             with _rgb(source) as rgb:
                 quality = _quality(rgb)
-                if profile == "vision-webp":
-                    output, size = _vision(rgb)
-                    format_, version = "image/webp", VISION_VERSION
-                elif profile == "laion-vit-b32":
-                    output, size = _clip(rgb), (CLIP_SIDE, CLIP_SIDE)
-                    format_, version = "rgb8-hwc", CLIP_VERSION
-                else:
-                    raise ValueError("Unknown product image profile")
+                return tuple(
+                    _render_profile(rgb, snapshot, digest, quality, profile)
+                    for profile in profiles
+                )
     except processing.PILLOW_ERRORS:
         raise invalid_image() from None
+
+
+def _render_profile(
+    rgb: Image.Image,
+    snapshot: ImageSnapshot,
+    digest: bytes,
+    quality: ImageQuality,
+    profile: Profile,
+) -> PreparedImage:
+    if profile == "vision-webp":
+        output, size = _vision(rgb)
+        format_, version = "image/webp", VISION_VERSION
+    elif profile == "laion-vit-b32":
+        output, size = _clip(rgb), (CLIP_SIDE, CLIP_SIDE)
+        format_, version = "rgb8-hwc", CLIP_VERSION
+    else:
+        raise ValueError("Unknown product image profile")
     return PreparedImage(
         snapshot,
         digest,

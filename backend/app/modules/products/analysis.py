@@ -8,7 +8,12 @@ from psycopg.types.json import Jsonb
 from pydantic import Field
 
 from app.modules.products import service
-from app.modules.products.preprocessing import VISION_VERSION, PreparedImage
+from app.modules.products.preprocessing import (
+    VISION_VERSION,
+    ImageSnapshot,
+    PreparedHybridImage,
+    PreparedImage,
+)
 from app.schemas.product import ProductInput, StrictModel
 from app.schemas.product_ai import (
     DESCRIPTION_LOCALES,
@@ -64,6 +69,9 @@ class Analyzer:
     notice_version: NoticeVersion
     external: bool
     analyze: Callable[[PreparedImage, Locale], Awaitable[dict]]
+    processor_profile: str | None = None
+    prepare_input: Callable[[bytes, ImageSnapshot], PreparedImage] | None = None
+    colour_profile: str | None = None
 
     def __post_init__(self) -> None:
         if self.model.preprocessing_version != VISION_VERSION:
@@ -168,7 +176,22 @@ async def prepare(
     return product, None, photo
 
 
-async def claim(connection, business_id, product, photo, request, key, adapter, digest):
+async def claim(
+    connection, business_id, product, photo, request, key, adapter, prepared
+):
+    model = adapter.model.model_dump()
+    if adapter.processor_profile is not None:
+        preparation = {
+            "prepared_sha256": prepared.prepared_sha256.hex(),
+            "processor_profile": adapter.processor_profile,
+        }
+        if isinstance(prepared, PreparedHybridImage):
+            preparation["clip_sha256"] = prepared.clip.prepared_sha256.hex()
+            if adapter.colour_profile is not None:
+                preparation["colour_profile"] = adapter.colour_profile
+        else:
+            preparation["tiles"] = 1
+        model["image_preparation"] = preparation
     return await service.one(
         connection,
         f"""INSERT INTO {TABLE} (business_id, product_id, image_id, base_revision, image_sha256,
@@ -180,13 +203,13 @@ async def claim(connection, business_id, product, photo, request, key, adapter, 
             product["id"],
             photo["id"],
             product["revision"],
-            digest,
+            prepared.original_sha256,
             key,
             service.fingerprint(request.model_dump()),
             request.locale,
             request.processing_notice_version,
             request.external_processing_accepted,
-            Jsonb(adapter.model.model_dump()),
+            Jsonb(model),
         ),
     )
 
@@ -199,8 +222,15 @@ async def stale_reason(connection, business_id, product, row, adapter):
         return "image_not_ready"
     if product["revision"] != (row["confirmed_revision"] or row["base_revision"]):
         return "product_changed"
-    if adapter is not None and row["model"] != adapter.model.model_dump():
-        return "model_changed"
+    if adapter is not None:
+        saved_model = dict(row["model"])
+        preparation = saved_model.pop("image_preparation", {})
+        if (
+            saved_model != adapter.model.model_dump()
+            or preparation.get("processor_profile") != adapter.processor_profile
+            or preparation.get("colour_profile") != adapter.colour_profile
+        ):
+            return "model_changed"
     return None
 
 
@@ -230,6 +260,11 @@ async def present(connection, business_id, product, row, adapter):
     return Analysis.model_validate(
         {
             **row,
+            "model": {
+                name: value
+                for name, value in row["model"].items()
+                if name in ModelSummary.model_fields
+            },
             "review_state": review_state,
             "stale_reason": reason,
             "failure": failure,

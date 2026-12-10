@@ -1,6 +1,7 @@
 """HTTP boundary for owner-scoped product analysis and confirmation."""
 
 import asyncio
+import logging
 from time import monotonic
 
 from fastapi import APIRouter, Request
@@ -26,10 +27,10 @@ router = APIRouter(
     route_class=products.ProtectedProductRoute,
     responses=products.ERRORS,
 )
+TIMING = logging.getLogger("app.vision.timing")
 
 
 def adapter_for(request: Request) -> analysis.Analyzer | None:
-    # Inference stays disabled. Isolated tests supply an adapter here.
     return getattr(request.app.state, "product_analyzer", None)
 
 
@@ -74,15 +75,29 @@ def processing_failure(result: Analysis):
 )
 async def request_analysis(request: Request, product_id: str):
     started = monotonic()
+
+    def trace(stage):
+        TIMING.debug(
+            "vision request %s %d ms", stage, round((monotonic() - started) * 1000)
+        )
+
+    if TIMING.isEnabledFor(logging.DEBUG):
+        request.state.vision_trace = trace
+        TIMING.debug(
+            "vision request authentication %d ms",
+            round(getattr(request.state, "product_admission_seconds", 0) * 1000),
+        )
     product_uuid = canonical_id(product_id)
     payload = await products.json_input(request, AnalysisRequest)
     canonical_id(payload.image_id)
     key = products.idempotency_key(request)
     adapter = adapter_for(request)
+    trace("request_admitted")
     async with products.scoped(request, lock=True) as (connection, business_id):
         product, prior, photo = await analysis.prepare(
             connection, business_id, product_uuid, payload, key, adapter
         )
+        trace("product_image_ownership")
         if prior is not None:
             result = await analysis.present(
                 connection, business_id, product, prior, adapter
@@ -103,6 +118,7 @@ async def request_analysis(request: Request, product_id: str):
                 ),
                 timeout=5,
             )
+            trace("storage_retrieved")
         except (StorageFailure, asyncio.TimeoutError):
             raise service.ProductError(
                 503, "IMAGE_UNAVAILABLE", "The selected image is unavailable."
@@ -117,7 +133,10 @@ async def request_analysis(request: Request, product_id: str):
             byte_size=photo["byte_size"],
             expected_sha256=None,
         )
-        prepared = await run_in_threadpool(prepare_image, data, snapshot)
+        prepared = await run_in_threadpool(
+            adapter.prepare_input or prepare_image, data, snapshot
+        )
+        trace("image_prepared")
         del data
 
         async with products.scoped(request, lock=True) as (connection, business_id):
@@ -146,8 +165,9 @@ async def request_analysis(request: Request, product_id: str):
                 payload,
                 key,
                 adapter,
-                prepared.original_sha256,
+                prepared,
             )
+        trace("attempt_committed")
 
         output = None
         failure = None
@@ -157,6 +177,7 @@ async def request_analysis(request: Request, product_id: str):
                 adapter.analyze(prepared, payload.locale), timeout=timeout
             )
             output = analysis.AnalysisOutput.model_validate(raw)
+            trace("output_validated")
         except ValidationError:
             failure = "MODEL_OUTPUT_INVALID"
         except asyncio.TimeoutError:
@@ -167,6 +188,7 @@ async def request_analysis(request: Request, product_id: str):
             failure = "PROVIDER_UNAVAILABLE"
         finally:
             del prepared
+        trace("inference_settled")
 
         async with products.scoped(request, lock=True) as (connection, business_id):
             if adapter_for(request) is not adapter:
@@ -181,6 +203,7 @@ async def request_analysis(request: Request, product_id: str):
                 failure,
                 round((monotonic() - started) * 1000),
             )
+        trace("result_committed")
     if result.failure is not None:
         return processing_failure(result)
     return result_response(result, 201)

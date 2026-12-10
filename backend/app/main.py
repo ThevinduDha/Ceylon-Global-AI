@@ -21,6 +21,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         async with AsyncExitStack() as resources:
+            if config.local_vision_enabled:
+                from app.modules.products.hybrid_vision import configure
+
+                app.state.product_analyzer = await asyncio.to_thread(configure, config)
             app.state.product_image_slots = asyncio.Semaphore(2)
             app.state.product_decode_slots = asyncio.Semaphore(1)
             app.state.product_analysis_slot = asyncio.Lock()
