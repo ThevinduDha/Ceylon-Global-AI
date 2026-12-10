@@ -7,9 +7,9 @@ import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { productImageHref, type ProductImage } from "./product-contract";
 
-export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", eager = false, sizes, decorative = false }: {
+export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", eager = false, sizes, decorative = false, onUnavailable }: {
   src?: string; alt: string; unavailable: string; className?: string; fit?: "cover" | "contain";
-  eager?: boolean; sizes: string; decorative?: boolean;
+  eager?: boolean; sizes: string; decorative?: boolean; onUnavailable?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -25,20 +25,24 @@ export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", 
         </div>
       ) : (
         <Image unoptimized fill src={src} alt={alt} sizes={sizes} loading={eager ? "eager" : "lazy"}
-          className={fit === "contain" ? "object-contain" : "object-cover"} onError={() => setFailed(true)} />
+          className={fit === "contain" ? "object-contain" : "object-cover"}
+          onError={() => { setFailed(true); onUnavailable?.(); }} />
       )}
     </div>
   );
 }
 
-export function ProductGallery({ productId, images, labels, footer }: {
+export function ProductGallery({ productId, images, labels, footer, selection }: {
   productId: string; images: Pick<ProductImage, "id" | "alt_text">[];
   labels: { gallery: string; unavailable: string; photos: string[]; choices: string[]; positions: string[] };
   footer?: ReactNode;
+  selection?: { index: number; change: (index: number) => void; disabled?: boolean; unavailable?: (id: string) => void };
 }) {
   const [selected, setSelected] = useState(0);
-  const index = selected < images.length ? selected : 0;
+  const active = selection?.index ?? selected;
+  const index = active >= 0 && active < images.length ? active : 0;
   const photo = images[index];
+  const select = selection?.change ?? setSelected;
 
   function move(event: KeyboardEvent<HTMLButtonElement>, position: number) {
     let next: number;
@@ -50,7 +54,7 @@ export function ProductGallery({ productId, images, labels, footer }: {
     event.preventDefault();
     const buttons = event.currentTarget.closest("[data-gallery-choices]")?.querySelectorAll("button");
     buttons?.[next]?.focus();
-    setSelected(next);
+    select(next);
   }
 
   return (
@@ -58,13 +62,14 @@ export function ProductGallery({ productId, images, labels, footer }: {
       <ProductPhoto key={photo?.id} src={photo && productImageHref(productId, photo.id)}
         alt={photo?.alt_text || labels.photos[index] || ""} unavailable={labels.unavailable}
         fit="contain" eager sizes="(min-width: 1280px) 44vw, (min-width: 1024px) 48vw, 100vw"
-        className="aspect-[5/4] rounded-md ring-1 ring-inset ring-border" />
+        className="aspect-[5/4] rounded-md ring-1 ring-inset ring-border"
+        onUnavailable={photo && selection?.unavailable ? () => selection.unavailable?.(photo.id) : undefined} />
       {images.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div data-gallery-choices className="flex flex-wrap gap-2">
             {images.map((item, position) => (
               <button key={item.id} type="button" aria-label={labels.choices[position]} aria-pressed={index === position}
-                onClick={() => setSelected(position)} onKeyDown={(event) => move(event, position)}
+                disabled={selection?.disabled} onClick={() => select(position)} onKeyDown={(event) => move(event, position)}
                 className="w-14 cursor-pointer rounded-md border border-border p-0.5 outline-offset-3 hover:border-input focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary">
                 <ProductPhoto src={productImageHref(productId, item.id)} alt="" decorative unavailable=""
                   sizes="64px" className="aspect-square rounded-sm" />

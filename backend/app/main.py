@@ -21,8 +21,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         async with AsyncExitStack() as resources:
+            if config.local_vision_enabled:
+                from app.modules.products.hybrid_vision import (
+                    analyzer,
+                    configured_runtime,
+                )
+
+                runtime = await asyncio.to_thread(configured_runtime, config)
+                app.state.product_analyzer = analyzer(runtime)
+                app.state.product_embedding_encoder = runtime
             app.state.product_image_slots = asyncio.Semaphore(2)
             app.state.product_decode_slots = asyncio.Semaphore(1)
+            app.state.product_analysis_slot = asyncio.Lock()
+            app.state.product_embedding_slot = asyncio.Lock()
             app.state.auth_http = await resources.enter_async_context(
                 httpx.AsyncClient(timeout=4, trust_env=False, follow_redirects=False)
             )

@@ -3,6 +3,7 @@
 import logging
 import re
 from contextlib import asynccontextmanager
+from time import monotonic
 from uuid import UUID
 
 from fastapi import APIRouter, Request
@@ -67,7 +68,11 @@ class ProtectedProductRoute(APIRoute):
 
         async def protected(request: Request):
             try:
+                admission_started = monotonic()
                 request.state.product_owner = await admitted_identity(request)
+                request.state.product_admission_seconds = (
+                    monotonic() - admission_started
+                )
                 return await route(request)
             except service.ProductError as exc:
                 response = failure(exc.status, exc.error)
@@ -99,9 +104,15 @@ router = APIRouter(
 @asynccontextmanager
 async def scoped(request: Request, *, lock: bool = False):
     owner = request.state.product_owner
+    trace = getattr(request.state, "vision_trace", None)
     pool = await request.app.state.get_profile_pool()
     async with profile_transaction(pool, owner) as connection:
-        yield connection, await service.business(connection, owner, lock=lock)
+        if trace:
+            trace("db_acquired_and_bound")
+        business = await service.business(connection, owner, lock=lock)
+        if trace:
+            trace("business_ownership")
+        yield connection, business
 
 
 def response(model: BaseModel, status: int = 200):

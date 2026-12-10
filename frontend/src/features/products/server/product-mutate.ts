@@ -8,7 +8,8 @@ import {
 import { productDetailSchema, productIdSchema } from "../product-contract";
 import { loadProduct, loadProductAccess, localProductUrl } from "./product-read";
 
-const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+export const privateProductHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+export const productMutationOrigin = "http://localhost:3000";
 type Operation = "create" | "update" | "status" | "upload" | "replace" | "order" | "remove";
 const methods = { create: "POST", update: "PUT", status: "PUT", upload: "POST", replace: "PUT", order: "PUT", remove: "DELETE" };
 const errorsByStatus: Record<number, MutationError[]> = {
@@ -19,7 +20,7 @@ const errorsByStatus: Record<number, MutationError[]> = {
 };
 
 function reply(data: unknown, status: number) {
-  return Response.json(data, { status, headers: privateHeaders });
+  return Response.json(data, { status, headers: privateProductHeaders });
 }
 
 function failure(status: number, code: MutationError = errorsByStatus[status]?.[0] ?? "SERVICE_UNAVAILABLE", uncertain = false) {
@@ -32,7 +33,7 @@ function accessFailure(access: Exclude<Awaited<ReturnType<typeof loadProductAcce
   return failure(409, access.to === "/account" ? "PROFILE_REQUIRED" : "ONBOARDING_REQUIRED");
 }
 
-class InvalidRequest extends Error {
+export class InvalidRequest extends Error {
   constructor(readonly status: number) { super("Invalid product request"); }
 }
 
@@ -72,6 +73,11 @@ function requestMediaType(request: Request) {
   return request.headers.get("content-type") ?? "";
 }
 
+export async function readProductJson(request: Request, maximum = 32 * 1024): Promise<unknown> {
+  if (requestMediaType(request).split(";")[0].trim().toLowerCase() !== "application/json") throw new InvalidRequest(415);
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await boundedBody(request, maximum)));
+}
+
 async function multipart(request: Request): Promise<FormData> {
   const type = requestMediaType(request);
   if (type.split(";")[0].trim().toLowerCase() !== "multipart/form-data") throw new InvalidRequest(415);
@@ -99,7 +105,7 @@ async function multipart(request: Request): Promise<FormData> {
 const jsonSchemas = { create: productInputSchema, update: replacementSchema, status: statusChangeSchema, order: imageOrderSchema };
 
 export async function mutateProduct(request: Request, operation: Operation, productId?: string, imageId?: string) {
-  if (request.headers.get("origin") !== "http://localhost:3000") return failure(403);
+  if (request.headers.get("origin") !== productMutationOrigin) return failure(403);
   if (request.method !== methods[operation]) return failure(422);
   const access = await loadProductAccess();
   if (access.kind !== "ready") return accessFailure(access);
@@ -131,9 +137,7 @@ export async function mutateProduct(request: Request, operation: Operation, prod
       }
       destination += "/images/" + imageId + "?expected_revision=" + Number(revision);
     } else {
-      if (requestMediaType(request).split(";")[0].trim().toLowerCase() !== "application/json") throw new InvalidRequest(415);
-      const checked = jsonSchemas[operation].safeParse(JSON.parse(new TextDecoder("utf-8", { fatal: true })
-        .decode(await boundedBody(request, 32 * 1024))));
+      const checked = jsonSchemas[operation].safeParse(await readProductJson(request));
       if (!checked.success) throw new InvalidRequest(422);
       body = JSON.stringify(checked.data);
       headers["Content-Type"] = "application/json";
