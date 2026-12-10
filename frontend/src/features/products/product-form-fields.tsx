@@ -2,13 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useFormContext } from "react-hook-form";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { categories, crafts } from "./product-contract";
 import { availability, colours, currencies, dimensionUnits, materials, techniques, weightUnits, type ProductFormValues } from "./product-edit-contract";
 
 type Field = keyof ProductFormValues;
 type TextField = Exclude<Field, "materials" | "colours">;
-const fieldClass = "atelier-field w-full min-h-11 min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive";
+export const productFieldClass = "atelier-field w-full min-h-11 min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive";
 const swatches: Record<(typeof colours)[number], string> = {
   black: "#202020", white: "#fff", grey: "#929391", brown: "#795641",
   red: "#b34342", orange: "#ce763c", yellow: "#e5ba47", green: "#508262",
@@ -16,6 +16,17 @@ const swatches: Record<(typeof colours)[number], string> = {
   multicolour: "conic-gradient(#bd6552, #dbc36b, #5e8a69, #6a7ca7, #bd6552)",
   other: "transparent",
 };
+
+export function ProductChoice({ label, colour, ...input }: ComponentProps<"input"> & {
+  label: string; colour?: (typeof colours)[number];
+}) {
+  return <label className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 hover:border-input has-checked:border-primary has-checked:bg-secondary has-checked:text-secondary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+    <input {...input} type="checkbox" className="size-4 shrink-0 accent-primary focus-visible:outline-none" />
+    {colour && <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-input"
+      style={{ background: swatches[colour] }} />}
+    <span className="min-w-0 wrap-anywhere">{label}</span>
+  </label>;
+}
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return <fieldset id={id} tabIndex={-1} className="atelier-form-section relative min-w-0 scroll-mt-6 pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
@@ -39,7 +50,7 @@ function Input({ name, label, required, options, inputMode, multiline, hint }: {
   const t = useTranslations("ProductEditor");
   const { register, formState: { errors } } = useFormContext<ProductFormValues>();
   const properties = {
-    ...register(name), id: "product-" + name, className: fieldClass,
+    ...register(name), id: "product-" + name, className: productFieldClass,
     "aria-invalid": Boolean(errors[name]), "aria-required": required,
     "aria-describedby": [hint && "hint-" + name, errors[name] && "error-" + name].filter(Boolean).join(" ") || undefined,
   };
@@ -67,12 +78,8 @@ function Choices({ name, label, options, limit }: {
     <legend className="text-sm font-medium">{label}</legend>
     <p id={"hint-" + name} className="text-xs text-muted-foreground">{t("chooseLimit", { count: limit })}</p>
     <div className="flex flex-wrap gap-2">
-      {options.map((item) => <label key={item.value} className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 hover:border-input has-checked:border-primary has-checked:bg-secondary has-checked:text-secondary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
-        <input type="checkbox" value={item.value} {...register(name)} className="size-4 shrink-0 accent-primary focus-visible:outline-none" />
-        {name === "colours" && <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-input"
-          style={{ background: swatches[item.value as (typeof colours)[number]] }} />}
-        <span className="min-w-0 wrap-anywhere">{item.label}</span>
-      </label>)}
+      {options.map((item) => <ProductChoice key={item.value} value={item.value} {...register(name)} label={item.label}
+        colour={name === "colours" ? item.value as (typeof colours)[number] : undefined} />)}
     </div>
     <FieldError name={name} />
   </fieldset>;

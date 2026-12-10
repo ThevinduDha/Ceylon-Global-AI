@@ -38,11 +38,11 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | **05 · Completed locally** | Application dashboard and business onboarding | Integrated a protected, multilingual workspace with atomic onboarding, persisted business information, server-owned completion, a functional dashboard and business and account settings. |
 | **06 · Completed** | Product management and digital portfolio | Integrated an owner-scoped product catalogue with archive and restore, private product images, portfolio preview and explicit publication of approved content. |
 | **07 · Completed and integrated** | Data engineering, market datasets and knowledge base | Integrated authorized ingestion, exact-value ETL, cited knowledge and restricted vector retrieval into `develop`. Live marketplace access, production retrieval quality and hosted rollout remain pending. |
-| **08 · Local embeddings approved** | AI product understanding and computer vision | Steps 8.2–8.5 are technically approved. Step 8.5 is complete for local development. Step 8.6 and final integration are pending. |
+| **08 · AI Product Studio conditionally approved** | AI product understanding and computer vision | Steps 8.2–8.5 are technically approved for local development. Step 8.6 implementation is complete and conditionally approved for continued local development. Controlled browser and resource-failure checks passed. The genuine combined browser workflow moves to Phase 12 because of insufficient host RAM. Step 8.7 may begin after Step 8.6 finalization with an authorized frozen holdout. |
 | **09** | Hybrid multimodal market matching, pricing intelligence and product gap analysis | Combine text and image evidence. Explain matches, calculate pricing from explicit inputs, and qualify gaps by dataset coverage. |
 | **10** | Multilingual RAG AI export consultant | Answer in English, Sinhala and Tamil with verifiable citations, source dates and an abstention path. Evaluate retrieval and answer quality in each language. |
 | **11** | Export readiness and marketplace eligibility | Use versioned rules, cite requirements, explain outcomes and keep readiness distinct from marketplace eligibility. |
-| **12** | Complete website and AI integration | Connect portfolio, assessment, market findings and consultant recommendations in one coherent workflow with permissions and informed user control over private inputs. |
+| **12** | Complete website and AI integration | Connect portfolio, assessment, market findings and consultant recommendations in one coherent workflow with permissions and informed user control over private inputs. Complete the [release-blocking AI Product Studio browser verification](#phase-12-release-blocking-ai-product-studio-verification). |
 | **13** | Testing, optimization, deployment and competition preparation | Run release checks for security, accessibility, multilingual quality, performance and AI evaluations. Rehearse hosted migration and recovery under separate approval. Document deployment, monitoring and rollback. Prepare a repeatable demo using approved data. |
 
 Low-risk AI research can begin early using synthetic or approved samples. Evaluate dataset licenses and coverage, assemble authoritative export sources, and design test cases without making later AI dependencies prerequisites for the local account milestone. Run focused tests with each milestone and retain the existing CI workflow. [Testing strategy](testing-strategy.md) · [CI workflow](../deployment/ci-workflow.md)
@@ -136,8 +136,25 @@ Start with one authorized product photo, bounded structured suggestions, explici
 | **8.3 · Image preprocessing pipeline** | 8.2 product and image contract | Reuses bounded private WebP reads and adds full decoding, deterministic vision and CLIP preparation, source and output hashes and advisory quality metrics. | Technically approved and locally verified with 103 focused tests, a read-only private Storage probe and fictional input resource measurements. [Local verification](../deployment/local-supabase-development.md#step-83-local-product-image-preprocessing) |
 | **8.4 · Multimodal product analysis** | 8.2–8.3 and approved local GPU preflight | Opt-in local OpenCLIP ranking, deterministic colours and image-quality suggestions using bounded pipes and the owner-reviewed lifecycle. Technical review rejected SmolVLM and Florence-2. | The hybrid scored 5/6 categories, 5/6 patterns, 4/6 exact colour sets and 2/2 expected abstentions. Step 8.4 is technically approved and complete for local, human-reviewed development. Representative photo and held-out evaluations remain pending. [Hybrid model assessment](phase-08-model-assessment.md#step-84-hybrid-product-understanding) · [Live verification](../deployment/local-supabase-development.md#step-84-local-hybrid-adapter) |
 | **8.5 · Visual and text embeddings** | 8.2–8.4, pinned model rights and resource preflight | Save paired 512-dimensional image and text embeddings of confirmed products and support owner-scoped exact cosine retrieval. | Technically approved and complete for local development. Genuine refresh and persistence, unit normalization, owner isolation, replay, staleness and compatible retrieval passed with the pinned CUDA worker. Phase 07 vectors retain their separate 384-dimensional profile. [Local verification](../deployment/local-supabase-development.md#step-85-local-product-embeddings) |
-| **8.6 · Premium AI analysis interface** | 8.2 review and status contract, 8.4 and 8.5 interfaces | Add Artisan Atelier photo selection, disclosure, per-field review, confirmation and embedding controls. | Signed-in owner path, stale and retry states, three locales, themes, keyboard, responsive layouts and reduced motion verified. |
-| **8.7 · Evaluation, integration and merge** | 8.2–8.6 and an authorized frozen holdout | Run the pilot and regression checks. Record quality, resource use, failure handling and remaining gaps, then submit the reviewed PR. | Document measured gates and unresolved model or provider limits. Merge only after review, CI and owner approval. |
+| **8.6 · Premium AI analysis interface** | 8.2 review and status contract, 8.4 and 8.5 interfaces | Complete and conditionally approved for continued local development. The protected AI Product Studio provides photo selection, disclosure, per-field review, confirmation and Product intelligence controls. [Studio architecture](phase-08-ai-product-architecture.md#artisan-atelier-interaction) | Controlled browser and genuine resource-failure verification passed. Successful genuine browser inference, confirmation and embedding generation remain unverified and are deferred to Phase 12 because of insufficient host RAM. [Local verification](../deployment/local-supabase-development.md#step-86-ai-product-studio-verification) |
+| **8.7 · Evaluation, integration and merge** | 8.2–8.5 approval, Step 8.6 finalization under conditional approval, and an authorized frozen holdout | Run the pilot and regression checks. Record quality, resource use, failure handling and remaining gaps, then submit the reviewed PR. The combined browser workflow and further RAM preflight are Phase 12 work. | Document measured gates and unresolved model or provider limits. Merge only after review, CI and owner approval. |
+
+## Phase 12 release-blocking AI Product Studio verification
+
+Complete and document a genuine authenticated browser workflow on a host that meets the existing resource gates. All ten checks are mandatory for release.
+
+1. Submit genuine product analysis from the authenticated owner’s browser session.
+2. Verify that the browser renders actual OpenCLIP suggestions.
+3. Have the owner review the genuine suggestions.
+4. Apply an explicit catalogue confirmation.
+5. Verify the authoritative product revision update.
+6. Refresh genuine image and text embeddings.
+7. Verify both vectors persist in PostgreSQL against the confirmed revision.
+8. Verify that the browser reports Current embedding status.
+9. Capture screenshots from the genuine workflow.
+10. Compare historical data and private Storage against their recorded preservation baselines.
+
+Production deployment requires separate approval.
 
 ## Technology strategy
 

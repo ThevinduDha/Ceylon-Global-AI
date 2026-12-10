@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
+import { ScanLine } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { buttonVariants } from "@/components/ui/button";
 import { normalizeProductQuery, productListHref, productQueryString, type ProductSearchParams } from "@/features/products/product-contract";
 import { ProductDetails, ProductReturnLink } from "@/features/products/product-detail";
 import { ProductLifecycle } from "@/features/products/product-lifecycle";
@@ -29,9 +32,16 @@ export default async function ProductPage({ params, searchParams }: {
     if (result.kind === "redirect") redirect(result.to);
     if (result.kind === "missing" || result.kind === "invalid") notFound();
     if (result.kind === "ready") {
+      const studio = await getTranslations("ProductStudio");
       return <ProductWorkspace name={access.name}>
         <ProductDetails product={result.data} backHref={backHref}
-          actions={<ProductManagementIntl><ProductLifecycle key={result.data.revision} product={result.data} /></ProductManagementIntl>} />
+          actions={<>
+            <ProductManagementIntl><ProductLifecycle key={result.data.revision} product={result.data} /></ProductManagementIntl>
+            <Link href={"/products/" + result.data.id + "/studio"} prefetch={false}
+              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
+              <ScanLine aria-hidden="true" />{studio("title")}
+            </Link>
+          </>} />
       </ProductWorkspace>;
     }
   }
