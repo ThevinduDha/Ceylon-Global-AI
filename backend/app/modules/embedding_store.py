@@ -18,6 +18,7 @@ from app.modules.embedding_model import (
     INPUT_VERSION,
     REPLAY_TOLERANCE,
     Encoder,
+    ModelProfile,
     validate_vector,
 )
 from app.modules.evidence_etl import sha
@@ -458,7 +459,11 @@ class PgSearch:
     def rank(
         self, query: SearchQuery, vector: list[float], encoder: Encoder
     ) -> list[SearchHit]:
-        profile = encoder.profile
+        return self.rank_for_profile(query, vector, encoder.profile)
+
+    def rank_for_profile(
+        self, query: SearchQuery, vector: list[float], profile: ModelProfile
+    ) -> list[SearchHit]:
         validate_vector(vector, profile.dimension)
         hits = [
             SearchHit.model_validate(row)
