@@ -77,7 +77,7 @@ class OfferGroup(StrictModel):
     priced_comparable_count: int
 
 
-class MarketResult(StrictModel):
+class MarketScopeResult(StrictModel):
     product_id: UUID
     product_revision: Revision
     category: Category
@@ -96,8 +96,11 @@ class MarketResult(StrictModel):
     taxonomy_version: str
     coverage: Coverage
     sources: list[SourceCoverage]
-    modalities: Modalities
     missing_product_criteria: list[str]
+
+
+class MarketResult(MarketScopeResult):
+    modalities: Modalities
 
 
 class Availability(MarketResult):

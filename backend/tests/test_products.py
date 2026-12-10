@@ -201,6 +201,7 @@ def test_openapi_has_all_private_product_operations_and_media_content():
         "/me/products/{product_id}/ai-embeddings": {"get", "post"},
         "/me/products/{product_id}/market-intelligence/availability": {"get"},
         "/me/products/{product_id}/market-intelligence/matches": {"post"},
+        "/me/products/{product_id}/market-intelligence/pricing": {"post"},
     }
     assert {
         path: set(ops)

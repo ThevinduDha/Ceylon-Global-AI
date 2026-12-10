@@ -1,14 +1,16 @@
-"""Owner-scoped evidence availability and matching."""
+"""Owner-scoped evidence availability, matching and pricing."""
 
 from datetime import datetime, timezone
-from typing import get_args
+from typing import TypeVar, get_args
 
 from fastapi import APIRouter, Request
 from pydantic import ValidationError
 
 from app.api.routes import products
+from app.core.profile_database import ProfileDatabaseError
 from app.modules import market_intelligence as market
 from app.modules import market_matching as matching
+from app.modules import market_pricing as pricing
 from app.modules.products import service
 from app.schemas.market_intelligence import (
     Availability,
@@ -18,6 +20,7 @@ from app.schemas.market_intelligence import (
     MatchResponse,
     OfferBasis,
 )
+from app.schemas.market_pricing import PricingRequest, PricingResponse
 from app.schemas.product import canonical_id
 
 router = APIRouter(
@@ -36,6 +39,27 @@ QUERY_PARAMETERS = [
     }
     for name, schema in QUERY_SCHEMA["properties"].items()
 ]
+ScopePayload = TypeVar("ScopePayload", bound=AvailabilityQuery)
+
+
+async def scoped_json(request: Request, model: type[ScopePayload]) -> ScopePayload:
+    products.single_query(request, set())
+    try:
+        return await products.json_input(request, model)
+    except ValidationError as exc:
+        for error in exc.errors(
+            include_input=False, include_context=False, include_url=False
+        ):
+            if error["type"] != "literal_error":
+                continue
+            if code := {
+                "currency": "UNSUPPORTED_CURRENCY",
+                "offer_basis": "UNSUPPORTED_OFFER_BASIS",
+            }.get(error["loc"][-1]):
+                raise service.ProductError(
+                    422, code, "Choose a supported comparison scope."
+                ) from None
+        raise
 
 
 def query_input(request: Request) -> AvailabilityQuery:
@@ -86,23 +110,7 @@ async def read_availability(request: Request, product_id: str):
 )
 async def match_products(request: Request, product_id: str):
     identity = canonical_id(product_id)
-    products.single_query(request, set())
-    try:
-        query = await products.json_input(request, MatchRequest)
-    except ValidationError as exc:
-        for error in exc.errors(
-            include_input=False, include_context=False, include_url=False
-        ):
-            if error["type"] != "literal_error":
-                continue
-            if code := {
-                ("currency",): "UNSUPPORTED_CURRENCY",
-                ("offer_basis",): "UNSUPPORTED_OFFER_BASIS",
-            }.get(error["loc"]):
-                raise service.ProductError(
-                    422, code, "Choose a supported comparison scope."
-                ) from None
-        raise
+    query = await scoped_json(request, MatchRequest)
     async with products.scoped(request) as (connection, business_id):
         snapshot = await matching.product_snapshot(
             connection, business_id, identity, query
@@ -136,5 +144,64 @@ async def match_products(request: Request, product_id: str):
                     update={"rights_checked_at": checked_at}
                 )
             }
+        )
+    )
+
+
+@router.post(
+    "/pricing",
+    response_model=PricingResponse,
+    openapi_extra=products.json_schema(PricingRequest),
+)
+async def price_product(request: Request, product_id: str):
+    identity = canonical_id(product_id)
+    query = await scoped_json(request, PricingRequest)
+    async with products.scoped(request) as (connection, business_id):
+        snapshot = await pricing.product_snapshot(
+            connection, business_id, identity, query
+        )
+    if query.fx_rate_id is not None:
+        raise service.ProductError(
+            422,
+            "CONVERSION_RATE_UNAVAILABLE",
+            "An approved conversion rate is unavailable.",
+        )
+
+    costs = pricing.cost_guidance(query, snapshot)
+    scope = market.Scope.current(query, snapshot.context)
+    empty = market.Retrieval(scope, (), {}, False, ())
+    if snapshot.context.comparison_type is None:
+        return products.response(
+            pricing.pricing_response(query, snapshot, empty, costs, None)
+        )
+
+    try:
+        pool = await request.app.state.get_market_pool()
+        evidence = await market.retrieve(pool, scope)
+        checked_at = await market.recheck_rights(pool, evidence)
+    except (ProfileDatabaseError, service.ProductError) as exc:
+        if isinstance(exc, service.ProductError) and exc.status != 503:
+            raise
+        if costs.break_even_price is None:
+            raise market.unavailable() from None
+        evidence, checked_at = empty, None
+
+    async with products.scoped(request) as (connection, business_id):
+        current = await pricing.product_snapshot(
+            connection, business_id, identity, query
+        )
+    if current != snapshot:
+        raise service.conflict(
+            "PRODUCT_VERSION_CONFLICT",
+            "The product pricing context changed. Refresh it and try again.",
+        )
+    return products.response(
+        pricing.pricing_response(
+            query,
+            snapshot,
+            evidence,
+            costs,
+            checked_at,
+            unavailable=checked_at is None,
         )
     )

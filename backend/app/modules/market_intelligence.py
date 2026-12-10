@@ -181,6 +181,9 @@ class Retrieval:
     def priced_comparable_count(self) -> int:
         return sum(row.price_exclusion is None for row in self.candidates)
 
+    def price_comparables(self) -> tuple[Candidate, ...]:
+        return tuple(row for row in self.candidates if row.price_exclusion is None)
+
     def price_groups(self) -> list[OfferGroup]:
         count = self.priced_comparable_count
         if not count:
