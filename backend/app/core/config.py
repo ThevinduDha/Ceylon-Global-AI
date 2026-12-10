@@ -9,7 +9,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="CEYLON_",
-        env_file=BACKEND_DIR / ".env",
+        env_file=(BACKEND_DIR / ".env", BACKEND_DIR / ".env.market"),
         env_file_encoding="utf-8",
         hide_input_in_errors=True,
     )
@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     local_product_storage_secret: SecretStr = SecretStr("")
     profile_db_password: SecretStr = SecretStr("")
     publication_db_password: SecretStr = SecretStr("")
+    market_db_password: SecretStr = SecretStr("")
     publication_signing_key: SecretStr = SecretStr("")
     cors_allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]

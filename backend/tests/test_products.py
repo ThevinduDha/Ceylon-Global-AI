@@ -199,6 +199,10 @@ def test_openapi_has_all_private_product_operations_and_media_content():
         "/me/products/{product_id}/ai-analyses/{analysis_id}/review": {"put"},
         "/me/products/{product_id}/ai-analyses/{analysis_id}/confirm": {"post"},
         "/me/products/{product_id}/ai-embeddings": {"get", "post"},
+        "/me/products/{product_id}/market-intelligence/availability": {"get"},
+        "/me/products/{product_id}/market-intelligence/matches": {"post"},
+        "/me/products/{product_id}/market-intelligence/pricing": {"post"},
+        "/me/products/{product_id}/market-intelligence/gaps": {"post"},
     }
     assert {
         path: set(ops)
