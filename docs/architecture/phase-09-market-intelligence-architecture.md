@@ -129,6 +129,6 @@ The accepted frontend results are 92 focused Vitest tests, 210 full Vitest tests
 
 A separate read-only FastAPI check returned HTTP `200` for all four operations in both evidence modes using retained test identities and local PostgreSQL evidence. Actual admission rejected missing and malformed credentials. The real database path enforced cross-owner denial (`404`) and the revision check (`409`). The preservation audit matched 107 historical fingerprints, 14 supplemental comparisons and 54 Storage files. The migration ledger retains 14 entries. Fresh provider sign-in followed by a genuine authorized browser request remains a Phase 12 requirement.
 
-## Step 9.7 handoff
+## Step 9.7 integration status
 
-Verify cross-operation consistency for the same product revision, evidence mode, market and currency. Exercise end-to-end authorization, ranking groups, pricing limits and evidence provenance using frozen cases, and report fictional and observed results separately. Complete the final Phase 09 evaluation, visual quality review and regression verification, then record the Phase 09 completion evidence. Open the pull request for integration into `develop` after review, CI and owner approval.
+Step 9.7 is complete and technically approved for continued local development. Phase 09 implementation and local verification are complete. Integration into `develop` is pending. Phase 10 can begin after that integration and inherits the approved Phase 07 knowledge corpus and retrieval baseline. [Final verification and Phase 10 handoff](phase-09-final-verification.md)

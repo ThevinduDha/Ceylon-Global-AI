@@ -98,8 +98,10 @@ async function fits(page: Page, width: number, locale: "en" | "si" | "ta", name:
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
   await page.evaluate(async () => { await document.fonts.ready; });
   expect(await page.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: "tests/products/test-results/market-intelligence/" + name + ".png",
-    fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden; }" });
+  if (!process.env.CEYLON_MARKET_SKIP_SCREENSHOTS) {
+    await page.screenshot({ path: "tests/products/test-results/market-intelligence/" + name + ".png",
+      fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden; }" });
+  }
 }
 
 async function appearance(page: Page, mode: "light" | "dark" | "system", resolved = mode) {
@@ -138,6 +140,8 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: "Fictional woven scarf" })).toBeVisible();
   await page.getByText(t.matchDetails, { exact: true }).press("Enter");
   await expect(page.getByRole("tabpanel").getByText("Controlled fictional source · browser-fixture", { exact: false })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText(t.unknownDetail, { exact: true })).toBeVisible();
+  await expect(page.getByText("future_fixture_reason")).toHaveCount(0);
   await fits(page, 1440, "en", "02-comparables-desktop-en-light");
 
   await page.getByRole("tab", { name: t.tabs.pricing }).click();
@@ -160,12 +164,18 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await pricingPanel.getByRole("button", { name: t.applyAsking }).click();
   await page.getByRole("button", { name: t.checkPrices }).click();
   await expect(page.getByText(t.fiveNumbers)).toBeVisible();
+  for (const statistic of Object.values(t.statistics)) {
+    await expect(pricingPanel.getByText(statistic, { exact: true })).toBeVisible();
+  }
   expect(calls.at(-1)?.scope).toMatchObject({ owner_asking_price: { amount: "31.25", currency: "USD", tax_basis: "excluded" } });
   await fits(page, 1440, "en", "03-pricing-desktop-en-light");
   await page.getByRole("tab", { name: t.tabs.insights }).click();
   await page.getByRole("combobox", { name: t.comparisonMarket }).selectOption("GBR");
   await page.getByRole("button", { name: t.checkInsights }).click();
-  await expect(page.getByText(t.denominator.replace("{count}", "4"))).toBeVisible();
+  await expect(page.getByText(t.denominator.replace("{count}", "5"))).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText("0%", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: t.codes.confirm_pattern_if_known }))
+    .toHaveAttribute("href", productPath + "/studio");
   expect(calls.map(({ name }) => name)).toEqual(expect.arrayContaining(["availability", "matches", "pricing", "gaps"]));
   expect(calls.at(-1)?.scope).toMatchObject({ expected_revision: 3, comparison_market: "GBR", comparison_currency: "GBP" });
   await fits(page, 1440, "en", "04-insights-desktop-en-light");
@@ -187,7 +197,48 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: ta.MarketIntelligence.title })).toBeVisible();
   await expect(page.getByRole("tabpanel")).toHaveCSS("animation-name", "none");
   await fits(page, 375, "ta", "06-workspace-mobile-ta-system");
+  const local = ta.MarketIntelligence;
+  await page.getByRole("combobox", { name: local.modeLabel, exact: true }).selectOption("observed");
+  await expect(page.getByText(local.fictionalNotice)).toHaveCount(0);
+  await expect(page.getByText(local.denominator.replace("{count}", "5"))).toHaveCount(0);
+  await page.getByRole("tab", { name: local.tabs.pricing }).click();
+  await expect(page.getByText(local.fiveNumbers)).toHaveCount(0);
+  await page.getByRole("tab", { name: local.tabs.matches }).click();
+  await expect(page.getByRole("heading", { name: "Fictional woven scarf", includeHidden: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: local.tabs.overview }).click();
+  await expect(page.getByRole("heading", { name: local.emptyObservedTitle })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("cancels older matching when market and evidence mode change", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  await page.goto(marketPath);
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  await page.getByRole("button", { name: t.exploreDemo }).click();
+  await page.getByRole("tab", { name: t.tabs.matches }).click();
+
+  let release = () => {};
+  state.waitForMatch = new Promise<void>((resolve) => { release = resolve; });
+  try {
+    await page.getByRole("button", { name: t.findMatches }).click();
+    await expect.poll(() => calls.find(({ name }) => name === "matches")?.scope)
+      .toMatchObject({ target_market: "USA", currency: "USD", evidence_mode: "synthetic_demo" });
+    const aborted = page.waitForEvent("requestfailed", (request) =>
+      request.url().endsWith("/market-intelligence/matches") && request.postDataJSON().evidence_mode === "synthetic_demo");
+    await page.getByRole("combobox", { name: t.marketLabel }).selectOption("GBR");
+    await page.getByRole("combobox", { name: t.modeLabel, exact: true }).selectOption("observed");
+    expect((await aborted).failure()?.errorText).toContain("ERR_ABORTED");
+
+    state.waitForMatch = undefined;
+    await page.getByRole("button", { name: t.findMatches }).click();
+    await expect(page.getByRole("tabpanel").getByText(t.codes.no_authorized_evidence)).toBeVisible();
+    release();
+    expect(calls.filter(({ name }) => name === "matches").at(-1)?.scope)
+      .toMatchObject({ target_market: "GBR", currency: "GBP", evidence_mode: "observed" });
+    await expect(page.getByRole("heading", { name: "Fictional woven scarf", includeHidden: true })).toHaveCount(0);
+  } finally {
+    release();
+  }
 });
 
 test("recovers from outage and revision conflict, then resets scope on product change", async ({ page, next }) => {
