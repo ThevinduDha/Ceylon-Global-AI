@@ -231,6 +231,19 @@ async def product_context(
     query: AvailabilityQuery,
 ) -> ProductContext:
     product = await products.owned_product(connection, business_id, product_id)
+    return await resolve_product_context(
+        connection, business_id, product_id, query, product
+    )
+
+
+async def resolve_product_context(
+    connection: Connection,
+    business_id: UUID,
+    product_id: UUID,
+    query: AvailabilityQuery,
+    product: dict,
+) -> ProductContext:
+    """Resolve scope from a row already loaded through owner-scoped authorization."""
     products.check_revision(product, query.expected_revision)
     products.check_editable(product)
     category = product["category"]

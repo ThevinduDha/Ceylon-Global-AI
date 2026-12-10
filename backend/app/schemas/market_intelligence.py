@@ -1,6 +1,9 @@
 from datetime import date, datetime
-from typing import Literal
+from decimal import Decimal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from pydantic import Field
 
 from app.schemas.product import Category, Revision, StrictModel
 
@@ -21,6 +24,11 @@ class AvailabilityQuery(StrictModel):
     currency: Currency
     offer_basis: OfferBasis
     comparison_type: ComparisonType | None = None
+
+
+class MatchRequest(AvailabilityQuery):
+    limit: Annotated[int, Field(ge=1, le=25)] = 10
+    signal_policy: Literal["available", "require_hybrid"] = "available"
 
 
 class Reason(StrictModel):
@@ -69,7 +77,7 @@ class OfferGroup(StrictModel):
     priced_comparable_count: int
 
 
-class Availability(StrictModel):
+class MarketResult(StrictModel):
     product_id: UUID
     product_revision: Revision
     category: Category
@@ -89,6 +97,96 @@ class Availability(StrictModel):
     coverage: Coverage
     sources: list[SourceCoverage]
     modalities: Modalities
+    missing_product_criteria: list[str]
+
+
+class Availability(MarketResult):
     asking_price_cohort: Modality
     price_groups: list[OfferGroup]
-    missing_product_criteria: list[str]
+
+
+MatchField = Literal["production_technique", "pattern", "colours", "materials"]
+Signal = Literal["structured", "text", "visual"]
+Score = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+
+
+class AttributeComparison(StrictModel):
+    field: MatchField
+    outcome: Literal[
+        "matched",
+        "partial_match",
+        "different",
+        "unknown_artisan",
+        "unknown_candidate",
+        "incompatible_vocabulary",
+    ]
+    artisan_values: list[str]
+    candidate_values: list[str]
+    similarity: Score | None
+
+
+class MatchExplanation(StrictModel):
+    evidence_mode: EvidenceMode
+    attributes: list[AttributeComparison]
+    comparable_field_count: int
+    minimum_comparable_fields: int
+    field_weights: dict[MatchField, Score]
+    modality_values: dict[Signal, Score]
+    effective_weights: dict[Signal, Score]
+    excluded_signals: list[Reason]
+
+
+class AskingOffer(StrictModel):
+    amount: Decimal
+    currency: Currency
+    offer_basis: OfferBasis
+    offer_kind: Literal["fixed", "range", "auction", "quote"]
+    tax_included: bool | None
+
+
+class MatchItem(StrictModel):
+    rank_in_group: int | None
+    listing_id: UUID
+    observation_id: UUID
+    run_id: UUID
+    source: Source
+    source_category: str
+    mapping_provenance: str
+    title: str
+    comparison_type: ComparisonType
+    evidence_mode: EvidenceMode
+    target_market: Market
+    observed_at: datetime
+    observation_age_days: int
+    freshness: Literal["recent", "eligible_with_age"]
+    asking_offer: AskingOffer | None
+    price_comparable: bool
+    price_exclusion: str | None
+    ranking_score: Score | None
+    explanation: MatchExplanation
+
+
+class MatchGroup(StrictModel):
+    compared_fields: list[MatchField]
+    modalities: list[Signal]
+    signal_group: Literal[
+        "structured_only",
+        "structured_text",
+        "structured_visual",
+        "structured_text_visual",
+        "unscored",
+    ]
+    pricing_status: Literal["quoted", "unpriced"]
+    items: list[MatchItem]
+
+
+class MatchCoverage(Coverage):
+    rights_checked_at: datetime | None
+
+
+class MatchResponse(MarketResult):
+    ranking_version: Literal["market-ranking-v1"]
+    coverage: MatchCoverage
+    groups: list[MatchGroup]
+    display_limit: int
+    display_truncated: bool

@@ -82,7 +82,7 @@ def test_enabled_startup_uses_only_the_hybrid_provider(runtime, tmp_path):
             client.app.state.product_analyzer.model.provider == "local-openclip-hybrid"
         )
         assert client.app.state.product_analyzer.notice_version == "local-hybrid-v1"
-        assert len(client.get("/openapi.json").json()["paths"]) == 22
+        assert len(client.get("/openapi.json").json()["paths"]) == 23
     artifact.write_bytes(b"invalid")
     with (
         pytest.raises(
