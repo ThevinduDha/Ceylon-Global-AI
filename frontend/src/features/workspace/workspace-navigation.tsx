@@ -27,11 +27,15 @@ const navigation = [
 export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
-export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio" } satisfies WorkspaceLinks;
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence" } satisfies WorkspaceLinks;
+
+export function usesAtelier(page: WorkspacePage) {
+  return page === "products" || page === "portfolio" || page === "markets";
+}
 
 export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; links: WorkspaceLinks }) {
   const t = useTranslations("Workspace");
-  const atelier = active === "products" || active === "portfolio";
+  const atelier = usesAtelier(active);
 
   return (
     <nav aria-label={t("navigation")} className={atelier ? "space-y-6" : "space-y-5"}>
@@ -40,7 +44,6 @@ export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; 
           <p className={cn("mb-1 px-2.5 text-xs font-semibold tracking-wide text-muted-foreground",
             atelier && "mb-2 flex flex-wrap justify-between gap-x-2 font-medium tracking-normal")}>
             {t(label)}
-            {atelier && label === "intelligence" && <span className="text-[0.6875rem]/relaxed font-normal">{t("upcoming")}</span>}
           </p>
           <ul className="space-y-0.5" aria-label={t(label)}>
             {items.map(({ id, Icon }) => {
@@ -65,7 +68,7 @@ export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; 
                     <div className={cn("flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-0.5 border-s-2 border-transparent px-2.5 py-1.5 text-sm text-muted-foreground",
                       atelier && "lg:min-h-9")}>
                       {content}
-                      <span className={atelier ? id === "portfolio" ? "ms-auto text-[0.6875rem]/relaxed" : "sr-only"
+                      <span className={atelier ? id === "portfolio" || label === "intelligence" ? "ms-auto text-[0.6875rem]/relaxed" : "sr-only"
                         : "ms-auto max-w-full rounded-sm bg-muted px-1.5 py-0.5 text-xs wrap-anywhere"}>{t("upcoming")}</span>
                     </div>
                   )}

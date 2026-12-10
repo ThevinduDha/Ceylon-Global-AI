@@ -9,7 +9,7 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { cn } from "@/lib/utils";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
 import { WorkspaceMobileNavigation } from "./workspace-mobile-navigation";
-import { WorkspaceNavigation, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
+import { WorkspaceNavigation, usesAtelier, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
 
 type WorkspaceShellProps = {
   active: WorkspacePage;
@@ -23,7 +23,7 @@ type WorkspaceShellProps = {
 
 function WorkspaceSidebarContent({ active, links, workspaceName }: Pick<WorkspaceShellProps, "active" | "links" | "workspaceName">) {
   const t = useTranslations("Workspace");
-  const atelier = active === "products" || active === "portfolio";
+  const atelier = usesAtelier(active);
   return (
     <div className={atelier ? "space-y-6" : "space-y-5"}>
       <div className={atelier ? "border-b px-2.5 pb-5" : "border-b px-2.5 pb-4"}>
@@ -39,7 +39,7 @@ function WorkspaceSidebarContent({ active, links, workspaceName }: Pick<Workspac
 
 function WorkspaceHeader({ active, links, workspaceName, accountName, accountAction, preview }: Omit<WorkspaceShellProps, "children">) {
   const t = useTranslations("Workspace");
-  const atelier = active === "products" || active === "portfolio";
+  const atelier = usesAtelier(active);
   return (
     <header className={cn("flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8",
       atelier && "min-h-14 bg-background py-1.5 xl:px-10")}>
@@ -67,7 +67,7 @@ function WorkspaceHeader({ active, links, workspaceName, accountName, accountAct
 export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const a11y = useTranslations("Accessibility");
   const t = useTranslations("Workspace");
-  const atelier = props.active === "products" || props.active === "portfolio";
+  const atelier = usesAtelier(props.active);
   return (
     <div className={cn("min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15rem,21vw,18rem)_minmax(0,1fr)]",
       atelier && "product-atelier lg:grid-cols-[14.5rem_minmax(0,1fr)]")}>

@@ -1,0 +1,223 @@
+import { createSign, generateKeyPairSync } from "node:crypto";
+import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
+
+import en from "../../src/i18n/messages/en.json";
+import si from "../../src/i18n/messages/si.json";
+import ta from "../../src/i18n/messages/ta.json";
+import { operations, type Input, type Operation, type Scope } from "../../src/features/market-intelligence/contract";
+import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
+import { date, product, productId } from "../fixtures/product-studio";
+
+const productPath = "/products/" + productId;
+const marketPath = productPath + "/market-intelligence";
+const t = en.MarketIntelligence;
+const secondId = "49098f28-474d-4686-8544-61cc49779630";
+const owner = "614a1b78-b707-4e2a-b324-e3162c69082d";
+const businessId = "48ece65b-59d4-4baf-8e5e-3e69fbd01c87";
+const alternate = { ...product, id: secondId, name: "Fictional woven bag", revision: 1, images: [], primary_image: null };
+const fixtureProduct = { ...product, production_technique: "wax_resist", images: [], primary_image: null };
+const responses = { availability, matches, pricing, gaps };
+
+async function controlledServices(page: Page, next: NextFixture) {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const key = { ...publicKey.export({ format: "jwk" }), kid: "fixture", use: "sig", key_ops: ["verify"], alg: "ES256" };
+  const now = Math.floor(Date.now() / 1000);
+  const issuer = "http://127.0.0.1:54321/auth/v1";
+  const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
+  const parts = encode({ alg: "ES256", typ: "JWT", kid: key.kid }) + "." + encode({
+    iss: issuer, sub: owner, aud: "authenticated", role: "authenticated",
+    session_id: "b553fe9c-4b3a-4340-81cc-1d37ea904025", iat: now, exp: now + 1800,
+    is_anonymous: false, aal: "aal1", amr: [{ method: "password", timestamp: now }],
+  });
+  const token = parts + "." + createSign("SHA256").update(parts).sign({ key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const user = { id: owner, email_confirmed_at: date };
+  const session = { access_token: token, refresh_token: "browser-fixture", expires_at: now + 1800, user };
+  const account = { id: owner, profile: { id: owner, full_name: "Fixture artisan" }, onboarding_status: "complete",
+    business: { id: businessId, name: "Fictional atelier", business_type: "small_business", district_code: "galle",
+      province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
+      market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
+  const calls: { name: Operation; scope: Scope }[] = [];
+  const state: { revision: number; conflict: boolean; outage: boolean; waitForMatch?: Promise<void> } = {
+    revision: product.revision, conflict: false, outage: false,
+  };
+
+  next.onFetch(async (request) => {
+    const url = new URL(request.url);
+    if (url.hostname !== "127.0.0.1") return undefined;
+    if (url.port === "54321") {
+      if (url.pathname.endsWith("/jwks.json")) return Response.json({ keys: [key] });
+      if (url.pathname === "/auth/v1/user" && request.headers.get("authorization") === "Bearer " + token) return Response.json(user);
+    }
+    if (url.port !== "8000") return undefined;
+    if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
+    if (url.pathname === "/me") return Response.json(account);
+    const current = { ...fixtureProduct, revision: state.revision };
+    if (url.pathname === "/me/products") {
+      const query = url.searchParams.get("q")?.toLocaleLowerCase();
+      const items = [current, alternate].filter((row) => !query || row.name.toLocaleLowerCase().includes(query))
+        .map(({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }) =>
+          ({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }));
+      return Response.json({ items, next_cursor: null });
+    }
+    if (url.pathname === "/me" + productPath) return Response.json(current);
+    if (url.pathname === "/me/products/" + secondId) return Response.json(alternate);
+    const route = url.pathname.match(/^\/me\/products\/([^/]+)\/market-intelligence\/([^/]+)$/);
+    if (!route || !Object.hasOwn(operations, route[2])) return undefined;
+    const [, id, name] = route as unknown as [string, string, Operation];
+    expect(request.method).toBe(operations[name].method);
+    const input = (name === "availability" ? { ...Object.fromEntries(url.searchParams), expected_revision: Number(url.searchParams.get("expected_revision")) }
+      : await request.json()) as Input<"gaps">;
+    expect(operations[name].request.safeParse(input).success).toBe(true);
+    calls.push({ name, scope: input });
+    if (state.conflict) {
+      state.conflict = false;
+      state.revision += 1;
+      return Response.json({ error: { code: "PRODUCT_VERSION_CONFLICT" } }, { status: 409 });
+    }
+    if (state.outage) {
+      state.outage = false;
+      return Response.json({ error: { code: "SERVICE_UNAVAILABLE" } }, { status: 503 });
+    }
+    if (name === "matches") await state.waitForMatch;
+    if (name === "pricing" && "costs" in input) {
+      const result = pricing(input, id);
+      return Response.json({ ...result, cost_guidance: { ...result.cost_guidance, status: "ok",
+        currency: "LKR", offer_basis: "each", cost_total: "100.00", break_even_price: "100.00",
+        percentage_fee_rate: "0", production_basis: "explicit_owner_value" } });
+    }
+    return Response.json(responses[name](input, id));
+  });
+
+  await page.context().addCookies([{ url: "http://localhost:3000", name: "sb-127-auth-token",
+    value: "base64-" + encode(session), httpOnly: true, sameSite: "Lax" }]);
+  return { calls, state };
+}
+
+async function fits(page: Page, width: number, locale: "en" | "si" | "ta", name: string) {
+  await page.setViewportSize({ width, height: 1000 });
+  await expect(page.locator("html")).toHaveAttribute("lang", locale);
+  await page.evaluate(async () => { await document.fonts.ready; });
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "tests/products/test-results/market-intelligence/" + name + ".png",
+    fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden; }" });
+}
+
+async function appearance(page: Page, mode: "light" | "dark" | "system", resolved = mode) {
+  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance[mode], exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", resolved);
+}
+
+test("renders the protected Atelier workflow across operations, languages, themes and viewport widths", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(productPath);
+  await page.getByRole("link", { name: t.title, exact: true }).click();
+  await expect(page).toHaveURL(marketPath);
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  expect(calls.map(({ scope }) => scope.evidence_mode)).toEqual(["observed"]);
+  expect(await page.evaluate(() => document.cookie)).not.toContain("sb-127-auth-token");
+  await appearance(page, "light");
+  await fits(page, 1440, "en", "01-observed-desktop-en-light");
+
+  await page.getByRole("button", { name: t.exploreDemo }).press("Enter");
+  await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toBeFocused();
+  await expect(page.getByText(t.fictionalNotice)).toBeVisible();
+  await expect(page.getByText(t.resolvedSubtype, { exact: false })).toBeVisible();
+  const overview = page.getByRole("tab", { name: t.tabs.overview });
+  await overview.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: t.tabs.matches })).toBeFocused();
+  await expect(page.getByRole("tab", { name: t.tabs.matches })).toHaveCSS("outline-style", "solid");
+  let releaseMatch = () => {};
+  state.waitForMatch = new Promise<void>((resolve) => { releaseMatch = resolve; });
+  await page.getByRole("button", { name: t.findMatches }).click();
+  await expect(page.getByText(t.loading, { exact: true })).toBeVisible();
+  releaseMatch();
+  await expect(page.getByRole("heading", { name: "Fictional woven scarf" })).toBeVisible();
+  await page.getByText(t.matchDetails, { exact: true }).press("Enter");
+  await expect(page.getByRole("tabpanel").getByText("Controlled fictional source · browser-fixture", { exact: false })).toBeVisible();
+  await fits(page, 1440, "en", "02-comparables-desktop-en-light");
+
+  await page.getByRole("tab", { name: t.tabs.pricing }).click();
+  await page.getByRole("combobox", { name: t.codes.production, exact: true }).selectOption("known");
+  await page.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes.production) }).fill("100.00");
+  for (const component of ["packaging", "seller_shipping", "fixed_fees", "other"] as const) {
+    await page.getByRole("combobox", { name: t.codes[component], exact: true }).selectOption("not_applicable");
+  }
+  await page.getByRole("textbox", { name: t.fee }).fill("0");
+  await page.getByRole("button", { name: t.calculate }).click();
+  await expect(page.getByText(t.breakEven, { exact: true })).toBeVisible();
+  expect(calls.at(-1)?.scope).toMatchObject({ costs: { production: { state: "known", amount: "100.00" },
+    seller_shipping: { state: "not_applicable" }, currency: "LKR", percentage_fee_rate: "0" } });
+  const pricingPanel = page.getByRole("tabpanel", { name: t.tabs.pricing });
+  await pricingPanel.getByText(t.ownerPrice, { exact: true }).press("Enter");
+  await pricingPanel.getByRole("checkbox", { name: t.confirmNew }).check();
+  await pricingPanel.getByRole("textbox", { name: t.ownerPriceAmount }).fill("31.25");
+  await pricingPanel.getByRole("combobox", { name: t.currencyLabel, exact: true }).selectOption("USD");
+  await pricingPanel.getByRole("combobox", { name: t.taxBasis, exact: true }).selectOption("excluded");
+  await pricingPanel.getByRole("button", { name: t.applyAsking }).click();
+  await page.getByRole("button", { name: t.checkPrices }).click();
+  await expect(page.getByText(t.fiveNumbers)).toBeVisible();
+  expect(calls.at(-1)?.scope).toMatchObject({ owner_asking_price: { amount: "31.25", currency: "USD", tax_basis: "excluded" } });
+  await fits(page, 1440, "en", "03-pricing-desktop-en-light");
+  await page.getByRole("tab", { name: t.tabs.insights }).click();
+  await page.getByRole("combobox", { name: t.comparisonMarket }).selectOption("GBR");
+  await page.getByRole("button", { name: t.checkInsights }).click();
+  await expect(page.getByText(t.denominator.replace("{count}", "4"))).toBeVisible();
+  expect(calls.map(({ name }) => name)).toEqual(expect.arrayContaining(["availability", "matches", "pricing", "gaps"]));
+  expect(calls.at(-1)?.scope).toMatchObject({ expected_revision: 3, comparison_market: "GBR", comparison_currency: "GBP" });
+  await fits(page, 1440, "en", "04-insights-desktop-en-light");
+
+  await appearance(page, "dark");
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "සිංහල" }).click();
+  await expect(page.getByRole("heading", { name: si.MarketIntelligence.title })).toBeVisible();
+  await fits(page, 768, "si", "05-workspace-tablet-si-dark");
+
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.getByRole("button", { name: si.Appearance.current.replace("{mode}", si.Appearance.dark) }).click();
+  await page.getByRole("menuitemradio", { name: si.Appearance.system, exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: si.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
+  await expect(page.getByRole("heading", { name: ta.MarketIntelligence.title })).toBeVisible();
+  await expect(page.getByRole("tabpanel")).toHaveCSS("animation-name", "none");
+  await fits(page, 375, "ta", "06-workspace-mobile-ta-system");
+  expect(errors).toEqual([]);
+});
+
+test("recovers from outage and revision conflict, then resets scope on product change", async ({ page, next }) => {
+  await page.goto("/market-intelligence");
+  await expect(page).toHaveURL("/login");
+  const { state, calls } = await controlledServices(page, next);
+  await page.goto("/market-intelligence");
+  await page.getByRole("searchbox", { name: t.searchProducts }).fill("textile");
+  await page.getByRole("button", { name: t.search, exact: true }).click();
+  await expect(page).toHaveURL("/market-intelligence?q=textile");
+  await expect(page.getByRole("link", { name: /Fictional woven bag/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /Fictional textile study/ }).click();
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  state.outage = true;
+  await page.getByRole("combobox", { name: t.marketLabel }).selectOption("GBR");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(t.codes.SERVICE_UNAVAILABLE);
+  await page.getByRole("button", { name: t.retry }).click();
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+
+  state.conflict = true;
+  await page.getByRole("tab", { name: t.tabs.matches }).click();
+  await page.getByRole("button", { name: t.findMatches }).click();
+  await expect(page.getByText(t.productRefreshed)).toBeVisible();
+  await expect(page.getByText(t.revision.replace("{revision}", "4"), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t.findMatches }).click();
+  await expect.poll(() => calls.filter(({ name }) => name === "matches").at(-1)?.scope.expected_revision).toBe(4);
+  await page.getByRole("combobox", { name: t.modeLabel, exact: true }).selectOption("synthetic_demo");
+  await expect(page.getByText(t.fictionalNotice)).toBeVisible();
+  await page.getByRole("combobox", { name: t.productLabel, exact: true }).selectOption(secondId);
+  await expect(page).toHaveURL("/products/" + secondId + "/market-intelligence");
+  await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toHaveValue("observed");
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+});

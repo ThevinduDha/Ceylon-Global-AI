@@ -4,6 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   agentRules: false,
   turbopack: { root: __dirname },
+  ...(process.env.NODE_ENV === "development" && process.env.CEYLON_MARKET_BROWSER_TEST === "1"
+    ? { experimental: { testProxy: true } } : {}),
   async headers() {
     return [{
       source: "/showcase/:path*",
