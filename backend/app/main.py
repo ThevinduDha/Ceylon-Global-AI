@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core.config import Settings
 from app.core.profile_database import (
+    LocalMarketDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
     ProfileDatabaseError,
@@ -75,6 +76,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     return publication_pool
 
             app.state.get_publication_pool = get_publication_pool
+            market_pool = None
+            market_lock = asyncio.Lock()
+
+            async def get_market_pool():
+                nonlocal market_pool
+                async with market_lock:
+                    if market_pool is None:
+                        if not config.local_auth or config.environment != "development":
+                            raise ProfileDatabaseError(
+                                "Local market access is disabled"
+                            )
+                        market_pool = await resources.enter_async_context(
+                            open_local_profile_pool(
+                                LocalMarketDatabase(config.market_db_password)
+                            )
+                        )
+                    return market_pool
+
+            app.state.get_market_pool = get_market_pool
             yield
 
     api = FastAPI(

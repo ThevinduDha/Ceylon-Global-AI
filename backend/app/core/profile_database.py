@@ -92,6 +92,12 @@ class LocalPublicationDatabase(LocalProfileDatabase):
         return options
 
 
+@dataclass(frozen=True, slots=True)
+class LocalMarketDatabase(LocalPublicationDatabase):
+    expected_login: ClassVar[str] = "cgai_market_reader"
+    username: str = expected_login
+
+
 class _LocalConnection(Connection):
     @classmethod
     async def connect(cls, *args: Any, **kwargs: Any) -> "_LocalConnection":

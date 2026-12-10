@@ -70,7 +70,7 @@ def test_disabled_application_keeps_existing_routes():
     assert not Settings().local_vision_enabled
     with TestClient(create_app(Settings(local_vision_enabled=False))) as client:
         assert client.get("/health").status_code == 200
-        assert len(client.get("/openapi.json").json()["paths"]) == 21
+        assert len(client.get("/openapi.json").json()["paths"]) == 22
         assert not hasattr(client.app.state, "product_analyzer")
 
 
