@@ -41,7 +41,7 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | **08 · Conditionally complete for local development** | AI product understanding and computer vision | Implementation and integration are conditionally approved for continued local development. Regression, security and preservation verification passed. Model evaluation is incomplete and deferred, and the genuine combined browser workflow remains unverified. Both are Phase 12 release blockers. Production deployment requires separate approval. |
 | **09 · Integrated into develop** | Hybrid multimodal market matching, pricing intelligence and product gap analysis | Implementation and local verification were technically approved through Step 9.7. PR #10 merged into `develop` at `808635d`. Hosted release requirements remain open. [Final integration verification](phase-09-final-verification.md) |
 | **10 · Final technical review pending** | Multilingual RAG AI export consultant | The bounded deterministic pilot is ready for conditional development integration review. Substantive generation, source delivery, multilingual quality and production approval remain open. [Final verification](phase-10-final-verification.md) |
-| **11** | Export readiness and marketplace eligibility | Use versioned rules, cite requirements, explain outcomes and keep readiness distinct from marketplace eligibility. |
+| **11 · Step 11.1 proposed** | Export readiness and market requirement assessment | Review deterministic preparedness scoring, independent requirement outcomes and the typed owner-scoped contract before implementation. [Phase 11 sequence](#phase-11-export-readiness-and-eligibility) |
 | **12** | Complete website and AI integration | Connect portfolio, assessment, market findings and consultant recommendations in one coherent workflow with permissions and informed user control over private inputs. Complete the [release-blocking AI Product Studio browser verification](#phase-12-release-blocking-ai-product-studio-verification). |
 | **13** | Testing, optimization, deployment and competition preparation | Run release checks for security, accessibility, multilingual quality, performance and AI evaluations. Rehearse hosted migration and recovery under separate approval. Document deployment, monitoring and rollback. Prepare a repeatable demo using approved data. |
 
@@ -168,6 +168,21 @@ Reuse the two English EU editions approved for internal retrieval, 122 versioned
 | **10.7 · Integration, evaluation and final verification** | 10.2–10.6 and approved local workflows | Genuine local sign-in, owner-scoped and general consultant queries, and restricted lexical retrieval passed. Ready for technical review of conditional integration into `develop`. Independent evaluation and all outstanding release gates remain required. [Final verification and gate register](phase-10-final-verification.md) |
 
 RAG-specific release gates cover approved source display and model use, independent multilingual evaluation, native-speaker and applicability review, validated citations and abstention, security and measured deployment feasibility. All existing Phase 12 requirements remain in force. [RAG acceptance and release gates](phase-10-rag-architecture.md#evaluation-and-release-gates)
+
+## Phase 11 export readiness and eligibility
+
+Start with Sri Lankan batik and handmade textiles. Use owner-scoped business and product revisions to calculate transparent preparedness scores and evidence coverage. Assess only separately reviewed, authorized market requirements. Keep the readiness score, individual requirement outcomes and action plan distinct. Execution is on demand within the existing applications. [Architecture and assessment policy](phase-11-export-readiness-architecture.md) · [Proposed API contract](../api/export-readiness-contract.md)
+
+| Step | Deliverable and acceptance |
+| --- | --- |
+| **11.1 · Architecture and Assessment Strategy** | Proposed for technical approval. Review data mapping, provisional weights, coverage, rights, action rules and API boundaries. |
+| **11.2 · Export Readiness Scoring Engine** | Implement pure deterministic scoring from existing owner facts. Freeze fictional fixtures for missing data, applicability, normalization and rounding. |
+| **11.3 · Market Eligibility Assessment** | Implement conservative applicability and requirement outcomes using only cleared evidence. Verify fail-closed results for unsupported and rights-withheld scopes. |
+| **11.4 · Gap Analysis and Action Plan** | Implement traceable checklist actions, priorities and dependencies, and the consolidated private assessment route. |
+| **11.5 · Premium Multilingual Readiness Workspace** | Build the protected responsive workspace with separate readiness and requirement views, coverage, accessible alternatives and localized status. |
+| **11.6 · Final Integration and Verification** | Verify genuine owner sessions, revision invalidation, application tests, accessibility and preservation. Keep product-methodology validation and production approval separate. |
+
+The sequence retains all six steps. Establish shared types and fictional expected outcomes in 11.2. A withheld or unsupported market can remain a valid 11.3 result while individual rules await clearance. Release gates include authorized commercial market evidence, representative AI product understanding evaluation, substantive generation, integrated hybrid retrieval, EUR-Lex source rights, Sinhala and Tamil retrieval quality, native-speaker and independent review, the three unexplained historical Auth fingerprint differences, and hosted deployment and production approval. Existing Phase 09 limitations and all Phase 12 requirements remain active. [Phase 10 release-gate register](phase-10-final-verification.md#release-gate-register)
 
 ## Phase 12 release-blocking AI Product Studio verification
 
