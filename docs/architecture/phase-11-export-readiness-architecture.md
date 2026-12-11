@@ -18,6 +18,8 @@ Missing inputs for the pilot include packaging plans, actual document inventorie
 
 ## Readiness policy `export-readiness-v1`
 
+Step 11.2 implements this policy as a pure backend engine with typed readiness results and a fictional regression fixture. It consumes an admitted business and product snapshot and optional Product Studio confirmation provenance. The proposed transport remains separate. [Scoring verification](phase-11-readiness-scoring-verification.md)
+
 Keep the proposed dimension weights of 20/25/20/15/10/10. They are provisional product-design choices. The available inputs support basic preparation checks. Keeping uncovered criteria visible avoids overstating the pilot's scope by reallocating their weight to easier fields. Each row's weight is in points out of 100. System verification confirms facts such as status and revision. Owner-reported values and current owner confirmations support operational checks only. The first scoring engine has no independently verified readiness inputs.
 
 Every criterion below has applicability `always` for an admitted pilot business and product unless specified otherwise. Missing input means `unknown` unless a row specifies a different outcome. The improvement column gives the basis for a localized message keyed by criterion and status. Scope excludes archived products and products classified outside the pilot. The engine reports an unsupported scope before scoring, rather than assigning a zero to an ineligible selection.
