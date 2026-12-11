@@ -14,6 +14,7 @@ from app.core.profile_database import (
     ProfileDatabaseError,
     open_local_profile_pool,
 )
+from app.modules.export_response import response_provider
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -105,6 +106,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     api.state.settings = config
+    api.state.export_response_provider = response_provider(
+        config.export_response_provider
+    )
 
     api.add_middleware(
         CORSMiddleware,
