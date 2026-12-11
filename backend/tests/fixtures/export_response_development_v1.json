@@ -1,0 +1,264 @@
+{
+  "version": "export-response-development-v1",
+  "provenance": "New fictional request descriptors for the internal response adapter. No real regulation, model output, or product record. Sinhala and Tamil phrasing remains provisional.",
+  "cases": [
+    {
+      "id": "starlight-missing-destination",
+      "language": "en",
+      "status": "clarification_required",
+      "clarification": [
+        "TARGET_JURISDICTION_REQUIRED"
+      ],
+      "expected": {
+        "status": "clarification_required",
+        "code": "CLARIFICATION_REQUIRED",
+        "clarification": [
+          "TARGET_JURISDICTION_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "lotus-ambiguous-article",
+      "language": "si",
+      "status": "clarification_required",
+      "clarification": [
+        "REGULATION_REFERENCE_REQUIRED"
+      ],
+      "expected": {
+        "status": "clarification_required",
+        "code": "CLARIFICATION_REQUIRED",
+        "clarification": [
+          "REGULATION_REFERENCE_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "pearl-unknown-product-kind",
+      "language": "ta",
+      "status": "clarification_required",
+      "clarification": [
+        "PRODUCT_CATEGORY_REQUIRED"
+      ],
+      "expected": {
+        "status": "clarification_required",
+        "code": "CLARIFICATION_REQUIRED",
+        "clarification": [
+          "PRODUCT_CATEGORY_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "starlight-no-coverage",
+      "language": "en",
+      "status": "insufficient_evidence",
+      "limitations": [
+        "COVERAGE_GAP"
+      ],
+      "expected": {
+        "status": "insufficient_evidence",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "detail_keys": [
+          "COVERAGE_GAP"
+        ]
+      }
+    },
+    {
+      "id": "lotus-missing-annex",
+      "language": "si",
+      "status": "insufficient_evidence",
+      "limitations": [
+        "DEPENDENCY_UNAVAILABLE"
+      ],
+      "detail": "annex",
+      "expected": {
+        "status": "insufficient_evidence",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "detail_keys": [
+          "ANNEX_UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "id": "pearl-bounded-group",
+      "language": "ta",
+      "status": "insufficient_evidence",
+      "limitations": [
+        "RESOURCE_LIMIT"
+      ],
+      "detail": "bounded_group",
+      "expected": {
+        "status": "insufficient_evidence",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "detail_keys": [
+          "EVIDENCE_GROUP_INCOMPLETE"
+        ]
+      }
+    },
+    {
+      "id": "pearl-unresolved-applicability",
+      "language": "ta",
+      "status": "insufficient_evidence",
+      "limitations": [
+        "APPLICABILITY_UNCERTAIN"
+      ],
+      "expected": {
+        "status": "insufficient_evidence",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "detail_keys": [
+          "APPLICABILITY_UNCERTAIN"
+        ]
+      }
+    },
+    {
+      "id": "starlight-unrelated-topic",
+      "language": "en",
+      "status": "out_of_scope",
+      "limitations": [
+        "UNSUPPORTED_TOPIC"
+      ],
+      "expected": {
+        "status": "out_of_scope",
+        "code": "OUT_OF_SCOPE",
+        "detail_keys": [
+          "UNSUPPORTED_TOPIC"
+        ]
+      }
+    },
+    {
+      "id": "lotus-outside-jurisdiction",
+      "language": "si",
+      "status": "out_of_scope",
+      "limitations": [
+        "UNSUPPORTED_JURISDICTION"
+      ],
+      "target": "CA",
+      "expected": {
+        "status": "out_of_scope",
+        "code": "OUT_OF_SCOPE",
+        "target": "CA",
+        "detail_keys": [
+          "UNSUPPORTED_JURISDICTION"
+        ]
+      }
+    },
+    {
+      "id": "pearl-supported-hidden-source",
+      "language": "ta",
+      "status": "answered",
+      "detail": "uncleared_metadata",
+      "expected": {
+        "failure": "generation_unavailable",
+        "code": "GENERATION_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "starlight-partly-supported",
+      "language": "en",
+      "status": "partial",
+      "detail": "uncleared_metadata",
+      "expected": {
+        "failure": "generation_unavailable",
+        "code": "GENERATION_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "lotus-service-down",
+      "language": "si",
+      "status": "service_unavailable",
+      "upstream_error": "SERVICE_UNAVAILABLE",
+      "expected": {
+        "failure": "service_unavailable",
+        "code": "SERVICE_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "pearl-rights-unavailable",
+      "language": "ta",
+      "status": "service_unavailable",
+      "limitations": [
+        "SOURCE_RIGHTS_UNAVAILABLE"
+      ],
+      "upstream_error": "RETRIEVAL_UNAVAILABLE",
+      "expected": {
+        "failure": "permission",
+        "code": "RETRIEVAL_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "starlight-invalid-reason",
+      "language": "en",
+      "status": "clarification_required",
+      "clarification": [
+        "UNKNOWN_FICTIONAL_CODE"
+      ],
+      "expected": {
+        "failure": "invalid_decision",
+        "code": "SERVICE_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "lotus-invalid-language",
+      "language": "invalid",
+      "status": "insufficient_evidence",
+      "expected": {
+        "failure": "invalid_decision",
+        "code": "SERVICE_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "pearl-malformed-package",
+      "language": "ta",
+      "status": "insufficient_evidence",
+      "detail": "malformed_package",
+      "expected": {
+        "failure": "invalid_decision",
+        "code": "SERVICE_UNAVAILABLE",
+        "http": 503
+      }
+    },
+    {
+      "id": "pearl-withheld-metadata",
+      "language": "ta",
+      "status": "insufficient_evidence",
+      "limitations": [
+        "COVERAGE_GAP"
+      ],
+      "detail": "uncleared_metadata",
+      "expected": {
+        "status": "insufficient_evidence",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "detail_keys": [
+          "COVERAGE_GAP"
+        ]
+      }
+    },
+    {
+      "id": "starlight-cancelled",
+      "language": "en",
+      "status": "insufficient_evidence",
+      "detail": "cancelled",
+      "expected": {
+        "failure": "cancelled",
+        "code": null,
+        "http": null
+      }
+    },
+    {
+      "id": "lotus-deadline",
+      "language": "si",
+      "status": "insufficient_evidence",
+      "detail": "deadline",
+      "expected": {
+        "failure": "deadline",
+        "code": "SERVICE_UNAVAILABLE",
+        "http": 503
+      }
+    }
+  ]
+}

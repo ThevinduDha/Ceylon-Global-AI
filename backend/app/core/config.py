@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = False
     local_auth: bool = False
+    export_response_provider: Literal["deterministic", "disabled"] = "deterministic"
     local_vision_enabled: bool = False
     local_vision_python: Path | None = Field(default=None, repr=False)
     local_vision_model_dir: Path | None = Field(default=None, repr=False)

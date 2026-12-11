@@ -126,10 +126,14 @@ def segment_passage(passage: Passage, encoder: Encoder) -> tuple[int, list[Segme
     return original_size, result
 
 
+class QueryTokenLimit(IngestionError):
+    pass
+
+
 def query_vector(query: SearchQuery, encoder: Encoder) -> list[float]:
     model_input = encoder.profile.query_prefix + query.text
     if encoder.token_count(model_input) > encoder.profile.max_tokens:
-        raise IngestionError("validation", "The query exceeds the model token limit.")
+        raise QueryTokenLimit("validation", "The query exceeds the model token limit.")
     vectors = encoder.encode([model_input])
     if len(vectors) != 1:
         raise IngestionError(

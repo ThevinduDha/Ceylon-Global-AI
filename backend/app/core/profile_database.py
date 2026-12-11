@@ -167,6 +167,8 @@ async def open_local_profile_pool(
 async def profile_transaction(
     pool: AsyncConnectionPool[Connection],
     verified_user_id: UUID,
+    *,
+    read_only: bool = False,
 ) -> AsyncIterator[Connection]:
     """Bind a previously admitted user for one explicit transaction."""
     if not isinstance(verified_user_id, UUID) or not verified_user_id.int:
@@ -176,6 +178,8 @@ async def profile_transaction(
             try:
                 await _require_clean(connection)
                 async with connection.transaction():
+                    if read_only:
+                        await connection.execute("SET TRANSACTION READ ONLY")
                     await connection.execute(
                         "SELECT pg_catalog.set_config(%s, %s, true)",
                         (IDENTITY, str(verified_user_id)),

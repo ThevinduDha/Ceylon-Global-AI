@@ -37,7 +37,7 @@ export class InvalidRequest extends Error {
   constructor(readonly status: number) { super("Invalid product request"); }
 }
 
-async function boundedBody(request: Request, maximum: number) {
+export async function boundedBody(request: Request | Response, maximum: number) {
   const declared = request.headers.get("content-length");
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maximum)) throw new InvalidRequest(413);
   if (!request.body) return new Uint8Array();

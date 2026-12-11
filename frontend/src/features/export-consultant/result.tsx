@@ -1,0 +1,55 @@
+"use client";
+
+import { ArrowUpRight, CircleHelp, ClipboardList, FileSearch, LoaderCircle } from "lucide-react";
+import { createTranslator, useTranslations } from "next-intl";
+import Link from "next/link";
+import type { RefObject } from "react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { Locale } from "@/i18n/locales";
+
+import { predefinedPresentation, problemPresentation } from "./presentation";
+import type { ConsultationResult } from "./use-consultation";
+
+export type ResultMessages = Record<Locale, { ExportConsultant: Pick<typeof import("@/i18n/messages/en.json").ExportConsultant, "result" | "clarifications"> }>;
+
+export function ConsultationResultPanel({ result, messages, heading, review, retry }: {
+  result: ConsultationResult; messages: ResultMessages; heading: RefObject<HTMLHeadingElement | null>;
+  review: () => void; retry: () => void;
+}) {
+  const t = useTranslations("ExportConsultant");
+  const problem = result.kind === "error" ? problemPresentation(result.code) : null;
+  const given = result.kind === "predefined" ? result.response : null;
+  const language = given?.language ?? (result.kind === "error" ? result.language : undefined);
+  const localized = language ? createTranslator({ locale: language, messages: messages[language], namespace: "ExportConsultant" }) : t;
+  const key = result.kind === "predefined" ? predefinedPresentation(result.response.message_code)
+    : result.kind === "error" ? problem?.key ?? "malformed" : result.kind;
+  const Icon = result.kind === "pending" ? LoaderCircle : key === "clarification" ? CircleHelp : key === "initial" ? ClipboardList : FileSearch;
+  return <section aria-labelledby="consultation-result" className="min-w-0 rounded-lg border bg-card p-5 sm:p-6">
+    <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+      <Icon aria-hidden="true" className={result.kind === "pending" ? "size-4 shrink-0 motion-safe:animate-spin" : "size-4 shrink-0"} />
+      {t("result.label")}
+    </div>
+    {"question" in result && <div className="mt-4 rounded-md border-s-2 border-accent bg-muted/55 px-4 py-3">
+      <p className="text-xs font-semibold text-muted-foreground">{t("result.question")}</p>
+      <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm/relaxed wrap-anywhere" dir="auto">{result.question}</p>
+    </div>}
+    <div lang={language} className="mt-3 space-y-3">
+      <div role="status" aria-atomic="true">
+        <h2 ref={heading} id="consultation-result" tabIndex={-1}
+          className={(language && language !== "en" ? "font-semibold" : "atelier-display") + " rounded-sm text-xl/snug focus-visible:outline-2 focus-visible:outline-ring"}>
+          {localized(`result.${key}.title`)}
+        </h2>
+        <p className="mt-1 max-w-prose text-sm/relaxed text-muted-foreground">{localized(`result.${key}.body`)}</p>
+      </div>
+      {!!given?.clarification.length && <ul className="list-disc space-y-1 ps-5 text-sm/relaxed marker:text-primary">
+        {given.clarification.map((code) => <li key={code}>{localized(`clarifications.${code}`)}</li>)}
+      </ul>}
+      {(key === "clarification" || key === "insufficient") && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={review}>{localized("result.revise")}</Button>}
+      {problem && "retry" in problem && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={retry}>{t("result.retry")}</Button>}
+      {problem && "href" in problem && <Link href={problem.href} className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>
+        {t("result.continue")} <ArrowUpRight aria-hidden="true" />
+      </Link>}
+    </div>
+  </section>;
+}
