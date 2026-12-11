@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException
 
 from app.api.router import api_router
-from app.api.routes.export_consultant import method_error
+from app.api.routes.export_assessment import method_error
 from app.core.config import Settings
 from app.core.profile_database import (
     LocalMarketDatabase,
@@ -114,6 +114,7 @@ def create_app(
     api.state.settings = config
     api.state.export_assessment = RestrictedAssessment(export_worker)
     api.state.export_quota = QueryQuota()
+    api.state.readiness_quota = QueryQuota()
     api.state.export_response_provider = response_provider(
         config.export_response_provider
     )

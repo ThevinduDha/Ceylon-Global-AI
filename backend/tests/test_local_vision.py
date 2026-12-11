@@ -71,7 +71,7 @@ def test_disabled_application_keeps_existing_routes():
     with TestClient(create_app(Settings(local_vision_enabled=False))) as client:
         assert client.get("/health").status_code == 200
         paths = client.get("/openapi.json").json()["paths"]
-        assert len(paths) == 26
+        assert len(paths) == 28
         assert set(paths["/me/export-consultant/query"]) == {"post"}
         assert not hasattr(client.app.state, "product_analyzer")
 
