@@ -20,7 +20,8 @@ export function ConsultationResultPanel({ result, messages, heading, review, ret
   const t = useTranslations("ExportConsultant");
   const problem = result.kind === "error" ? problemPresentation(result.code) : null;
   const given = result.kind === "predefined" ? result.response : null;
-  const localized = given ? createTranslator({ locale: given.language, messages: messages[given.language], namespace: "ExportConsultant" }) : t;
+  const language = given?.language ?? (result.kind === "error" ? result.language : undefined);
+  const localized = language ? createTranslator({ locale: language, messages: messages[language], namespace: "ExportConsultant" }) : t;
   const key = result.kind === "predefined" ? predefinedPresentation(result.response.message_code)
     : result.kind === "error" ? problem?.key ?? "malformed" : result.kind;
   const Icon = result.kind === "pending" ? LoaderCircle : key === "clarification" ? CircleHelp : key === "initial" ? ClipboardList : FileSearch;
@@ -33,10 +34,10 @@ export function ConsultationResultPanel({ result, messages, heading, review, ret
       <p className="text-xs font-semibold text-muted-foreground">{t("result.question")}</p>
       <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm/relaxed wrap-anywhere" dir="auto">{result.question}</p>
     </div>}
-    <div lang={given?.language} className="mt-3 space-y-3">
+    <div lang={language} className="mt-3 space-y-3">
       <div role="status" aria-atomic="true">
         <h2 ref={heading} id="consultation-result" tabIndex={-1}
-          className={(given && given.language !== "en" ? "font-semibold" : "atelier-display") + " rounded-sm text-xl/snug focus-visible:outline-2 focus-visible:outline-ring"}>
+          className={(language && language !== "en" ? "font-semibold" : "atelier-display") + " rounded-sm text-xl/snug focus-visible:outline-2 focus-visible:outline-ring"}>
           {localized(`result.${key}.title`)}
         </h2>
         <p className="mt-1 max-w-prose text-sm/relaxed text-muted-foreground">{localized(`result.${key}.body`)}</p>

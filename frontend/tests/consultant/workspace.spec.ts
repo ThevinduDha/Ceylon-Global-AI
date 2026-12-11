@@ -81,7 +81,8 @@ async function fits(page: Page, width: number, locale: "en" | "si" | "ta", filen
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
   await page.evaluate(async () => { await document.fonts.ready; });
   expect(await page.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
-  if (filename) await page.screenshot({ path: "tests/products/test-results/export-consultant/" + filename + ".png",
+  const selectedScreenshot = process.env.CEYLON_CONSULTANT_SCREENSHOT;
+  if (filename && (!selectedScreenshot || selectedScreenshot === filename)) await page.screenshot({ path: "tests/products/test-results/export-consultant/" + filename + ".png",
     fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden; }" });
 }
 
@@ -137,7 +138,11 @@ test("shows controlled predefined outcomes and generation unavailability in the 
   await expect(page.getByRole("button", { name: t.result.retry })).toHaveCount(0);
   await expect(page.getByText("Controlled upstream text to discard")).toHaveCount(0);
   await fits(page, 1440, "en", "03-desktop-generation-unavailable");
-  expect(calls).toHaveLength(4);
+  await page.getByRole("combobox", { name: t.context.language }).selectOption("si");
+  await submit(page).click();
+  await expect(page.locator("[lang=si]").getByRole("heading", { name: si.ExportConsultant.result.generation.title })).toBeVisible();
+  await fits(page, 1440, "en", "07-desktop-requested-sinhala-generation");
+  expect(calls).toHaveLength(5);
   expect(errors).toEqual([]);
 });
 

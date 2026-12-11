@@ -7,7 +7,7 @@ export type ConsultationResult =
   | { kind: "initial" | "cancelled" }
   | { kind: "pending"; question: string }
   | { kind: "predefined"; question: string; response: PredefinedResponse }
-  | { kind: "error"; question: string; code: ConsultantError };
+  | { kind: "error"; question: string; code: ConsultantError; language?: ConsultantQuery["response_language"] };
 
 export function useConsultation() {
   const [result, setResult] = useState<ConsultationResult>({ kind: "initial" });
@@ -41,8 +41,9 @@ export function useConsultation() {
       if (active.current === controller) setResult({ kind: "predefined", question: input.question, response });
     } catch (error) {
       if (active.current === controller) {
-        setResult({ kind: "error", question: input.question,
-          code: error instanceof ConsultationFailure ? error.code : "MALFORMED_RESPONSE" });
+        const code = error instanceof ConsultationFailure ? error.code : "MALFORMED_RESPONSE";
+        setResult({ kind: "error", question: input.question, code,
+          ...(code === "GENERATION_UNAVAILABLE" && input.response_language ? { language: input.response_language } : {}) });
       }
     } finally {
       if (active.current === controller) active.current = null;

@@ -1,10 +1,10 @@
 # Export Consultant API contract
 
-Technically approved by Step 10.1. Step 10.5 implements the protected FastAPI query with the predefined response modes and sanitized error envelope. The Next.js proxy and workspace, and any separately authorized substantive delivery, remain future work. [API verification](../architecture/phase-10-api-security-verification.md)
+Technically approved by Step 10.1. Steps 10.5 and 10.6 implement the protected FastAPI query, the fixed same-origin Next.js proxy and the workspace. The current public wire behavior is specified under [Implemented API surface](#implemented-api-surface). Substantive delivery requires separate authorization. [API verification](../architecture/phase-10-api-security-verification.md) · [Workspace verification](../architecture/phase-10-frontend-verification.md)
 
 ## Routes and admission
 
-| Surface | Proposed route | Responsibility |
+| Surface | Route | Responsibility |
 | --- | --- | --- |
 | Next.js App Router | `/export-consultant` | Protected Artisan Atelier workspace under the existing Consultant navigation item. |
 | Same-origin Next.js handler | `POST /api/export-consultant/query` | Exact configured-origin check, bounded JSON forwarding and sanitized responses. No generic backend forwarding or browser-visible provider bearer. |
@@ -21,13 +21,15 @@ Require `Content-Type: application/json` with UTF-8, an uncompressed body of at 
 | Field | Type and behavior |
 | --- | --- |
 | `question` | Required string, 1–2,000 Unicode scalar values before normalization and nonblank after normalization. Retain the original in request memory. The base retrieval query including the E5 prefix must fit 512 tokens. Reject a larger query with `QUERY_TOO_LONG` without truncating qualifying facts. If the tokenizer is unavailable, only the separately reviewed lexical degradation policy can proceed, under the same character and byte limits. |
-| `response_language` | Optional `en`, `si` or `ta`. A supplied value wins. Otherwise use Sinhala or Tamil when that script is unambiguous, English for clear Latin-script English, and English for unresolved mixtures or transliteration. The workspace supplies its active locale by default and lets the owner override it. The choice controls answer language and leaves retrieval language and source identity intact. |
+| `response_language` | Optional `en`, `si` or `ta`. A supplied value wins. Otherwise use Sinhala or Tamil when that script is unambiguous, English for clear Latin-script English, and English for unresolved mixtures or transliteration. The workspace defaults to API detection and lets the owner select a response language. The choice controls answer language and leaves retrieval language and source identity intact. |
 | `target_jurisdiction` | Optional `EU` or ISO 3166-1 alpha-2 country code in uppercase. Pilot coverage is EU-level only. A recognized other destination yields `out_of_scope` for its rules. An omitted destination can resolve to EU from explicit language such as an unambiguous EU act reference. An absent, conflicting or ambiguous destination prompts clarification when needed. The server never silently substitutes EU for a national or other jurisdiction. |
 | `product_context` | Optional strict object with exactly `product_id` and `expected_revision`. Require a canonical nonzero UUID and an integer from 1 to 2,147,483,647. Resolve an eligible owned draft or active product and its current revision. Use only relevant confirmed facts. Archived, missing and cross-owner products share `404`. A stale revision on an otherwise accessible product returns `409`. Recheck access and revision before release. |
 
 Absent product context permits general questions in the pilot scope. Uploaded media, free-form catalogue data, prior chat turns, untrusted links, user-supplied evidence, prompts, retrieval limits and model settings are outside the request schema. A question can contain an official link as text, and the system treats it as a reference rather than fetching it.
 
 ## Successful response
+
+The full success contract below describes the planned substantive modes. The current release surface is limited to the predefined branch described under [Implemented API surface](#implemented-api-surface).
 
 HTTP `200` represents a completed assessment, including a determination that there is insufficient evidence. The response is a strict object with all fields below present. Empty arrays and nulls have explicit meanings.
 
@@ -90,6 +92,10 @@ Use the existing sanitized `{"error":{"code":"…","message":"…","request_id":
 | 503 | `SERVICE_UNAVAILABLE`, `RETRIEVAL_UNAVAILABLE`, `GENERATION_UNAVAILABLE` | Admission, safe capacity, rights verification, retrieval or generation dependency could not complete. Use generation unavailable when a supported answer requires generation and no approved fallback can deliver it. Keep the question for a deliberate retry. A trustworthy empty result is HTTP 200. |
 
 The initial synchronous deadline is 30 seconds end to end. Cancel on disconnect, stop outstanding work, and discard late results. No automatic generation retries. An explicit retry rechecks admission, scope, rights and revision. A clarification is a new full question, with relevant prior facts restated by the owner. [Resource policy](../architecture/phase-10-rag-architecture.md#resource-and-deployment-plan)
+
+## Implemented API surface
+
+FastAPI returns `200` only for predefined clarification, insufficient evidence and out-of-scope outcomes. All three have empty `claims`, `citations` and `next_steps` and a null `model`. Internal answered and partial decisions map to `503 GENERATION_UNAVAILABLE`. The browser proxy retains the approved error code and status while keeping the FastAPI message and request identifier on the server. The workspace uses the effective locale for predefined results. For generation unavailability it uses the explicitly requested language, or the workspace locale when the request used automatic detection. [Final verification](../architecture/phase-10-final-verification.md)
 
 ## Illustrative examples
 
