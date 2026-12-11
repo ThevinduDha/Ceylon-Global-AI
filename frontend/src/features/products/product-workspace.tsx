@@ -9,7 +9,7 @@ import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspaceShell } from "@/features/workspace/workspace-shell";
 import "./product-atelier.css";
 
-export function ProductWorkspace({ name, children, active = "products" }: { name?: string; children: ReactNode; active?: "products" | "portfolio" | "markets" }) {
+export function ProductWorkspace({ name, children, active = "products" }: { name?: string; children: ReactNode; active?: "products" | "portfolio" | "markets" | "consultant" }) {
   return (
     <WorkspaceShell active={active} links={workspaceLinks} accountName={name}
       accountAction={name ? <AuthIntl><AccountLogoutItem /></AuthIntl> : undefined}>

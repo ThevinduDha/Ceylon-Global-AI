@@ -1,4 +1,69 @@
 {
+  "ExportConsultant": {
+    "title": "Export Consultant",
+    "productEntry": "Consult about this product",
+    "scope": "European Union pilot",
+    "intro": "Frame a question about EU textile labelling or general product safety. Add a catalogue product if it helps describe what you plan to export.",
+    "capability": "This pilot can ask for clarification and identify gaps in coverage or evidence. Substantive regulatory answers are currently unavailable.",
+    "composer": {
+      "title": "Ask a question", "label": "Your export question", "placeholder": "What would you like to check about exporting your product?",
+      "hint": "Include the destination, product type or intended use if known.", "count": "{count, number} / {limit, number}",
+      "emptyQuestion": "Enter a question before submitting.", "invalidQuestion": "Remove unsupported control characters from your question.",
+      "tooLong": "Keep your question to 2,000 characters or fewer.", "submit": "Submit question", "submitting": "Checking your question", "cancel": "Cancel request"
+    },
+    "context": {
+      "title": "Consultation context", "description": "Add product details and a destination when relevant.", "noProduct": "No product selected",
+      "revision": "Revision {revision, number}", "choose": "Choose product", "change": "Change product", "remove": "Clear context", "close": "Close product picker",
+      "search": "Search your products", "find": "Search", "searching": "Finding your products…", "empty": "No current products match this search.",
+      "more": "Next products", "first": "First products", "missing": "This product is unavailable. Choose a current product or clear the context.",
+      "unavailable": "Product context couldn’t be loaded. Try again or clear the context.", "session": "Product access requires an active workspace session.",
+      "reconfirm": "Load and confirm the current product before resubmitting, or clear this context.", "refresh": "Load current revision", "refreshing": "Loading revision…", "confirm": "Use this revision",
+      "target": "Target jurisdiction", "unspecified": "No destination selected", "targets": { "EU": "European Union", "LK": "Sri Lanka", "GB": "United Kingdom", "US": "United States" },
+      "language": "Response language", "detect": "Detect from question", "languages": { "en": "English", "si": "Sinhala", "ta": "Tamil" }
+    },
+    "suggestions": {
+      "title": "Suggested questions", "labelling": "What textile labelling rules could apply to a handmade scarf sold in the EU?",
+      "materials": "What fibre information should I check before preparing an EU label for a cotton and silk textile?",
+      "safety": "What product details should I gather to check EU general product safety requirements for a handmade textile sold online?"
+    },
+    "coverage": {
+      "title": "Pilot coverage", "textiles": "EU textile fibre names and labelling", "safety": "EU general product safety",
+      "description": "These topics define the pilot’s scope. Check applicability before making export decisions."
+    },
+    "result": {
+      "label": "Consultation result", "question": "Submitted question", "revise": "Add details to question", "retry": "Retry question", "continue": "Continue to account access",
+      "initial": { "title": "Ready when you are", "body": "Submit a question to check its scope and see whether more details are needed." },
+      "pending": { "title": "Checking your question", "body": "The consultant is checking the question against the pilot scope and available evidence." },
+      "cancelled": { "title": "Request cancelled", "body": "Your draft is still available. Submit it again when you’re ready." },
+      "clarification": { "title": "A few details are needed", "body": "Add the relevant details below, then submit your revised question." },
+      "insufficient": { "title": "Insufficient evidence", "body": "There isn’t enough verified evidence to respond to this question. Add specific product and market details or narrow the question." },
+      "outside": { "title": "Outside pilot coverage", "body": "This pilot covers EU textile labelling and general product safety. Ask a question within that scope." },
+      "generation": { "title": "Substantive answer unavailable", "body": "The consultant cannot currently deliver a substantive regulatory answer to this question." },
+      "retrieval": { "title": "Evidence verification unavailable", "body": "The consultant couldn’t complete the evidence check. You can try again later." },
+      "service": { "title": "Consultant service unavailable", "body": "The service couldn’t complete your request. Try again later." },
+      "auth": { "title": "Sign in to continue", "body": "Your session has expired or is missing. Sign in again before submitting a question." },
+      "forbidden": { "title": "Session ineligible", "body": "This session cannot use the Export Consultant. Use a verified workspace account." },
+      "profile": { "title": "Complete your profile", "body": "Save your workspace profile before using the consultant." },
+      "onboarding": { "title": "Complete business setup", "body": "Finish setting up your business workspace before using the consultant." },
+      "productMissing": { "title": "Product context unavailable", "body": "Choose a current product or clear the context before submitting again." },
+      "stale": { "title": "The selected product has changed", "body": "Load and confirm its current revision in Consultation context before submitting again." },
+      "invalid": { "title": "Question could not be submitted", "body": "Check your question and consultation context, then submit again." },
+      "limit": { "title": "Question exceeds the limit", "body": "Shorten your question to 2,000 characters or fewer." },
+      "rate": { "title": "Too many requests", "body": "Wait a moment before sending another question." },
+      "network": { "title": "Connection interrupted", "body": "The request couldn’t reach the consultant or the connection was lost. You can retry your question." },
+      "malformed": { "title": "Consultant response unavailable", "body": "The response could not be verified. Return to your question and try again later." }
+    },
+    "clarifications": {
+      "TARGET_JURISDICTION_REQUIRED": "Which market or jurisdiction are you exporting to?",
+      "CONFIRM_TARGET_JURISDICTION": "Confirm one destination for this question.",
+      "PRODUCT_MATERIAL_REQUIRED": "What materials or fibres are in the product?",
+      "PRODUCT_USE_REQUIRED": "What is the product used for?",
+      "SALES_CONTEXT_REQUIRED": "How and to whom will the product be sold?",
+      "PRODUCT_FACTS_CONFLICT": "Which product details are correct?",
+      "PRODUCT_CATEGORY_REQUIRED": "What type of product is it?",
+      "REGULATION_REFERENCE_REQUIRED": "Which regulation or provision are you asking about?"
+    }
+  },
   "MarketIntelligence": {
     "title": "Market Intelligence",
     "description": "Explore comparable listings, asking prices and evidence for your product in a selected market.",
@@ -1008,7 +1073,7 @@
     "portfolio": "Digital portfolio",
     "markets": "Market intelligence",
     "pricing": "Pricing insights",
-    "consultant": "AI business consultant",
+    "consultant": "Export Consultant",
     "readiness": "Export readiness",
     "settings": "Settings",
     "account": "Account",

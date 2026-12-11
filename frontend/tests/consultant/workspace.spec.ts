@@ -1,0 +1,282 @@
+import { createSign, generateKeyPairSync } from "node:crypto";
+import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
+
+import { consultantQuery, publicStatuses, type ConsultantError, type ConsultantQuery } from "../../src/features/export-consultant/contract";
+import en from "../../src/i18n/messages/en.json";
+import si from "../../src/i18n/messages/si.json";
+import ta from "../../src/i18n/messages/ta.json";
+import { consultation, requestId } from "../fixtures/export-consultant";
+import { date, product, productId } from "../fixtures/product-studio";
+
+const workspace = "/export-consultant";
+const queryRoute = "/api/export-consultant/query";
+const productPath = "/products/" + productId;
+const t = en.ExportConsultant;
+const origin = "http://localhost:3000";
+const owner = "614a1b78-b707-4e2a-b324-e3162c69082d";
+const alternate = { ...product, id: "49098f28-474d-4686-8544-61cc49779630", name: "Fictional woven bag", revision: 1, images: [], primary_image: null };
+
+function problem(code: ConsultantError) {
+  return Response.json({ error: { code, message: "Controlled upstream text to discard", request_id: requestId } }, { status: publicStatuses[code] });
+}
+
+async function controlledServices(page: Page, next: NextFixture) {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const key = { ...publicKey.export({ format: "jwk" }), kid: "fixture", use: "sig", key_ops: ["verify"], alg: "ES256" };
+  const now = Math.floor(Date.now() / 1000);
+  const issuer = "http://127.0.0.1:54321/auth/v1";
+  const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
+  const parts = encode({ alg: "ES256", typ: "JWT", kid: key.kid }) + "." + encode({
+    iss: issuer, sub: owner, aud: "authenticated", role: "authenticated", session_id: "b553fe9c-4b3a-4340-81cc-1d37ea904025",
+    iat: now, exp: now + 1800, is_anonymous: false, aal: "aal1", amr: [{ method: "password", timestamp: now }],
+  });
+  const token = parts + "." + createSign("SHA256").update(parts).sign({ key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const user = { id: owner, email_confirmed_at: date };
+  const session = { access_token: token, refresh_token: "browser-fixture", expires_at: now + 1800, user };
+  const account = { id: owner, profile: { id: owner, full_name: "Fixture artisan" }, onboarding_status: "complete",
+    business: { id: "48ece65b-59d4-4baf-8e5e-3e69fbd01c87", name: "Fictional atelier", business_type: "small_business",
+      district_code: "galle", province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
+      market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
+  const calls: ConsultantQuery[] = [];
+  const state = { revision: product.revision, archived: false, admitted: true,
+    reply: (input: ConsultantQuery): Response | Promise<Response> => Response.json(consultation(input)) };
+
+  next.onFetch(async (request) => {
+    const url = new URL(request.url);
+    if (url.hostname !== "127.0.0.1") return undefined;
+    if (url.port === "54321") {
+      if (url.pathname.endsWith("/jwks.json")) return Response.json({ keys: [key] });
+      if (url.pathname === "/auth/v1/user" && request.headers.get("authorization") === "Bearer " + token) {
+        return Response.json({ ...user, email_confirmed_at: state.admitted ? date : null });
+      }
+    }
+    if (url.port !== "8000") return undefined;
+    if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
+    if (url.pathname === "/me") return Response.json(account);
+    const current = { ...product, images: [], primary_image: null, revision: state.revision, status: state.archived ? "archived" : product.status };
+    if (url.pathname === "/me/products") {
+      const term = url.searchParams.get("q")?.toLowerCase();
+      const items = [current, alternate].filter((row) => !term || row.name.toLowerCase().includes(term))
+        .map(({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }) =>
+          ({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }));
+      return Response.json({ items, next_cursor: null });
+    }
+    if (url.pathname === "/me" + productPath) return Response.json(current);
+    if (url.pathname === "/me/products/" + alternate.id) return Response.json(alternate);
+    if (url.pathname.startsWith("/me/products/")) return problem("RESOURCE_NOT_FOUND");
+    if (url.pathname !== "/me/export-consultant/query") return undefined;
+    expect(request.method).toBe("POST");
+    const input = consultantQuery.parse(await request.json());
+    calls.push(input);
+    if (input.product_context?.product_id === productId && state.archived) return problem("RESOURCE_NOT_FOUND");
+    if (input.product_context?.product_id === productId && input.product_context.expected_revision !== state.revision) return problem("PRODUCT_VERSION_CONFLICT");
+    return state.reply(input);
+  });
+  await page.context().addCookies([{ url: origin, name: "sb-127-auth-token", value: "base64-" + encode(session), httpOnly: true, sameSite: "Lax" }]);
+  return { calls, state };
+}
+
+async function fits(page: Page, width: number, locale: "en" | "si" | "ta", filename?: string) {
+  await page.setViewportSize({ width, height: 1000 });
+  await expect(page.locator("html")).toHaveAttribute("lang", locale);
+  await page.evaluate(async () => { await document.fonts.ready; });
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
+  if (filename) await page.screenshot({ path: "tests/products/test-results/export-consultant/" + filename + ".png",
+    fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden; }" });
+}
+
+function composer(page: Page) { return page.getByRole("textbox", { name: t.composer.label }); }
+function submit(page: Page) { return page.getByRole("button", { name: t.composer.submit }); }
+function resultHeading(page: Page, name: string) { return page.getByRole("heading", { name }); }
+
+test("shows controlled predefined outcomes and generation unavailability in the protected workspace", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(workspace);
+  await expect(page.getByRole("navigation", { name: en.Workspace.navigation }).getByRole("link", { name: t.title }))
+    .toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.light, exact: true }).click();
+  await expect(resultHeading(page, t.result.initial.title)).toBeVisible();
+  await fits(page, 1440, "en", "01-desktop-initial");
+
+  const validation = page.getByRole("region", { name: t.composer.title }).getByRole("alert");
+  await submit(page).press("Enter");
+  await expect(validation).toHaveText(t.composer.emptyQuestion);
+  await expect(composer(page)).toBeFocused();
+  await composer(page).fill("😀".repeat(2001));
+  await expect(validation).toHaveText(t.composer.tooLong);
+  await page.getByRole("button", { name: t.suggestions.labelling }).press("Enter");
+  await expect(composer(page)).toHaveValue(t.suggestions.labelling);
+  await expect(composer(page)).toBeFocused();
+  await expect(composer(page)).toHaveCSS("outline-style", "solid");
+  await composer(page).dispatchEvent("compositionstart");
+  await composer(page).evaluate((element: HTMLTextAreaElement) => element.form?.requestSubmit());
+  await composer(page).dispatchEvent("compositionend");
+  await composer(page).press("Enter");
+  expect(calls).toHaveLength(0);
+  await submit(page).press("Enter");
+  const clarification = resultHeading(page, t.result.clarification.title);
+  await expect(clarification).toBeFocused();
+  await expect(page.getByText(t.clarifications.TARGET_JURISDICTION_REQUIRED)).toBeVisible();
+  await expect(page.getByText(requestId)).toHaveCount(0);
+  await fits(page, 1440, "en", "02-desktop-clarification");
+  await page.getByRole("button", { name: t.result.revise }).press("Enter");
+  await expect(composer(page)).toBeFocused();
+
+  for (const [outcome, heading] of [["insufficient_evidence", t.result.insufficient.title], ["out_of_scope", t.result.outside.title]] as const) {
+    state.reply = (input) => Response.json(consultation(input, outcome));
+    await submit(page).click();
+    await expect(resultHeading(page, heading)).toBeVisible();
+  }
+  state.reply = () => problem("GENERATION_UNAVAILABLE");
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.generation.title)).toBeVisible();
+  await expect(page.getByRole("button", { name: t.result.retry })).toHaveCount(0);
+  await expect(page.getByText("Controlled upstream text to discard")).toHaveCount(0);
+  await fits(page, 1440, "en", "03-desktop-generation-unavailable");
+  expect(calls).toHaveLength(4);
+  expect(errors).toEqual([]);
+});
+
+test("admits ordinary sessions and verifies product links, search, archive and revision recovery", async ({ page, next }) => {
+  await page.goto(workspace);
+  await expect(page).toHaveURL("/login");
+  const anonymous = await page.request.post(queryRoute, { headers: { Origin: origin }, data: { question: "Fictional question" } });
+  expect(anonymous.status()).toBe(401);
+  const method = await page.request.get(queryRoute);
+  expect(method.status()).toBe(405);
+  expect(method.headers().allow).toBe("POST");
+  const { calls, state } = await controlledServices(page, next);
+  await page.goto(productPath);
+  await page.getByRole("link", { name: t.productEntry }).click();
+  await expect(page).toHaveURL(workspace + "?productId=" + productId);
+  await expect(page.getByText(product.name, { exact: true })).toBeVisible();
+  await composer(page).fill("Check fictional textile product context");
+  state.revision++;
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.stale.title)).toBeVisible();
+  await expect(submit(page)).toBeDisabled();
+  await page.getByRole("combobox", { name: t.context.target }).selectOption("EU");
+  await expect(submit(page)).toBeDisabled();
+  await page.getByRole("button", { name: t.context.refresh }).click();
+  await expect(page.getByRole("button", { name: t.context.confirm })).toBeVisible();
+  expect(calls).toHaveLength(1);
+  await page.getByRole("button", { name: t.context.confirm }).click();
+  await expect(composer(page)).toHaveValue("Check fictional textile product context");
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.clarification.title)).toBeVisible();
+  expect(calls.at(-1)).toMatchObject({ product_context: { product_id: productId, expected_revision: state.revision }, target_jurisdiction: "EU" });
+
+  state.archived = true;
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.productMissing.title)).toBeVisible();
+  await page.getByRole("button", { name: t.context.change }).click();
+  await page.getByRole("searchbox", { name: t.context.search }).fill("woven bag");
+  await page.getByRole("button", { name: t.context.find, exact: true }).click();
+  await page.getByRole("button", { name: /Fictional woven bag/ }).click();
+  await expect(resultHeading(page, t.result.initial.title)).toBeVisible();
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.clarification.title)).toBeVisible();
+  expect(calls.at(-1)?.product_context).toEqual({ product_id: alternate.id, expected_revision: 1 });
+
+  await page.goto(workspace + "?productId=" + productId);
+  await expect(page.getByText(t.context.missing)).toBeVisible();
+  await expect(submit(page)).toBeDisabled();
+  await page.getByRole("button", { name: t.context.remove }).click();
+  await expect(submit(page)).toBeEnabled();
+  state.admitted = false;
+  await composer(page).fill("Verify session eligibility");
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.forbidden.title)).toBeVisible();
+  await page.context().clearCookies();
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.auth.title)).toBeVisible();
+});
+
+test("handles transport, verification and malformed failures, cancellation and late responses", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  await page.goto(workspace);
+  const question = "Fictional transport check";
+  await composer(page).fill(question);
+  await page.route(queryRoute, (route) => route.abort("failed"), { times: 1 });
+  await submit(page).click();
+  await expect(resultHeading(page, t.result.network.title)).toBeVisible();
+  await expect(composer(page)).toHaveValue(question);
+  expect(calls).toHaveLength(0);
+  state.reply = () => problem("RETRIEVAL_UNAVAILABLE");
+  await page.getByRole("button", { name: t.result.retry }).click();
+  await expect(resultHeading(page, t.result.retrieval.title)).toBeVisible();
+  state.reply = () => problem("SERVICE_UNAVAILABLE");
+  await page.getByRole("button", { name: t.result.retry }).click();
+  await expect(resultHeading(page, t.result.service.title)).toBeVisible();
+  state.reply = (input) => Response.json({ ...consultation(input), citations: ["forbidden citation"] });
+  await page.getByRole("button", { name: t.result.retry }).click();
+  await expect(resultHeading(page, t.result.malformed.title)).toBeVisible();
+  await expect(page.getByText("forbidden citation")).toHaveCount(0);
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  state.reply = async (input) => { await held; return Response.json(consultation(input)); };
+  try {
+    await submit(page).click();
+    await expect.poll(() => calls.length).toBe(4);
+    await expect(resultHeading(page, t.result.pending.title)).toBeVisible();
+    await page.getByRole("button", { name: t.composer.cancel }).click();
+    await expect(resultHeading(page, t.result.cancelled.title)).toBeVisible();
+    await expect(composer(page)).toHaveValue(question);
+    await submit(page).click();
+    await expect.poll(() => calls.length).toBe(5);
+    await page.getByRole("combobox", { name: t.context.target }).selectOption("EU");
+    await expect(resultHeading(page, t.result.initial.title)).toBeVisible();
+    state.reply = (input) => Response.json(consultation(input, "insufficient_evidence"));
+    await submit(page).click();
+    await expect(resultHeading(page, t.result.insufficient.title)).toBeVisible();
+    release();
+    await expect(resultHeading(page, t.result.insufficient.title)).toBeVisible();
+    expect(calls.at(-1)?.target_jurisdiction).toBe("EU");
+  } finally { release(); }
+  expect(await page.evaluate((value) => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some((item) => item.includes(value)), question)).toBe(false);
+});
+
+test("fits mobile and tablet, honors reduced motion and uses the effective response locale", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 375, height: 1000 });
+  await page.goto(workspace);
+  await expect(page.getByRole("heading", { name: t.title })).toBeVisible();
+  await fits(page, 375, "en", "04-mobile-en");
+  const navigation = page.getByRole("button", { name: en.Navigation.open });
+  await navigation.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("link", { name: t.title })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.dark, exact: true }).click();
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "සිංහල" }).click();
+  await expect(page.getByRole("heading", { name: si.ExportConsultant.title })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await fits(page, 768, "si", "05-tablet-sinhala-dark");
+
+  await page.getByRole("button", { name: si.Appearance.current.replace("{mode}", si.Appearance.dark) }).click();
+  await page.getByRole("menuitemradio", { name: si.Appearance.system, exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: si.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
+  const local = ta.ExportConsultant;
+  await expect(page.getByRole("heading", { name: local.title })).toBeVisible();
+  await page.getByRole("combobox", { name: local.context.language }).selectOption("");
+  await page.getByRole("button", { name: local.suggestions.safety }).click();
+  state.reply = (input) => Response.json({ ...consultation(input), language: "si" });
+  await page.getByRole("button", { name: local.composer.submit }).click();
+  await expect(page.locator("[lang=si]").getByRole("heading", { name: si.ExportConsultant.result.clarification.title })).toBeVisible();
+  expect(calls.at(-1)?.response_language).toBeUndefined();
+  state.reply = (input) => Response.json(consultation(input));
+  await page.getByRole("combobox", { name: local.context.language }).selectOption("ta");
+  await page.getByRole("button", { name: local.composer.submit }).click();
+  await expect(resultHeading(page, local.result.clarification.title)).toBeVisible();
+  await expect(page.locator("#consultation-result")).toHaveCSS("animation-name", "none");
+  await fits(page, 375, "ta", "06-mobile-tamil-system");
+});

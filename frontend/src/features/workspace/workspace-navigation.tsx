@@ -27,10 +27,10 @@ const navigation = [
 export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
-export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence" } satisfies WorkspaceLinks;
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence", consultant: "/export-consultant" } satisfies WorkspaceLinks;
 
 export function usesAtelier(page: WorkspacePage) {
-  return page === "products" || page === "portfolio" || page === "markets";
+  return page === "products" || page === "portfolio" || page === "markets" || page === "consultant";
 }
 
 export function WorkspaceNavigation({ active, links }: { active: WorkspacePage; links: WorkspaceLinks }) {
