@@ -83,7 +83,7 @@ def test_enabled_startup_uses_only_the_hybrid_provider(runtime, tmp_path):
         )
         assert client.app.state.product_analyzer.notice_version == "local-hybrid-v1"
         paths = client.get("/openapi.json").json()["paths"]
-        assert len(paths) == 26
+        assert len(paths) == 28
         assert set(paths["/me/export-consultant/query"]) == {"post"}
     artifact.write_bytes(b"invalid")
     with (
