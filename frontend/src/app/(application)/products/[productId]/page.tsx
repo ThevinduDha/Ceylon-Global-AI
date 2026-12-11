@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ChartNoAxesCombined, ScanLine, Sparkles } from "lucide-react";
+import { ChartNoAxesCombined, ClipboardCheck, ScanLine, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -35,6 +35,7 @@ export default async function ProductPage({ params, searchParams }: {
       const studio = await getTranslations("ProductStudio");
       const market = await getTranslations("MarketIntelligence");
       const consultant = await getTranslations("ExportConsultant");
+      const readiness = await getTranslations("ExportReadiness");
       return <ProductWorkspace name={access.name}>
         <ProductDetails product={result.data} backHref={backHref}
           actions={<>
@@ -50,6 +51,10 @@ export default async function ProductPage({ params, searchParams }: {
             {result.data.status !== "archived" && <Link href={"/export-consultant?productId=" + result.data.id} prefetch={false}
               className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
               <Sparkles aria-hidden="true" />{consultant("productEntry")}
+            </Link>}
+            {result.data.status !== "archived" && <Link href={"/products/" + result.data.id + "/export-readiness"} prefetch={false}
+              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
+              <ClipboardCheck aria-hidden="true" />{readiness("title")}
             </Link>}
           </>} />
       </ProductWorkspace>;

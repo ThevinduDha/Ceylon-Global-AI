@@ -17,7 +17,7 @@ const jurisdictions = new Set((
   "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ " +
   "UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW"
 ).split(" "));
-const jurisdiction = z.string().refine((value) => jurisdictions.has(value));
+export const jurisdiction = z.string().refine((value) => jurisdictions.has(value));
 
 export function questionLength(question: string) {
   return Array.from(question).length;

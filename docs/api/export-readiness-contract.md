@@ -1,17 +1,17 @@
-# Proposed Export Readiness API contract
+# Export Readiness API contract
 
-**Step 11.4 backend implemented for technical review.** Readiness scoring, market requirement outcomes and the action checklist are separate response sections of one assessment. The consolidated compute operation shares an authoritative snapshot and action dependencies. The lightweight availability operation supports selection and explicit conflict recovery. The Next.js proxy routes are planned for Step 11.5. [Scoring and architecture](../architecture/phase-11-export-readiness-architecture.md) · [Verification](../architecture/phase-11-action-plan-api-verification.md)
+**Step 11.5 workspace and Next.js proxy implemented for technical review.** Readiness scoring, market requirement outcomes and the action checklist are separate response sections of one assessment. The consolidated compute operation shares an authoritative snapshot and action dependencies. The lightweight availability operation supports selection and explicit conflict recovery. [Scoring and architecture](../architecture/phase-11-export-readiness-architecture.md) · [Frontend verification](../architecture/phase-11-readiness-frontend-verification.md)
 
 ## Routes and admission
 
-| FastAPI | Proposed same-origin Next.js route | Purpose |
+| FastAPI | Same-origin Next.js route | Purpose |
 | --- | --- | --- |
 | `GET /me/products/{product_id}/export-readiness/availability` | `GET /api/products/{product_id}/export-readiness/availability` | Read the current owner-scoped business and product revisions, assessment scope and selectable destinations. No scoring or knowledge lookup. |
 | `POST /me/products/{product_id}/export-readiness/assessment` | `POST /api/products/{product_id}/export-readiness/assessment` | Validate scope and revisions. Compute readiness, optionally assess a destination and return the action plan in one read-only request. |
 
 Use the product UUID path parameter and derive the business from admission. No business or owner identifier is accepted from the client. Use `GET /me` and the current product selector to resolve account and catalogue context. The initial assessment requires one current owned product. A business-only view can display its profile and selection prompt, with no overall score until a product is selected. Require independent ordinary-session admission at the Next.js and FastAPI boundaries, with the bearer confined to the server-side proxy. Require exact configured origin for the POST and keep the existing protected workspace and no-store conventions. Enforce owner isolation with the established restricted profile transaction. Only current eligible draft or active products are accepted. Archived, missing and cross-owner products share 404 behavior.
 
-The FastAPI POST checks one explicit `Origin` header against the configured origins. The future proxy validates its incoming origin and forwards the exact verified value to FastAPI. Exact origin matching is required alongside authenticated admission.
+The FastAPI POST checks one explicit `Origin` header against the configured origins. The Next.js proxy validates its incoming origin and forwards the exact configured value to FastAPI. Exact origin matching is required alongside authenticated admission.
 
 ## Input and availability
 
@@ -46,7 +46,7 @@ Return HTTP 200 for a completed bounded decision, including a withheld score, an
 
 ### Market requirement detail
 
-Step 11.3 implements the closed backend market and requirement types. The internal assessment returns the shared revisions and methodology for use by the future consolidated response. [Market assessment verification](../architecture/phase-11-market-eligibility-verification.md)
+Step 11.3 implements the closed backend market and requirement types. The consolidated response shares the checked revisions and methodology versions. [Market assessment verification](../architecture/phase-11-market-eligibility-verification.md)
 
 - `Market = {jurisdiction, status, as_of, reasons, requirements}`. `status` is `limited_assessment`, `insufficient_evidence`, `withheld` or `outside_supported_scope`. `as_of` is the UTC instant at which rule validity and permissions were evaluated. `reasons` is a bounded set of up to four allowed codes including `LIMITED_EU_SCOPE`, `SCOPE_UNSUPPORTED`, `PRODUCT_SCOPE_UNSUPPORTED`, `RIGHTS_UNCLEARED`, `NO_APPROVED_RULES`, `APPLICABILITY_UNRESOLVED` and `EVIDENCE_MISSING`. `requirements` contains up to 16 visible, reviewed rules in stable ID order. Use an empty list for the initial rights-withheld EU response and for unsupported scopes. Results and the UI state the limited coverage and provide no overall legal verdict.
 - `Requirement = {id, jurisdiction, state, needed_evidence, missing_evidence, reasons, provenance, message_key}`. IDs and evidence keys come from the approved registry, with up to eight evidence keys per list. `state` is `documented_satisfied`, `documented_not_satisfied`, `insufficient_evidence`, `applicability_unknown`, `not_applicable` or `outside_supported_scope`. Reasons are fixed and up to four rule-specific codes. An unknown applicability result cannot be released as a negative or satisfied finding. `provenance` is null or `{source_key, edition, locator, reference_url}`. Allowed values are vetted by the registry and checked against the current permission record. `locator` and `reference_url` are individually nullable if their display is uncleared and the rest is independently permitted. Any entry whose existence or result cannot be disclosed is withheld in full. No quotes, chunks, private proof, internal permission keys or raw candidate data cross the wire. Owners see limitations and evidence keys only at their authorized granularity.

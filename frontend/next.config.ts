@@ -1,11 +1,17 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+const readinessBrowser = process.env.NODE_ENV === "development" && process.env.CEYLON_READINESS_BROWSER_TEST === "1";
+const browserArtifacts = "tests/products/test-results";
+
 const nextConfig: NextConfig = {
   agentRules: false,
   turbopack: { root: __dirname },
+  ...(readinessBrowser ? {
+    distDir: `${browserArtifacts}/readiness-next`, typescript: { tsconfigPath: `${browserArtifacts}/readiness-tsconfig.json` },
+  } : {}),
   ...(process.env.NODE_ENV === "development" && process.env.CEYLON_MARKET_BROWSER_TEST === "1"
-    ? { experimental: { testProxy: true } } : {}),
+    ? { experimental: { testProxy: true, ...(readinessBrowser && { turbopackFileSystemCacheForDev: false }) } } : {}),
   async headers() {
     return [{
       source: "/showcase/:path*",
