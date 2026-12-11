@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.export_retrieval import STRATEGY_VERSION, Mode
 from app.modules.knowledge_embeddings import Language
+from app.schemas.product import Revision
 
 PredefinedStatus = Literal[
     "clarification_required", "insufficient_evidence", "out_of_scope"
@@ -54,13 +55,18 @@ class ResponseRetrieval(ResponseModel):
     policy_version: Literal["export-retrieval-v1"] = STRATEGY_VERSION
 
 
+class VerifiedProductContext(ResponseModel):
+    product_id: UUID
+    revision: Revision
+
+
 class PredefinedResponse(ResponseModel):
     request_id: UUID
     status: PredefinedStatus
     mode: Literal["predefined"] = "predefined"
     language: Language
     target_jurisdiction: Jurisdiction | None
-    product_context: None = None
+    product_context: VerifiedProductContext | None = None
     retrieval: ResponseRetrieval
     message_code: MessageCode
     claims: tuple[()] = ()

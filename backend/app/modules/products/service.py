@@ -102,6 +102,20 @@ async def owned_product(connection: Connection, business_id: UUID, product_id: U
     return result
 
 
+async def owned_product_context(
+    connection: Connection, business_id: UUID, product_id: UUID
+):
+    row = await one(
+        connection,
+        "SELECT revision, category FROM public.products "
+        "WHERE business_id = %s AND id = %s AND status IN ('draft', 'active')",
+        (business_id, product_id),
+    )
+    if row is None:
+        raise missing()
+    return row
+
+
 async def ready_images(connection: Connection, business_id: UUID, product_id: UUID):
     return await many(
         connection,

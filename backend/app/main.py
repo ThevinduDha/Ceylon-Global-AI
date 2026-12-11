@@ -4,8 +4,10 @@ from contextlib import AsyncExitStack, asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException
 
 from app.api.router import api_router
+from app.api.routes.export_consultant import method_error
 from app.core.config import Settings
 from app.core.profile_database import (
     LocalMarketDatabase,
@@ -14,10 +16,14 @@ from app.core.profile_database import (
     ProfileDatabaseError,
     open_local_profile_pool,
 )
+from app.modules.export_consultant import QueryQuota, RestrictedAssessment
 from app.modules.export_response import response_provider
+from app.modules.export_retrieval import VectorWorker
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, export_worker: VectorWorker | None = None
+) -> FastAPI:
     config = settings if settings is not None else Settings()
 
     @asynccontextmanager
@@ -106,6 +112,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     api.state.settings = config
+    api.state.export_assessment = RestrictedAssessment(export_worker)
+    api.state.export_quota = QueryQuota()
     api.state.export_response_provider = response_provider(
         config.export_response_provider
     )
@@ -117,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
     api.include_router(api_router)
+    api.add_exception_handler(HTTPException, method_error)
     return api
 
 

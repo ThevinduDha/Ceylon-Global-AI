@@ -1,6 +1,6 @@
 # Export Consultant API contract
 
-Technically approved by Step 10.1 for future local implementation. The proposed routes and wire types describe a read-only, single-question workflow. Implementation is scheduled for later Phase 10 steps. [RAG architecture](../architecture/phase-10-rag-architecture.md)
+Technically approved by Step 10.1. Step 10.5 implements the protected FastAPI query with the predefined response modes and sanitized error envelope. The Next.js proxy and workspace, and any separately authorized substantive delivery, remain future work. [API verification](../architecture/phase-10-api-security-verification.md)
 
 ## Routes and admission
 
