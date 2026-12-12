@@ -13,7 +13,12 @@ from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 
-from app.api.protected import ERRORS, admitted_identity, reply
+from app.api.protected import (
+    ERRORS,
+    admitted_identity,
+    openapi_error_descriptions,
+    reply,
+)
 from app.api.routes import products
 from app.core.admission import AdmissionError
 from app.core.profile_database import ProfileDatabaseError
@@ -165,7 +170,10 @@ async def admitted_query(
         status: {"model": ConsultantError}
         for status in (401, 403, 404, 405, 409, 413, 415, 422, 429, 503)
     },
-    openapi_extra=products.json_schema(ConsultantQuery),
+    openapi_extra={
+        **products.json_schema(ConsultantQuery),
+        "responses": openapi_error_descriptions(413, 422),
+    },
 )
 async def query_export_consultant(request: Request):
     request_id = uuid4()

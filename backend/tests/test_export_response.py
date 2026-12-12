@@ -559,6 +559,18 @@ def test_backend_startup_and_openapi_remain_inference_disabled(monkeypatch):
         methods = {"get", "post", "put", "patch", "delete", "options", "head", "trace"}
         assert sum(len(methods & path.keys()) for path in spec["paths"].values()) == 36
         assert set(spec["paths"]["/me/export-consultant/query"]) == {"post"}
+        readiness = "/me/products/{product_id}/export-readiness"
+        consultant = spec["paths"]["/me/export-consultant/query"]["post"]["responses"]
+        assessment = spec["paths"][f"{readiness}/assessment"]["post"]["responses"]
+        availability = spec["paths"][f"{readiness}/availability"]["get"]["responses"]
+        for responses in (consultant, assessment):
+            assert responses["413"]["description"] == "Request Entity Too Large"
+        for responses in (consultant, assessment, availability):
+            assert responses["422"]["description"] == "Unprocessable Entity"
+        for status in ("413", "422"):
+            assert tuple(consultant[status]) == ("description", "content")
+            assert tuple(assessment[status]) == ("content", "description")
+        assert tuple(availability["422"]) == ("content", "description")
         assert (
             app.state.export_response_provider.capabilities.generation_enabled is False
         )
