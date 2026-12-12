@@ -8,6 +8,7 @@
     "destination": "Target destination",
     "noDestination": "No destination selected",
     "selectionLimit": "Destination options show scope only. The EU pilot currently withholds regulatory findings.",
+    "useDestination": "Use suggested destination: {destination}",
     "noProducts": "There are no current catalogue products to assess. Add or update a product in your catalogue.",
     "noMatches": "No current products match this search.",
     "availabilityLoading": "Checking current product and business details…",
@@ -215,16 +216,22 @@
       "tooLong": "Keep your question to 2,000 characters or fewer.", "submit": "Submit question", "submitting": "Checking your question", "cancel": "Cancel request"
     },
     "context": {
-      "title": "Consultation context", "description": "Add product details and a destination when relevant.", "noProduct": "No product selected",
-      "revision": "Revision {revision, number}", "choose": "Choose product", "change": "Change product", "remove": "Clear context", "close": "Close product picker",
+      "attach": "Use this product",
+      "chooseMode": "Choose how to consult",
+      "useDestination": "Use suggested destination: {destination}",
+      "readiness": "Check export readiness for this product",
+      "title": "Consultation context", "description": "Choose a product to use its confirmed catalogue category, or ask a general question.", "noProduct": "General consultation",
+      "revision": "Revision {revision, number}", "choose": "Choose product", "change": "Change product", "remove": "Ask generally", "close": "Close product picker",
       "search": "Search your products", "find": "Search", "searching": "Finding your products…", "empty": "No current products match this search.",
       "more": "Next products", "first": "First products", "missing": "This product is unavailable. Choose a current product or clear the context.",
       "unavailable": "Product context couldn’t be loaded. Try again or clear the context.", "session": "Product access requires an active workspace session.",
       "reconfirm": "Load and confirm the current product before resubmitting, or clear this context.", "refresh": "Load current revision", "refreshing": "Loading revision…", "confirm": "Use this revision",
-      "target": "Target jurisdiction", "unspecified": "No destination selected", "targets": { "EU": "European Union", "LK": "Sri Lanka", "GB": "United Kingdom", "US": "United States" },
+      "target": "Target jurisdiction", "unspecified": "No destination selected", "targets": { "EU": "European Union", "LK": "Sri Lanka", "GB": "United Kingdom", "US": "United States", "DE": "Germany", "FR": "France", "AU": "Australia" },
       "language": "Response language", "detect": "Detect from question", "languages": { "en": "English", "si": "Sinhala", "ta": "Tamil" }
     },
     "suggestions": {
+      "reference": "What does Article 1 of Regulation (EU) 1007/2011 cover?",
+      "product": "What does Article 12 of Regulation (EU) 1007/2011 say about non-textile animal parts in my product?",
       "title": "Suggested questions", "labelling": "What textile labelling rules could apply to a handmade scarf sold in the EU?",
       "materials": "What fibre information should I check before preparing an EU label for a cotton and silk textile?",
       "safety": "What product details should I gather to check EU general product safety requirements for a handmade textile sold online?"
@@ -234,6 +241,11 @@
       "description": "These topics define the pilot’s scope. Check applicability before making export decisions."
     },
     "result": {
+      "chooseDestination": "Review destination",
+      "evidence": "Evidence search",
+      "sources": "Source references",
+      "referencesWithheld": "The pilot currently keeps edition-level citations internal.",
+      "retrievalMode": {"lexical": "Keyword and reference search", "hybrid": "Keyword, reference and semantic search", "semantic": "Semantic search"},
       "label": "Consultation result", "question": "Submitted question", "revise": "Add details to question", "retry": "Retry question", "continue": "Continue to account access",
       "initial": { "title": "Ready when you are", "body": "Submit a question to check its scope and see whether more details are needed." },
       "pending": { "title": "Checking your question", "body": "The consultant is checking the question against the pilot scope and available evidence." },

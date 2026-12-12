@@ -30,11 +30,11 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/p
   if (access.kind === "ready" && product && product.kind === "ready" && product.data.status !== "archived") {
     const catalogue = await loadProducts(access.token, normalizeProductQuery({}));
     if (catalogue.kind === "redirect") redirect(catalogue.to);
-    const { MarketIntelligence, Products } = await getMessages();
+    const { MarketIntelligence, Products, ExportConsultant } = await getMessages();
     const destination = marketDestination((await searchParams).destination);
     return <ProductWorkspace name={access.name} active="markets">
       <NextIntlClientProvider messages={{ MarketIntelligence, Products }}>
-        <MarketWorkspace key={product.data.id} initialProduct={product.data} initialDestination={destination}
+        <MarketWorkspace key={product.data.id} initialProduct={product.data} initialDestination={destination} consultantLabel={ExportConsultant.productEntry}
           catalogue={catalogue.kind === "ready" ? catalogue.data.items : []} />
       </NextIntlClientProvider>
     </ProductWorkspace>;

@@ -265,8 +265,11 @@ test("recovers from outage and revision conflict, then resets scope on product c
   await expect(page.getByRole("link", { name: /Fictional woven bag/ })).toHaveCount(0);
   await page.getByRole("link", { name: /Fictional textile study/ }).click();
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  const consultant = page.getByRole("link", { name: en.ExportConsultant.productEntry });
+  await expect(consultant).toHaveAttribute("href", `/export-consultant?productId=${product.id}`);
   state.outage = true;
   await page.getByRole("combobox", { name: t.marketLabel }).selectOption("GBR");
+  await expect(consultant).toHaveAttribute("href", `/export-consultant?productId=${product.id}&destination=GB`);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(t.codes.SERVICE_UNAVAILABLE);
   await page.getByRole("button", { name: t.retry }).click();
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();

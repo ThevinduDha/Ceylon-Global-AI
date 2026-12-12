@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { consultantHref } from "@/features/export-consultant/handoff";
 import type { ConsultantProduct } from "@/features/export-consultant/product-context";
 import { searchConsultantProducts } from "@/features/export-consultant/server/product-actions";
 import type { ReadinessError } from "./contract";
@@ -23,8 +24,9 @@ function Issue({ code }: { code: ReadinessError }) {
   </div>;
 }
 
-export function ReadinessWorkspace({ initialProduct, initialProducts, initialCursor, initialError }: {
+export function ReadinessWorkspace({ initialProduct, initialProducts, initialCursor, initialError, suggestedTarget, consultantLabel }: {
   initialProduct?: ConsultantProduct; initialProducts: ConsultantProduct[]; initialCursor: string | null; initialError?: ReadinessError;
+  suggestedTarget: string; consultantLabel: string;
 }) {
   const t = useTranslations("ExportReadiness");
   const { country } = useReadinessFormat();
@@ -42,6 +44,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   const checked = context.kind === "ready" || context.kind === "review" ? context.data : undefined;
   const eligible = checked?.readiness_scope === "pilot";
   const marketScope = checked?.market_options.find((row) => row.jurisdiction === readiness.target)?.advertised_scope;
+  const suggested = product?.id === initialProduct?.id && checked?.market_options.some((row) => row.jurisdiction === suggestedTarget);
   const assessable = context.kind === "ready" && eligible && result.kind !== "pending";
   const options = product && !products.some((row) => row.id === product.id) ? [product, ...products] : products;
 
@@ -104,12 +107,17 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
           </label>
           {options.length === 0 && !searching && !entryError && !searchError && <p role="status" className="text-sm text-muted-foreground">{t(applied ? "noMatches" : "noProducts")}</p>}
           <label className="grid gap-1.5 text-sm font-semibold">{t("destination")}
-            <select value={readiness.target} className={field} disabled={!eligible || context.kind !== "ready"}
+            <select id="readiness-destination" value={readiness.target} className={field} disabled={!eligible || context.kind !== "ready"}
               aria-describedby="readiness-market-scope" onChange={(event) => readiness.selectTarget(event.target.value)}>
               <option value="">{t("noDestination")}</option>
               {checked?.market_options.map((option) => <option key={option.jurisdiction} value={option.jurisdiction}>{country(option.jurisdiction)}</option>)}
             </select>
           </label>
+          {suggested && !readiness.target && eligible && context.kind === "ready" && <Button type="button" variant="outline"
+            className="h-auto min-h-11 whitespace-normal" onClick={() => {
+              readiness.selectTarget(suggestedTarget);
+              document.getElementById("readiness-destination")?.focus();
+            }}>{t("useDestination", { destination: country(suggestedTarget) })}</Button>}
           <div id="readiness-market-scope" className="-mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
             {marketScope && <p className="font-semibold">{t(`scope.${marketScope}`)}</p>}
             <p>{t("selectionLimit")}</p>
@@ -133,6 +141,8 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
             {result.kind === "pending" && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={readiness.cancel}>{t("cancel")}</Button>}
           </div>
         </form>
+        {product && context.kind === "ready" && <Link href={consultantHref(product.id, readiness.target)} prefetch={false}
+          className={buttonVariants({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" })}>{consultantLabel}</Link>}
         <details className="group border-t pt-1">
           <summary className={disclosure}>{t("searchCatalogue")}<Search className="size-4 shrink-0" aria-hidden="true" /></summary>
           <form role="search" aria-label={t("searchCatalogue")} className="mt-2 space-y-2"

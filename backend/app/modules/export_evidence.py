@@ -283,6 +283,7 @@ OTHER_DESTINATIONS = {
     "DE": r"(?i:\bGerman(?:y)?\b)",
     "FR": r"(?i:\b(?:France|French)\b)",
 }
+SRI_LANKAN_ORIGIN = re.compile(r"\bfrom Sri Lanka\b", re.IGNORECASE)
 OUTSIDE_TOPIC = re.compile(
     r"\b(?:customs|tariffs?|duties|tax(?:es)?|shipping (?:quotes?|costs?)|"
     r"(?:market |sales )?demand forecast(?:ing)?|forecast (?:market |sales )?demand|price prediction|export licen[cs]e|"
@@ -303,7 +304,9 @@ def assess_scope(
     mentioned = {
         country
         for country, pattern in OTHER_DESTINATIONS.items()
-        if re.search(pattern, text)
+        if re.search(
+            pattern, SRI_LANKAN_ORIGIN.sub(" ", text) if country == "LK" else text
+        )
     }
     # An act can identify EU scope when the user supplies no other destination.
     if EU.search(text) or (
@@ -449,7 +452,9 @@ def question_intent(text: str, refs: tuple[Reference, ...], aliases: tuple[str, 
     ):
         return "wool_names"
     if re.fullmatch(
-        rf"what does {sequence} say about non-textile animal parts in my product",
+        rf"(?:what does {sequence} say about non-textile animal parts in my product|"
+        rf"මගේ නිෂ්පාදනයේ රෙදි නොවන සත්ත්ව කොටස් ගැන {sequence} කුමක් කියයිද|"
+        rf"என் பொருளில் உள்ள துணியல்லாத விலங்கு பாகங்கள் குறித்து {sequence} என்ன கூறுகிறது)",
         residue,
     ):
         return "product"

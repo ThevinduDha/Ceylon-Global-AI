@@ -42,7 +42,7 @@ from app.modules.export_response import (
 )
 from app.modules.export_retrieval import RetrievalDeadline
 from app.modules.ingestion import IngestionError
-from app.modules.knowledge_catalog import CANDIDATES
+from app.modules.knowledge_catalog import CANDIDATES, LICENSE
 
 OWNER = UUID(int=201)
 FOREIGN = UUID(int=202)
@@ -511,7 +511,7 @@ async def test_complete_status_mapping_under_controlled_dependencies(
         assert wire["product_context"] is wire["model"] is None
         assert wire["retrieval"] == {
             "mode": "lexical",
-            "policy_version": "export-retrieval-v1",
+            "policy_version": "export-retrieval-v2",
         }
         query = state.received[0][0]
         localized = respond_to_evidence(
@@ -844,13 +844,13 @@ def citation_case(monkeypatch):
         "Article 1",
         "Article 1 · text blocks 1–2",
         source.source,
-        PRIVATE,
+        source.title,
         "en",
         "EU",
         source.edition_url,
-        PRIVATE,
-        PRIVATE,
-        PRIVATE,
+        source.authority,
+        source.attribution,
+        LICENSE,
         source.permission_revision,
         "a" * 64,
         ((1, "primary"),),
@@ -868,6 +868,7 @@ def citation_case(monkeypatch):
                 state="answered",
                 evidence_ids=("E1",),
                 required=(Requirement((source.key, evidence.locator)),),
+                available=(Requirement((source.key, evidence.locator)),),
             ),
         ),
         (),
@@ -943,6 +944,12 @@ def test_citation_integrity_with_controlled_fictional_assertions(
         ({"component": 2}, "invalid_claim"),
         ({"citation_ids": ("E2",)}, "invalid_claim"),
         ({"citation_ids": ("E1", "E1")}, "invalid_claim"),
+        (
+            {
+                "text": "Fictional assertion that this product is certified for every market."
+            },
+            "delivery_not_cleared",
+        ),
         ({}, "delivery_not_cleared"),
     ],
 )
@@ -970,3 +977,21 @@ def test_foreign_request_and_missing_provenance_fail_closed(citation_case):
     with pytest.raises(delivery.DeliveryRejected) as rejected:
         delivery.check_substantive_delivery(draft, deficient, request_id)
     assert rejected.value.reason == "missing_provenance"
+
+
+def test_exact_citation_cannot_override_missing_dependency(citation_case):
+    decision, request_id, draft = citation_case
+    part = decision.package.components[0]
+    dependency = Requirement(("eu-textiles", "Article 2"), "scope")
+    incomplete = replace(
+        part, required=(*part.required, dependency), missing=(dependency,)
+    )
+    with pytest.raises(delivery.DeliveryRejected) as rejected:
+        delivery.check_substantive_delivery(
+            draft,
+            replace(
+                decision, package=replace(decision.package, components=(incomplete,))
+            ),
+            request_id,
+        )
+    assert rejected.value.reason == "invalid_claim"

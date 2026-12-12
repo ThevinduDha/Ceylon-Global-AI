@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
+import { consultantHref } from "@/features/export-consultant/handoff";
 import { destinationQuery, marketDestination } from "@/features/market-intelligence/contract";
 import { normalizeProductQuery, productListHref, productQueryString, type ProductSearchParams } from "@/features/products/product-contract";
 import { ProductDetails, ProductReturnLink } from "@/features/products/product-detail";
@@ -50,7 +51,7 @@ export default async function ProductPage({ params, searchParams }: {
               className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
               <ChartNoAxesCombined aria-hidden="true" />{market("title")}
             </Link>}
-            {result.data.status !== "archived" && <Link href={"/export-consultant?productId=" + result.data.id} prefetch={false}
+            {result.data.status !== "archived" && <Link href={consultantHref(result.data.id, marketDestination(pageParams.destination))} prefetch={false}
               className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
               <Sparkles aria-hidden="true" />{consultant("productEntry")}
             </Link>}

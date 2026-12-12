@@ -1,6 +1,5 @@
 """Read-only candidate retrieval for the reviewed EU pilot editions."""
 
-import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -17,12 +16,13 @@ from app.modules.embedding_model import INPUT_VERSION, MODELS
 from app.modules.embedding_store import EMBEDDING_REVISION, PINS, PgSearch
 from app.modules.evidence_etl import sha
 from app.modules.export_query import ExportQuery, QueryPlan, plan_query
+from app.modules.export_references import ReferenceLimit, parse_references
 from app.modules.ingestion import IngestionError
 from app.modules.knowledge_catalog import CANDIDATES, LICENSE
 from app.modules.knowledge_embeddings import SearchHit, SearchQuery
 from app.modules.retrieval_evaluation import tokenize
 
-STRATEGY_VERSION = "export-retrieval-v1"
+STRATEGY_VERSION = "export-retrieval-v2"
 CHANNEL_LIMIT = 12
 RRF_K = 60
 RETRIEVAL_SECONDS = 4
@@ -295,33 +295,46 @@ def _verified_hit(hit: SearchHit, parent: Parent) -> bool:
     )
 
 
-REFERENCE = re.compile(
-    r"(?<!\w)(?:[03]\d{4}r\d{4}(?:-\d{8})?|\d{2,4}/\d{3,4}|"
-    r"(?:article|annex|section)\s+(?:\d+[a-z]?|[ivxlcdm]+))(?!\w)",
-    re.IGNORECASE,
-)
-
-
-def _references(text: str) -> set[str]:
-    return {
-        " ".join(match.group().lower().split()) for match in REFERENCE.finditer(text)
-    }
-
-
-def rank_lexical(parents: Sequence[Parent], text: str) -> list[LexicalHit]:
+def rank_lexical(
+    parents: Sequence[Parent], text: str, *, reference_text: str | None = None
+) -> list[LexicalHit]:
     terms = tokenize(text)
-    references = _references(text)
+    try:
+        references = parse_references(
+            text if reference_text is None else reference_text
+        )
+    except ReferenceLimit:
+        references = ()
+    acts = {ref.document for ref in references if ref.document}
+    editions = {ref.edition for ref in references if ref.document and ref.edition}
+    edition_dates = {ref.edition for ref in references if ref.kind == "edition"}
+    locators_requested = {ref.locator for ref in references if ref.locator}
+    identified = (
+        len(acts) == 1
+        and len(editions) <= 1
+        and len(edition_dates) <= 1
+        and not any(ref.kind == "unsupported" for ref in references)
+    )
     documents = []
     for parent in parents:
         source = parent.source
         labels = (
             f"{source.official_id} {source.edition} {parent.locator} {parent.title}"
         )
+        exact = (
+            identified
+            and source.official_id in acts
+            and (not editions or source.edition in editions)
+            and (
+                not edition_dates or source.edition.rsplit("-", 1)[-1] in edition_dates
+            )
+            and (not locators_requested or parent.locator in locators_requested)
+        )
         documents.append(
             (
-                parent.identity,
+                parent,
                 terms & tokenize(f"{labels} {parent.text_content}"),
-                references & _references(labels),
+                exact,
             )
         )
     frequencies = Counter(term for _, matches, _ in documents for term in matches)
@@ -330,13 +343,22 @@ def rank_lexical(parents: Sequence[Parent], text: str) -> list[LexicalHit]:
         for term, count in frequencies.items()
     }
     scored = [
-        LexicalHit(
-            identity, fsum(weights[term] for term in sorted(matches)) + 4 * len(exact)
-        )
-        for identity, matches, exact in documents
+        (parent, exact, fsum(weights[term] for term in sorted(matches)) + 4 * exact)
+        for parent, matches, exact in documents
         if matches or exact
     ]
-    return sorted(scored, key=lambda hit: (-hit.score, hit.identity))[:CHANNEL_LIMIT]
+    ranked = {}
+    for parent, _, score in sorted(
+        scored, key=lambda row: (-row[1], -row[2], row[0].identity)
+    ):
+        # One candidate per edition and locator. The evidence index still
+        # resolves all parent chunks for a provision and its dependencies.
+        ranked.setdefault(
+            (parent.version_id, parent.locator), LexicalHit(parent.identity, score)
+        )
+        if len(ranked) == CHANNEL_LIMIT:
+            break
+    return list(ranked.values())
 
 
 def fuse(
@@ -423,7 +445,11 @@ class ExportRetriever:
                 times["rights_ms"] = (perf_counter() - stage) * 1000
                 stage = perf_counter()
                 try:
-                    lexical = rank_lexical(tuple(parents.values()), plan.lexical)
+                    lexical = rank_lexical(
+                        tuple(parents.values()),
+                        plan.lexical,
+                        reference_text=plan.normalized,
+                    )
                 except (TypeError, ValueError):
                     lexical = []
                     issues.append("lexical_unavailable")

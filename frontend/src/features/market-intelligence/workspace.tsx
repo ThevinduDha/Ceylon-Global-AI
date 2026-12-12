@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { consultantHref } from "@/features/export-consultant/handoff";
 import { productImageHref, type ProductDetail, type ProductSummary } from "@/features/products/product-contract";
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
@@ -26,13 +27,14 @@ type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
 const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal";
 
-export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue }: {
-  initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[];
+export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel }: {
+  initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[]; consultantLabel: string;
 }) {
   const router = useRouter();
   const { t, code, number } = useMarketLabels();
   const products = useTranslations("Products");
   const [target, setTarget] = useState<Market>(initialDestination ?? "USA");
+  const [destinationChosen, setDestinationChosen] = useState(Boolean(initialDestination));
   const [unit, setUnit] = useState<Currency>(nativeCurrency[initialDestination ?? "USA"]);
   const [mode, setMode] = useState<Scope["evidence_mode"]>("observed");
   const [type, setType] = useState<Scope["comparison_type"]>();
@@ -80,6 +82,8 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       <div className="space-y-2 border-s-2 border-accent ps-4">
         <h1 className="atelier-display text-[clamp(1.8rem,4vw,3rem)]/tight">{t("title")}</h1>
         <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("description")}</p>
+        <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
+          className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
       </div>
     </header>
     <section aria-label={t("context")} className="grid items-start gap-4 rounded-md border bg-card p-4 sm:p-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -121,6 +125,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
           const selected = market.parse(event.target.value);
           setTarget(selected);
           setUnit(nativeCurrency[selected]);
+          setDestinationChosen(true);
           window.history.replaceState(null, "", productPath + "/market-intelligence" + destinationQuery(selected));
         }}>
           {markets.map((value) => <option key={value} value={value}>{t("markets." + value)} · {nativeCurrency[value]}</option>)}

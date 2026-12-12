@@ -209,7 +209,7 @@ def test_frozen_development_cases(case):
         )
         assert wire["retrieval"] == {
             "mode": "hybrid",
-            "policy_version": "export-retrieval-v1",
+            "policy_version": "export-retrieval-v2",
         }
         assert wire["mode"] == "predefined"
         assert wire["claims"] == wire["next_steps"] == wire["citations"] == []

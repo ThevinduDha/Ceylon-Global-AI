@@ -12,7 +12,7 @@ ACT = r"(?:[0-9]{4}/[0-9]{1,4}|[0-9]{1,4}/[0-9]{4})"
 ARTICLE = r"article|වගන්තිය|பிரிவு"
 ANNEX = r"annex|ඇමුණුම|இணைப்பு"
 PARAGRAPH = r"paragraph|ඡේදය|பத்தி|§"
-NUMBER = r"[1-9][0-9]{0,2}"
+NUMBER = r"\d{1,3}"
 TITLES = {
     name.casefold(): key
     for key, item in CANDIDATES.items()
@@ -28,7 +28,7 @@ PATTERN = re.compile(
     rf"(?<![\w/])(?P<act>(?:Regulation\s+(?:\(EU\)\s+)?(?:No\.?\s+)?)?{ACT})"
     r"(?![\w/\-])|"
     rf"(?<!\w)(?:(?:{PARAGRAPH})\s*(?P<leading>{NUMBER})\s+of\s+)?"
-    rf"(?:{ARTICLE})(?=\s|$)\s*(?P<article>{NUMBER}[a-z]?)(?!\w|[/.][0-9])"
+    rf"(?:{ARTICLE})(?=\s|$)\s*(?P<article>{NUMBER})(?P<article_suffix>[a-z]?)(?!\w|[/.]\d)"
     rf"(?:\s*\(\s*(?P<parenthesized>{NUMBER})\s*\)|\s*,?\s+(?:{PARAGRAPH})\s*(?P<trailing>{NUMBER}))?"
     r"(?:\s*\(\s*(?P<subdivision>[a-z])\s*\))?(?!\w|\s*\()|"
     rf"(?<!\w)(?:{ANNEX})(?=\s|$)(?:\s+(?P<annex>[ivxlcdm]{{1,8}}|[0-9]{{1,3}})(?!\w))?|"
@@ -110,19 +110,25 @@ def parse_references(text: str) -> tuple[Reference, ...]:
             before = match["leading"]
             after = match["parenthesized"] or match["trailing"]
             letter = match["subdivision"]
+            digits = match["article"]
             kind = (
                 "unsupported"
-                if (before and after) or (letter and not (before or after))
+                if (before and after)
+                or (letter and not (before or after))
+                or any(int(value[0]) == 0 for value in (digits, before, after) if value)
                 else "article"
             )
+            paragraph = before or after
             entry = Reference(
                 kind,
                 raw,
                 start,
                 end,
-                f"Article {match['article'].lower()}",
-                before or after,
-                letter.lower() if letter else None,
+                f"Article {int(digits)}{match['article_suffix'].lower()}"
+                if kind == "article"
+                else None,
+                str(int(paragraph)) if paragraph and kind == "article" else None,
+                letter.lower() if letter and kind == "article" else None,
             )
         elif match["annex"] is not None or raw.lower() == "annex":
             label = (match["annex"] or "").upper()

@@ -13,9 +13,9 @@ import type { ConsultationResult } from "./use-consultation";
 
 export type ResultMessages = Record<Locale, { ExportConsultant: Pick<typeof import("@/i18n/messages/en.json").ExportConsultant, "result" | "clarifications"> }>;
 
-export function ConsultationResultPanel({ result, messages, heading, review, retry }: {
+export function ConsultationResultPanel({ result, messages, heading, review, reviewDestination, retry }: {
   result: ConsultationResult; messages: ResultMessages; heading: RefObject<HTMLHeadingElement | null>;
-  review: () => void; retry: () => void;
+  review: () => void; reviewDestination?: () => void; retry: () => void;
 }) {
   const t = useTranslations("ExportConsultant");
   const problem = result.kind === "error" ? problemPresentation(result.code) : null;
@@ -25,6 +25,7 @@ export function ConsultationResultPanel({ result, messages, heading, review, ret
   const key = result.kind === "predefined" ? predefinedPresentation(result.response.message_code)
     : result.kind === "error" ? problem?.key ?? "malformed" : result.kind;
   const Icon = result.kind === "pending" ? LoaderCircle : key === "clarification" ? CircleHelp : key === "initial" ? ClipboardList : FileSearch;
+  const needsDestination = given?.clarification.some((code) => code === "TARGET_JURISDICTION_REQUIRED" || code === "CONFIRM_TARGET_JURISDICTION");
   return <section aria-labelledby="consultation-result" className="min-w-0 rounded-lg border bg-card p-5 sm:p-6">
     <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
       <Icon aria-hidden="true" className={result.kind === "pending" ? "size-4 shrink-0 motion-safe:animate-spin" : "size-4 shrink-0"} />
@@ -45,6 +46,11 @@ export function ConsultationResultPanel({ result, messages, heading, review, ret
       {!!given?.clarification.length && <ul className="list-disc space-y-1 ps-5 text-sm/relaxed marker:text-primary">
         {given.clarification.map((code) => <li key={code}>{localized(`clarifications.${code}`)}</li>)}
       </ul>}
+      {given && given.retrieval.mode !== "none" && <dl className="space-y-2 border-y py-3 text-sm/relaxed">
+        <div><dt className="font-semibold">{localized("result.evidence")}</dt><dd className="text-muted-foreground">{localized(`result.retrievalMode.${given.retrieval.mode}`)}</dd></div>
+        <div><dt className="font-semibold">{localized("result.sources")}</dt><dd className="text-muted-foreground">{localized("result.referencesWithheld")}</dd></div>
+      </dl>}
+      {needsDestination && reviewDestination && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={reviewDestination}>{localized("result.chooseDestination")}</Button>}
       {(key === "clarification" || key === "insufficient") && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={review}>{localized("result.revise")}</Button>}
       {problem && "retry" in problem && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={retry}>{t("result.retry")}</Button>}
       {problem && "href" in problem && <Link href={problem.href} className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>

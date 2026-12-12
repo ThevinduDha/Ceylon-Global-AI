@@ -7,17 +7,17 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { locales, type Locale } from "@/i18n/locales";
 
+import { targets, type Target } from "./handoff";
 import type { ConsultantProduct, ProductContextResult } from "./product-context";
 import { refreshConsultantProduct, searchConsultantProducts } from "./server/product-actions";
 
-export const targets = ["EU", "LK", "GB", "US"] as const;
-export type Target = "" | (typeof targets)[number];
 export type ResponseLanguage = Locale | "";
 export const consultantField = "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-export function ConsultationContext({ context, blocked, change, locale, setLocale, target, setTarget }: {
+export function ConsultationContext({ context, attached, blocked, change, locale, setLocale, target, setTarget, suggestedTarget }: {
   context: ProductContextResult; blocked: boolean; change: (context: ProductContextResult) => void;
-  locale: ResponseLanguage; setLocale: (locale: ResponseLanguage) => void; target: Target; setTarget: (target: Target) => void;
+  attached: boolean; locale: ResponseLanguage; setLocale: (locale: ResponseLanguage) => void;
+  target: Target; setTarget: (target: Target) => void; suggestedTarget: Target;
 }) {
   const t = useTranslations("ExportConsultant");
   const products = useTranslations("Products");
@@ -92,7 +92,7 @@ export function ConsultationContext({ context, blocked, change, locale, setLocal
   }
 
   return <section className="min-w-0 rounded-lg border bg-card p-5" aria-labelledby="consultation-context">
-    <h2 id="consultation-context" className="atelier-display text-xl/snug">{t("context.title")}</h2>
+    <h2 id="consultation-context" tabIndex={-1} className="atelier-display text-xl/snug focus-visible:outline-2 focus-visible:outline-ring">{t("context.title")}</h2>
     <p className="mt-1 text-sm/relaxed text-muted-foreground">{t("context.description")}</p>
     <div className="mt-4 space-y-3 border-y border-border py-4">
       <div className="flex gap-2.5">
@@ -115,6 +115,7 @@ export function ConsultationContext({ context, blocked, change, locale, setLocal
         {refresh && refresh.kind !== "ready" && refresh.kind !== "none" && <p role="status" className="text-sm/relaxed">{t(`context.${refresh.kind}`)}</p>}
       </div>}
       <div className="flex flex-wrap gap-2">
+        {selected && !attached && <Button type="button" className="min-h-11 whitespace-normal" onClick={() => select(selected)}>{t("context.attach")}</Button>}
         <Button ref={chooseButton} type="button" variant="outline" aria-expanded={picker} aria-controls="consultant-product-picker"
           className="min-h-11 whitespace-normal" onClick={togglePicker}>{t(picker ? "context.close" : selected ? "context.change" : "context.choose")}</Button>
         {context.kind !== "none" && <Button type="button" variant="ghost" className="min-h-11 whitespace-normal" onClick={() => select()}>{t("context.remove")}</Button>}
@@ -145,11 +146,17 @@ export function ConsultationContext({ context, blocked, change, locale, setLocal
     </div>
     <div className="mt-4 grid gap-4">
       <label className="grid gap-1.5 text-sm font-medium">{t("context.target")}
-        <select value={target} onChange={(event) => setTarget(event.target.value as Target)} className={consultantField}>
+        <select id="consultation-target" value={target} onChange={(event) => setTarget(event.target.value as Target)} className={consultantField}>
           <option value="">{t("context.unspecified")}</option>
           {targets.map((code) => <option key={code} value={code}>{t(`context.targets.${code}`)}</option>)}
         </select>
       </label>
+      {suggestedTarget && !target && <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => {
+        setTarget(suggestedTarget);
+        document.getElementById("consultation-target")?.focus();
+      }}>
+        {t("context.useDestination", { destination: t(`context.targets.${suggestedTarget}`) })}
+      </Button>}
       <label className="grid gap-1.5 text-sm font-medium">{t("context.language")}
         <select value={locale} onChange={(event) => setLocale(event.target.value as ResponseLanguage)} className={consultantField}>
           <option value="">{t("context.detect")}</option>

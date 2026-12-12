@@ -55,7 +55,7 @@ export const predefinedResponse = z.strictObject({
   language: z.enum(locales),
   target_jurisdiction: jurisdiction.nullable(),
   product_context: z.strictObject({ product_id: productIdSchema, revision: revisionSchema }).nullable(),
-  retrieval: z.strictObject({ mode: z.enum(["hybrid", "semantic", "lexical", "none"]), policy_version: z.literal("export-retrieval-v1") }),
+  retrieval: z.strictObject({ mode: z.enum(["hybrid", "semantic", "lexical", "none"]), policy_version: z.enum(["export-retrieval-v1", "export-retrieval-v2"]) }),
   message_code: z.enum(Object.values(messageCodes)),
   claims: z.tuple([]),
   next_steps: z.tuple([]),

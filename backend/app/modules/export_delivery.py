@@ -16,7 +16,7 @@ from app.modules.export_evidence import (
 from app.modules.export_evidence_store import SECTION
 from app.modules.export_references import ACT_KEYS
 from app.modules.export_response import RenderedResponse
-from app.modules.knowledge_catalog import CANDIDATES
+from app.modules.knowledge_catalog import CANDIDATES, LICENSE
 from app.schemas.export_response import PredefinedResponse, ResponseModel
 
 EvidenceId = Annotated[str, Field(pattern=r"^E[1-5]$")]
@@ -127,12 +127,24 @@ def check_identity(cite: CitationDraft, selected: SelectedEvidence) -> None:
             selected.edition,
             selected.version_id,
             selected.permission_revision,
+            selected.edition_date,
+            selected.language,
+            selected.jurisdiction,
+            selected.issuing_authority,
+            selected.title,
+            selected.license_url,
         )
         != (
             entry.source,
             entry.edition,
             PINS[entry.key].version_id,
             entry.permission_revision,
+            entry.consolidated_on.isoformat(),
+            entry.language,
+            entry.jurisdiction,
+            entry.authority,
+            entry.title,
+            LICENSE,
         )
         or not all(
             value.int
@@ -142,6 +154,7 @@ def check_identity(cite: CitationDraft, selected: SelectedEvidence) -> None:
         != selected.version_id
         or section is None
         or section[1] != selected.locator
+        or not selected.attribution.strip()
         or not selected.roles
     ):
         raise DeliveryRejected("missing_provenance")
@@ -193,7 +206,12 @@ def check_substantive_delivery(
     if draft.request_id != request_id:
         raise DeliveryRejected("foreign_request")
     package = decision.package
-    if draft.status != package.status:
+    if (
+        draft.status != package.status
+        or package.scope.state != "eu_level"
+        or package.scope.requested not in {None, "EU"}
+        or set(package.scope.mentioned) - {"EU"}
+    ):
         raise DeliveryRejected("invalid_claim")
 
     evidence = {item.id: item for item in package.selected}
@@ -217,6 +235,14 @@ def check_substantive_delivery(
             or not claim.text.strip()
             or len(ids) != len(claim.citation_ids)
             or not ids <= citations.keys()
+            or component.applicability not in {"general", "confirmed_pilot_context"}
+            or (
+                component.applicability == "confirmed_pilot_context"
+                and not package.confirmed_context
+            )
+            or component.missing
+            or not component.required
+            or set(component.required) != set(component.available)
         ):
             raise DeliveryRejected("invalid_claim")
         for citation_id in ids:

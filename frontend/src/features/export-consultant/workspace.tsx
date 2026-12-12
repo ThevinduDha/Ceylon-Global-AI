@@ -2,22 +2,23 @@
 
 import { ArrowUpRight, Earth, Info, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ConsultationContext, consultantField, type ResponseLanguage, type Target } from "./context";
+import { ConsultationContext, consultantField, type ResponseLanguage } from "./context";
 import { QUESTION_LIMIT, consultantQuery, questionIssue, questionLength } from "./contract";
+import type { Target } from "./handoff";
 import type { ProductContextResult } from "./product-context";
 import { ConsultationResultPanel, type ResultMessages } from "./result";
 import { useConsultation } from "./use-consultation";
 
-const suggestions = ["labelling", "materials", "safety"] as const;
-
-export function ExportConsultantWorkspace({ initialContext, messages }: {
-  initialContext: ProductContextResult; messages: ResultMessages;
+export function ExportConsultantWorkspace({ initialContext, suggestedTarget = "", messages }: {
+  initialContext: ProductContextResult; suggestedTarget?: Target; messages: ResultMessages;
 }) {
   const t = useTranslations("ExportConsultant");
   const [context, setContext] = useState(initialContext);
+  const [attached, setAttached] = useState(false);
   const [language, setLanguage] = useState<ResponseLanguage>("");
   const [target, setTarget] = useState<Target>("");
   const [question, setQuestion] = useState("");
@@ -29,9 +30,10 @@ export function ExportConsultantWorkspace({ initialContext, messages }: {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const { result, run, clear, cancel } = useConsultation();
   const pending = result.kind === "pending";
+  const suggestions = ["labelling", attached ? "product" : "reference", "safety"] as const;
   const blocked = context.kind === "ready" && result.kind === "error" &&
     (result.code === "PRODUCT_VERSION_CONFLICT" || result.code === "RESOURCE_NOT_FOUND");
-  const contextInvalid = context.kind !== "ready" && context.kind !== "none";
+  const contextInvalid = !attached && context.kind !== "none";
   const issue = composing ? undefined : questionIssue(question);
   const visibleIssue = issue && (validated || issue === "tooLong");
   const count = questionLength(question);
@@ -44,6 +46,7 @@ export function ExportConsultantWorkspace({ initialContext, messages }: {
 
   function applyContext(next: ProductContextResult) {
     clear();
+    setAttached(next.kind === "ready");
     setContext(next);
   }
 
@@ -60,7 +63,7 @@ export function ExportConsultantWorkspace({ initialContext, messages }: {
       question: value,
       ...(language && { response_language: language }),
       ...(target && { target_jurisdiction: target }),
-      ...(context.kind === "ready" && { product_context: { product_id: context.product.id, expected_revision: context.product.revision } }),
+      ...(attached && context.kind === "ready" && { product_context: { product_id: context.product.id, expected_revision: context.product.revision } }),
     });
     if (!input.success) {
       composer.current?.focus();
@@ -100,6 +103,7 @@ export function ExportConsultantWorkspace({ initialContext, messages }: {
               <p id="consultation-count" className="tabular-nums">{t("composer.count", { count, limit: QUESTION_LIMIT })}</p>
             </div>
             {visibleIssue && <p id="consultation-validation" role="alert" className="text-sm font-medium text-destructive">{t(`composer.${issue}`)}</p>}
+            {contextInvalid && <a href="#consultation-context" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{t("context.chooseMode")}</a>}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button type="submit" aria-disabled={pending || blocked || contextInvalid || composing} className="min-h-11 max-w-full whitespace-normal aria-disabled:opacity-55">
                 <Send aria-hidden="true" />{t(pending ? "composer.submitting" : "composer.submit")}
@@ -109,12 +113,18 @@ export function ExportConsultantWorkspace({ initialContext, messages }: {
           </form>
         </section>
         <ConsultationResultPanel result={result} messages={messages} heading={resultHeading} review={() => composer.current?.focus()}
+          reviewDestination={() => document.getElementById("consultation-target")?.focus()}
           retry={() => { if (result.kind === "error") send(result.question); }} />
       </div>
       <aside className="min-w-0 space-y-5">
-        <ConsultationContext context={context} blocked={blocked} change={applyContext} locale={language} target={target}
+        <ConsultationContext context={context} attached={attached} blocked={blocked} change={applyContext} locale={language} target={target} suggestedTarget={suggestedTarget}
           setLocale={(next) => { if (!blocked) clear(); setLanguage(next); }}
           setTarget={(next) => { if (!blocked) clear(); setTarget(next); }} />
+        {attached && context.kind === "ready" && !blocked && <Link prefetch={false}
+          href={`/products/${context.product.id}/export-readiness${target ? `?destination=${target}` : ""}`}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+          {t("context.readiness")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>}
         <section aria-labelledby="consultation-suggestions" className="min-w-0 rounded-lg border bg-card p-5">
           <h2 id="consultation-suggestions" className="atelier-display text-xl/snug">{t("suggestions.title")}</h2>
           <ul className="mt-3 divide-y">

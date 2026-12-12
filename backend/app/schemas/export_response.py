@@ -52,7 +52,7 @@ class ResponseModel(BaseModel):
 
 class ResponseRetrieval(ResponseModel):
     mode: Mode
-    policy_version: Literal["export-retrieval-v1"] = STRATEGY_VERSION
+    policy_version: Literal["export-retrieval-v2"] = STRATEGY_VERSION
 
 
 class VerifiedProductContext(ResponseModel):

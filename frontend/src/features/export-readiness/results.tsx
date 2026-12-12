@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronDown, ClipboardList, Layers, ListChecks } from "lu
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { consultantHref } from "@/features/export-consultant/handoff";
 import { dimensionWeights, type Action, type Assessment, type Criterion, type Measure } from "./contract";
 
 export const disclosure = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
@@ -104,11 +105,11 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
   </section>;
 }
 
-function actionPath(destination: NonNullable<Action["destination"]>, id: string) {
+function actionPath(destination: NonNullable<Action["destination"]>, id: string, target?: string) {
   const product = `/products/${id}`;
   return {
     business_settings: "/settings/business", product_editor: `${product}/edit`, product_studio: `${product}/studio`,
-    market_intelligence: `${product}/market-intelligence`, export_consultant: `/export-consultant?productId=${id}`,
+    market_intelligence: `${product}/market-intelligence`, export_consultant: consultantHref(id, target),
   }[destination];
 }
 
@@ -163,7 +164,7 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
                 <dd><ul className="space-y-2">{row.related_sources.map((source) => <li key={source.id}>{sourceLabel(source)}</li>)}</ul></dd></>}
             </dl>
           </details>
-          {row.destination && <Link href={actionPath(row.destination, assessment.product_id)} prefetch={false}
+          {row.destination && <Link href={actionPath(row.destination, assessment.product_id, assessment.market?.jurisdiction)} prefetch={false}
             className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>
             {t(`workflow.${row.destination}`)}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>}
