@@ -13,6 +13,7 @@ from app.core.profile_database import (
     LocalMarketDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
+    LocalTradeDatabase,
     ProfileDatabaseError,
     open_local_profile_pool,
 )
@@ -102,6 +103,25 @@ def create_app(
                     return market_pool
 
             app.state.get_market_pool = get_market_pool
+            trade_pool = None
+            trade_lock = asyncio.Lock()
+
+            async def get_trade_pool():
+                nonlocal trade_pool
+                async with trade_lock:
+                    if trade_pool is None:
+                        if not config.local_auth or config.environment != "development":
+                            raise ProfileDatabaseError(
+                                "Local trade context is disabled"
+                            )
+                        trade_pool = await resources.enter_async_context(
+                            open_local_profile_pool(
+                                LocalTradeDatabase(config.retrieval_db_password)
+                            )
+                        )
+                    return trade_pool
+
+            app.state.get_trade_pool = get_trade_pool
             yield
 
     api = FastAPI(

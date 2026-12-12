@@ -19,6 +19,7 @@ type CostDraft = {
   states: Record<(typeof components)[number], "unknown" | "known" | "not_applicable">;
   amounts: Record<(typeof components)[number], string>;
 };
+const emptyAmounts: CostDraft["amounts"] = { production: "", packaging: "", seller_shipping: "", fixed_fees: "", other: "" };
 
 export function CostForm({ product, calculate, calculation, retry }: {
   product: ProductDetail; calculate: (costs: Costs) => void; calculation: Analysis<"pricing">; retry: () => void;
@@ -27,10 +28,10 @@ export function CostForm({ product, calculate, calculation, retry }: {
   const errorId = useId();
   const [invalid, setInvalid] = useState(false);
   const [showTarget, setShowTarget] = useState(false);
-  const { control: fields, register, handleSubmit, setValue } = useForm<CostDraft>({
+  const { control: fields, register, handleSubmit, getValues, setValue } = useForm<CostDraft>({
     defaultValues: { currency: product.currency ?? "LKR", fee: "", kind: "", target: "",
       states: { production: "unknown", packaging: "unknown", seller_shipping: "unknown", fixed_fees: "unknown", other: "unknown" },
-      amounts: { production: "", packaging: "", seller_shipping: "", fixed_fees: "", other: "" } },
+      amounts: emptyAmounts },
   });
   function submit(draft: CostDraft) {
     const costs = costInputs.safeParse({
@@ -50,9 +51,12 @@ export function CostForm({ product, calculate, calculation, retry }: {
       <p className="mt-1 text-sm/relaxed text-muted-foreground">{t("costHelp")}</p>
     </div>
     <form noValidate onSubmit={handleSubmit(submit)} className="space-y-4" aria-describedby={invalid ? errorId : undefined}>
-      <Field label={t("costCurrency")}><select className={control} {...register("currency")}>
+      <Field label={t("costCurrency")}><select className={control} {...register("currency", {
+        onChange: () => setValue("amounts", { ...emptyAmounts }),
+      })}>
         {currency.options.map((unit) => <option key={unit}>{unit}</option>)}
       </select></Field>
+      <p className="text-xs text-muted-foreground">{t("costCurrencyHelp")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {components.map((name) => <Controller key={name} name={`states.${name}`} control={fields} render={({ field }) =>
           <div className="min-w-0 space-y-2">
@@ -66,6 +70,7 @@ export function CostForm({ product, calculate, calculation, retry }: {
           </div>} />)}
         {product.production_cost !== null && product.currency && <div className="self-end">
           <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" type="button" onClick={() => {
+            if (getValues("currency") !== product.currency) setValue("amounts", { ...emptyAmounts });
             setValue("currency", product.currency!);
             setValue("states.production", "known");
             setValue("amounts.production", product.production_cost!);

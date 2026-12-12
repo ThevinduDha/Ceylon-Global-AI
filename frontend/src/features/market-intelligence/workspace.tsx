@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button";
 import { productImageHref, type ProductDetail, type ProductSummary } from "@/features/products/product-contract";
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
-import { currency, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type OwnerPrice, type Scope } from "./contract";
+import { currency, destinationQuery, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type OwnerPrice, type Scope } from "./contract";
 import { Findings, Matches, MatchLimit, Overview } from "./market-results";
 import { AnalysisStatus, Field, control, heading, panel, useMarketLabels } from "./presentation";
 import { AskingPriceForm, AskingPrices, CostForm } from "./pricing";
+import { TradeContext } from "./trade-context";
 import { useAnalysis } from "./use-analysis";
 
 const views = [
@@ -25,12 +26,14 @@ type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
 const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal";
 
-export function MarketWorkspace({ initialProduct: product, catalogue }: { initialProduct: ProductDetail; catalogue: ProductSummary[] }) {
+export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue }: {
+  initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[];
+}) {
   const router = useRouter();
   const { t, code, number } = useMarketLabels();
   const products = useTranslations("Products");
-  const [target, setTarget] = useState<Market>("USA");
-  const [unit, setUnit] = useState<Currency>(nativeCurrency.USA);
+  const [target, setTarget] = useState<Market>(initialDestination ?? "USA");
+  const [unit, setUnit] = useState<Currency>(nativeCurrency[initialDestination ?? "USA"]);
   const [mode, setMode] = useState<Scope["evidence_mode"]>("observed");
   const [type, setType] = useState<Scope["comparison_type"]>();
   const [view, setView] = useState<View>("overview");
@@ -72,7 +75,7 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
       <nav aria-label={t("breadcrumb")} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("catalogue")}</Link>
         <span aria-hidden="true">/</span>
-        <Link href={productPath} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
+        <Link href={productPath + destinationQuery(target)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
       </nav>
       <div className="space-y-2 border-s-2 border-accent ps-4">
         <h1 className="atelier-display text-[clamp(1.8rem,4vw,3rem)]/tight">{t("title")}</h1>
@@ -96,12 +99,21 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
               ...product.materials.map((material) => products("materials." + material)),
               product.production_technique && products("techniques." + product.production_technique),
             ].filter(Boolean).join(" · ")}</p>}
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 border-t pt-2 text-xs min-[420px]:grid-cols-2">
+            {[
+              [products("availabilityLabel"), product.availability && products("availability." + product.availability)],
+              [products("minimumOrder"), product.minimum_order_quantity === null ? null : number.format(product.minimum_order_quantity)],
+              [products("leadTime"), product.lead_time_days === null ? null : products("days", { count: product.lead_time_days })],
+            ].filter(([, value]) => value !== null).map(([label, value]) => <div key={label}>
+              <dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd>
+            </div>)}
+          </dl>
         </div>
       </div>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label={t("productLabel")}><select className={control} value={product.id} disabled={selectingProduct} onChange={(event) => {
           const selected = event.target.value;
-          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence"));
+          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence" + destinationQuery(target)));
         }}>
           {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></Field>
@@ -109,6 +121,7 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
           const selected = market.parse(event.target.value);
           setTarget(selected);
           setUnit(nativeCurrency[selected]);
+          window.history.replaceState(null, "", productPath + "/market-intelligence" + destinationQuery(selected));
         }}>
           {markets.map((value) => <option key={value} value={value}>{t("markets." + value)} · {nativeCurrency[value]}</option>)}
         </select></Field>
@@ -171,6 +184,8 @@ function MarketAnalyses({ scope, product, view, editHref, studioHref, stale, sel
       {availability.data?.comparison_type && <p className="text-sm font-medium">{t("resolvedSubtype")} {code(availability.data.comparison_type)} · {code(availability.data.comparison_type_origin)}</p>}
       <AnalysisStatus {...availability} result={Boolean(availability.data)} retry={() => availability.run(scope)} />
       {availability.data && <Overview data={availability.data} editHref={editHref} studioHref={studioHref} selectDemo={selectDemo} go={go} />}
+      {availability.data && scope.evidence_mode === "observed" &&
+        <TradeContext destination={scope.target_market} observations={availability.data.trade_context?.observations} />}
     </ViewPanel>
     <ViewPanel id="matches" view={view}>
       <div className="max-w-52"><MatchLimit limit={limit} onChange={setLimit} /></div>

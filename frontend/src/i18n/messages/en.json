@@ -268,6 +268,22 @@
     }
   },
   "MarketIntelligence": {
+    "costCurrencyHelp": "Changing the cost currency clears entered amounts. Enter costs in the selected currency.",
+    "tradeContext": {
+      "title": "Trade context for {destination}",
+      "limit": "Country-level trade totals cover many industries and do not measure demand for individual products.",
+      "imports": "Merchandise imports",
+      "exports": "Merchandise exports",
+      "openness": "Trade as a share of GDP",
+      "year": "Year",
+      "usd": "Current USD",
+      "percent": "% of GDP",
+      "retrieved": "Retrieved",
+      "missing": "Unavailable",
+      "source": "World Bank World Development Indicators. The linked series identify the upstream providers.",
+      "terms": "Dataset terms",
+      "unavailable": "Trade context is unavailable for this destination."
+    },
     "title": "Market Intelligence",
     "description": "Explore comparable listings, asking prices and evidence for your product in a selected market.",
     "catalogue": "Market product selection",

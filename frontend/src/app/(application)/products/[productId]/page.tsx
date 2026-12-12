@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
+import { destinationQuery, marketDestination } from "@/features/market-intelligence/contract";
 import { normalizeProductQuery, productListHref, productQueryString, type ProductSearchParams } from "@/features/products/product-contract";
 import { ProductDetails, ProductReturnLink } from "@/features/products/product-detail";
 import { ProductLifecycle } from "@/features/products/product-lifecycle";
@@ -25,7 +26,8 @@ export default async function ProductPage({ params, searchParams }: {
   const access = await loadProductAccess();
   if (access.kind === "redirect") redirect(access.to);
   const { productId } = await params;
-  const query = normalizeProductQuery(await searchParams);
+  const pageParams = await searchParams;
+  const query = normalizeProductQuery(pageParams);
   const backHref = productListHref(query);
   if (access.kind === "ready") {
     const result = await loadProduct(access.token, productId);
@@ -44,7 +46,7 @@ export default async function ProductPage({ params, searchParams }: {
               className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
               <ScanLine aria-hidden="true" />{studio("title")}
             </Link>
-            {result.data.status !== "archived" && <Link href={"/products/" + result.data.id + "/market-intelligence"} prefetch={false}
+            {result.data.status !== "archived" && <Link href={"/products/" + result.data.id + "/market-intelligence" + destinationQuery(marketDestination(pageParams.destination))} prefetch={false}
               className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
               <ChartNoAxesCombined aria-hidden="true" />{market("title")}
             </Link>}

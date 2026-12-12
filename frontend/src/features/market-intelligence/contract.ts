@@ -7,6 +7,13 @@ import { revisionSchema } from "@/features/products/product-edit-contract";
 export const nativeCurrency = { USA: "USD", GBR: "GBP", DEU: "EUR", FRA: "EUR", AUS: "AUD" } as const;
 export const markets = ["USA", "GBR", "DEU", "FRA", "AUS"] as const;
 export const market = z.enum(markets);
+export function marketDestination(value: unknown) {
+  return market.safeParse(value).data;
+}
+
+export function destinationQuery(destination: Market | undefined) {
+  return destination ? "?destination=" + destination : "";
+}
 export const currency = z.enum(["AUD", "EUR", "GBP", "USD", "LKR"]);
 const basis = z.literal("each");
 const mode = z.enum(["observed", "synthetic_demo"]);
@@ -86,9 +93,22 @@ const availability = z.object({ status: z.enum(["available", "unavailable"]), re
 export const signals = ["structured", "text", "visual"] as const;
 const signal = z.enum(signals);
 const modalities = z.object({ structured: availability, text: availability, visual: availability });
+export const tradeIndicators = ["BM.GSR.MRCH.CD", "BX.GSR.MRCH.CD", "NE.TRD.GNFS.ZS"] as const;
 const availabilityResponse = result.extend({
   modalities, asking_price_cohort: availability,
   price_groups: z.array(z.object({ currency, offer_basis: basis, priced_comparable_count: count })),
+  trade_context: z.object({ kind: z.literal("aggregate_trade"), observations: z.array(z.object({
+    indicator_code: z.enum(tradeIndicators), economy_code: market, reporting_year: z.number().int().min(2021).max(2025),
+    unit: z.enum(["current_usd", "percent_of_gdp"]), observed_value: decimal.nullable(), observation_status: z.enum(["observed", "missing"]),
+    retrieved_at: instant, source_revision: z.string(), attribution: z.string(),
+  })).max(15) }).nullish(),
+}).refine((data) => {
+  if (!data.trade_context) return true;
+  const { observations } = data.trade_context;
+  return data.evidence_mode === "observed" && observations.every((row) =>
+    row.economy_code === data.target_market && (row.observed_value === null) === (row.observation_status === "missing") &&
+    row.unit === (row.indicator_code === "NE.TRD.GNFS.ZS" ? "percent_of_gdp" : "current_usd")) &&
+    new Set(observations.map((row) => row.indicator_code + row.reporting_year)).size === observations.length;
 });
 const quote = z.object({ amount: decimal, currency, offer_basis: basis, tax_included: z.boolean().nullable(), offer_kind: z.string() });
 const matchResponse = result.extend({

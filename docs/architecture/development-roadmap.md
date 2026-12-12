@@ -192,7 +192,7 @@ Prioritize the genuine Studio release checks and a coherent product-led local de
 | --- | --- |
 | **12.1 · Full System Audit and Integration Strategy** | Approved. Repository and hardware audit, release-gate register, design reference and plan. |
 | **12.2 · AI Product Understanding and Genuine Model Verification** | Blocked at ML imports under the existing worker deadline. Genuine owner workflow, current/stale new vectors and frozen and representative evaluations remain open. [Verification and resumption](phase-12-ai-product-understanding-verification.md) |
-| **12.3 · Market Intelligence and Pricing Integration** | Product context, real availability, deterministic pricing and separately authorized commercial evidence. |
+| **12.3 · Market Intelligence and Pricing Integration** | Destination handoff, owner-cost scenarios and authorized World Bank context are implemented for technical review. Commercial comparables require a permissioned cohort. [Integration and verification](phase-12-market-intelligence-integration.md) |
 | **12.4 · Multilingual RAG and Generation Refinement** | Independent multilingual retrieval, evidence support, combined-stack verification and separate generation approval gates. |
 | **12.5 · Export Readiness and Cross-Module Integration** | Product-led handoffs, revision recovery, preparation actions and approved portfolio publication. |
 | **12.6 · Royal Premium UI/UX, Brand and Dashboard Refinement** | Original Sri Lankan craft editorial direction, accessible Atelier workflows and an authoritative dashboard. |

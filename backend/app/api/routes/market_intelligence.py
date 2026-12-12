@@ -21,6 +21,7 @@ from app.schemas.market_intelligence import (
     MatchRequest,
     MatchResponse,
     OfferBasis,
+    TradeContext,
 )
 from app.schemas.market_pricing import PricingRequest, PricingResponse
 from app.schemas.product import canonical_id
@@ -95,6 +96,19 @@ async def read_availability(request: Request, product_id: str):
     pool = await request.app.state.get_market_pool()
     result = await market.retrieve(pool, scope)
 
+    trade_context = None
+    if (
+        query.evidence_mode == "observed"
+        and request.app.state.settings.retrieval_db_password.get_secret_value()
+    ):
+        try:
+            trade_pool = await request.app.state.get_trade_pool()
+            trade_context = TradeContext(
+                observations=await market.trade_context(trade_pool, query.target_market)
+            )
+        except (ProfileDatabaseError, service.ProductError):
+            pass
+
     async with products.scoped(request) as (connection, business_id):
         current = await market.product_context(connection, business_id, identity, query)
     if current != context:
@@ -103,7 +117,10 @@ async def read_availability(request: Request, product_id: str):
             "The product comparison context changed. Refresh it and try again.",
         )
     checked_at = await market.recheck_rights(pool, result)
-    return products.response(market.availability(result, checked_at))
+    availability = market.availability(result, checked_at)
+    return products.response(
+        availability.model_copy(update={"trade_context": trade_context})
+    )
 
 
 @router.post(

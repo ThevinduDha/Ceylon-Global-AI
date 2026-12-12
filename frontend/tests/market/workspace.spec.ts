@@ -85,6 +85,14 @@ async function controlledServices(page: Page, next: NextFixture) {
         currency: "LKR", offer_basis: "each", cost_total: "100.00", break_even_price: "100.00",
         percentage_fee_rate: "0", production_basis: "explicit_owner_value" } });
     }
+    if (name === "availability" && input.evidence_mode === "observed") {
+      const metadata = { economy_code: input.target_market, reporting_year: 2025, retrieved_at: date,
+        source_revision: "fixture", attribution: "Fixture attribution" };
+      return Response.json({ ...availability(input, id), trade_context: { kind: "aggregate_trade", observations: [
+        { ...metadata, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: "1234000000", observation_status: "observed" },
+        { ...metadata, indicator_code: "NE.TRD.GNFS.ZS", unit: "percent_of_gdp", observed_value: null, observation_status: "missing" },
+      ] } });
+    }
     return Response.json(responses[name](input, id));
   });
 
@@ -119,6 +127,8 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("link", { name: t.title, exact: true }).click();
   await expect(page).toHaveURL(marketPath);
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  await expect(page.getByRole("table", { name: t.tradeContext.imports })).toContainText("1,234,000,000");
+  await expect(page.getByRole("table", { name: t.tradeContext.openness }).getByRole("row").last()).toContainText(t.tradeContext.missing);
   expect(calls.map(({ scope }) => scope.evidence_mode)).toEqual(["observed"]);
   expect(await page.evaluate(() => document.cookie)).not.toContain("sb-127-auth-token");
   await appearance(page, "light");
@@ -127,6 +137,7 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("button", { name: t.exploreDemo }).press("Enter");
   await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toBeFocused();
   await expect(page.getByText(t.fictionalNotice)).toBeVisible();
+  await expect(page.getByRole("table", { name: t.tradeContext.imports })).toHaveCount(0);
   await expect(page.getByText(t.resolvedSubtype, { exact: false })).toBeVisible();
   const overview = page.getByRole("tab", { name: t.tabs.overview });
   await overview.press("ArrowRight");
@@ -156,6 +167,8 @@ test("renders the protected Atelier workflow across operations, languages, theme
   expect(calls.at(-1)?.scope).toMatchObject({ costs: { production: { state: "known", amount: "100.00" },
     seller_shipping: { state: "not_applicable" }, currency: "LKR", percentage_fee_rate: "0" } });
   const pricingPanel = page.getByRole("tabpanel", { name: t.tabs.pricing });
+  await pricingPanel.getByRole("combobox", { name: t.costCurrency }).selectOption("USD");
+  await expect(pricingPanel.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes.production) })).toHaveValue("");
   await pricingPanel.getByText(t.ownerPrice, { exact: true }).press("Enter");
   await pricingPanel.getByRole("checkbox", { name: t.confirmNew }).check();
   await pricingPanel.getByRole("textbox", { name: t.ownerPriceAmount }).fill("31.25");
@@ -268,7 +281,8 @@ test("recovers from outage and revision conflict, then resets scope on product c
   await page.getByRole("combobox", { name: t.modeLabel, exact: true }).selectOption("synthetic_demo");
   await expect(page.getByText(t.fictionalNotice)).toBeVisible();
   await page.getByRole("combobox", { name: t.productLabel, exact: true }).selectOption(secondId);
-  await expect(page).toHaveURL("/products/" + secondId + "/market-intelligence");
+  await expect(page).toHaveURL("/products/" + secondId + "/market-intelligence?destination=GBR");
+  await expect(page.getByRole("combobox", { name: t.marketLabel })).toHaveValue("GBR");
   await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toHaveValue("observed");
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
 });
