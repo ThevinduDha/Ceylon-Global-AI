@@ -9,6 +9,7 @@ import { normalizeProductQuery, productListHref, type ProductQuery, type Product
 import { ProductCatalogueSkeleton, ProductFilters, ProductResults } from "@/features/products/product-list";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProductAccess, loadProducts } from "@/features/products/server/product-read";
+import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -35,15 +36,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   return (
     <ProductWorkspace name={access.kind === "ready" ? access.name : undefined}>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0 border-s-2 border-accent ps-4">
-          <h1 className="atelier-display text-[clamp(1.8rem,3vw,2.25rem)]/tight font-semibold">{t("title")}</h1>
-          <p className="mt-1.5 max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
-        </div>
-        {access.kind === "ready" && <Link href="/products/new" className={buttonVariants({ className: "min-h-11 max-w-full whitespace-normal" })}>
+      <WorkspacePageHeading title={t("title")} description={t("description")} actions={
+        access.kind === "ready" && <Link href="/products/new" className={buttonVariants({ className: "min-h-11 max-w-full whitespace-normal" })}>
           <Plus aria-hidden="true" />{editor("add")}
-        </Link>}
-      </header>
+        </Link>} />
       {access.kind === "ready" ? (
         <>
           <ProductFilters query={query} />

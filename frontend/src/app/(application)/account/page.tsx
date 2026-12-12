@@ -35,7 +35,7 @@ export default async function AccountPage() {
       <AuthIntl>
         <WorkspaceShell active="account" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
           <WorkspacePageHeading title={t("title")} description={t("description")} />
-          <section aria-labelledby="business-setup" className="max-w-2xl rounded-lg border border-s-2 border-s-accent bg-card px-5 py-5">
+          <section aria-labelledby="business-setup" className="workspace-panel max-w-2xl border-s-[3px] border-s-accent p-5">
             {account.business ? (
               <>
                 <h2 id="business-setup" className="flex items-start gap-2 text-lg font-semibold">
@@ -57,7 +57,7 @@ export default async function AccountPage() {
               </>
             )}
           </section>
-          <dl className="max-w-2xl rounded-lg border border-s-2 border-s-accent bg-card px-5 py-4">
+          <dl className="workspace-panel max-w-2xl px-5 py-4">
             <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
             <dd className="mt-1 font-semibold wrap-anywhere">{name}</dd>
           </dl>

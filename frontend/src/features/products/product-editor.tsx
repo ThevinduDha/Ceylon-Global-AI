@@ -168,9 +168,9 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
     ["product-production", products("production")], ["product-form-actions", t("actions")],
     ...(current ? [["product-images", t("images")]] : []),
   ];
-  return <div className="@container min-w-0 max-w-[64rem]">
+  return <div className="@container min-w-0 max-w-6xl">
     <div className="grid min-w-0 items-start gap-x-9 @4xl:grid-cols-[10.5rem_minmax(0,1fr)]">
-    <nav aria-label={t("sections")} className="sticky top-6 hidden min-w-0 border-s @4xl:block">
+    <nav aria-label={t("sections")} className="workspace-panel sticky top-6 hidden p-1 @4xl:block">
       <ul>
         {editorSections.map(([id, label]) => <li key={id}>
           <a href={"#" + id} aria-current={activeSection === id ? "location" : undefined}
@@ -181,7 +181,7 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
     </nav>
     <div className="min-w-0 space-y-8">
     <FormProvider {...form}>
-      <form noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)} className="min-w-0 space-y-5" aria-busy={busy}>
+      <form noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)} className="workspace-panel space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <fieldset disabled={busy || Boolean(pending) || imagesBusy || imagesPending || leavingCreatedDraft || current?.status === "archived"} className="min-w-0">
           <ProductFormFields />
         </fieldset>
@@ -216,7 +216,7 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
           }}>{t("refresh")}</Button>}
         </section>}
         </div>
-        <div id="product-form-actions" tabIndex={-1} className="flex scroll-mt-6 flex-wrap justify-end gap-2 border-y bg-background py-3 focus-visible:outline-2 focus-visible:outline-ring">
+        <div id="product-form-actions" tabIndex={-1} className="flex scroll-mt-6 flex-wrap justify-end gap-2 border-t pt-4 focus-visible:outline-2 focus-visible:outline-ring">
           <Button type="submit" className={actionClass} disabled={busy || Boolean(pending) || imagesBusy || imagesPending || leavingCreatedDraft || conflict || current?.status === "archived"}>
             {t(current ? "save" : "saveDraft")}
           </Button>

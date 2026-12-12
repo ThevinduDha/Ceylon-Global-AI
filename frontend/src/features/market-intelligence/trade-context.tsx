@@ -29,10 +29,10 @@ export function TradeContext({ destination, observations }: {
             <caption className="pb-2 text-start font-semibold">
               <a className="text-primary underline underline-offset-4" href={"https://data.worldbank.org/indicator/" + indicator}>{label}</a>
             </caption>
-            <thead className="border-y text-xs text-muted-foreground">
+            <thead className="border-y bg-secondary text-xs text-secondary-foreground">
               <tr>
-                <th scope="col" className="w-[20%] py-2 text-start font-medium">{t("tradeContext.year")}</th>
-                <th scope="col" className="w-[44%] py-2 text-end font-medium">{t(isShare ? "tradeContext.percent" : "tradeContext.usd")}</th>
+                <th scope="col" className="w-[23%] px-1 py-2 text-start font-medium whitespace-nowrap">{t("tradeContext.year")}</th>
+                <th scope="col" className="w-[43%] py-2 text-end font-medium">{t(isShare ? "tradeContext.percent" : "tradeContext.usd")}</th>
                 <th scope="col" className="py-2 text-end font-medium">{t("tradeContext.retrieved")}</th>
               </tr>
             </thead>
@@ -40,7 +40,7 @@ export function TradeContext({ destination, observations }: {
               {years.map((value) => {
                 const row = rows.get(value);
                 return <tr key={value} className="align-top tabular-nums">
-                  <th scope="row" className="py-2 text-start font-medium">{year.format(value)}</th>
+                  <th scope="row" className="px-1 py-2 text-start font-medium">{year.format(value)}</th>
                   <td className="wrap-anywhere py-2 ps-1 text-end">
                     {row?.observed_value == null ? t("tradeContext.missing") : (isShare ? share : volume).format(Number(row.observed_value))}
                   </td>

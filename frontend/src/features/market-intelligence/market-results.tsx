@@ -27,13 +27,13 @@ export function Overview({ data, editHref, studioHref, selectDemo, go }: {
   const noObserved = data.evidence_mode === "observed" && data.reasons.some((reason) => reason.code === "no_authorized_evidence");
   const countLabel = (value: number) => (data.coverage.complete ? "" : "≥ ") + number.format(value);
   return <div className="space-y-5">
-    <dl className="grid divide-y rounded-md border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <dl className="workspace-panel grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       {[[t("eligible"), countLabel(data.coverage.eligible_listing_count)],
         [t("priceComparable"), countLabel(data.coverage.priced_comparable_count)],
         [t("latestObservation"), formatDate(data.coverage.last_observed_at)]].map(([label, value]) =>
         <div key={label} className="min-w-0 p-4 sm:p-5">
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="atelier-display mt-1 text-2xl tabular-nums sm:text-3xl">{value}</dd>
+          <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</dd>
         </div>)}
     </dl>
     {noObserved && <section className={panel + " grid items-start gap-4 border-s-2 border-s-accent sm:grid-cols-[auto_minmax(0,1fr)]"}>
@@ -78,7 +78,7 @@ export function Matches({ data }: { data: Output<"matches"> }) {
     {data.display_truncated && <p className="text-sm text-muted-foreground">{t("truncated", { limit: number.format(data.display_limit) })}</p>}
     {data.groups.map((group) => <section className="overflow-hidden rounded-md border bg-card"
       key={[group.signal_group, group.pricing_status, ...group.compared_fields].join(":")}>
-      <header className="space-y-1 border-b bg-muted/40 px-4 py-3">
+      <header className="space-y-1 border-b bg-secondary px-4 py-3 text-secondary-foreground">
         <h3 className="font-semibold">{code(group.signal_group)} · {code(group.pricing_status)}</h3>
         {group.compared_fields.length > 0 && <p className="text-sm text-muted-foreground">{group.compared_fields.map(code).join(" · ")}</p>}
       </header>

@@ -7,7 +7,6 @@ import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspaceShell } from "@/features/workspace/workspace-shell";
-import "./product-atelier.css";
 
 export function ProductWorkspace({ name, children, active = "products" }: { name?: string; children: ReactNode; active?: "products" | "portfolio" | "markets" | "consultant" | "readiness" }) {
   return (

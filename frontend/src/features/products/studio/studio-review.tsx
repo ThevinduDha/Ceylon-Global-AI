@@ -103,8 +103,8 @@ function ReviewRow({ field, product, analysis, decision, change, editable }: {
   return <fieldset className="min-w-0 space-y-3 rounded-md border bg-card px-3.5 pb-4 pt-2 sm:px-5">
     <legend className="max-w-full px-1 font-medium">{label(field)}</legend>
     <dl className="grid gap-3 text-sm [grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-      <div className="min-w-0">
-        <dt className="mb-1 text-xs font-medium text-muted-foreground">{t("suggestion")}</dt>
+      <div className="min-w-0 rounded-sm bg-secondary p-2.5 text-secondary-foreground">
+        <dt className="mb-1 text-xs font-semibold">{t("suggestion")}</dt>
         <dd className="space-y-1">
           <p className="font-medium">{suggestion.basis === "unknown" ? t("basis.unknown") : <Value field={field} value={suggestion.value} />}</p>
           <p className="text-xs/relaxed text-muted-foreground">

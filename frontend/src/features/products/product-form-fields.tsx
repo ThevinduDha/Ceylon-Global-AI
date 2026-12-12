@@ -30,7 +30,7 @@ export function ProductChoice({ label, colour, ...input }: ComponentProps<"input
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return <fieldset id={id} tabIndex={-1} className="atelier-form-section relative min-w-0 scroll-mt-6 pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-    <legend className="max-w-full bg-background pe-4 text-xl/tight font-semibold">{title}</legend>
+    <legend className="max-w-full bg-card pe-4 text-lg/snug font-semibold">{title}</legend>
     <p className="mb-4 max-w-prose text-sm/relaxed text-muted-foreground">{description}</p>
     <div className="grid min-w-0 gap-4 @lg:grid-cols-2">{children}</div>
   </fieldset>;

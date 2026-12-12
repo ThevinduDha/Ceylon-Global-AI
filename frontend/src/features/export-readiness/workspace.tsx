@@ -86,17 +86,17 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   }
 
   return <>
-    <header className="flex max-w-3xl items-start gap-3 border-b pb-5 sm:gap-4">
+    <header className="workspace-heading flex items-start gap-3 sm:gap-4">
       <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-md border border-accent/50 bg-muted text-primary">
         <ClipboardCheck className="size-5" aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <h1 className="atelier-display text-3xl leading-tight sm:text-4xl">{t("title")}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{t("intro")}</p>
+        <h1 className="workspace-title">{t("title")}</h1>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{t("intro")}</p>
       </div>
     </header>
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] xl:gap-8">
-      <section className="min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-labelledby="readiness-context">
+      <section className="workspace-panel space-y-4 p-4 sm:p-5" aria-labelledby="readiness-context">
         <h2 id="readiness-context" className="atelier-display text-xl">{t("context")}</h2>
         {entryError && <Issue code={entryError} />}
         <form className="space-y-4" onSubmit={start}>
@@ -166,7 +166,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
       </section>
       <div className="min-w-0">
         {result.kind === "ready" ? <><p className="sr-only" role="status">{t("ready")}</p><ReadinessResults assessment={result.data} /></>
-          : <section className="space-y-3 border-y py-5" aria-labelledby="readiness-result-state">
+          : <section className="workspace-panel space-y-3 p-4 sm:p-5" aria-labelledby="readiness-result-state">
             <h2 id="readiness-result-state" className="atelier-display text-xl">{t("summary")}</h2>
             {result.kind === "error" ? <Issue code={result.code} /> : <p role="status" className="max-w-prose text-sm leading-relaxed text-muted-foreground">
               {t(result.kind === "pending" ? "assessing" : result.kind === "cancelled" ? "cancelled" : "awaiting")}

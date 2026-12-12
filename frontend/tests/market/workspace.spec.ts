@@ -1,4 +1,5 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
 
 import en from "../../src/i18n/messages/en.json";
@@ -10,7 +11,7 @@ import type { AssessmentInput } from "../../src/features/export-readiness/contra
 import { consultation } from "../fixtures/export-consultant";
 import { assessment, availability as readinessAvailability } from "../fixtures/export-readiness";
 import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
-import { date, product, productId } from "../fixtures/product-studio";
+import { analysis, analysisId, date, missing, product, productId } from "../fixtures/product-studio";
 
 const productPath = "/products/" + productId;
 const marketPath = productPath + "/market-intelligence";
@@ -22,7 +23,7 @@ const alternate = { ...product, id: secondId, name: "Fictional woven bag", revis
 const fixtureProduct = { ...product, production_technique: "wax_resist", images: [], primary_image: null };
 const responses = { availability, matches, pricing, gaps };
 
-async function controlledServices(page: Page, next: NextFixture) {
+async function controlledServices(page: Page, next: NextFixture, capture = false) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const key = { ...publicKey.export({ format: "jwk" }), kid: "fixture", use: "sig", key_ops: ["verify"], alg: "ES256" };
   const now = Math.floor(Date.now() / 1000);
@@ -40,9 +41,17 @@ async function controlledServices(page: Page, next: NextFixture) {
     business: { id: businessId, name: "Fictional atelier", business_type: "small_business", district_code: "galle",
       province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
       market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
+  const studyPhotos = ["royal-product-showcase.webp", "luxury-batik.webp"];
+  const photo = product.images[0];
+  const portfolio = {
+    id: businessId, title: "Fictional textile collection", introduction: "A fictional catalogue pairing batik and handwoven textiles.",
+    revision: 1, created_at: date, updated_at: date, publication: null,
+    cover_image_id: photo.id, items: [{ product_id: productId, image_id: photo.id }],
+  };
+  const cover = { product_id: productId, image_id: photo.id, width: photo.width, height: photo.height, alt_text: photo.alt_text };
   const calls: { name: Operation; scope: Scope }[] = [];
-  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; waitForMatch?: Promise<void> } = {
-    revision: product.revision, conflict: false, outage: false, archived: false,
+  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; onboarding: boolean; waitForMatch?: Promise<void> } = {
+    revision: product.revision, conflict: false, outage: false, archived: false, onboarding: false,
   };
 
   next.onFetch(async (request) => {
@@ -54,8 +63,15 @@ async function controlledServices(page: Page, next: NextFixture) {
     }
     if (url.port !== "8000") return undefined;
     if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
-    if (url.pathname === "/me") return Response.json(account);
-    if (url.pathname === "/me/portfolio") return Response.json({ error: { code: "RESOURCE_NOT_FOUND" } }, { status: 404 });
+    if (url.pathname === "/me") return Response.json(state.onboarding ? { ...account, onboarding_status: "not_started", business: null } : account);
+    if (url.pathname === "/me/portfolio" && request.method === "GET") return capture ? Response.json(portfolio)
+      : Response.json({ error: { code: "RESOURCE_NOT_FOUND" } }, { status: 404 });
+    if (capture && url.pathname === "/me/portfolio/preview") return Response.json({
+      revision: portfolio.revision, issues: [], approval_token: "a".repeat(75), expires_at: new Date(Date.now() + 300_000).toISOString(),
+      candidate: { title: portfolio.title, introduction: portfolio.introduction, business_name: account.business.name,
+        cover_image: cover, items: [{ name: product.name, description: product.description, category: product.category,
+          craft_type: product.craft_type, image: cover }] },
+    });
     if (url.pathname === "/me/export-consultant/query") {
       const input = await request.json() as ConsultantQuery;
       expect(input.target_jurisdiction).toBe("GB");
@@ -70,10 +86,22 @@ async function controlledServices(page: Page, next: NextFixture) {
       expect(input).toEqual({ expected_business_revision: 3, expected_product_revision: state.revision, target_jurisdiction: "GB" });
       return Response.json(assessment(input, productId, true));
     }
-    const current = { ...fixtureProduct, revision: state.revision, status: state.archived ? "archived" : fixtureProduct.status };
+    if (capture && url.pathname === `/me${productPath}/ai-analyses/${analysisId}`) return Response.json(analysis);
+    if (capture && url.pathname === `/me${productPath}/ai-embeddings`) return Response.json(missing);
+    const image = product.images.find(({ id }) => url.pathname === `/me${productPath}/images/${id}`);
+    if (capture && image) {
+      const bytes = await readFile("public/images/brand/" + studyPhotos[image.position]);
+      return new Response(bytes, { headers: { "content-type": "image/webp", "content-length": String(bytes.length) } });
+    }
+    const current = { ...fixtureProduct, ...(capture ? { images: product.images, primary_image: photo,
+      description: "A fictional cotton batik accessory with warm earth tones and a wax-resist finish.",
+      currency: "LKR", selling_price: "5400.00", production_cost: "3100.00", minimum_order_quantity: 1 } : {}),
+      revision: state.revision, status: state.archived ? "archived" : capture ? "active" : fixtureProduct.status };
     if (url.pathname === "/me/products") {
       const query = url.searchParams.get("q")?.toLocaleLowerCase();
-      const items = [current, alternate].filter((row) => row.status !== "archived" && (!query || row.name.toLocaleLowerCase().includes(query)))
+      const status = capture ? url.searchParams.get("status") : null;
+      const items = [current, alternate].filter((row) => (status && status !== "current" ? row.status === status : row.status !== "archived") &&
+        (!query || row.name.toLocaleLowerCase().includes(query)))
         .map(({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }) =>
           ({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }));
       return Response.json({ items, next_cursor: null });
@@ -82,7 +110,7 @@ async function controlledServices(page: Page, next: NextFixture) {
     if (url.pathname === "/me/products/" + secondId) return Response.json(alternate);
     if (/^\/me\/products\/[^/]+$/.test(url.pathname)) return new Response(null, { status: 404 });
     const route = url.pathname.match(/^\/me\/products\/([^/]+)\/market-intelligence\/([^/]+)$/);
-    if (!route || !Object.hasOwn(operations, route[2])) return undefined;
+    if (!route || !Object.hasOwn(operations, route[2])) return capture ? new Response(null, { status: 404 }) : undefined;
     const [, id, name] = route as unknown as [string, string, Operation];
     expect(request.method).toBe(operations[name].method);
     const input = (name === "availability" ? { ...Object.fromEntries(url.searchParams), expected_revision: Number(url.searchParams.get("expected_revision")) }
@@ -372,4 +400,199 @@ test("recovers from outage and revision conflict, then resets scope on product c
   await expect(page.getByRole("combobox", { name: t.marketLabel })).toHaveValue("GBR");
   await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toHaveValue("observed");
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+});
+
+test("verifies the redesigned application workspaces with fictional data", async ({ page, next }) => {
+  test.setTimeout(180_000);
+  const { calls, state } = await controlledServices(page, next, true);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error" && /hydration|hydrated/i.test(entry.text())) errors.push(entry.text());
+  });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  async function capture(name: string, fullPage = true) {
+    await page.evaluate(async (includeOffscreen) => {
+      window.scrollTo(0, 0);
+      await document.fonts.ready;
+      for (const image of document.images) {
+        if (includeOffscreen) image.scrollIntoView({ block: "nearest" });
+        if (includeOffscreen || image.getBoundingClientRect().top < innerHeight) await image.decode().catch(() => undefined);
+      }
+      window.scrollTo(0, 0);
+    }, fullPage);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(page.viewportSize()!.width);
+    if (process.env.CEYLON_WORKSPACE_CAPTURE === "1") {
+      await page.screenshot({ path: `../docs/architecture/assets/phase-12-6c-workspace-redesign/${name}.png`,
+        animations: "disabled", fullPage, style: "nextjs-portal { visibility: hidden; }" });
+    }
+  }
+
+  const dashboard = `/dashboard?productId=${productId}&destination=GBR`;
+  await page.goto(dashboard);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Welcome, Fixture artisan");
+  await expect(main.getByText(en.Dashboard.portfolio.draft)).toBeVisible();
+  await expect(page.locator("#workspace-sidebar [aria-current=page]")).toHaveText(en.Workspace.overview);
+  const band = main.locator(".workspace-band");
+  await expect(band).toHaveCSS("background-color", "rgb(16, 36, 59)");
+  await expect(band).toHaveCSS("color", "rgb(248, 243, 231)");
+  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(246, 241, 231)");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: en.Accessibility.skip })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(main).toBeFocused();
+  await main.blur();
+  await capture("01-dashboard-light");
+
+  await appearance(page, "dark");
+  await expect(band).toHaveCSS("background-color", "rgb(20, 42, 65)");
+  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(16, 24, 32)");
+  await capture("02-dashboard-dark");
+
+  await appearance(page, "light");
+  await page.setViewportSize({ width: 375, height: 850 });
+  const menu = page.getByRole("button", { name: en.Navigation.open });
+  await menu.press("Enter");
+  const drawer = page.getByRole("dialog", { name: en.Workspace.navigation });
+  await expect(drawer).toBeVisible();
+  expect(await drawer.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration))).toBeLessThanOrEqual(0.001);
+  await capture("03-dashboard-mobile-navigation", false);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.getByRole("navigation", { name: en.Workspace.navigation }).getByRole("link", { name: en.Workspace.products }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(en.Products.title);
+  await expect(main.getByRole("link", { name: product.name })).toBeVisible();
+  await expect.poll(() => main.locator("img").first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await capture("04-product-catalogue");
+  await main.getByRole("link", { name: product.name }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(product.name);
+  await expect.poll(() => main.locator("img").first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await capture("05-product-details");
+
+  await page.goto(`${productPath}/studio?analysis=${analysisId}`);
+  await expect(main.getByRole("heading", { name: en.ProductStudio.reviewTitle })).toBeVisible();
+  await expect(main.getByText(en.ProductStudio.embeddingStatus, { exact: true })).toBeVisible();
+  await capture("06-ai-product-studio");
+
+  await page.goto("/portfolio");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Fictional textile collection");
+  await expect(main.getByRole("heading", { name: en.Publication.status })).toBeVisible();
+  await capture("07-digital-portfolio");
+  await main.getByRole("link", { name: en.Publication.review }).click();
+  await expect(page).toHaveURL("/portfolio/preview");
+  await main.getByRole("button", { name: en.Publication.approve }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto(`${marketPath}?destination=GBR`);
+  await expect(main.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  await expect(main.getByRole("table", { name: t.tradeContext.imports })).toBeVisible();
+  expect(calls.at(-1)?.scope.evidence_mode).toBe("observed");
+  await capture("08-market-intelligence");
+  await main.getByRole("button", { name: t.exploreDemo }).click();
+  await expect(main.getByText(t.fictionalNotice)).toBeVisible();
+  await main.getByRole("tab", { name: t.tabs.pricing }).click();
+  await main.getByRole("button", { name: t.checkPrices }).click();
+  await expect(main.getByText(t.fiveNumbers)).toBeVisible();
+  await main.getByRole("combobox", { name: t.codes.production, exact: true }).selectOption("known");
+  await main.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes.production) }).fill("100.00");
+  for (const component of ["packaging", "seller_shipping", "fixed_fees", "other"] as const) {
+    await main.getByRole("combobox", { name: t.codes[component], exact: true }).selectOption("not_applicable");
+  }
+  await main.getByRole("textbox", { name: t.fee }).fill("0");
+  await main.getByRole("button", { name: t.calculate }).click();
+  await expect(main.getByText(t.breakEven, { exact: true })).toBeVisible();
+  await capture("09-pricing-intelligence");
+  await appearance(page, "dark");
+  const distribution = main.locator("figure").filter({ hasText: t.fiveNumbers });
+  await expect(distribution.locator("svg")).toHaveCSS("color", "rgb(171, 202, 241)");
+  await expect(main.getByRole("combobox", { name: t.modeLabel })).toHaveCSS("background-color", "rgb(19, 31, 43)");
+  await appearance(page, "light");
+
+  const consult = en.ExportConsultant;
+  await main.getByRole("link", { name: consult.productEntry }).click();
+  await main.getByRole("button", { name: consult.context.attach }).click();
+  await main.getByRole("combobox", { name: consult.context.target }).selectOption("GB");
+  await main.getByRole("button", { name: consult.suggestions.labelling, exact: true }).click();
+  await main.getByRole("button", { name: consult.composer.submit }).click();
+  await expect(main.getByRole("heading", { name: consult.result.outside.title })).toBeVisible();
+  await capture("10-export-consultant");
+
+  const ready = en.ExportReadiness;
+  await main.getByRole("link", { name: consult.context.readiness }).click();
+  await main.getByRole("button", { name: "Use suggested destination: United Kingdom" }).click();
+  await main.getByRole("button", { name: ready.assess }).click();
+  await expect(main.getByRole("meter", { name: ready.coverage })).toBeVisible();
+  await main.locator("#readiness-breakdown + div summary").first().press("Enter");
+  await capture("11-export-readiness");
+
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "සිංහල" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "si");
+  await page.setViewportSize({ width: 768, height: 1000 });
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(si.ExportReadiness.title);
+  await capture("12-workspace-sinhala-tablet");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Noto Sans Sinhala/);
+
+  await page.getByRole("button", { name: si.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ta");
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto(dashboard);
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Fixture artisan");
+  await expect(main.getByRole("heading", { name: ta.Dashboard.next })).toBeVisible();
+  await capture("13-dashboard-tamil-mobile");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Noto Sans Tamil/);
+
+  await page.goto(`${marketPath}?destination=GBR`);
+  await expect(main.getByRole("table", { name: ta.MarketIntelligence.tradeContext.imports })).toBeVisible();
+  await capture("14-market-intelligence-mobile");
+
+  const mobileMenu = page.getByRole("button", { name: ta.Navigation.open });
+  const mobileDrawer = page.getByRole("dialog", { name: ta.Workspace.navigation });
+  await mobileMenu.press("Enter");
+  await mobileDrawer.getByRole("link", { name: ta.Workspace.settings, exact: true }).press("Enter");
+  await expect(page).toHaveURL("/settings");
+  await expect(mobileDrawer).toBeHidden();
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(ta.Settings.title);
+  await mobileMenu.press("Enter");
+  await expect(mobileDrawer.getByRole("link", { name: ta.Workspace.settings, exact: true })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(mobileMenu).toBeFocused();
+
+  const root = page.locator("html");
+  const dark = main.getByRole("radio", { name: ta.Appearance.dark, exact: true });
+  await expect(dark).toBeEnabled();
+  await dark.press("Space");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(root).toHaveAttribute("lang", "ta");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(dark).toBeChecked();
+  const system = main.getByRole("radio", { name: ta.Appearance.system, exact: true });
+  await expect(system).toBeEnabled();
+  await system.press("Space");
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await expect(root).toHaveAttribute("data-theme", "dark");
+
+  await main.getByRole("link", { name: ta.Settings.editor, exact: true }).click();
+  await expect(page).toHaveURL("/settings/business");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(ta.Settings.editor);
+  await expect(main.getByRole("textbox", { name: ta.Onboarding.fields.name, exact: false })).toHaveValue("Fictional atelier");
+  await page.goto("/products/new");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(ta.ProductEditor.add);
+  await page.goto("/account");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(ta.Account.title);
+  state.onboarding = true;
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL("/onboarding");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(ta.Onboarding.title);
+  expect(errors).toEqual([]);
 });

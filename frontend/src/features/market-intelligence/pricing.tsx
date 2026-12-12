@@ -91,7 +91,7 @@ export function CostForm({ product, calculate, calculation, retry }: {
       <Button type="submit" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={calculation.pending}>{t("calculate")}</Button>
     </form>
     <AnalysisStatus {...calculation} result={Boolean(cost)} retry={retry} />
-    {cost && <div className="space-y-3 border-t pt-4">
+    {cost && <div className="space-y-3 rounded-md border bg-secondary p-4 text-secondary-foreground">
       <dl className="grid gap-3 min-[400px]:grid-cols-2">
         {[[t("costTotal"), cost.cost_total], [t("breakEven"), cost.break_even_price],
           [cost.target_kind ? code(cost.target_kind) : t("targetPrice"), cost.target_price]].map(([name, value]) =>
@@ -126,15 +126,15 @@ export function FiveNumberSummary({ summary }: { summary: Summary }) {
   const spread = numbers[4] - numbers[0];
   const [minimum, lower, median, upper, maximum] = numbers.map((value) =>
     spread === BigInt(0) ? 200 : 16 + Number((value - numbers[0]) * BigInt(36_800) / spread) / 100);
-  return <figure className="space-y-3">
+  return <figure className="@container space-y-3 rounded-md border p-3 sm:p-4">
     <figcaption className="text-sm font-medium">{t("fiveNumbers")}</figcaption>
-    <svg aria-hidden="true" viewBox="0 0 400 50" className="w-full text-primary">
+    <svg aria-hidden="true" viewBox="0 0 400 50" className="w-full text-chart-1">
       <line x1={minimum} x2={maximum} y1="25" y2="25" stroke="currentColor" strokeWidth="2" />
       <rect x={lower} y="13" width={upper - lower} height="24" rx="2" fill="var(--secondary)" stroke="currentColor" />
       {[minimum, median, maximum].map((x, index) =>
         <line key={index} x1={x} x2={x} y1={index === 1 ? 11 : 17} y2={index === 1 ? 39 : 33} stroke="currentColor" strokeWidth="2" />)}
     </svg>
-    <dl className="grid grid-cols-2 gap-3">
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 @xs:grid-cols-3 @lg:grid-cols-5">
       {quartiles.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{t("statistics." + key)}</dt>
         <dd className="text-sm font-semibold tabular-nums">{formatMoney(summary[key], summary.currency, locale)}</dd></div>)}
     </dl>

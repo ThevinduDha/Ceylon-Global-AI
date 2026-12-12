@@ -26,19 +26,19 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
     : result.kind === "error" ? problem?.key ?? "malformed" : result.kind;
   const Icon = result.kind === "pending" ? LoaderCircle : key === "clarification" ? CircleHelp : key === "initial" ? ClipboardList : FileSearch;
   const needsDestination = given?.clarification.some((code) => code === "TARGET_JURISDICTION_REQUIRED" || code === "CONFIRM_TARGET_JURISDICTION");
-  return <section aria-labelledby="consultation-result" className="min-w-0 rounded-lg border bg-card p-5 sm:p-6">
-    <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+  return <section aria-labelledby="consultation-result" className="workspace-panel">
+    <div className="flex items-center gap-2 rounded-t-md border-b bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground sm:px-5">
       <Icon aria-hidden="true" className={result.kind === "pending" ? "size-4 shrink-0 motion-safe:animate-spin" : "size-4 shrink-0"} />
       {t("result.label")}
     </div>
-    {"question" in result && <div className="mt-4 rounded-md border-s-2 border-accent bg-muted/55 px-4 py-3">
+    {"question" in result && <div className="ms-auto mt-4 me-4 w-fit max-w-[calc(100%-2rem)] rounded-md bg-secondary px-4 py-3 text-secondary-foreground sm:me-5">
       <p className="text-xs font-semibold text-muted-foreground">{t("result.question")}</p>
       <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm/relaxed wrap-anywhere" dir="auto">{result.question}</p>
     </div>}
-    <div lang={language} className="mt-3 space-y-3">
+    <div lang={language} className="space-y-3 p-4 sm:p-5">
       <div role="status" aria-atomic="true">
         <h2 ref={heading} id="consultation-result" tabIndex={-1}
-          className={(language && language !== "en" ? "font-semibold" : "atelier-display") + " rounded-sm text-xl/snug focus-visible:outline-2 focus-visible:outline-ring"}>
+          className="rounded-sm text-lg/snug font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           {localized(`result.${key}.title`)}
         </h2>
         <p className="mt-1 max-w-prose text-sm/relaxed text-muted-foreground">{localized(`result.${key}.body`)}</p>

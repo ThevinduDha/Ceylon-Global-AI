@@ -21,10 +21,11 @@ export function useReadinessFormat() {
   };
 }
 
-function Indicator({ value, coverage = false }: { value: number | null; coverage?: boolean }) {
+function Indicator({ value, coverage, label, formatted }: { value: number | null; coverage: boolean; label: string; formatted: string }) {
   if (value === null) return null;
-  return <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-    <div className={coverage ? "h-full rounded-full bg-accent" : "h-full rounded-full bg-primary"} style={{ width: `${value / 100}%` }} />
+  return <div className={"mt-3 h-2 overflow-hidden rounded-full " + (coverage ? "bg-muted" : "bg-white/20")}
+    role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value / 100} aria-valuetext={formatted}>
+    <div className={coverage ? "h-full rounded-full bg-chart-1" : "h-full rounded-full bg-accent"} style={{ width: `${value / 100}%` }} />
   </div>;
 }
 
@@ -32,14 +33,18 @@ function Metric({ kind, measure }: { kind: "score" | "coverage"; measure: Measur
   const t = useTranslations("ExportReadiness");
   const { percent } = useReadinessFormat();
   const value = kind === "score" ? measure.score_bp : measure.coverage_bp;
-  return <div className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
-    <dt className="text-sm font-semibold text-muted-foreground">{t(kind)}</dt>
-    <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className={`atelier-display ${value === null ? "text-xl" : "text-3xl"} leading-tight tabular-nums text-foreground`}>{value === null ? t(`readinessStatus.${measure.status}`) : percent(value)}</span>
-      {kind === "score" && value !== null && <span className="text-xs font-medium text-muted-foreground">{t(`readinessStatus.${measure.status}`)}</span>}
+  const isScore = kind === "score";
+  const formatted = value === null ? t(`readinessStatus.${measure.status}`) : percent(value);
+  return <div className={(isScore ? "workspace-band" : "workspace-panel") + " min-w-0 p-4 sm:p-5"}>
+    <dt className="text-sm font-semibold">{t(kind)}</dt>
+    <dd className="mt-1">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className={`${value === null ? "text-xl" : "text-3xl"} font-semibold tabular-nums`}>{formatted}</span>
+        {isScore && value !== null && <span className="text-xs font-medium">{t(`readinessStatus.${measure.status}`)}</span>}
+      </div>
+      <Indicator value={value} coverage={!isScore} label={t(kind)} formatted={formatted} />
+      <p className="mt-2 text-sm leading-relaxed">{t(isScore ? "scoreNote" : "coverageNote")}</p>
     </dd>
-    <Indicator value={value} coverage={kind === "coverage"} />
-    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(kind === "score" ? "scoreNote" : "coverageNote")}</p>
   </div>;
 }
 
@@ -85,7 +90,7 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
   const { country } = useReadinessFormat();
   return <section aria-labelledby="readiness-market" className="space-y-3">
     <h2 id="readiness-market" className="atelier-display flex items-center gap-2 text-xl"><ClipboardList className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("marketHeading")}</h2>
-    <div className="space-y-2 border border-s-2 border-s-accent bg-card px-4 py-4">
+    <div className="workspace-panel space-y-2 border-s-[3px] border-s-accent p-4">
       <p className="font-semibold">{market ? `${country(market.jurisdiction)} · ${t(`marketStatus.${market.status}`)}` : t("marketNotSelected")}</p>
       {market?.reasons.map((reason) => <p key={reason} className="text-sm leading-relaxed text-muted-foreground">{t(`marketReason.${reason}`)}</p>)}
       <p className="text-sm leading-relaxed text-muted-foreground">{t("marketLimit")}</p>

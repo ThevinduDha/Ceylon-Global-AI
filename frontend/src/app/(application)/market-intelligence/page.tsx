@@ -8,6 +8,7 @@ import { normalizeProductQuery, productQueryString, type ProductSearchParams } f
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProductAccess, loadProducts } from "@/features/products/server/product-read";
+import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
 
 const href = "/market-intelligence";
 
@@ -28,10 +29,7 @@ export default async function MarketProductsPage({ searchParams }: { searchParam
   const result = access.kind === "ready" ? await loadProducts(access.token, query) : null;
   if (result?.kind === "redirect") redirect(result.to);
   return <ProductWorkspace active="markets" name={access.kind === "ready" ? access.name : undefined}>
-    <header className="space-y-2 border-s-2 border-accent ps-4">
-      <h1 className="atelier-display text-3xl/tight sm:text-4xl">{t("title")}</h1>
-      <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("selectProduct")}</p>
-    </header>
+    <WorkspacePageHeading title={t("title")} description={t("selectProduct")} />
     {result?.kind === "ready" ? <section aria-label={t("productLabel")} className="max-w-3xl space-y-4">
       <form action={href} className="flex flex-wrap items-end gap-2">
         <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium">

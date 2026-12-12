@@ -26,7 +26,7 @@ const views = [
 ] as const;
 type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
-const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal";
+const actionStyle = "h-auto min-h-11 max-w-full py-2 whitespace-normal";
 
 export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel, readinessLabel, initialView }: {
   initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[]; consultantLabel: string;
@@ -76,15 +76,15 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
   }
 
   return <div className="space-y-5 sm:space-y-6">
-    <header className="space-y-2">
+    <header className="workspace-heading space-y-1">
       <nav aria-label={t("breadcrumb")} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("catalogue")}</Link>
         <span aria-hidden="true">/</span>
         <Link href={productPath + destinationQuery(destinationChosen ? target : undefined)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
       </nav>
-      <div className="space-y-2 border-s-2 border-accent ps-4">
-        <h1 className="atelier-display text-[clamp(1.8rem,4vw,3rem)]/tight">{t("title")}</h1>
-        <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("description")}</p>
+      <div className="space-y-2">
+        <h1 className="workspace-title">{t("title")}</h1>
+        <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
         <div className="flex flex-wrap gap-2">
           <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
             className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
@@ -93,12 +93,12 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
         </div>
       </div>
     </header>
-    <section aria-label={t("context")} className="grid items-start gap-4 rounded-md border bg-card p-4 sm:p-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="grid min-w-0 gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
+    <section aria-label={t("context")} className="workspace-panel grid items-start gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-md bg-secondary p-3 text-secondary-foreground sm:grid-cols-[5rem_minmax(0,1fr)]">
         <ProductPhoto key={product.primary_image?.id} decorative={!product.primary_image}
           src={product.primary_image ? productImageHref(product.id, product.primary_image.id) : undefined}
           alt={product.primary_image?.alt_text || product.name} unavailable="" sizes="80px"
-          className="size-20 rounded-sm" />
+          className="size-16 rounded-sm sm:size-20" />
         <div className="min-w-0 space-y-1.5">
           <h2 className={heading + " wrap-anywhere"}>{product.name}</h2>
           <p className="text-sm text-muted-foreground">{products("categories." + product.category)} · {products("crafts." + product.craft_type)}</p>
@@ -157,11 +157,11 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
     </section>
     {selectingProduct && <p role="status" className="text-sm text-muted-foreground">{t("loadingProduct")}</p>}
     {mode === "synthetic_demo" && <p role="status" className="rounded-sm border-s-2 border-accent bg-secondary px-3 py-2 text-sm text-secondary-foreground">{t("fictionalNotice")}</p>}
-    <div role="tablist" aria-label={t("analyticalViews")} className="grid grid-cols-2 gap-1 border-b sm:flex sm:flex-wrap">
+    <div role="tablist" aria-label={t("analyticalViews")} className="workspace-panel grid grid-cols-2 gap-1 p-1 sm:flex sm:flex-wrap">
       {views.map(({ id, icon: Icon }, index) => <button key={id} ref={(node) => { tabRefs.current[index] = node; }}
         type="button" role="tab" id={"market-tab-" + id} aria-selected={id === view} aria-controls={"market-panel-" + id}
         tabIndex={id === view ? 0 : -1} onClick={() => setView(id)} onKeyDown={(event) => navigateTab(event, index)}
-        className="flex min-h-11 min-w-0 items-center gap-2 rounded-t-sm border-b-2 border-transparent px-2 py-2 text-start text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-primary motion-safe:transition-colors sm:px-3">
+        className="flex min-h-11 min-w-0 items-center gap-2 rounded-sm border-b-2 border-transparent px-2 py-2 text-start text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:bg-secondary aria-selected:text-secondary-foreground motion-safe:transition-colors sm:px-3">
         <Icon aria-hidden="true" className="size-4 shrink-0" />{t("tabs." + id)}
       </button>)}
     </div>

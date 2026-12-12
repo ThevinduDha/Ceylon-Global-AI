@@ -100,7 +100,7 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
   }
 
   return <section aria-labelledby="publication-title" aria-busy={state.busy}
-    className="grid min-w-0 gap-4 border-b border-s-2 border-s-accent bg-card px-4 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    className="workspace-panel grid gap-4 border-s-[3px] border-s-accent p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
     <div className="min-w-0 space-y-1">
       <h2 id="publication-title" className="atelier-display text-2xl">{t("status")}</h2>
       <p className="text-sm font-semibold text-primary">

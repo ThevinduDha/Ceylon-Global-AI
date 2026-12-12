@@ -31,11 +31,11 @@ function DetailsPanel({ title, fields }: {
 }) {
   const t = useTranslations("Products");
   return (
-    <section className="min-w-0 border-t pt-4">
+    <section className="workspace-panel p-4">
       <h2 className="mb-3.5 text-lg font-medium">{title}</h2>
-      <dl className="space-y-2.5">
+      <dl className="divide-y">
         {fields.map(({ label, value }) => (
-          <div key={label} className="grid gap-x-3 gap-y-0.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]">
+          <div key={label} className="grid gap-x-3 gap-y-0.5 py-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="min-w-0 text-sm font-medium wrap-anywhere">{value ?? <span className="font-normal text-muted-foreground">{t("notRecorded")}</span>}</dd>
           </div>
@@ -70,7 +70,7 @@ export function ProductDetails({ product, backHref, actions, destination }: { pr
               <span>{t(`categories.${product.category}`)}</span><span aria-hidden="true">/</span>
               <span>{t(`crafts.${product.craft_type}`)}</span>
             </div>
-            <h1 className="atelier-display text-[clamp(1.9rem,4vw,2.6rem)]/tight font-semibold wrap-anywhere">{product.name}</h1>
+            <h1 className="workspace-title atelier-display" dir="auto">{product.name}</h1>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <ProductStatus status={product.status} />
               {product.selling_price !== null && <p className="border-s ps-4 text-lg font-medium tabular-nums">

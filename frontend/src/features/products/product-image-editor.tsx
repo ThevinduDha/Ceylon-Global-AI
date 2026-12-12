@@ -186,7 +186,7 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
   }
 
   return <section id="product-images" tabIndex={-1} aria-labelledby="image-editor-heading" aria-busy={busy}
-    className="min-w-0 scroll-mt-6 space-y-5 border-t pt-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+    className="workspace-panel scroll-mt-6 space-y-5 p-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:p-6">
     <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
       <div className="min-w-0">
         <h2 ref={section} tabIndex={-1} id="image-editor-heading" className="text-xl font-medium">{t("images")}</h2>
@@ -201,7 +201,7 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
     {product.images.length > 0 && <ul className="grid min-w-0 gap-x-4 gap-y-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(14rem,29%)),1fr))]">
       {product.images.map((image, index) => {
         const number = index + 1;
-        return <li key={image.id} className="min-w-0 space-y-2 border-b pb-3">
+        return <li key={image.id} className="min-w-0 space-y-2 rounded-md border p-2.5">
           <ProductPhoto src={productImageHref(product.id, image.id)} alt={image.alt_text ?? products("photo", { name: product.name, number })}
             unavailable={products("imageUnavailable")} fit="contain" sizes="(min-width: 768px) 256px, 100vw" className="aspect-[4/3] rounded-md ring-1 ring-inset ring-border" />
           <p className="flex items-center gap-2 text-sm font-medium">

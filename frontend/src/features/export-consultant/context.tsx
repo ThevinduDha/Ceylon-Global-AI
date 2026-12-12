@@ -12,7 +12,7 @@ import type { ConsultantProduct, ProductContextResult } from "./product-context"
 import { refreshConsultantProduct, searchConsultantProducts } from "./server/product-actions";
 
 export type ResponseLanguage = Locale | "";
-export const consultantField = "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+export const consultantField = "min-h-11 w-full min-w-0 rounded-md border border-input bg-field px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function ConsultationContext({ context, attached, blocked, change, locale, setLocale, target, setTarget, suggestedTarget }: {
   context: ProductContextResult; blocked: boolean; change: (context: ProductContextResult) => void;

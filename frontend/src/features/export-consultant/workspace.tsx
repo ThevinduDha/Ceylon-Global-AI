@@ -78,18 +78,18 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
   }
 
   return <div className="space-y-5 sm:space-y-6">
-    <header className="space-y-4 border-s-2 border-accent ps-4 sm:ps-6">
-      <div className="flex items-center gap-2 text-sm font-semibold text-primary"><Earth aria-hidden="true" className="size-4 shrink-0" />{t("scope")}</div>
-      <h1 className="atelier-display text-3xl/tight wrap-anywhere sm:text-4xl/tight">{t("title")}</h1>
-      <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("intro")}</p>
+    <header className="workspace-heading space-y-2">
+      <h1 className="workspace-title">{t("title")}</h1>
+      <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("intro")}</p>
+      <p className="flex items-center gap-2 text-xs/relaxed font-medium text-primary"><Earth aria-hidden="true" className="size-4 shrink-0" />{t("scope")}</p>
     </header>
-    <div className="flex items-start gap-3 rounded-md border border-accent/70 bg-secondary px-4 py-3 text-sm/relaxed text-secondary-foreground sm:px-5">
+    <div className="flex items-start gap-3 rounded-md border-s-[3px] border-accent bg-secondary px-4 py-3 text-sm/relaxed text-secondary-foreground sm:px-5">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><p>{t("capability")}</p>
     </div>
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
-        <section ref={controls} className="min-w-0 rounded-lg border bg-card p-5 sm:p-6" aria-labelledby="consultation-composer">
-          <h2 id="consultation-composer" className="atelier-display text-2xl/snug">{t("composer.title")}</h2>
+        <section ref={controls} className="workspace-panel p-4 sm:p-5" aria-labelledby="consultation-composer">
+          <h2 id="consultation-composer" className="text-lg/snug font-semibold">{t("composer.title")}</h2>
           <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
             <label htmlFor="consultation-question" className="block text-sm font-semibold">{t("composer.label")}</label>
             <textarea id="consultation-question" ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)}
@@ -125,8 +125,8 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
           className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
           {t("context.readiness")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
         </Link>}
-        <section aria-labelledby="consultation-suggestions" className="min-w-0 rounded-lg border bg-card p-5">
-          <h2 id="consultation-suggestions" className="atelier-display text-xl/snug">{t("suggestions.title")}</h2>
+        <section aria-labelledby="consultation-suggestions" className="workspace-panel p-4 sm:p-5">
+          <h2 id="consultation-suggestions" className="text-lg/snug font-semibold">{t("suggestions.title")}</h2>
           <ul className="mt-3 divide-y">
             {suggestions.map((key) => <li key={key}><button type="button" onClick={() => fill(t(`suggestions.${key}`))}
               className="motion-control flex min-h-11 w-full items-start justify-between gap-3 rounded-sm px-1 py-3 text-start text-sm/relaxed wrap-anywhere hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">

@@ -52,7 +52,7 @@ function JobStatus({ studio }: { studio: StudioState }) {
 function Intelligence({ studio }: { studio: StudioState }) {
   const t = useTranslations("ProductStudio");
   const status = studio.pending === "embed" ? "generating" : studio.maskedStatus ? "unavailable" : studio.embeddings?.status ?? "unavailable";
-  return <section aria-labelledby="studio-intelligence" className="space-y-4 border-t pt-6">
+  return <section aria-labelledby="studio-intelligence" className="workspace-panel space-y-4 p-4 sm:p-5">
     <div className="space-y-1.5">
       <h2 id="studio-intelligence" className="atelier-display text-2xl/tight font-semibold">{t("intelligenceTitle")}</h2>
       <p className="text-sm/relaxed text-muted-foreground">{t("intelligenceHelp")}</p>
@@ -99,7 +99,7 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
   const manageImages = journey.editor + "#product-images";
 
   return <>
-    <header className="space-y-4 border-b pb-6">
+    <header className="workspace-heading space-y-2">
       <Link href={journey.detail} prefetch={false} className={link}>
         <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />{t("backToProduct")}
       </Link>
@@ -110,12 +110,12 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
           <ProductStatus status={detail.status} />
           <span className="text-muted-foreground">{t("revision", { revision: number.format(detail.revision) })}</span>
         </div>
-        <h1 className="atelier-display text-[clamp(1.9rem,4vw,3rem)]/tight font-semibold">{t("title")}</h1>
+        <h1 className="workspace-title">{t("title")}</h1>
       </div>
     </header>
     <div className="@container">
-      <div className="grid min-w-0 items-start gap-8 @3xl:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] @3xl:gap-9 @6xl:gap-12">
-        <section aria-labelledby="studio-photo" className="min-w-0 space-y-4">
+      <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,9fr)_minmax(0,13fr)] @3xl:gap-6">
+        <section aria-labelledby="studio-photo" className="workspace-panel space-y-4 p-4 @3xl:sticky @3xl:top-4 sm:p-5">
           <div className="space-y-1.5">
             <h2 id="studio-photo" className="atelier-display text-2xl/tight font-semibold">{t("photoTitle")}</h2>
             <p className="text-sm/relaxed text-muted-foreground">{t(studio.selected ? "photoHelp" : "photoEmptyHelp")}</p>
@@ -136,8 +136,8 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
               </Link>}
             </div>} />
         </section>
-        <div className="min-w-0 space-y-7">
-          <section aria-labelledby="studio-analysis" className="space-y-4">
+        <div className="min-w-0 space-y-5">
+          <section aria-labelledby="studio-analysis" className="workspace-panel space-y-4 p-4 sm:p-5">
             <div className="space-y-2 border-s-2 border-accent ps-4">
               <h2 id="studio-analysis" className="atelier-display text-2xl/tight font-semibold">{t("analysisTitle")}</h2>
               <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("disclosure")}</p>

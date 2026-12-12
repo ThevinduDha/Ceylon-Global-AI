@@ -32,7 +32,7 @@ export default async function SettingsPage() {
     <SettingsFrame name={account.profile.full_name}>
       <WorkspacePageHeading title={t("title")} description={t("description")} />
       <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
-        <section aria-labelledby="business-settings" className="space-y-3 rounded-xl border border-s-2 border-s-accent bg-card p-4 sm:p-6">
+        <section aria-labelledby="business-settings" className="workspace-panel space-y-3 border-s-[3px] border-s-accent p-4 sm:p-6">
           <h2 id="business-settings" className="flex items-start gap-2 text-lg font-semibold">
             <BriefcaseBusiness aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> {t("business")}
           </h2>
@@ -44,7 +44,7 @@ export default async function SettingsPage() {
             <ArrowRight aria-hidden="true" />
           </Link>
         </section>
-        <section aria-labelledby="account-settings" className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+        <section aria-labelledby="account-settings" className="workspace-panel space-y-3 p-4 sm:p-6">
           <h2 id="account-settings" className="flex items-start gap-2 text-lg font-semibold">
             <UserRound aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> {t("account")}
           </h2>
@@ -56,7 +56,7 @@ export default async function SettingsPage() {
             {t("openAccount")}
           </Link>
         </section>
-        <section aria-labelledby="preference-settings" className="space-y-4 rounded-xl border bg-card p-4 sm:p-6 lg:col-span-2">
+        <section aria-labelledby="preference-settings" className="workspace-panel space-y-4 p-4 sm:p-6 lg:col-span-2">
           <h2 id="preference-settings" className="text-lg font-semibold">{t("preferences")}</h2>
           <div className="flex flex-wrap items-center gap-2 border-b pb-3">
             <p className="text-sm font-medium">{navigation("language")}</p>
