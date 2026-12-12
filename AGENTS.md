@@ -11,7 +11,7 @@ Ceylon Global AI is a competition project building a premium AI-powered SaaS pla
 | Area | Current tooling and planned use |
 | --- | --- |
 | Frontend | Next.js App Router, React, strict TypeScript, Tailwind CSS, shadcn/ui, Lucide React, ESLint, React Hook Form, Zod, and Recharts are installed. Vitest and React Testing Library cover units and components, and Playwright covers Chromium browser behavior. |
-| Backend | Python 3.10.6, FastAPI, Uvicorn, Pydantic, Pydantic Settings, Ruff, and Pytest are available. |
+| Backend | CPython 3.14.11, FastAPI, Uvicorn, Pydantic, Pydantic Settings, Ruff, and Pytest are available. |
 | Database and services | Supabase Auth and PostgreSQL are the approved identity and data services. The local provider behavior, profile schema and restricted profile database access have been verified. Application authentication integration is pending. See the roadmap for proposed Storage and retrieval additions. |
 | Development | VS Code, Codex, Git, GitHub and PowerShell on Windows. Use `npm.cmd` and the backend virtual environment's Python executable. |
 
@@ -100,20 +100,20 @@ npm.cmd run test:e2e:ui
 
 Build before running Playwright. Run the watch and UI commands separately as needed. See the [testing strategy](docs/architecture/testing-strategy.md) for test directories and smoke checks, and the [CI guide](docs/deployment/ci-workflow.md) for pull request checks.
 
-From `backend/`, using the existing virtual environment:
+From `backend/`, using the Python 3.14.11 virtual environment described in the [backend setup guide](backend/README.md):
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe -m pytest
+.\.venv314\Scripts\python.exe -m scripts.run_local_api
+.\.venv314\Scripts\python.exe -m pip check
+.\.venv314\Scripts\python.exe -m ruff check .
+.\.venv314\Scripts\python.exe -m ruff format --check .
+.\.venv314\Scripts\python.exe -m pytest
 ```
 
 For a requested read-only live Supabase check, configure the environment as documented and run from `backend/`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.check_supabase
+.\.venv314\Scripts\python.exe -m scripts.check_supabase
 ```
 
 The default check covers API reachability and publishable-key acceptance. Keep live checks separate from automated tests and CI. Database verification needs a separate approved query as explained in the [local configuration guide](docs/deployment/supabase-local.md). See the [backend README](backend/README.md) for setup and endpoint details.

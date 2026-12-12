@@ -22,7 +22,7 @@ PACKAGES = {
     "transformers": "4.57.6",
     "huggingface-hub": "0.36.2",
     "safetensors": "0.7.0",
-    "pillow": "12.3.0",
+    "pillow": "13.0.0",
 }
 
 
