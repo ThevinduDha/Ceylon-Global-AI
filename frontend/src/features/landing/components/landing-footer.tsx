@@ -10,8 +10,8 @@ export async function LandingFooter() {
   const [t, nav] = await Promise.all([getTranslations("Landing.footer"), getTranslations("Navigation")]);
 
   return (
-    <footer className="border-t bg-card">
-      <Container className="@container/footer max-w-[90rem] py-9 sm:py-12">
+    <footer className="border-t border-t-accent bg-card">
+      <Container className="@container/footer max-w-[90rem] px-5 py-9 sm:py-12 lg:px-12 xl:px-16">
         <div className="grid gap-x-10 gap-y-6 @min-[36rem]/footer:grid-cols-[minmax(0,1fr)_auto_auto] @min-[68rem]/footer:gap-x-20">
           <div>
             <a href="#home" aria-label={nav("brandHome")} className="inline-flex min-h-11 items-center rounded-md"><BrandLogo editorial /></a>

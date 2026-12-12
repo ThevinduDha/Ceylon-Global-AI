@@ -80,7 +80,7 @@ Use one art direction across the public site and promotional materials. Build ea
 
 | Surface | Photography direction |
 | --- | --- |
-| Landing hero and slideshow | Lead with a finished Sri Lankan craft collection. Follow with the maker, technology, international markets and export presentation. |
+| Landing hero and slideshow | Use the five cinematic heritage, coastline, craft, trade and traditions themes. Record permissions before introducing documentary photographs. |
 | About and storytelling | Use contextual portraits of real makers and founders, with accurate captions and approved credits. |
 | Authentication and business onboarding | Use a restrained textile detail where it supports the composition. Keep form labels, status, and actions on a clean surface. Onboarding examples can show what a useful product photo looks like. |
 | Product portfolios | Start with a clean full-product view. Add a detail and a styled or scale view when they help a buyer understand the piece. |
@@ -95,23 +95,25 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 
 | File | Dimensions | Bytes | Intended placement |
 | --- | --- | ---: | --- |
-| `luxury-batik.webp` | 1893 × 831 | 298,396 | Landing platform introduction and showcase slide 1. |
+| `luxury-batik.webp` | 1893 × 831 | 298,396 | Design system slideshow, slide 1. |
 | `artisan-craftsmanship.webp` | 1536 × 1024 | 295,108 | Landing craftsmanship story, desktop authentication illustration and showcase slide 2. |
-| `premium-handloom.webp` | 1672 × 941 | 387,162 | Landing portfolio concept, showcase slide 3 and showcase editorial split. |
+| `premium-handloom.webp` | 1672 × 941 | 387,162 | Design system slideshow, slide 3, and editorial split. |
 | `export-collection.webp` | 1672 × 941 | 406,722 | Landing global markets and export-readiness story. |
 | `artisan-entrepreneur.webp` | 1672 × 941 | 219,456 | Landing craftsmanship and entrepreneurship story. |
 
-The five original illustrations appear once each below the landing hero. Reserve their aspect ratios, provide responsive sizes, and use the default lazy loading in `EditorialPhoto`. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
+Two additional OpenAI-generated editorial studies appear in the landing introduction and portfolio sections. Reserve the frame aspect ratio, provide responsive sizes, and use the default lazy loading in `EditorialPhoto`. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process. [Landing asset manifest and provenance](phase-12-6b-public-auth-redesign.md#final-landing-image-refinement)
 
 #### Landing hero
 
-The Phase 12.6A cinematic concept uses a viewport-scale background, a theme-aware header, responsive focal points and five disclosed temporary studies. Its three-second autoplay and 650ms crossfade apply to the development preview. The public landing placement depends on documentary licensing, asset approval and Phase 12.6B. The guidance below records the existing landing implementation. [Cinematic hero asset manifest](phase-12-6a-hero-asset-manifest.md)
+The public landing page and brand preview share a viewport-scale background, responsive focal points and five disclosed temporary studies. Desktop and mobile use the same master files. An opaque theme-aware header sits above the photo so links and preference controls retain their contrast on every slide. The hero text and account actions stay in a fixed position with an ivory foreground and dark overlay. [Cinematic hero asset manifest](phase-12-6a-hero-asset-manifest.md)
 
-Keep the headline, planned AI guidance and account and capability links on an opaque reading surface. On desktop, the slideshow takes 56% of the available columns in a 90rem container. Stack the copy ahead of the image on phones and tablets. Reserve a 3:2 phone frame, 2:1 tablet frame and 16:10 desktop frame. Per-image focal positions keep the finished products, maker’s hands, laptop and illustrative analytics, port and map, and export packaging in view. Use the localized illustration disclosure alongside the frame.
+The shared carousel advances every 3,000ms when the next image is ready. The incoming image fades in over the outgoing one over 650ms. High fetch priority is reserved for the lead image. Only the lead is present without JavaScript. When playback is active, the next study can start loading after the lead decodes. Keyboard navigation, previous and next, direct slide controls, touch swipes on the landing page and pause remain available. Reduced motion disables automatic playback and fades. The carousel holds the current decoded photo on a slow or failed response.
 
-The hero presentation of `PhotoSlideshow` uses a full rounded image frame and a compact caption and control rail. The title stays visible, with the longer description available to assistive technology. Controls retain 44px targets and wrap with longer labels or additional indicators. The lead image is eager with high fetch priority and a responsive Next.js `sizes` hint. The hero prepares just the next slide after the lead is ready. Autoplay loops every 4,000 ms when the next image is ready and holds the current frame on a slow response until the next image or its failure fallback can render. Manually selected slides and slides revealed by dragging can load lazily. The showcase keeps its full captions and starts with playback off.
+The header and carousel body use the bundled optional first-paint font stack. English editorial headings use Georgia. Sinhala and Tamil headings use the matching Noto Sans family when available at first paint. [Public and authentication design](phase-12-6b-public-auth-redesign.md)
 
-The project owner supplied and approved the following WebPs from ChatGPT image generation by OpenAI. All five are 1672 × 941 pixels. Captions and alternatives describe illustrative scenes. The localized disclosure identifies the people, products and scenes as fictional.
+#### Historical split hero and performance measurements
+
+The earlier Step 4.2 split hero used the following OpenAI-generated WebPs from `public/images/brand/`. These files remain in the repository for provenance.
 
 | Order | File | Bytes | Editorial subject |
 | --- | --- | ---: | --- |

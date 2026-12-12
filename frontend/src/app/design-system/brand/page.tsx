@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ClipboardCheck, Compass, ScanLine } from "lucide-react";
+import { ArrowDownRight, ChartNoAxesCombined, ClipboardCheck, Compass, ScanLine } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -6,16 +6,14 @@ import { notFound } from "next/navigation";
 
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { CinematicHero } from "@/components/shared/cinematic-hero";
+import heroStyles from "@/components/shared/cinematic-hero.module.css";
+import cardStyles from "@/components/shared/premium-features.module.css";
+import { getCinematicStudies } from "@/lib/cinematic-studies";
 import styles from "./brand-foundation.module.css";
 import { BrandControls } from "./brand-controls";
-import { CinematicHero } from "./cinematic-hero";
 import { HeritageMark, marks } from "./heritage-marks";
 import { PricingSpecimen } from "./pricing-specimen";
-import ancient from "./studies/ancient-royal-ceylon.webp";
-import trade from "./studies/historic-global-trade.webp";
-import ocean from "./studies/pearl-indian-ocean.webp";
-import gallery from "./studies/royal-craft-gallery.webp";
-import traditions from "./studies/timeless-traditions.webp";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +25,6 @@ const palette = [
   { token: "midnight", swatch: "--palette-midnight", value: "#101820" },
   { token: "green", swatch: "--palette-green", value: "#24483C" },
   { token: "softBlue", swatch: "--palette-soft-blue", value: "#E8EFF5" },
-] as const;
-
-const scenes = [
-  { id: "ancient", image: ancient, position: "62% 45%", mobilePosition: "74% 42%" },
-  { id: "ocean", image: ocean, position: "67% 48%", mobilePosition: "78% 41%" },
-  { id: "gallery", image: gallery, position: "70% 48%", mobilePosition: "73% 39%" },
-  { id: "trade", image: trade, position: "65% 48%", mobilePosition: "69% 43%" },
-  { id: "traditions", image: traditions, position: "68% 46%", mobilePosition: "74% 44%" },
 ] as const;
 
 const modules = [
@@ -52,16 +42,17 @@ export async function generateMetadata() {
 export default async function BrandFoundationPage() {
   if (process.env.NODE_ENV !== "development") notFound();
 
-  const [t, a11y, locale, { Accessibility, Appearance, BrandFoundation, Navigation, Slideshow }] = await Promise.all([
-    getTranslations("BrandFoundation"), getTranslations("Accessibility"), getLocale(), getMessages(),
+  const [t, a11y, locale, { Accessibility, Appearance, BrandFoundation, Navigation, Slideshow }, slides] = await Promise.all([
+    getTranslations("BrandFoundation"), getTranslations("Accessibility"), getLocale(), getMessages(), getCinematicStudies(),
   ]);
-  const slides = scenes.map((scene) => ({ ...scene, title: t(`scenes.${scene.id}.title`), description: t(`scenes.${scene.id}.description`) }));
 
   return <>
     <a href="#brand-content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:bg-card focus:px-4 focus:py-3">{a11y("skip")}</a>
     <main id="brand-content" tabIndex={-1} className={styles.preview}>
-      <NextIntlClientProvider messages={{ Appearance, BrandFoundation, Navigation, Slideshow }}>
-        <CinematicHero slides={slides}>
+      <NextIntlClientProvider messages={{ Appearance, Navigation, Slideshow }}>
+        <CinematicHero id="identity" headingId="brand-title" slides={slides}
+          eyebrow={t("eyebrow")} headline={[t("headlineStart"), t("headlineEnd")]} description={t("introduction")}
+          studyLabel={t("studies")} credit={t("studyCredit")} header={
           <header className={styles.heroHeader} data-testid="brand-header">
             <div className={`${styles.frame} ${styles.headerGrid}`}>
               <Link href="/design-system" prefetch={false} aria-label={t("backToSystem")} className="flex min-h-11 w-fit flex-col justify-center py-1" lang="en">
@@ -76,17 +67,22 @@ export default async function BrandFoundationPage() {
               <div className={styles.heroPreferences}><LanguageSwitcher /><ThemeSwitcher compact /></div>
             </div>
           </header>
+        }>
+          <a key="platform" href="#platform" className={`${heroStyles.heroAction} ${heroStyles.heroPrimary}`}>
+            {t("explorePlatform")}<ArrowDownRight aria-hidden="true" size={18} />
+          </a>
+          <a key="workspace" href="#workspace" className={heroStyles.heroAction}>{t("seeWorkspace")}</a>
         </CinematicHero>
       </NextIntlClientProvider>
 
-      <section id="platform" className={`${styles.frame} space-y-7 py-12 sm:py-16`} aria-labelledby="platform-title">
+      <section id="platform" className={`${styles.frame} @container/premium-features space-y-7 py-12 sm:py-16`} aria-labelledby="platform-title">
         <div className="max-w-2xl space-y-3">
           <h2 id="platform-title" className="type-page">{t("platformTitle")}</h2>
           <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("platformDescription")}</p>
         </div>
-        <ul className={styles.featureGrid}>
-          {modules.map(({ id, tone, Icon }) => <li key={id} className={styles.featureCard} data-tone={tone}>
-            <Icon aria-hidden="true" className={styles.featureIcon} strokeWidth={1.5} />
+        <ul className={cardStyles.featureGrid}>
+          {modules.map(({ id, tone, Icon }) => <li key={id} className={cardStyles.featureCard} data-tone={tone}>
+            <Icon aria-hidden="true" className={cardStyles.featureIcon} strokeWidth={1.5} />
             <div className="space-y-2">
               <h3 className="text-xl font-semibold sm:text-2xl">{t(`modules.${id}.title`)}</h3>
               <p>{t(`modules.${id}.description`)}</p>

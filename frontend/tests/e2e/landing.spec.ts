@@ -162,7 +162,8 @@ test("public navigation stays localized and preserves its URL and appearance", a
     await expect(root).toHaveAttribute("data-theme", "dark");
     await expect(page).toHaveURL(/\/\?from=review#features$/);
     await expect(page.locator("#features h2")).toHaveText(messages.Landing.features.title);
-    await expect(page.locator("#features figcaption").filter({ hasText: messages.Landing.features.preview })).toHaveCount(2);
+    await expect(page.locator("#features [data-tone]")).toHaveCount(4);
+    await expect(page.locator("#features figcaption")).toHaveText(messages.Landing.illustration);
     await expect(page.locator("#journey-heading")).toHaveText(messages.Landing.journey.title);
     await expect(page.getByRole("contentinfo").getByRole("navigation", { name: messages.Landing.footer.account })).toBeVisible();
 
@@ -198,7 +199,9 @@ test("editorial media stays lazy and the closing section and footer connect to a
   }
   await expect(page.locator("main .motion-reveal")).toHaveCSS("animation-name", "none");
   const features = page.locator("#features");
-  await expect(features.getByText(en.Landing.features.preview, { exact: true })).toHaveCount(2);
+  await expect(features.locator("[data-tone=navy]")).toHaveCSS("background-color", "rgb(16, 36, 59)");
+  await expect(features.locator("[data-tone=sapphire]")).toHaveCSS("background-color", "rgb(35, 78, 120)");
+  await expect(page.locator("#how-it-works li")).toHaveCount(6);
   const marketLink = features.getByRole("link", { name: en.Landing.features.export.link });
   await marketLink.press("Enter");
   await expect(page.locator("#global-markets")).toBeFocused();

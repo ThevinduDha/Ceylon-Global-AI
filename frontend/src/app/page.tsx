@@ -29,8 +29,8 @@ export default async function Home() {
         <ProblemSection />
         <FeaturesSection />
         <HowItWorksSection />
-        <MarketReadinessSection />
         <CraftsmanshipSection />
+        <MarketReadinessSection />
         <CallToActionSection />
       </main>
       <LandingFooter />

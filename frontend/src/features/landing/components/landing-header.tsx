@@ -32,7 +32,7 @@ function SectionLinks({ fragment, compact = false, onClick }: {
             href={href}
             aria-current={fragment === href ? "location" : undefined}
             className={cn(
-              "motion-control flex min-h-11 items-center rounded-lg px-3 py-2 text-sm/relaxed font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground",
+              "motion-control flex min-h-11 items-center rounded-sm px-3 py-2 text-sm/relaxed font-medium text-muted-foreground underline-offset-8 decoration-accent hover:text-foreground hover:underline aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground aria-[current=location]:underline",
               !compact && "whitespace-nowrap @7xl/landing-header:px-4",
             )}
             onClick={onClick}
@@ -124,8 +124,8 @@ export function LandingHeader() {
 
   return (
     <header className="landing-first-paint @container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
-      <Container className="max-w-[90rem]">
-        <div className="flex min-h-18 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @5xl/landing-header:grid @5xl/landing-header:min-h-21 @5xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+      <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
+        <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @5xl/landing-header:grid @5xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
           <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>
             <BrandLogo editorial />
           </a>
@@ -145,7 +145,7 @@ export function LandingHeader() {
               type="button"
               size="icon"
               variant="outline"
-              className="ms-1.5 @5xl/landing-header:hidden"
+              className="ms-1.5 rounded-sm @5xl/landing-header:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? t("close") : t("open")}
@@ -160,7 +160,7 @@ export function LandingHeader() {
           ref={mobilePanel}
           id="mobile-navigation"
           className={cn(
-            "border-t pt-2 pb-4 @5xl/landing-header:hidden",
+            "border-t border-t-accent pt-2 pb-4 @5xl/landing-header:hidden",
             menuOpen ? "motion-safe:animate-in motion-safe:slide-in-from-top-1 motion-safe:duration-[var(--motion-overlay)]" : "hidden",
           )}
         >

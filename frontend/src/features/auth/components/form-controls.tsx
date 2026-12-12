@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useValidationMessage } from "./validation-message";
 import { NEW_PASSWORD_MIN_LENGTH } from "@/features/auth/schemas/auth-schemas";
 
-const fieldStyle = "motion-control bg-card px-3 dark:bg-card md:text-base";
+const fieldStyle = "motion-control px-3 md:text-base";
 
 type TextFieldProps = {
   label: string;

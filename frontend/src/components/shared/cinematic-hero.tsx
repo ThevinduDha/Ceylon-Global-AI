@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowDownRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
-import styles from "./brand-foundation.module.css";
+import styles from "./cinematic-hero.module.css";
 
 export type HeroStudy = {
   id: string;
@@ -19,6 +19,19 @@ export type HeroStudy = {
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const interval = 3000;
 
+type CinematicHeroProps = {
+  id: string;
+  headingId: string;
+  slides: readonly HeroStudy[];
+  eyebrow: string;
+  headline: readonly [string, string];
+  description: string;
+  studyLabel: string;
+  credit: string;
+  header?: ReactNode;
+  children: ReactNode;
+};
+
 function subscribeMotion(change: () => void) {
   const media = window.matchMedia(reducedQuery);
   media.addEventListener("change", change);
@@ -30,8 +43,7 @@ function subscribeVisibility(change: () => void) {
   return () => document.removeEventListener("visibilitychange", change);
 }
 
-export function CinematicHero({ slides, children }: { slides: readonly HeroStudy[]; children: ReactNode }) {
-  const t = useTranslations("BrandFoundation");
+export function CinematicHero({ id, headingId, slides, eyebrow, headline, description, studyLabel, credit, header, children }: CinematicHeroProps) {
   const slideshow = useTranslations("Slideshow");
   const viewportId = useId();
   const reduced = useSyncExternalStore(subscribeMotion, () => matchMedia(reducedQuery).matches, () => true);
@@ -45,6 +57,7 @@ export function CinematicHero({ slides, children }: { slides: readonly HeroStudy
   const [failed, setFailed] = useState<ReadonlySet<number>>(() => new Set());
   const pending = useRef({ index: 0, automatic: false });
   const loadResults = useRef(new Map<number, boolean>());
+  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   const current = slides[selected];
   const next = (selected + 1) % slides.length;
   const rotating = playing && !reduced && !hovered && !hidden;
@@ -88,33 +101,43 @@ export function CinematicHero({ slides, children }: { slides: readonly HeroStudy
   }
 
   return (
-    <section id="identity" aria-labelledby="brand-title" className={styles.hero}
+    <section id={id} aria-labelledby={headingId} tabIndex={-1}
+      data-presentation={header ? "preview" : "landing"}
+      className={header ? styles.hero : `landing-first-paint ${styles.hero}`}
+      onPointerDown={(event) => {
+        if (header || event.pointerType !== "touch" || (event.target as HTMLElement).closest("a, button")) return;
+        touchOrigin.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerCancel={() => { touchOrigin.current = null; }}
+      onPointerUp={(event) => {
+        const start = touchOrigin.current;
+        touchOrigin.current = null;
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) show(requested + (dx < 0 ? 1 : -1));
+      }}
       onFocusCapture={(event) => { if (event.target.matches(":focus-visible")) setPlaying(false); }}>
       <div id={viewportId} className={styles.heroMedia} aria-hidden="true">
         {slides.map((slide, index) => (index === selected || index === requested || index === prepared || ready.has(index)) && !failed.has(index) && (
-          <Image key={slide.id} src={slide.image} alt="" fill sizes="(max-width: 767px) 150svh, 100vw" loading="eager"
+          <Image key={slide.id} src={slide.image} alt="" fill sizes="(max-width: 767px) min(150svh, 1672px), min(100vw, 1672px)" loading="eager"
             fetchPriority={index === 0 ? "high" : undefined} draggable={false}
             className={styles.heroPhoto} data-current={index === displayed} data-study={slide.id}
             style={{ "--photo-position": slide.position, "--photo-mobile-position": slide.mobilePosition } as CSSProperties}
             onLoad={() => finish(index)} onError={() => finish(index, true)} />
         ))}
       </div>
-      {children}
+      {header}
       <div className={`${styles.frame} ${styles.heroContent}`}>
-        <p className={styles.heroEyebrow}>{t("eyebrow")}</p>
-        <h1 id="brand-title" className="type-display wrap-anywhere">
-          <span className="block">{t("headlineStart")}</span>
-          <span className="block">{t("headlineEnd")}</span>
+        <p className={styles.heroEyebrow}>{eyebrow}</p>
+        <h1 id={headingId} className="type-display wrap-anywhere">
+          <span className="block">{headline[0]}</span>
+          <span className="block">{headline[1]}</span>
         </h1>
-        <p className={styles.heroIntro}>{t("introduction")}</p>
-        <div className="flex flex-wrap gap-3">
-          <a href="#platform" className={`${styles.heroAction} ${styles.heroPrimary}`}>
-            {t("explorePlatform")}<ArrowDownRight aria-hidden="true" size={18} />
-          </a>
-          <a href="#workspace" className={styles.heroAction}>{t("seeWorkspace")}</a>
-        </div>
+        <p className={styles.heroIntro}>{description}</p>
+        <div className="flex flex-wrap gap-3">{children}</div>
       </div>
-      <div role="group" aria-label={t("studies")} aria-roledescription={slideshow("carousel")}
+      <div role="group" aria-label={studyLabel} aria-roledescription={slideshow("carousel")}
         className={`${styles.frame} ${styles.filmstrip}`}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") setHovered(false); }}
@@ -134,7 +157,7 @@ export function CinematicHero({ slides, children }: { slides: readonly HeroStudy
               ))}
             </span>
           </div>
-          <p>{t("studyCredit")}{failed.has(selected) && <> · {slideshow("unavailable")}</>}</p>
+          <p>{credit}{failed.has(selected) && <> · {slideshow("unavailable")}</>}</p>
           <span className="sr-only">{slideshow("position", { index: selected + 1, count: slides.length })}. {current.description}</span>
         </div>
         <div className={styles.filmControls}>

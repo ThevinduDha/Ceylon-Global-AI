@@ -1,6 +1,6 @@
 # Phase 12.6A brand identity and design foundation
 
-The revised foundation combines Sri Lankan royal heritage with an international AI workspace. Royal Navy, Sapphire Blue, and Antique Gold lead the design. The development preview moves from a cinematic hero to four representative capability cards, then to the palette, heritage marks, forms, chart, and pricing table. The shared tokens apply across the public site, authentication, Artisan Atelier, and the public showcase. Phase 12.6B is pending approval. [Design tokens](design-system.md#themes-and-semantic-tokens) · [Premium design direction](phase-12-premium-design-direction.md)
+The revised foundation combines Sri Lankan royal heritage with an international AI workspace. Royal Navy, Sapphire Blue, and Antique Gold lead the design. The development preview moves from a cinematic hero to four representative capability cards, then to the palette, heritage marks, forms, chart, and pricing table. The user approved Phase 12.6A at `f357cd0`. Final logo and documentary photo selection remain open. [Design tokens](design-system.md#themes-and-semantic-tokens) · [Phase 12.6B public and auth implementation](phase-12-6b-public-auth-redesign.md)
 
 The resumed revision started on `feature/full-system-integration` at `8454d15d240bc598cd8f66909b6e15d92fa3971a`, matching the local remote-tracking reference. The index was empty. The working tree already contained 39 changed paths, including the initial foundation, older review screenshots, navy tokens, translations, the cinematic hero, the three SVG concepts, and five distinct WebP studies. The revision reused those assets and their responsive focal positions.
 
@@ -46,7 +46,7 @@ The project owner declined the generic globe as the final mark. The preview pres
 
 The project owner also declined the repetitive batik and workshop illustrations for the revised lead direction. The cinematic preview uses five distinct temporary OpenAI image studies for **Ancient Royal Ceylon**, **Pearl of the Indian Ocean**, **Royal Craft Gallery**, **Historic Global Trade**, and **Timeless Traditions**. The preview discloses their origin in English, Sinhala and Tamil and uses one WebP per theme with desktop and mobile focal positions. The intended documentary assets are pending acquisition, permissions and approval. [Hero asset manifest](phase-12-6a-hero-asset-manifest.md)
 
-The earlier illustrative collection remains in active routes. The two files used in the previous brand specimen, `artisan-craftsmanship.webp` and `premium-handloom.webp`, have been removed from that specimen. The existing landing slideshow still references its five earlier illustrations through `getBrandIllustrations("hero")`. Public hero replacement belongs to Phase 12.6B. [Existing hero source](../../frontend/src/features/landing/components/hero-section.tsx) · [Illustration provenance](design-system.md#approved-illustrative-brand-collection)
+The earlier illustrative collection continues to appear in editorial sections and the design system. The two files used in the original brand specimen, `artisan-craftsmanship.webp` and `premium-handloom.webp`, were removed from that specimen in Phase 12.6A. The split landing hero still used its five older illustrations at that time. Phase 12.6B shares the cinematic studies between the landing and brand preview. [Illustration provenance](design-system.md#approved-illustrative-brand-collection)
 
 | Existing asset | Disposition for subsequent public page work |
 | --- | --- |
@@ -148,7 +148,7 @@ The Windows Playwright test servers needed to be stopped after all assertions co
 
 ## Next design decision
 
-Technical and visual approval are pending. The decisions include selecting one heritage mark, confirming the hero and card direction, and approving actual photographic assets and licenses. Native-speaker review, hands-on screen-reader review and Firefox and WebKit visual review remain open. Phase 12.6B has yet to begin.
+At the Phase 12.6A handoff, the review covered the hero and card direction. Selecting one heritage mark and approving documentary assets and licenses remain open. Native-speaker review, hands-on screen-reader review and Firefox and WebKit visual review remain open.
 
 Suggested commit `feat: refine the premium Ceylon brand foundation`.
 

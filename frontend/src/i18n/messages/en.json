@@ -1514,7 +1514,7 @@
     },
     "shell": {
       "title": "The care behind every piece",
-      "description": "Ceylon Global AI is being built for Sri Lankan makers who want to present their craft and prepare for new markets.",
+      "description": "Build a product catalogue, tell the story behind your craft and prepare for your next market.",
       "imageAlt": "Hands guide a brass wax tool across a floral pattern on cream batik fabric.",
       "imageDisclosure": "AI-generated brand illustration."
     },
@@ -1579,118 +1579,108 @@
   },
   "Landing": {
     "hero": {
-      "eyebrow": "Market intelligence for Sri Lankan artisans",
+      "eyebrow": "Sri Lankan heritage · Global enterprise",
       "title": "Sri Lankan craft. <highlight>Global ambition.</highlight>",
-      "description": "Planned AI guidance will help you present products, explore global markets, and prepare for export. You make the decisions.",
+      "description": "A workspace for Sri Lankan makers to present their products, explore market evidence and prepare for export.",
       "explore": "Create account",
-      "learn": "See planned features"
+      "learn": "Explore the platform"
     },
     "illustration": "AI-generated brand illustration.",
     "problem": {
-      "eyebrow": "Why we’re building this",
-      "title": "Good craft deserves a clearer path to market",
-      "description": "Small craft businesses can be hard for overseas buyers to find. Reliable market information, comparable products, and asking prices are often difficult to find in one place. Preparing a product for export adds another set of decisions.",
-      "approach": "We’re building accessible tools to bring product information, market evidence, and preparation steps together so makers can decide what fits their business.",
-      "alt": "Emerald batik fabric with gold floral motifs draped across pale stone."
+      "eyebrow": "Built for Sri Lankan makers",
+      "title": "Bring your craft to new markets",
+      "description": "The materials, techniques and choices behind your work belong in the story buyers see. Start with a product record you can build on as your business grows.",
+      "approach": "Organise your product details, explore a market and plan the next export step in one workspace.",
+      "alt": "Textiles, ceramics and woven pieces displayed on walnut stands in an ivory gallery.",
+      "imageDisclosure": "AI-generated illustration of a fictional craft exhibition."
     },
     "features": {
-      "eyebrow": "Planned capabilities",
-      "title": "From product details to better business decisions",
-      "description": "Explore the tools we’re planning for product research, presentation, and export preparation. The previews illustrate intended workflows.",
-      "preview": "Illustrative preview of a planned feature",
+      "title": "A workspace built around your products",
+      "description": "Build your catalogue, check the evidence for a market and decide what to do next.",
       "product": {
-        "title": "AI product understanding",
-        "description": "Planned image analysis will use product photos and maker-supplied details to suggest characteristics, material, category, and ways to present the piece. The maker can review and correct the suggestions.",
-        "inputs": "Product inputs",
-        "inputDetail": "Product photos, dimensions, and maker notes",
-        "material": "Material and technique",
-        "materialDetail": "Confirm the fibre and how it was made.",
-        "category": "Category and use",
-        "categoryDetail": "Choose where buyers would look for it.",
-        "presentation": "Image and listing details",
-        "presentationDetail": "Review photos, scale, and missing details."
+        "title": "AI Product Studio",
+        "description": "Use photos and notes to describe your craft. When analysis is available, review and confirm the suggested details before adding them to your catalogue."
       },
       "market": {
-        "title": "Market intelligence and product matching",
-        "description": "Find comparable products for international research and understand why each comparison is relevant to your product and sales channel.",
-        "criteria": "Compare by material, intended use, and sales channel."
+        "title": "Market Intelligence",
+        "description": "Review destination context and available comparable offers. Evidence gaps are shown when the data cannot support a comparison."
       },
       "pricing": {
-        "title": "Pricing intelligence",
-        "description": "Planned guidance will help you weigh production and packaging costs alongside comparable asking prices and the quality of the available evidence.",
-        "boundary": "Asking prices are reference points. Actual sale prices and outcomes vary."
+        "title": "Pricing Intelligence",
+        "description": "Calculate your cost floor from your own inputs and review comparable asking prices when evidence is available.",
+        "boundary": "Asking prices are reference points. Actual sale prices may differ."
       },
       "portfolio": {
-        "title": "Product presentation and digital portfolio",
-        "description": "Organise images, dimensions, materials, and the story behind each piece into a consistent portfolio you can prepare for buyers.",
-        "alt": "Folded jade and cream handloom fabric with muted gold stripes and visible weave.",
-        "sample": "Jade handloom textile",
-        "sampleDetail": "Illustrative portfolio entry"
+        "title": "Digital Product Portfolio",
+        "description": "Bring your photos, product details and maker story together. Preview the collection and choose what to publish for buyers.",
+        "alt": "A woven bag, folded batik and handloom textiles, and two ceramic vessels against a royal navy backdrop."
       },
       "consultant": {
-        "title": "Multilingual AI business consultant",
-        "description": "Planned guidance in English, Sinhala, and Tamil will retrieve relevant knowledge, cite source material, and explain when evidence is limited.",
-        "prompt": "For example, you could ask what to include in a product sheet for an overseas buyer."
+        "title": "Export Consultant",
+        "description": "Ask export preparation questions in English, Sinhala or Tamil. The pilot shows relevant sources when available and tells you when evidence falls short."
       },
       "export": {
-        "title": "Export readiness",
-        "description": "Planned assessments will help you review business and product readiness, prioritise improvements, and locate relevant export information.",
-        "link": "Explore export preparation"
+        "title": "Export Readiness",
+        "description": "Review product and business preparation, see missing information and plan your next steps.",
+        "link": "Read about evidence and readiness"
       }
     },
     "journey": {
-      "eyebrow": "How it works",
-      "title": "From your first product to your next market",
-      "description": "The planned workflow turns a product idea into a series of practical decisions you can review at your own pace.",
-      "availability": "Account access is available in local development. Business onboarding, product tools, and AI guidance are planned.",
+      "title": "How it works",
+      "description": "Start with your business and work one product at a time.",
+      "availability": "You review suggestions and decide which details to publish.",
       "steps": {
         "profile": {
-          "title": "Create an account and introduce your business",
-          "description": "Start with account access. The planned business profile will capture your craft, location, and goals."
+          "title": "Create your business profile",
+          "description": "Introduce your business, craft and goals."
         },
         "describe": {
-          "title": "Add a product",
-          "description": "Gather clear photos, dimensions, materials, and how the piece is made."
+          "title": "Add and describe a product",
+          "description": "Record photos, dimensions, materials and how the piece is made."
         },
         "insights": {
-          "title": "Review planned insights",
-          "description": "Review suggested attributes, comparable products, and the evidence behind them."
-        },
-        "improve": {
-          "title": "Improve presentation and readiness",
-          "description": "Refine your portfolio and decide which gaps in product information, packaging, or business preparation to address first."
+          "title": "Review AI-assisted product details",
+          "description": "When suggestions are available, confirm or correct them before saving."
         },
         "prepare": {
-          "title": "Prepare for international opportunities",
-          "description": "Use your research to shortlist markets and identify questions to confirm with official sources."
+          "title": "Prepare for export",
+          "description": "Review readiness and prioritise the gaps you can address."
+        },
+        "research": {
+          "title": "Explore available market evidence",
+          "description": "Review a destination, available comparisons and their sources."
+        },
+        "share": {
+          "title": "Build and share a portfolio",
+          "description": "Preview your collection and publish the edition you approve."
         }
       }
     },
     "markets": {
-      "eyebrow": "Global markets and export readiness",
-      "title": "Prepare for a market you understand",
-      "description": "Planned market research tools will connect international product discovery with evidence you can review before investing in new packaging, inventory, or sales channels.",
-      "discover": "Discover products in markets you want to explore.",
-      "position": "Compare how similar products are positioned and presented.",
-      "prepare": "Identify gaps in product details, packaging, and readiness.",
-      "boundary": "Readiness guidance supports preparation. Confirm current export requirements and eligibility with the relevant authorities.",
+      "eyebrow": "Trust and transparency",
+      "title": "See what the evidence supports",
+      "description": "Use market data and readiness feedback to decide what to investigate before committing to a new market.",
+      "discover": "Review the source and scope of the market data.",
+      "position": "Demonstration data is labelled so you can distinguish it from observed offers.",
+      "prepare": "Readiness feedback identifies preparation steps and information gaps.",
+      "boundary": "Confirm export requirements and eligibility with the relevant authorities.",
       "alt": "Woven baskets, painted ceramics, and folded green and gold textiles arranged as a collection."
     },
     "craftsmanship": {
-      "eyebrow": "Craftsmanship and entrepreneurship",
+      "eyebrow": "Sri Lankan craftsmanship",
       "title": "The maker knows the work best",
-      "description": "A textile carries choices about fibres, technique, finish, and use. Modern business tools can help artisans explain those choices to new buyers and organise the information behind each piece.",
-      "agency": "The maker decides which details to share, which suggestions to use, and what to do next.",
+      "description": "From batik to handloom, the choices behind each piece tell buyers what makes it distinctive. Record what you know about the materials, technique and finish in your own words.",
+      "agency": "You choose which details to share with buyers.",
       "processAlt": "Hands guide a wax tool over gold floral lines on cream cloth.",
       "entrepreneurAlt": "An imagined artisan entrepreneur sits with a laptop among textiles in a bright studio.",
       "illustration": "AI-generated brand illustrations. The people and scenes are fictional."
     },
     "cta": {
       "title": "Start with your craft",
-      "description": "Create an account to explore the platform as it develops. Your product knowledge will guide the decisions you make along the way."
+      "description": "Create an account to build your business profile and add your first product."
     },
     "footer": {
-      "description": "A developing platform for Sri Lankan artisans and small craft businesses exploring international markets.",
+      "description": "A workspace for Sri Lankan artisans and small craft businesses exploring international markets.",
       "explore": "Explore",
       "account": "Account",
       "project": "Technology competition project · Sri Lanka",
