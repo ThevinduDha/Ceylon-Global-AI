@@ -108,6 +108,19 @@ def test_normalization_supported_formats(format):
         assert output.size == (520, 320)
 
 
+@pytest.mark.parametrize("format", ["BMP", "GIF", "TIFF"])
+def test_unsupported_images_are_rejected_before_decoder_dispatch(format, monkeypatch):
+    data = source_image(format)
+
+    def unexpected_open(*args, **kwargs):
+        pytest.fail("An unsupported image reached Pillow")
+
+    monkeypatch.setattr(Image, "open", unexpected_open)
+    with pytest.raises(service.ProductError) as error:
+        normalize_image(data)
+    assert error.value.status == 415
+
+
 def test_normalization_corrects_orientation_and_removes_source_metadata():
     normalized = normalize_image(source_image("WEBP", (2400, 320), metadata=True))
     with Image.open(BytesIO(normalized.data)) as output:

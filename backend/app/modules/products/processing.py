@@ -10,7 +10,17 @@ SOURCE_LIMIT = 8 * 1024 * 1024
 REQUEST_LIMIT = 9 * 1024 * 1024
 PIXEL_LIMIT = 24_000_000
 LONG_EDGE = 1920
-FORMATS = {"JPEG", "PNG", "WEBP"}
+FORMATS = ("JPEG", "PNG", "WEBP")
+# Classify common unsupported formats without opening them in a decoder.
+UNSUPPORTED_SIGNATURES = (
+    b"GIF87a",
+    b"GIF89a",
+    b"BM",
+    b"II*\x00",
+    b"MM\x00*",
+    b"\x00\x00\x01\x00",
+    b"\x00\x00\x00\x0cjP  \r\n\x87\n",
+)
 PILLOW_ERRORS = (
     UnidentifiedImageError,
     Image.DecompressionBombError,
@@ -64,16 +74,16 @@ def encode_bounded_webp(pixels: Image.Image) -> bytes | None:
 def normalize_image(data: bytes) -> NormalizedImage:
     if len(data) > SOURCE_LIMIT:
         raise too_large()
+    if data.startswith(UNSUPPORTED_SIGNATURES):
+        raise unsupported()
     try:
-        with Image.open(BytesIO(data)) as probe:
-            if probe.format not in FORMATS:
-                raise unsupported()
+        with Image.open(BytesIO(data), formats=FORMATS) as probe:
             if not valid_image_shape(
                 probe, min_edge=320, max_edge=8192, pixel_limit=PIXEL_LIMIT
             ):
                 raise invalid()
             probe.verify()
-        with Image.open(BytesIO(data), formats=list(FORMATS)) as source:
+        with Image.open(BytesIO(data), formats=FORMATS) as source:
             source.load()
             has_alpha = "A" in source.getbands() or "transparency" in source.info
             with ImageOps.exif_transpose(source) as oriented:

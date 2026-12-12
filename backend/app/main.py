@@ -128,7 +128,7 @@ def create_app(
         title=config.app_name,
         description="Backend API for the Ceylon Global AI platform",
         version=config.app_version,
-        debug=config.debug,
+        debug=config.debug and config.environment == "development",
         lifespan=lifespan,
     )
     api.state.settings = config

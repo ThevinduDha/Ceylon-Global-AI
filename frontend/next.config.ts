@@ -6,6 +6,7 @@ const browserArtifacts = "tests/products/test-results";
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  poweredByHeader: false,
   turbopack: { root: __dirname },
   ...(readinessBrowser ? {
     distDir: `${browserArtifacts}/readiness-next`, typescript: { tsconfigPath: `${browserArtifacts}/readiness-tsconfig.json` },
@@ -14,6 +15,15 @@ const nextConfig: NextConfig = {
     ? { experimental: { testProxy: true, ...(readinessBrowser && { turbopackFileSystemCacheForDev: false }) } } : {}),
   async headers() {
     return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }, {
+      source: "/:section(login|register|verify-email|forgot-password|reset-password|account|onboarding|dashboard|settings|products|portfolio|market-intelligence|export-consultant|export-readiness)/:path*",
+      headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
+    }, {
       source: "/showcase/:path*",
       headers: [
         { key: "Cache-Control", value: "no-store" },

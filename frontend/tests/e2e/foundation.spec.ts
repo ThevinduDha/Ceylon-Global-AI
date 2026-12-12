@@ -26,6 +26,18 @@ const test = base.extend<{ guardRuntime: void }>({
   ],
 });
 
+test("production responses set browser safety headers and protect account pages from framing", async ({ request }) => {
+  for (const path of ["/", "/login", "/dashboard"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    const headers = response.headers();
+    expect(headers["x-powered-by"]).toBeUndefined();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    if (path !== "/") expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+    if (path === "/dashboard") expect(headers["cache-control"]).toContain("no-store");
+  }
+});
+
 test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Sri Lankan craft. Global ambition." })).toBeVisible();
