@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type 
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { consultantHref } from "@/features/export-consultant/handoff";
+import { productJourney } from "@/features/workspace/product-journey";
 import { productImageHref, type ProductDetail, type ProductSummary } from "@/features/products/product-contract";
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
@@ -27,8 +28,9 @@ type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
 const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal";
 
-export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel }: {
+export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel, readinessLabel, initialView }: {
   initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[]; consultantLabel: string;
+  readinessLabel: string; initialView: "overview" | "pricing";
 }) {
   const router = useRouter();
   const { t, code, number } = useMarketLabels();
@@ -38,7 +40,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
   const [unit, setUnit] = useState<Currency>(nativeCurrency[initialDestination ?? "USA"]);
   const [mode, setMode] = useState<Scope["evidence_mode"]>("observed");
   const [type, setType] = useState<Scope["comparison_type"]>();
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(initialView);
   const [staleRevision, setStaleRevision] = useState<number>();
   const [refreshing, startRefresh] = useTransition();
   const refresh = useCallback(() => startRefresh(() => router.refresh()), [router]);
@@ -53,6 +55,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
     offer_basis: "each", evidence_mode: mode, comparison_type: type,
   }), [product.revision, target, unit, mode, type]);
   const productPath = "/products/" + product.id;
+  const journey = productJourney(product.id, destinationChosen ? target : undefined);
   const choices = [product, ...catalogue.filter((item) => item.id !== product.id && item.status !== "archived")];
   const types = (Object.keys(subtypes) as NonNullable<Scope["comparison_type"]>[]).filter((key) => subtypes[key] === product.category);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -77,13 +80,17 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       <nav aria-label={t("breadcrumb")} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("catalogue")}</Link>
         <span aria-hidden="true">/</span>
-        <Link href={productPath + destinationQuery(target)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
+        <Link href={productPath + destinationQuery(destinationChosen ? target : undefined)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
       </nav>
       <div className="space-y-2 border-s-2 border-accent ps-4">
         <h1 className="atelier-display text-[clamp(1.8rem,4vw,3rem)]/tight">{t("title")}</h1>
         <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("description")}</p>
-        <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
-          className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
+            className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
+          <Link href={journey.readiness} prefetch={false}
+            className={buttonVariants({ variant: "outline", className: actionStyle })}>{readinessLabel}</Link>
+        </div>
       </div>
     </header>
     <section aria-label={t("context")} className="grid items-start gap-4 rounded-md border bg-card p-4 sm:p-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -117,7 +124,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label={t("productLabel")}><select className={control} value={product.id} disabled={selectingProduct} onChange={(event) => {
           const selected = event.target.value;
-          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence" + destinationQuery(target)));
+          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence" + destinationQuery(destinationChosen ? target : undefined)));
         }}>
           {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></Field>
@@ -126,7 +133,8 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
           setTarget(selected);
           setUnit(nativeCurrency[selected]);
           setDestinationChosen(true);
-          window.history.replaceState(null, "", productPath + "/market-intelligence" + destinationQuery(selected));
+          const updatedJourney = productJourney(product.id, selected);
+          window.history.replaceState(null, "", view === "pricing" ? updatedJourney.pricing : updatedJourney.market);
         }}>
           {markets.map((value) => <option key={value} value={value}>{t("markets." + value)} · {nativeCurrency[value]}</option>)}
         </select></Field>
@@ -164,7 +172,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
     </ViewPanel>) : <>
       {revised && <p role="status" className="text-sm text-muted-foreground">{t("productRefreshed")}</p>}
       <MarketAnalyses key={JSON.stringify(scope)} scope={scope} product={product} view={view}
-        editHref={productPath + "/edit"} studioHref={productPath + "/studio"}
+        editHref={journey.editor} studioHref={journey.studio}
         stale={markStale} selectDemo={() => { modeControl.current?.focus(); setMode("synthetic_demo"); }} go={go} />
     </>}
   </div>;

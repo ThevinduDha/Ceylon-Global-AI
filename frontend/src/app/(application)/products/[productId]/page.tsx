@@ -4,8 +4,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
-import { consultantHref } from "@/features/export-consultant/handoff";
-import { destinationQuery, marketDestination } from "@/features/market-intelligence/contract";
 import { normalizeProductQuery, productListHref, productQueryString, type ProductSearchParams } from "@/features/products/product-contract";
 import { ProductDetails, ProductReturnLink } from "@/features/products/product-detail";
 import { ProductLifecycle } from "@/features/products/product-lifecycle";
@@ -13,6 +11,7 @@ import { ProductManagementIntl } from "@/features/products/product-management-in
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProduct, loadProductAccess } from "@/features/products/server/product-read";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
+import { productJourney } from "@/features/workspace/product-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -39,26 +38,27 @@ export default async function ProductPage({ params, searchParams }: {
       const market = await getTranslations("MarketIntelligence");
       const consultant = await getTranslations("ExportConsultant");
       const readiness = await getTranslations("ExportReadiness");
+      const dashboard = await getTranslations("Dashboard");
+      const workspace = await getTranslations("Workspace");
+      const journey = productJourney(result.data.id, pageParams.destination);
+      const archived = result.data.status === "archived";
+      const action = buttonVariants({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" });
       return <ProductWorkspace name={access.name}>
-        <ProductDetails product={result.data} backHref={backHref}
+        <ProductDetails product={result.data} backHref={backHref} destination={pageParams.destination}
           actions={<>
-            <ProductManagementIntl><ProductLifecycle key={result.data.revision} product={result.data} /></ProductManagementIntl>
-            <Link href={"/products/" + result.data.id + "/studio"} prefetch={false}
-              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
-              <ScanLine aria-hidden="true" />{studio("title")}
-            </Link>
-            {result.data.status !== "archived" && <Link href={"/products/" + result.data.id + "/market-intelligence" + destinationQuery(marketDestination(pageParams.destination))} prefetch={false}
-              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
-              <ChartNoAxesCombined aria-hidden="true" />{market("title")}
-            </Link>}
-            {result.data.status !== "archived" && <Link href={consultantHref(result.data.id, marketDestination(pageParams.destination))} prefetch={false}
-              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
-              <Sparkles aria-hidden="true" />{consultant("productEntry")}
-            </Link>}
-            {result.data.status !== "archived" && <Link href={"/products/" + result.data.id + "/export-readiness"} prefetch={false}
-              className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>
-              <ClipboardCheck aria-hidden="true" />{readiness("title")}
-            </Link>}
+            <ProductManagementIntl><ProductLifecycle key={result.data.revision} product={result.data} editorHref={journey.editor} /></ProductManagementIntl>
+            {archived && <Link href={journey.studio} prefetch={false} className={action}><ScanLine aria-hidden="true" />{studio("title")}</Link>}
+            {!archived && <>
+              <nav aria-label={dashboard("productTools")} className="flex flex-wrap gap-2">
+                <Link href={journey.studio} prefetch={false} className={action}><ScanLine aria-hidden="true" />{studio("title")}</Link>
+                <Link href={journey.market} prefetch={false} className={action}><ChartNoAxesCombined aria-hidden="true" />{market("title")}</Link>
+                <Link href={journey.consultant} prefetch={false} className={action}><Sparkles aria-hidden="true" />{consultant("productEntry")}</Link>
+                <Link href={journey.readiness} prefetch={false} className={action}><ClipboardCheck aria-hidden="true" />{readiness("title")}</Link>
+                {result.data.status === "active" && <Link href="/portfolio" prefetch={false} className={action}>{workspace("portfolio")}</Link>}
+              </nav>
+              <p className="text-sm text-muted-foreground">{dashboard(result.data.images.length ? "moduleLimits" : "photoNeeded")}</p>
+              <Link href={journey.dashboard} prefetch={false} className={buttonVariants({ variant: "link", className: "min-h-11 px-0" })}>{dashboard("backToDashboard")}</Link>
+            </>}
           </>} />
       </ProductWorkspace>;
     }

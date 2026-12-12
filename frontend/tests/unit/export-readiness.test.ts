@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assessmentRequest, assessmentSchema, availabilitySchema } from "@/features/export-readiness/contract";
 import { proxyReadiness } from "@/features/export-readiness/server/proxy";
+import { productJourney } from "@/features/workspace/product-journey";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
@@ -22,6 +23,18 @@ function request(body = JSON.stringify(input), headers: Record<string, string> =
 }
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks(); });
+
+it("retains country identity without passing EU-wide or repeated hints to Market Intelligence", () => {
+  const base = `/products/${product.id}`;
+  expect(productJourney(product.id, "FRA")).toMatchObject({
+    detail: `${base}?destination=FR`, market: `${base}/market-intelligence?destination=FRA`,
+    readiness: `${base}/export-readiness?destination=FR`,
+  });
+  expect(productJourney(product.id, "EU")).toMatchObject({
+    market: `${base}/market-intelligence`, readiness: `${base}/export-readiness?destination=EU`,
+  });
+  expect(productJourney(product.id, ["GB", "FR"]).readiness).toBe(`${base}/export-readiness`);
+});
 
 describe("closed assessment contract", () => {
   it("accepts both scored and withheld fixtures and no selected market", () => {

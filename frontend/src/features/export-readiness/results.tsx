@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronDown, ClipboardList, Layers, ListChecks } from "lu
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { consultantHref } from "@/features/export-consultant/handoff";
+import { productJourney } from "@/features/workspace/product-journey";
 import { dimensionWeights, type Action, type Assessment, type Criterion, type Measure } from "./contract";
 
 export const disclosure = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
@@ -105,19 +105,19 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
   </section>;
 }
 
-function actionPath(destination: NonNullable<Action["destination"]>, id: string, target?: string) {
-  const product = `/products/${id}`;
-  return {
-    business_settings: "/settings/business", product_editor: `${product}/edit`, product_studio: `${product}/studio`,
-    market_intelligence: `${product}/market-intelligence`, export_consultant: consultantHref(id, target),
-  }[destination];
-}
-
 function ActionPlan({ assessment }: { assessment: Assessment }) {
   const t = useTranslations("ExportReadiness");
   const { country } = useReadinessFormat();
   const criteria = new Map(assessment.readiness.criteria.map((row) => [row.id, row]));
   const requirements = new Map(assessment.market?.requirements.map((row) => [row.id, row]));
+  const journey = productJourney(assessment.product_id, assessment.market?.jurisdiction);
+  const actionLinks = {
+    business_settings: "/settings/business",
+    product_editor: `${journey.editor}${journey.editor.includes("?") ? "&" : "?"}from=readiness`,
+    product_studio: journey.studio,
+    market_intelligence: journey.pricing,
+    export_consultant: journey.consultant,
+  };
   function title(row: Action) {
     if (row.message_key === "export_readiness.actions.collect_price_and_cost") return t("combinedFinance");
     if (row.source.kind === "criterion") {
@@ -143,32 +143,39 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
     <h2 id="readiness-actions" className="atelier-display flex items-center gap-2 text-xl"><ListChecks className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("actionHeading")}</h2>
     {assessment.actions.length === 0 ? <p className="text-sm text-muted-foreground">{t("noActions")}</p> :
       <ol className="divide-y rounded-lg border bg-card">
-        {assessment.actions.map((row) => <li key={row.id} id={row.id} className="space-y-2 p-4">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
-            <span className="rounded-sm bg-secondary px-2 py-1 text-secondary-foreground">{t(`priorities.${row.priority}`)}</span>
-            <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>
-          </div>
-          <h3 className="text-base font-semibold">{titles.get(row.id)}</h3>
-          {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{t(assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")}</p>}
-          {row.depends_on.length > 0 && <div className="text-sm">
-            <p className="font-medium">{t("prerequisites")}</p>
-            <ul className="flex flex-wrap gap-x-4">{row.depends_on.map((id) => <li key={id}>
-              <a href={`#${id}`} className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{titles.get(id)}</a>
-            </li>)}</ul>
-          </div>}
-          <details className="group">
-            <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" /></summary>
-            <dl className="space-y-2 px-3 py-2 text-sm leading-relaxed">
-              <dt className="text-xs font-semibold">{t("primarySource")}</dt><dd>{sourceLabel(row.source)}</dd>
-              {row.related_sources.length > 0 && <><dt className="text-xs font-semibold">{t("relatedSources")}</dt>
-                <dd><ul className="space-y-2">{row.related_sources.map((source) => <li key={source.id}>{sourceLabel(source)}</li>)}</ul></dd></>}
-            </dl>
-          </details>
-          {row.destination && <Link href={actionPath(row.destination, assessment.product_id, assessment.market?.jurisdiction)} prefetch={false}
-            className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>
-            {t(`workflow.${row.destination}`)}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>}
-        </li>)}
+        {assessment.actions.map((row) => {
+          const criterion = row.source.kind === "criterion" ? row.source.id : undefined;
+          const activation = criterion === "PRD_ACTIVE";
+          return <li key={row.id} id={row.id} tabIndex={-1} className="space-y-2 p-4 focus-visible:outline-2 focus-visible:outline-ring">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
+              <span className="rounded-sm bg-secondary px-2 py-1 text-secondary-foreground">{t(`priorities.${row.priority}`)}</span>
+              <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>
+            </div>
+            <h3 className="text-base font-semibold">{titles.get(row.id)}</h3>
+            {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{t(assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")}</p>}
+            {(criterion === "DOC_PACK_PLAN" || criterion === "DOC_INVENTORY") && <p className="text-sm text-muted-foreground">{t("unsupportedField")}</p>}
+            {row.depends_on.length > 0 && <div className="text-sm">
+              <p className="font-medium">{t("prerequisites")}</p>
+              <ul className="flex flex-wrap gap-x-4">{row.depends_on.map((id) => <li key={id}>
+                <a href={`#${id}`} className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{titles.get(id)}</a>
+              </li>)}</ul>
+            </div>}
+            <details className="group">
+              <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" /></summary>
+              <dl className="space-y-2 px-3 py-2 text-sm leading-relaxed">
+                <dt className="text-xs font-semibold">{t("primarySource")}</dt><dd>{sourceLabel(row.source)}</dd>
+                {row.related_sources.length > 0 && <><dt className="text-xs font-semibold">{t("relatedSources")}</dt>
+                  <dd><ul className="space-y-2">{row.related_sources.map((source) => <li key={source.id}>{sourceLabel(source)}</li>)}</ul></dd></>}
+              </dl>
+            </details>
+            {row.destination && <Link href={activation ? journey.detail : actionLinks[row.destination]} prefetch={false}
+              className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>
+              {t(activation ? "reviewProduct" : `workflow.${row.destination}`)}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>}
+            {criterion === "FIN_COST_COVER" && <Link href={journey.pricing} prefetch={false}
+              className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>{t("checkPricing")}</Link>}
+          </li>;
+        })}
       </ol>}
   </section>;
 }

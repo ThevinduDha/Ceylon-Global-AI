@@ -30,7 +30,7 @@ const actionClass = "min-h-11 max-w-full whitespace-normal wrap-anywhere text-ce
 const editorSectionIds = ["product-essentials", "product-craft-details", "product-measurements",
   "product-commercial", "product-production", "product-form-actions", "product-images"];
 
-export function ProductEditor({ product }: { product?: ProductDetail }) {
+export function ProductEditor({ product, returnHref, returnLabel }: { product?: ProductDetail; returnHref?: string; returnLabel?: string }) {
   const t = useTranslations("ProductEditor");
   const products = useTranslations("Products");
   const router = useRouter();
@@ -50,7 +50,7 @@ export function ProductEditor({ product }: { product?: ProductDetail }) {
   const feedback = useRef<HTMLDivElement>(null);
   const form = useForm<ProductFormValues, unknown, ProductInput>({ resolver: zodResolver(productFormSchema), defaultValues: productFormValues(product) });
   const { isDirty } = form.formState;
-  const cancelHref = current ? "/products/" + current.id : "/products";
+  const cancelHref = returnHref ?? (current ? "/products/" + current.id : "/products");
 
   useEffect(() => {
     const sections = editorSectionIds.map((id) => document.getElementById(id)).filter((node) => node !== null);
@@ -221,7 +221,7 @@ export function ProductEditor({ product }: { product?: ProductDetail }) {
             {t(current ? "save" : "saveDraft")}
           </Button>
           <Button variant="outline" type="button" className={actionClass} disabled={busy || imagesBusy || leavingCreatedDraft}
-            onClick={() => { if (isDirty || pending || imagesPending) setDiscard(true); else router.push(cancelHref); }}>{t("cancel")}</Button>
+            onClick={() => { if (isDirty || pending || imagesPending) setDiscard(true); else router.push(cancelHref); }}>{returnLabel ?? t("cancel")}</Button>
         </div>
       </form>
     </FormProvider>

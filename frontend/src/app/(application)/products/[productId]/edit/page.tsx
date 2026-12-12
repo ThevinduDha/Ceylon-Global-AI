@@ -7,6 +7,7 @@ import { ProductManagementIntl } from "@/features/products/product-management-in
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProduct, loadProductAccess } from "@/features/products/server/product-read";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
+import { productJourney } from "@/features/workspace/product-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function generateMetadata() {
   return { title: t("edit"), robots: { index: false, follow: false } };
 }
 
-export default async function EditProductPage({ params }: { params: Promise<{ productId: string }> }) {
+export default async function EditProductPage({ params, searchParams }: PageProps<"/products/[productId]/edit">) {
   const access = await loadProductAccess();
   if (access.kind === "redirect") redirect(access.to);
   const { productId } = await params;
@@ -25,14 +26,21 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
   if (result?.kind === "redirect") redirect(result.to);
   if (result?.kind === "missing" || result?.kind === "invalid") notFound();
   const product = result?.kind === "ready" ? result.data : undefined;
-  if (product?.status === "archived") redirect(href);
+  const { destination, from } = await searchParams;
+  const journey = product && productJourney(product.id, destination);
+  if (product?.status === "archived" && journey) redirect(journey.detail);
+  const readiness = await getTranslations("ExportReadiness");
+  const studio = await getTranslations("ProductStudio");
+  const returnToReadiness = journey && from === "readiness";
   return <ProductWorkspace name={access.kind === "ready" ? access.name : undefined}>
     <div className="space-y-2 sm:space-y-3">
-      <ProductReturnLink href="/products" />
+      <ProductReturnLink href={journey?.detail ?? "/products"} label={journey ? studio("backToProduct") : undefined} />
       <WorkspacePageHeading title={t("edit")} description={product?.name}
         titleClassName="atelier-display text-[1.75rem]/tight font-semibold md:text-4xl/tight" />
     </div>
-    {product ? <ProductManagementIntl><ProductEditor key={product.id} product={product} /></ProductManagementIntl>
+    {product ? <ProductManagementIntl><ProductEditor key={product.id} product={product}
+      returnHref={returnToReadiness ? journey.readiness : journey?.detail}
+      returnLabel={returnToReadiness ? readiness("returnToAssessment") : undefined} /></ProductManagementIntl>
       : <ProductIssue kind="unavailable" href={href + "/edit"} />}
   </ProductWorkspace>;
 }

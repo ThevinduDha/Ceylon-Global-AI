@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { productJourney } from "@/features/workspace/product-journey";
 import { ProductConfirm } from "../product-confirm";
 import { ProductStatus } from "../product-list";
 import { ProductGallery } from "../product-media";
@@ -76,8 +77,9 @@ function Intelligence({ studio }: { studio: StudioState }) {
   </section>;
 }
 
-export function ProductStudio({ product, analysis, embeddings, analysisId, issue }: {
+export function ProductStudio({ product, analysis, embeddings, analysisId, issue, destination, readinessLabel }: {
   product: ProductDetail; analysis: Analysis | null; embeddings: EmbeddingStatus | null; analysisId?: string; issue?: StudioError;
+  destination?: string; readinessLabel?: string;
 }) {
   const t = useTranslations("ProductStudio");
   const products = useTranslations("Products");
@@ -93,13 +95,15 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
   const locked = Boolean(studio.pending || studio.recoverAnalysis || studio.recoverConfirmation);
   const needsStatus = result?.state === "running" || studio.readPending;
   const canStart = !result || result.review_state === "stale" || result.allowed_actions.includes("retry");
-  const manageImages = "/products/" + detail.id + "/edit#product-images";
+  const journey = productJourney(detail.id, destination);
+  const manageImages = journey.editor + "#product-images";
 
   return <>
     <header className="space-y-4 border-b pb-6">
-      <Link href={"/products/" + detail.id} prefetch={false} className={link}>
+      <Link href={journey.detail} prefetch={false} className={link}>
         <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />{t("backToProduct")}
       </Link>
+      {readinessLabel && detail.status !== "archived" && <Link href={journey.readiness} prefetch={false} className={`${link} ms-4`}>{readinessLabel}</Link>}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="font-medium text-foreground">{detail.name}</span>

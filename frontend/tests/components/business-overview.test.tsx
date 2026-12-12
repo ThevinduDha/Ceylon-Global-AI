@@ -7,6 +7,7 @@ import { BusinessOverview } from "@/features/dashboard/business-overview";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
+import { product } from "../fixtures/product-studio";
 
 const timestamp = "2026-12-07T08:00:00Z";
 const baseline = businessSchema.parse({
@@ -27,10 +28,10 @@ const baseline = businessSchema.parse({
 });
 const name = "தமிழ்සිංහල".repeat(10);
 
-function show(locale: string, messages: typeof en, changes: Partial<Business> = {}) {
+function show(locale: string, messages: typeof en, changes: Partial<Business> = {}, activity: Partial<React.ComponentProps<typeof BusinessOverview>> = {}) {
   render(
     <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
-      <BusinessOverview displayName={name} business={{ ...baseline, ...changes }} />
+      <BusinessOverview displayName={name} business={{ ...baseline, ...changes }} portfolio="uninitialized" {...activity} />
     </NextIntlClientProvider>,
   );
 }
@@ -47,6 +48,13 @@ it.each([["en", en], ["si", si], ["ta", ta]] as const)("renders saved localized 
   expect(screen.getByText(messages.Onboarding.completeTitle)).toBeVisible();
 });
 
+it.each([[si, /\p{Script=Sinhala}/u], [ta, /\p{Script=Tamil}/u]] as const)("keeps native-script dashboard and handoff messages", (messages, script) => {
+  for (const copy of [messages.Dashboard.catalogueUnavailable, messages.ExportReadiness.useDestination,
+    messages.ExportConsultant.context.attach, messages.ExportConsultant.result.referencesWithheld]) {
+    expect(copy).toMatch(script);
+  }
+});
+
 it.each([0, 1, 2, 3])("renders exactly %i saved objectives and omits absent sales details", (count) => {
   show("en", en, { objectives: objectiveCodes.slice(0, count) });
   const objectives = within(screen.getByRole("region", { name: en.Onboarding.fields.objectives }));
@@ -57,11 +65,15 @@ it.each([0, 1, 2, 3])("renders exactly %i saved objectives and omits absent sale
   if (count === 0) expect(objectives.getByText(en.Dashboard.noObjectives)).toBeVisible();
 });
 
-it("labels all seven planned capabilities and offers no speculative links or metrics", () => {
-  show("en", en);
+it("labels paginated counts, selected catalogue gaps and the published portfolio from current reads", () => {
+  const selected = { ...product, status: "active" as const, description: null, materials: [] };
+  show("en", en, {}, { catalogue: { items: [selected], next_cursor: "more" }, portfolio: "published", selected, destination: "GBR" });
   const guidance = within(screen.getByRole("region", { name: en.Dashboard.next }));
-  expect(guidance.getByText(en.Workspace.upcoming)).toBeVisible();
-  expect(guidance.getAllByRole("listitem").map((item) => item.textContent)).toEqual(Object.values(en.Dashboard.capabilities));
-  expect(guidance.queryAllByRole("link")).toHaveLength(0);
+  expect(guidance.getByText("1 active · 0 draft on the first catalogue page")).toBeVisible();
+  expect(guidance.getByText(en.Dashboard.portfolio.published)).toBeVisible();
+  expect(guidance.getByText(en.Dashboard.fields.materials)).toBeVisible();
+  expect(guidance.getByRole("link", { name: en.Workspace.readiness })).toHaveAttribute("href", `/products/${selected.id}/export-readiness?destination=GB`);
+  expect(guidance.getByRole("link", { name: en.Dashboard.capabilities.pricing })).toHaveAttribute("href", `/products/${selected.id}/market-intelligence?destination=GBR&view=pricing`);
+  expect(guidance.queryByText(en.Workspace.upcoming)).not.toBeInTheDocument();
   expect(screen.queryByText(/revenue|customer count|readiness score|market demand/i)).not.toBeInTheDocument();
 });

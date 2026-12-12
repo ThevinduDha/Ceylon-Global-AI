@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { ProductDetail } from "./product-contract";
+import { productJourney } from "@/features/workspace/product-journey";
 import { ProductStatus } from "./product-list";
 import { ProductGallery } from "./product-media";
 
@@ -18,10 +19,10 @@ export function formatProductDecimal(value: string, locale: string, options: Int
     .map((part) => part.type === "fraction" ? fractional : part.value).join("");
 }
 
-export function ProductReturnLink({ href }: { href: string }) {
+export function ProductReturnLink({ href, label }: { href: string; label?: string }) {
   const t = useTranslations("Products");
   return <Link prefetch={false} href={href} className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-    <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />{t("back")}
+    <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />{label ?? t("back")}
   </Link>;
 }
 
@@ -44,7 +45,7 @@ function DetailsPanel({ title, fields }: {
   );
 }
 
-export function ProductDetails({ product, backHref, actions }: { product: ProductDetail; backHref: string; actions?: ReactNode }) {
+export function ProductDetails({ product, backHref, actions, destination }: { product: ProductDetail; backHref: string; actions?: ReactNode; destination?: unknown }) {
   const t = useTranslations("Products");
   const editor = useTranslations("ProductEditor");
   const locale = useLocale();
@@ -86,7 +87,7 @@ export function ProductDetails({ product, backHref, actions }: { product: Produc
           photos: product.images.map((image) => t("photo", { name: product.name, number: image.position + 1 })),
           choices: product.images.map((image) => t("showPhoto", { number: image.position + 1 })),
           positions: product.images.map((image) => t("photoPosition", { number: image.position + 1, total: product.images.length })),
-        }} footer={actions && product.status !== "archived" && <Link href={"/products/" + product.id + "/edit#product-images"}
+        }} footer={actions && product.status !== "archived" && <Link href={productJourney(product.id, destination).editor + "#product-images"}
           className={buttonVariants({ variant: "outline", className: "min-h-11 max-w-full whitespace-normal" })}>{editor("manageImages")}</Link>} />
           </div>
           <div className="min-w-0 @2xl:col-start-2 @2xl:row-start-2">

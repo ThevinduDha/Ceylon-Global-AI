@@ -9,6 +9,7 @@ import { loadProduct, loadProductAccess, readPrivateProductApi } from "@/feature
 import { ProductStudio } from "@/features/products/studio/product-studio";
 import { analysisSchema, embeddingStatusSchema, type StudioError } from "@/features/products/studio/studio-contract";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
+import { consultationDestination } from "@/features/export-consultant/handoff";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function generateMetadata() {
 
 export default async function StudioPage({ params, searchParams }: {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ analysis?: string | string[] }>;
+  searchParams: Promise<{ analysis?: string | string[]; destination?: string | string[] }>;
 }) {
   const access = await loadProductAccess();
   if (access.kind === "redirect") redirect(access.to);
@@ -29,7 +30,7 @@ export default async function StudioPage({ params, searchParams }: {
     if (product.kind === "redirect") redirect(product.to);
     if (product.kind === "missing" || product.kind === "invalid") notFound();
     if (product.kind === "ready") {
-      const requested = (await searchParams).analysis;
+      const { analysis: requested, destination } = await searchParams;
       const parsed = productIdSchema.safeParse(requested);
       const base = "/me/products/" + product.data.id;
       const status = await readPrivateProductApi(access.token, base + "/ai-embeddings", embeddingStatusSchema);
@@ -44,11 +45,12 @@ export default async function StudioPage({ params, searchParams }: {
       const issue: StudioError | undefined = !analysis && (requested !== undefined || analysisId)
         ? { error: { code: !parsed.success && requested !== undefined || result?.kind === "missing" ? "RESOURCE_NOT_FOUND" : "SERVICE_UNAVAILABLE" } }
         : undefined;
-      const { ProductStudio: messages, ProductEditor, Products } = await getMessages();
+      const { ProductStudio: messages, ProductEditor, Products, ExportReadiness } = await getMessages();
       return <ProductWorkspace name={access.name}>
         <NextIntlClientProvider messages={{ ProductStudio: messages, ProductEditor, Products }}>
           <ProductStudio key={product.data.id} product={product.data} analysis={analysis} embeddings={embeddings}
-            analysisId={issue?.error.code === "SERVICE_UNAVAILABLE" ? analysisId : undefined} issue={issue} />
+            analysisId={issue?.error.code === "SERVICE_UNAVAILABLE" ? analysisId : undefined} issue={issue}
+            destination={consultationDestination(destination)} readinessLabel={ExportReadiness.returnToAssessment} />
         </NextIntlClientProvider>
       </ProductWorkspace>;
     }

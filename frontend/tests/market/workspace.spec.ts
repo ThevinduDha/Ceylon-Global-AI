@@ -5,6 +5,10 @@ import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
 import { operations, type Input, type Operation, type Scope } from "../../src/features/market-intelligence/contract";
+import type { ConsultantQuery } from "../../src/features/export-consultant/contract";
+import type { AssessmentInput } from "../../src/features/export-readiness/contract";
+import { consultation } from "../fixtures/export-consultant";
+import { assessment, availability as readinessAvailability } from "../fixtures/export-readiness";
 import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
 import { date, product, productId } from "../fixtures/product-studio";
 
@@ -37,8 +41,8 @@ async function controlledServices(page: Page, next: NextFixture) {
       province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
       market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
   const calls: { name: Operation; scope: Scope }[] = [];
-  const state: { revision: number; conflict: boolean; outage: boolean; waitForMatch?: Promise<void> } = {
-    revision: product.revision, conflict: false, outage: false,
+  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; waitForMatch?: Promise<void> } = {
+    revision: product.revision, conflict: false, outage: false, archived: false,
   };
 
   next.onFetch(async (request) => {
@@ -51,16 +55,32 @@ async function controlledServices(page: Page, next: NextFixture) {
     if (url.port !== "8000") return undefined;
     if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
     if (url.pathname === "/me") return Response.json(account);
-    const current = { ...fixtureProduct, revision: state.revision };
+    if (url.pathname === "/me/portfolio") return Response.json({ error: { code: "RESOURCE_NOT_FOUND" } }, { status: 404 });
+    if (url.pathname === "/me/export-consultant/query") {
+      const input = await request.json() as ConsultantQuery;
+      expect(input.target_jurisdiction).toBe("GB");
+      expect(input.product_context).toEqual({ product_id: productId, expected_revision: state.revision });
+      return Response.json(consultation(input, "out_of_scope"));
+    }
+    if (url.pathname === `/me${productPath}/export-readiness/availability`) {
+      return Response.json(readinessAvailability(productId, state.revision));
+    }
+    if (url.pathname === `/me${productPath}/export-readiness/assessment`) {
+      const input = await request.json() as AssessmentInput;
+      expect(input).toEqual({ expected_business_revision: 3, expected_product_revision: state.revision, target_jurisdiction: "GB" });
+      return Response.json(assessment(input, productId, true));
+    }
+    const current = { ...fixtureProduct, revision: state.revision, status: state.archived ? "archived" : fixtureProduct.status };
     if (url.pathname === "/me/products") {
       const query = url.searchParams.get("q")?.toLocaleLowerCase();
-      const items = [current, alternate].filter((row) => !query || row.name.toLocaleLowerCase().includes(query))
+      const items = [current, alternate].filter((row) => row.status !== "archived" && (!query || row.name.toLocaleLowerCase().includes(query)))
         .map(({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }) =>
           ({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }));
       return Response.json({ items, next_cursor: null });
     }
     if (url.pathname === "/me" + productPath) return Response.json(current);
     if (url.pathname === "/me/products/" + secondId) return Response.json(alternate);
+    if (/^\/me\/products\/[^/]+$/.test(url.pathname)) return new Response(null, { status: 404 });
     const route = url.pathname.match(/^\/me\/products\/([^/]+)\/market-intelligence\/([^/]+)$/);
     if (!route || !Object.hasOwn(operations, route[2])) return undefined;
     const [, id, name] = route as unknown as [string, string, Operation];
@@ -221,6 +241,70 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("tab", { name: local.tabs.overview }).click();
   await expect(page.getByRole("heading", { name: local.emptyObservedTitle })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("connects the dashboard, product, pricing, consultation and readiness action return", async ({ page, next }) => {
+  const { state } = await controlledServices(page, next);
+  const ready = en.ExportReadiness;
+  const consult = en.ExportConsultant;
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: en.Dashboard.next });
+  await expect(dashboard.getByText(en.Dashboard.portfolio.uninitialized)).toBeVisible();
+  await dashboard.getByRole("link", { name: product.name }).click();
+  await expect(page).toHaveURL(`/dashboard?productId=${productId}`);
+  await dashboard.locator(`a[href="${productPath}"]`).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(product.name);
+  await page.getByRole("navigation", { name: en.Dashboard.productTools }).getByRole("link", { name: t.title }).click();
+  await page.getByRole("combobox", { name: t.marketLabel }).selectOption("GBR");
+  await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  await expect(page.getByRole("table", { name: t.tradeContext.imports })).toBeVisible();
+  await page.getByRole("tab", { name: t.tabs.pricing }).click();
+  await page.getByRole("combobox", { name: t.codes.production, exact: true }).selectOption("known");
+  await page.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes.production) }).fill("100.00");
+  for (const component of ["packaging", "seller_shipping", "fixed_fees", "other"] as const) {
+    await page.getByRole("combobox", { name: t.codes[component], exact: true }).selectOption("not_applicable");
+  }
+  await page.getByRole("textbox", { name: t.fee }).fill("0");
+  await page.getByRole("button", { name: t.calculate }).click();
+  await expect(page.getByText(t.breakEven, { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: consult.productEntry }).click();
+  await expect(page.getByRole("combobox", { name: consult.context.target })).toHaveValue("");
+  await page.getByRole("button", { name: consult.context.attach }).click();
+  const hint = "Use suggested destination: United Kingdom";
+  await page.getByRole("button", { name: hint }).click();
+  await page.getByRole("textbox", { name: consult.composer.label }).fill("Can you check the pilot scope for this textile?");
+  await page.getByRole("button", { name: consult.composer.submit }).click();
+  await expect(page.getByRole("heading", { name: consult.result.outside.title })).toBeVisible();
+  await page.getByRole("link", { name: consult.context.readiness }).click();
+  await page.getByRole("button", { name: hint }).click();
+  await page.getByRole("button", { name: ready.assess }).click();
+  const plan = page.getByRole("region", { name: ready.actionHeading });
+  await expect(plan).toBeVisible();
+  await expect(page.getByText(ready.readinessStatus.withheld, { exact: true }).first()).toBeVisible();
+  await plan.getByRole("link", { name: ready.workflow.product_editor }).first().click();
+  await expect(page).toHaveURL(`${productPath}/edit?destination=GB&from=readiness`);
+  await page.getByLabel(en.ProductEditor.name, { exact: false }).fill("Unsaved fixture edit");
+  await page.getByRole("button", { name: ready.returnToAssessment }).click();
+  const discard = page.getByRole("dialog", { name: en.ProductEditor.discardTitle });
+  await expect(discard).toBeVisible();
+  await discard.getByRole("button", { name: en.ProductEditor.discard, exact: true }).click();
+  await expect(plan).toHaveCount(0);
+  await expect(page.getByRole("button", { name: hint })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(`${productPath}/edit?destination=GB&from=readiness`);
+  await page.goForward();
+  await expect(page.getByRole("button", { name: hint })).toBeVisible();
+  await expect(plan).toHaveCount(0);
+  await page.getByRole("button", { name: hint }).click();
+  await page.getByRole("navigation", { name: ready.productNavigation }).getByRole("link", { name: ready.returnDashboard }).click();
+  await expect(page).toHaveURL(`/dashboard?productId=${productId}&destination=GB`);
+  await page.goto(`/dashboard?productId=828840af-5824-4bee-bc66-aa567a470eb5`);
+  await expect(dashboard.getByText(en.Dashboard.selectionMissing)).toBeVisible();
+  state.archived = true;
+  await page.goto(`/dashboard?productId=${productId}`);
+  await expect(dashboard.getByText(en.Dashboard.selectionMissing)).toBeVisible();
+  await page.goto(productPath);
+  await expect(page.getByRole("navigation", { name: en.Dashboard.productTools })).toHaveCount(0);
 });
 
 test("cancels older matching when market and evidence mode change", async ({ page, next }) => {

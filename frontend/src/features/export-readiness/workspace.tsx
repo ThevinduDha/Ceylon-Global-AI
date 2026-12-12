@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { consultantHref } from "@/features/export-consultant/handoff";
+import { productJourney } from "@/features/workspace/product-journey";
 import type { ConsultantProduct } from "@/features/export-consultant/product-context";
 import { searchConsultantProducts } from "@/features/export-consultant/server/product-actions";
 import type { ReadinessError } from "./contract";
@@ -42,6 +42,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   const readiness = useReadiness(product?.id);
   const { context, result } = readiness;
   const checked = context.kind === "ready" || context.kind === "review" ? context.data : undefined;
+  const journey = product && context.kind === "ready" ? productJourney(product.id, readiness.target) : undefined;
   const eligible = checked?.readiness_scope === "pilot";
   const marketScope = checked?.market_options.find((row) => row.jurisdiction === readiness.target)?.advertised_scope;
   const suggested = product?.id === initialProduct?.id && checked?.market_options.some((row) => row.jurisdiction === suggestedTarget);
@@ -141,8 +142,11 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
             {result.kind === "pending" && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={readiness.cancel}>{t("cancel")}</Button>}
           </div>
         </form>
-        {product && context.kind === "ready" && <Link href={consultantHref(product.id, readiness.target)} prefetch={false}
-          className={buttonVariants({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" })}>{consultantLabel}</Link>}
+        {journey && <nav aria-label={t("productNavigation")} className="flex flex-wrap gap-x-4 border-t pt-2">
+          <Link href={journey.detail} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{t("reviewProduct")}</Link>
+          <Link href={journey.consultant} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{consultantLabel}</Link>
+          <Link href={journey.dashboard} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{t("returnDashboard")}</Link>
+        </nav>}
         <details className="group border-t pt-1">
           <summary className={disclosure}>{t("searchCatalogue")}<Search className="size-4 shrink-0" aria-hidden="true" /></summary>
           <form role="search" aria-label={t("searchCatalogue")} className="mt-2 space-y-2"
