@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps the brand review specimen out of the production app", async ({ request }) => {
+  expect((await request.get("/design-system/brand")).status()).toBe(404);
+});
+
 test("header appearance menu works across public and authentication pages", async ({ page }) => {
   const errors: string[] = [];
   await page.setViewportSize({ width: test.info().project.name === "mobile-375" ? 320 : page.viewportSize()!.width, height: 900 });

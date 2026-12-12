@@ -38,7 +38,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
           <Menu.Positioner align="end" sideOffset={8} collisionPadding={12} className="z-50">
             <Menu.Popup
               aria-label={t("label")}
-              className="min-w-36 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-md motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-95 motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-ending-style:opacity-0"
+              className="min-w-36 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-overlay motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-[0.98] motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-[0.98] motion-safe:data-ending-style:opacity-0"
             >
               <Menu.RadioGroup value={selected?.value} onValueChange={setTheme}>
                 {options.map(({ value, Icon }) => (
@@ -49,7 +49,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
                     className="grid min-h-11 cursor-pointer grid-cols-[1rem_1fr_1rem] items-center gap-2 rounded-md px-2.5 text-sm outline-none data-highlighted:bg-muted data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-ring"
                   >
                     <Icon aria-hidden="true" className="size-4" />
-                    <span>{t(value)}</span>
+                    <span className="leading-relaxed">{t(value)}</span>
                     <Menu.RadioItemIndicator>
                       <Check aria-hidden="true" className="size-4 text-primary" />
                     </Menu.RadioItemIndicator>

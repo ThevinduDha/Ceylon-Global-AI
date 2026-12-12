@@ -56,7 +56,7 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
                 <span aria-hidden="true" className="h-0.5 w-5 shrink-0 bg-accent" />
                 {eyebrow}
               </p>
-              <h1 id="auth-heading" className="text-3xl/tight font-semibold tracking-tight wrap-anywhere sm:text-4xl/tight">{title}</h1>
+              <h1 id="auth-heading" className="type-page wrap-anywhere">{title}</h1>
               <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{description}</p>
             </div>
             {children}
@@ -66,7 +66,7 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
         <aside aria-labelledby="auth-story" className="hidden min-w-0 items-center justify-center bg-brand-band px-8 py-10 text-brand-band-foreground @5xl/auth:flex @7xl/auth:p-12">
           <div className="w-full max-w-xl">
             <figure>
-              <picture className="block aspect-[16/10] overflow-hidden rounded-xl bg-brand-band">
+              <picture className="block aspect-[16/10] overflow-hidden rounded-md bg-brand-band">
                 <source media={desktopMedia} srcSet={srcSet} sizes={sizes} />
                 {/* Next.js supplies the optimized source. The tiny fallback keeps mobile from fetching the photo. */}
                 <img {...fallbackImage} alt={fallbackImage.alt} src={transparentPixel} className="h-full w-full object-cover object-[56%_54%]" />
@@ -74,7 +74,7 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
               <figcaption className="mt-2 text-xs/relaxed text-brand-band-foreground/85">{t("imageDisclosure")}</figcaption>
             </figure>
             <div className="mt-6 space-y-3 border-s-2 border-accent ps-4 sm:ps-5">
-              <h2 id="auth-story" className="text-2xl/tight font-semibold tracking-tight wrap-anywhere @7xl/auth:text-3xl/tight">{t("title")}</h2>
+              <h2 id="auth-story" className="type-section wrap-anywhere">{t("title")}</h2>
               <p className="max-w-prose text-sm/relaxed text-brand-band-foreground/90 sm:text-base/relaxed">{t("description")}</p>
             </div>
           </div>

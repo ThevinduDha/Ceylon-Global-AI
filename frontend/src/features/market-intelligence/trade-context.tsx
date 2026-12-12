@@ -25,7 +25,7 @@ export function TradeContext({ destination, observations }: {
           const rows = new Map(observations.filter((row) => row.indicator_code === indicator)
             .map((row) => [row.reporting_year, row]));
           const label = t("tradeContext." + (["imports", "exports", "openness"] as const)[index]);
-          return <table className="w-full table-fixed text-start text-sm" key={indicator}>
+          return <table className="data-table table-fixed text-start" key={indicator}>
             <caption className="pb-2 text-start font-semibold">
               <a className="text-primary underline underline-offset-4" href={"https://data.worldbank.org/indicator/" + indicator}>{label}</a>
             </caption>

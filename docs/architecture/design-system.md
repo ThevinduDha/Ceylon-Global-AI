@@ -1,35 +1,37 @@
 # Ceylon Global AI design system
 
-Use deep jade, craft gold, open space, and fine rules inspired by the edges and rhythm of Sri Lankan handwoven textiles. Keep page compositions quiet and editorial. Give imagery room and use real, credited craft photography when suitable. Use color, typography, and alignment to establish hierarchy. Reserve elevation, rounded containers, and accent color for places where they communicate meaning. The shared globe wordmark remains in use.
+Use Royal Navy and Sapphire Blue with warm ivory, Deep Midnight and fine antique-gold rules. Heritage Green supports the palette. Give editorial imagery room and use permissioned, credited photography for identifiable subjects. The development brand preview presents three heritage emblem candidates for review. [Phase 12.6A foundation and browser captures](phase-12-brand-foundation.md)
 
 ## Themes and semantic tokens
 
-Use `bg-card`, `text-foreground`, and other semantic utilities in components. Static `--brand-*` colors are palette references. The semantic values in `frontend/src/app/globals.css` respond to `data-theme`.
+Use `bg-card`, `text-foreground`, `bg-field` and other semantic utilities. The seven fixed `--palette-*` values are Royal Navy `#10243B`, Sapphire Blue `#234E78`, Antique Gold `#B49A64`, Royal Ivory `#F6F1E7`, Deep Midnight `#101820`, Heritage Green `#24483C` and Soft Blue `#E8EFF5`. The semantic values in `frontend/src/app/globals.css` respond to `data-theme` across public, account and Atelier routes.
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Canvas / text | `#F5F7F4` / `#172B2B` | `#111A17` / `#EEF3ED` |
-| Card / popover | `#FFFFFF` / `#FFFFFF` | `#192520` / `#202D26` |
-| Primary / ink / hover fill | `#176B55` / `#FFFFFF` / `#123E34` | `#83CFAD` / `#0D241B` / `#A0DFBF` |
-| Brand band / ink | `#123E34` / `#F8F5EC` | `#142E25` / `#F8F5EC` |
-| Secondary / ink | `#E6F0EB` / `#123E34` | `#263B30` / `#D5ECE0` |
-| Muted fill / supporting ink | `#EDF1EE` / `#536476` | `#22312A` / `#AFBEB6` |
-| Gold / ink | `#C9A46A` / `#172B2B` | `#E1BF83` / `#272013` |
-| Divider / control boundary / focus | `#E2E8E5` / `#788C82` / `#176B55` | `#34483E` / `#82998B` / `#83CFAD` |
-| Success / soft fill | `#15803D` / `#F0F8F1` | `#8FDEAC` / `#1C3227` |
-| Warning / soft fill | `#B45309` / `#FFF6E8` | `#F0BC7E` / `#362C22` |
-| Destructive / soft fill | `#B91C1C` / `#FFF1F0` | `#FFAAA3` / `#382323` |
-| Information / soft fill | `#2563EB` / `#EFF5FF` | `#A7CBFF` / `#202F42` |
+| Canvas / primary / secondary text | `#F6F1E7` / `#10243B` / `#294963` | `#101820` / `#F6F1E7` / `#D2E1F1` |
+| Card / popover / field | `#FFFCF6` / `#FFFCF6` / `#FFFDF8` | `#182531` / `#203244` / `#131F2B` |
+| Primary / ink / hover fill | `#10243B` / `#FFFDF7` / `#234E78` | `#ABCAF1` / `#15283F` / `#C7DDF7` |
+| Brand band / ink | `#10243B` / `#F8F3E7` | `#142A41` / `#F8F3E7` |
+| Secondary / ink | `#E8EFF5` / `#10243B` | `#223A52` / `#DCEAF9` |
+| Muted fill / supporting ink | `#ECE8DF` / `#4E5F6D` | `#202C38` / `#B1C0CE` |
+| Gold / ink on gold | `#B49A64` / `#252116` | `#C9AD76` / `#252116` |
+| Divider / control boundary / focus | `#D4D7D9` / `#697E91` / `#234E78` | `#3A4A5B` / `#8299AF` / `#ABCAF1` |
+| Success / soft fill | `#24583E` / `#E6EFE5` | `#8FDEAC` / `#1C3227` |
+| Warning / soft fill | `#79501C` / `#F4E9D4` | `#F0BC7E` / `#362C22` |
+| Destructive / soft fill | `#943831` / `#F7E7E2` | `#FFB3A8` / `#382323` |
+| Information / soft fill | `#305471` / `#E9EFF2` | `#A7CBFF` / `#202F42` |
 
-Use the stronger control boundary for actionable outlines. On the jade band, use gold focus against the dark surface. Chart tokens pair jade, blue, amber, plum, and slate with labels, markers, or patterns.
+Use the stronger control boundary for actionable outlines. Treat gold on ivory as a decorative rule or fill with dark ink. Reserve gold focus for dark hero and brand surfaces. Keep dividers quieter than focus, icons and actionable outlines. Chart tokens pair sapphire, supporting green, ochre, plum and slate with text, markers or patterns.
+
+Use premium feature cards selectively for platform capabilities. Navy and sapphire surfaces use ivory headings, blue-grey body text and small gold line icons. Soft blue uses navy ink in light mode and a darker blue surface with pale ink in dark mode. The development specimen shows four modules in a staggered desktop grid and a single mobile column. [Feature card captures](phase-12-brand-foundation.md#review-captures)
 
 The root provider uses `next-themes` with a system default and persists the selection under `ceylon-theme`. Its inline bootstrap resolves the theme before hydration and sets the browser color scheme. The showcase uses native radios. The public and authentication headers use the compact appearance menu with the same options, a 44px trigger, keyboard navigation, and a visible selection mark. Both presentations reserve the same space before and after hydration. If a future Content Security Policy restricts inline scripts, wire the approved nonce into the provider. [next-themes](https://github.com/pacocoursey/next-themes)
 
 ## Type and layout
 
-Use self-hosted Geist for Latin text, with Noto Sans Sinhala and Noto Sans Tamil selected through language metadata. The font packages supply Unicode ranges, so the browser requests the font files as their characters are used. Mark embedded script samples with `lang="si"` or `lang="ta"`, use comfortable line height, and allow labels and paragraphs to wrap. Keep condensed tracking for Latin headings. Do not set fixed text heights for multilingual copy.
+Use Georgia and Times New Roman as system serif display faces for English. Use self-hosted Geist for body, controls and numerical text. The bundled Noto Sans Sinhala and Noto Sans Tamil fonts are selected through language metadata and Unicode coverage. Embedded samples use explicit `lang`. Sinhala and Tamil use native-script display stacks, normal tracking and taller line boxes. Keep multilingual text containers flexible.
 
-Use 30px page titles on phones and up to 48px from tablet widths. Use 24px and 30px section titles, 16px body text, and 14px supporting text. Use Tailwind's 4px spacing scale, 16–24px panel padding, and 48–64px section gaps. Use 8px for compact elements, 12px for standard controls, 16px for cards, and 24px for larger panels. Use `shadow-panel` for low elevation and reserve higher elevation for overlays.
+Use `type-display` for editorial titles, `type-page` for page headings and `type-section` for section headings. English display is 44–104px, page 30–48px and section 26–36px. Native display is 32–64px. Use 16–18px for component headings, 16px body, 14px supporting text, labels and table rows, and 12px captions. Use tabular numerals with localized formatting for monetary amounts, revisions and measurements. Use Tailwind's 4px spacing scale, 16–32px panel padding, and 48–64px section gaps. The base radius is 8px. Use `shadow-panel` for low elevation and `shadow-overlay` for menus and dialogs.
 
 Reuse `Container` for the 80rem maximum width with 16px, 24px, and 32px gutters at the base, `sm`, and `lg` breakpoints. Reuse `PageShell` for the main landmark and section rhythm. Start with one column and check the layout at 320, 375, 768, 1024, 1440, and 1920px.
 
@@ -47,8 +49,8 @@ Before production, have native Sinhala and Tamil speakers review terminology and
 
 | Interaction | Convention |
 | --- | --- |
-| Controls and navigation | 150ms press and 200ms hover. Use `motion-control` for color, border, shadow, and tiny press feedback. Keep focus visible immediately. |
-| Dialogs and dropdowns | 220ms for short fades and small scale changes. Use the existing Base UI focus handling. |
+| Controls and navigation | 150ms press and 180ms hover. Use `motion-control` for colour, border, shadow and small press feedback. Keep focus visible immediately. |
+| Dialogs and dropdowns | 200ms fades with small positional or scale changes. Use the existing Base UI focus handling and keep backdrop text or images out of the focus sequence. |
 | Scroll reveals | 300–500ms for timed reveals. The showcase demonstrates a small scroll-linked translation on supported browsers and stationary content elsewhere. Keep essential content visible throughout. |
 | Loading, progress, charts, and AI analysis | Reserve layout space and use meaningful status text. Use motion only to clarify a state change or comparison. Keep the reduced-motion state readable and static. |
 | Page transitions | 200–350ms if the transition adds context. Never gate navigation or authentication on animation. |
@@ -102,6 +104,8 @@ The project owner supplied and approved these AI-generated WebPs for brand illus
 The five original illustrations appear once each below the landing hero. Reserve their aspect ratios, provide responsive sizes, and use the default lazy loading in `EditorialPhoto`. Use verified photographs whenever the content identifies a real person, business, product, or manufacturing process.
 
 #### Landing hero
+
+The Phase 12.6A cinematic concept uses a viewport-scale background, a theme-aware header, responsive focal points and five disclosed temporary studies. Its three-second autoplay and 650ms crossfade apply to the development preview. The public landing placement depends on documentary licensing, asset approval and Phase 12.6B. The guidance below records the existing landing implementation. [Cinematic hero asset manifest](phase-12-6a-hero-asset-manifest.md)
 
 Keep the headline, planned AI guidance and account and capability links on an opaque reading surface. On desktop, the slideshow takes 56% of the available columns in a 90rem container. Stack the copy ahead of the image on phones and tablets. Reserve a 3:2 phone frame, 2:1 tablet frame and 16:10 desktop frame. Per-image focal positions keep the finished products, maker’s hands, laptop and illustrative analytics, port and map, and export packaging in view. Use the localized illustration disclosure alongside the frame.
 
@@ -224,13 +228,13 @@ Four local cold-load preview captures at 375px and 1440px measured CLS below 0.0
 
 ### Artisan Atelier workspace standard
 
-Artisan Atelier is the approved design standard for future authenticated workspace features. Reuse `WorkspaceShell`, the shared UI primitives, the existing appearance preference and the semantic token values defined for the product workspace in `frontend/src/features/products/product-atelier.css`. The light workspace uses warm ivory, the dark workspace uses charcoal, jade marks primary actions and focus, and champagne marks accents. English display headings use Georgia with the existing sans-serif fallback. Sinhala and Tamil retain the shared script-appropriate fonts.
+Artisan Atelier is the approved design standard for authenticated workspace features. Reuse `WorkspaceShell`, shared controls and the root theme. `product-atelier.css` owns workspace-specific layout and photo treatment. The root palette supplies the rail, photo canvas, surfaces, states and overlay colours so portals share a single theme. Preserve denser workspace rhythm and use rules and headings to group related tasks.
 
 Follow the Products reference for compact filters, responsive card grids, 4:5 catalogue photo frames and full uploaded-image containment. Use clear card headings and readable detail groups. Keep navigation and controls keyboard operable with visible focus. On larger screens the editor section index indicates the current section. The form marks required and optional fields, labels material chips and colour swatches, and places one Save and Cancel group in the normal flow after the form sections. Keep image management accessible and give upcoming destinations quiet text indicators until they become available.
 
 ## Showcase and collaboration
 
-Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system` or `/auth-preview` locally. These routes use fictional examples and synthetic callbacks for development review. Restrict or remove both routes and any entry links before production deployment.
+Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system/brand` for the foundation preview. It is development-only. `/design-system` and `/auth-preview` remain existing review routes using fictional examples and synthetic callbacks. Their production exposure is tracked separately.
 
 - Reuse existing shared components. Compose their existing variants before adding a new one. Avoid page-local copies of buttons, cards, and form components.
 - Keep feature-specific components inside their feature directories. Move a component to `shared/` once it has a reusable, feature-independent interface.

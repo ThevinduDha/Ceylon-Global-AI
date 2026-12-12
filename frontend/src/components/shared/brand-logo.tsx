@@ -11,9 +11,9 @@ export function BrandLogo({ className, editorial = false }: { className?: string
         <Globe aria-hidden="true" className="size-5" />
       </span>
       {editorial ? (
-        <span lang="en" className="text-lg/none font-semibold">
-          Ceylon{" "}
-          <span className="mt-1 block text-[0.6875rem]/none font-semibold tracking-[0.12em] text-primary uppercase">Global AI</span>
+        <span lang="en">
+          <span className="block text-[1.375rem]/none font-normal tracking-tight [font-family:var(--type-display)]">Ceylon</span>
+          <span className="mt-1 block text-[0.625rem]/none font-semibold tracking-[0.14em] text-primary uppercase">Global AI</span>
         </span>
       ) : <span>Ceylon Global AI</span>}
     </span>

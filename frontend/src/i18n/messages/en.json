@@ -1,4 +1,118 @@
 {
+  "BrandFoundation": {
+    "title": "Brand foundation",
+    "backToSystem": "Back to design system",
+    "navigation": "Brand preview navigation",
+    "identity": "Heritage marks",
+    "paletteTitle": "Colour and type",
+    "workspace": "The artisan workspace",
+    "headlineStart": "Rooted in Ceylon.",
+    "headlineEnd": "Built for the world.",
+    "introduction": "An AI-powered workspace for Sri Lankan makers to present their products, understand markets and prepare for export.",
+    "seeWorkspace": "View the workspace",
+    "paletteDescription": "Royal navy leads, sapphire supports analytical interfaces and antique gold traces the details. Royal ivory and deep midnight anchor the two themes.",
+    "palette": {
+      "navy": "Royal navy",
+      "sapphire": "Sapphire blue",
+      "gold": "Antique gold",
+      "ivory": "Royal ivory",
+      "midnight": "Deep midnight",
+      "green": "Heritage green",
+      "softBlue": "Soft blue"
+    },
+    "typeTitle": "One voice, three scripts",
+    "typeDescription": "Serif headings bring an editorial pace to English. Sinhala and Tamil use native-script type for headings and body copy.",
+    "fixtureDisclosure": "Prototype only. Products and prices are fictional. Changes stay on this page.",
+    "catalogue": "Catalogue details",
+    "catalogueDescription": "A sample garment record with editable fields.",
+    "productName": "Product name",
+    "sampleName": "Botanical batik scarf",
+    "material": "Material",
+    "cotton": "Cotton",
+    "silk": "Silk",
+    "notes": "Product notes",
+    "sampleNotes": "Lightweight cloth with a botanical wax-resist pattern.",
+    "includeDetails": "Include the material in the preview",
+    "review": "Review product",
+    "reviewDescription": "This is a local visual specimen. Nothing is saved or published.",
+    "pricing": "Pricing workspace",
+    "pricingDescription": "A cost breakdown for one example scarf.",
+    "costs": "Cost breakdown",
+    "evidence": "Market evidence",
+    "amountLkr": "Amount in LKR",
+    "costItem": "Cost item",
+    "production": "Production",
+    "packaging": "Packaging",
+    "shipping": "Shipping",
+    "total": "Total cost",
+    "fixtureLabel": "Prototype data",
+    "noEvidenceTitle": "No market evidence in this example",
+    "noEvidenceDescription": "An evidence panel will show the source and coverage when data is available.",
+    "eyebrow": "Sri Lankan heritage · Global enterprise",
+    "explorePlatform": "Explore the platform",
+    "platform": "Platform",
+    "platformTitle": "From workshop to world market",
+    "platformDescription": "Build a product record, assess a destination and prepare the next export step in one workspace.",
+    "studies": "Cinematic image studies",
+    "studyCredit": "Temporary AI-generated image study",
+    "scenes": {
+      "ancient": {
+        "title": "Ancient Royal Ceylon",
+        "description": "An imagined sunrise view of Sigiriya and its surrounding forests."
+      },
+      "ocean": {
+        "title": "Pearl of the Indian Ocean",
+        "description": "A palm-lined Sri Lankan cove above the Indian Ocean surf."
+      },
+      "gallery": {
+        "title": "Royal Craft Gallery",
+        "description": "A carved mask, hammered brass vessel and terracotta pot against dark stone."
+      },
+      "trade": {
+        "title": "Historic Global Trade",
+        "description": "A fictional Indian Ocean chart with a brass navigation instrument."
+      },
+      "traditions": {
+        "title": "Timeless Traditions",
+        "description": "A brass oil lamp and lotus at a carved wooden doorway."
+      }
+    },
+    "modules": {
+      "studio": {
+        "title": "AI Product Studio",
+        "description": "Review proposed catalogue details and confirm what belongs in your product record."
+      },
+      "markets": {
+        "title": "Market Intelligence",
+        "description": "Compare destination context, trade data and pricing inputs before choosing a market."
+      },
+      "consultant": {
+        "title": "Export Consultant",
+        "description": "Ask a question and see which evidence applies to your product and destination."
+      },
+      "readiness": {
+        "title": "Export Readiness",
+        "description": "Review open information gaps and plan what to complete next."
+      }
+    },
+    "marksTitle": "Three heritage mark concepts",
+    "marksDescription": "Compare each emblem as a wordmark lockup and at 16 and 32 px. The final mark is pending selection.",
+    "markApplications": "Light, dark and small-size applications",
+    "marks": {
+      "moonstone": {
+        "title": "Moonstone Arch",
+        "description": "Concentric threshold arcs and radial cuts recall a carved Sri Lankan moonstone."
+      },
+      "lotus": {
+        "title": "Lotus Bloom",
+        "description": "A rising lotus in broad silhouettes gives the mark an organic, ceremonial form."
+      },
+      "weave": {
+        "title": "Woven Link",
+        "description": "Four interlocking textile angles form a compact, directional emblem."
+      }
+    }
+  },
   "ExportReadiness": {
     "returnToAssessment": "Return to export readiness",
     "reviewProduct": "Review product",
