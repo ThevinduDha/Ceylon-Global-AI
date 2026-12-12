@@ -16,10 +16,10 @@ export async function HowItWorksSection() {
         </div>
         <ol role="list" className="divide-y border-y border-t-accent">
           {steps.map((id, index) => (
-            <li key={id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3 py-4 sm:gap-5 sm:py-5">
-              <span aria-hidden="true" className="text-xl font-medium text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+            <li key={id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-3 py-4 sm:gap-5 sm:py-5">
+              <span aria-hidden="true" className="font-semibold text-primary tabular-nums">{index + 1}</span>
               <div>
-                <h3 className="text-lg font-semibold">{t(`steps.${id}.title`)}</h3>
+                <h3 className="text-lg/relaxed font-semibold">{t(`steps.${id}.title`)}</h3>
                 <p className="mt-1 max-w-prose text-sm/relaxed">{t(`steps.${id}.description`)}</p>
               </div>
             </li>

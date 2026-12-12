@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
+import { captureFinalPolish } from "../final-polish-capture";
 
 const route = "/design-system/brand";
 const contrastPairs = [
@@ -103,10 +104,20 @@ test("desktop brand, keyboard controls, sample chart and persistent appearances"
   await capture(page, "desktop-navy-gold-palette-1440", "#palette");
   for (const mark of ["moonstone", "lotus", "weave"]) {
     const specimen = page.locator(`[data-mark=${mark}]`);
-    await expect(specimen.getByText("Ceylon Global AI")).toBeVisible();
-    const sizes = await specimen.locator("svg").evaluateAll((icons) => icons.map((icon) => icon.getBoundingClientRect().width));
-    expect(sizes).toEqual([64, 24, 64, 16, 32]);
+    for (const tone of ["light", "dark"]) {
+      const surface = specimen.locator(`[data-mark-tone=${tone}]`);
+      await expect(surface.getByText("Ceylon", { exact: true })).toBeVisible();
+      await expect(surface.getByText("Global AI", { exact: true })).toBeVisible();
+      const sizes = await surface.locator("[data-icon-size]").evaluateAll((tiles) =>
+        tiles.map((tile) => [tile.getBoundingClientRect().width, tile.querySelector("svg")!.getBoundingClientRect().width]),
+      );
+      expect(sizes).toEqual([[16, 12], [24, 18], [32, 24], [48, 36]]);
+      const tile = surface.locator('[data-icon-size="16 px"]');
+      await expect(tile).toHaveCSS("color", tone === "light" ? "rgb(246, 241, 231)" : "rgb(16, 36, 59)");
+      await expect(tile).toHaveCSS("background-color", tone === "light" ? "rgb(16, 36, 59)" : "rgb(246, 241, 231)");
+    }
   }
+  await captureFinalPolish(page, "01-logo-candidates-and-variants", page.locator("#marks"));
   await capture(page, "desktop-heritage-logo-concepts-1440", "#marks");
 
   const name = page.getByRole("textbox", { name: t.productName });

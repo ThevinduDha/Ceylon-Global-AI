@@ -85,6 +85,9 @@ test("production controls pause, resume and allow direct and keyboard selection"
   await expect(active).toHaveAttribute("data-study", "ocean");
   const next = carousel.getByRole("button", { name: en.Slideshow.next });
   await next.press("ArrowRight");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-color", "rgb(246, 241, 231)");
+  await expect(next).toHaveCSS("outline-style", "solid");
   await expect(active).toHaveAttribute("data-study", "gallery");
   await expect(play).toBeEnabled();
   await carousel.getByRole("button", { name: en.Slideshow.previous }).click();

@@ -55,7 +55,7 @@ export function TextField({
         {...registration}
       />
       {error && (
-        <p id={errorId} className="text-sm text-destructive">
+        <p id={errorId} className="text-sm/relaxed wrap-anywhere text-destructive">
           {validation(error.message)}
         </p>
       )}
@@ -132,7 +132,7 @@ export function PasswordField({
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-destructive">
+        <p id={errorId} className="text-sm/relaxed wrap-anywhere text-destructive">
           {validation(error.message)}
         </p>
       )}

@@ -117,6 +117,7 @@
 .heroAction:hover { background: #23466b; }
 .heroPrimary { color: var(--palette-navy); border-color: var(--palette-ivory); background: var(--palette-ivory); }
 .heroPrimary:hover { background: var(--palette-soft-blue); }
+.heroAction:focus-visible { outline-color: var(--palette-ivory); }
 
 .filmstrip {
   display: flex;
@@ -151,9 +152,14 @@
   height: 2.75rem;
   color: var(--palette-ivory);
   border-radius: 0.125rem;
+  transition: background-color var(--motion-hover) var(--ease-out-refined);
 }
 
 .filmButton:hover:not(:disabled), .filmIndicator:hover { background: #23466b; }
+.filmButton:focus-visible, .filmIndicator:focus-visible {
+  outline: 2px solid var(--palette-ivory);
+  outline-offset: -2px;
+}
 .filmButton:disabled { opacity: 0.55; }
 .filmIndicator { width: clamp(1.75rem, 6vw, 2.25rem); }
 .filmIndicator span { width: 0.875rem; height: 2px; background: #9cb1c5; }
@@ -179,5 +185,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroPhoto, .heroPhoto[data-current="true"], .heroAction { transition: none; }
+  .heroPhoto, .heroPhoto[data-current="true"], .heroAction, .filmButton, .filmIndicator { transition: none; }
 }

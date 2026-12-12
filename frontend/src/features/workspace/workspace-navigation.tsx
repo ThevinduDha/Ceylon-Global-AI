@@ -54,8 +54,10 @@ export function WorkspaceNavigation({ active, links, preview }: { active: Worksp
                       href={href}
                       prefetch={false}
                       aria-current={id === active ? "page" : undefined}
-                      className={cn("motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 border-transparent px-2.5 py-1.5 text-sm/relaxed font-medium text-foreground hover:bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:min-h-10",
-                        id === active && "border-accent bg-brand-band text-brand-band-foreground hover:bg-brand-band focus-visible:outline-accent")}
+                      className={cn("motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 px-2.5 py-1.5 text-sm/relaxed font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-10",
+                        id === active
+                          ? "border-accent bg-brand-band text-brand-band-foreground focus-visible:outline-accent"
+                          : "border-transparent text-foreground hover:bg-card focus-visible:outline-ring")}
                     >
                       {content}
                     </Link>

@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
+import { captureFinalPolish } from "../final-polish-capture";
 
 const screenshotDirectory = resolve(process.cwd(), "../docs/architecture/assets/phase-12-6b-public-auth-redesign");
 
@@ -24,9 +25,10 @@ async function capture(page: Page, filename: string, { fullPage = false, section
   else await page.screenshot({ ...options, fullPage });
 }
 
-test("desktop public redesign and authentication renders in both appearances", async ({ page, context, baseURL }, info) => {
+test("desktop public redesign and authentication renders in both appearances", async ({ page, context, baseURL, request }, info) => {
   test.skip(info.project.name !== "desktop-1440", "Desktop review captures");
   test.setTimeout(90_000);
+  expect((await request.get("/design-system/brand")).status()).toBe(404);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/");
   await page.locator("#home img").evaluate((image: HTMLImageElement) => image.decode());
@@ -34,6 +36,16 @@ test("desktop public redesign and authentication renders in both appearances", a
   await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(255, 252, 246)");
   await expect(page.locator("#how-it-works")).toHaveCSS("background-color", "rgb(232, 239, 245)");
   await expect(page.locator("#features [data-tone=sapphire]")).toHaveCSS("background-color", "rgb(35, 78, 120)");
+  const feature = page.locator("#features [data-tone=sapphire]");
+  await feature.hover();
+  await expect(feature).toHaveCSS("translate", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(feature).toHaveCSS("translate", "0px -2px");
+  await expect(feature).toHaveCSS("transition-duration", "0.18s, 0.18s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await captureFinalPolish(page, "02-public-landing-desktop");
+  await captureFinalPolish(page, "03-how-it-works-desktop", page.locator("#how-it-works"));
   await capture(page, "desktop-cinematic-hero-1440", { section: "#home" });
   await capture(page, "desktop-light-landing-1440");
   await capture(page, "desktop-blue-features-1440", { section: "#features ul" });
@@ -88,6 +100,7 @@ test("desktop public redesign and authentication renders in both appearances", a
     })]));
     await session.detach();
     await page.locator("#home img").evaluate((image: HTMLImageElement) => image.decode());
+    if (locale === "si") await captureFinalPolish(page, "04-public-landing-sinhala");
     await capture(page, `desktop-${locale}-landing-1440`, { fullPage: true });
   }
 });
@@ -96,6 +109,17 @@ test("mobile landing, navigation and account review", async ({ page }, info) => 
   test.skip(info.project.name !== "mobile-375", "Mobile review captures");
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/");
+  await page.setViewportSize({ width: 320, height: 850 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const menu = page.getByRole("button", { name: en.Navigation.open });
+  await expect(menu).toHaveCSS("width", "44px");
+  await expect(menu).toHaveCSS("height", "44px");
+  await expect(page.getByRole("button", { name: en.Slideshow.next })).toHaveCSS("height", "44px");
+  await menu.click();
+  await expect(page.getByRole("navigation", { name: en.Navigation.mobile })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: en.Navigation.open })).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 900 });
   await page.locator("#home img").evaluate((image: HTMLImageElement) => image.decode());
   await capture(page, "mobile-landing-375", { fullPage: true });
   await page.getByRole("button", { name: en.Navigation.open }).click();
@@ -111,11 +135,14 @@ test("mobile landing, navigation and account review", async ({ page }, info) => 
 test("production account routes preserve validation and controlled callbacks", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-1440", "One controlled browser covers every account intent");
   const intents: string[] = [];
+  let finishLogin!: () => void;
+  const loginResponse = new Promise<void>((resolve) => { finishLogin = resolve; });
   await page.route("**/auth/callback", async (request) => {
     expect(request.request().method()).toBe("POST");
     const { intent } = request.request().postDataJSON();
     intents.push(intent);
     if (intent === "login") {
+      await loginResponse;
       await request.fulfill({ json: { status: "error", formError: { code: "invalid_credentials" } } });
     } else {
       const outcomes = {
@@ -132,13 +159,29 @@ test("production account routes preserve validation and controlled callbacks", a
   const auth = en.Auth;
   await page.goto("/login");
   await page.getByRole("button", { name: auth.login.title, exact: true }).click();
-  await expect(page.locator('[name="email"]')).toHaveAttribute("aria-invalid", "true");
+  const emailField = page.locator('[name="email"]');
+  await expect(emailField).toHaveAttribute("aria-invalid", "true");
+  await emailField.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(emailField).toBeFocused();
+  await expect(emailField).toHaveCSS("outline-style", "solid");
+  await expect(emailField).toHaveCSS("outline-width", "2px");
+  await captureFinalPolish(page, "05-login-validation-focus");
   expect(intents).toEqual([]);
   await page.getByLabel(auth.email).fill(email);
   await page.getByLabel(auth.password, { exact: true }).fill(password);
   await page.getByRole("button", { name: auth.showPassword.replace("{label}", auth.password.toLowerCase()), exact: true }).click();
   await expect(page.locator('[name="password"]')).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: auth.login.title, exact: true }).click();
+  try {
+    const submitting = page.getByRole("button", { name: auth.signingIn, exact: true });
+    await expect(submitting).toBeDisabled();
+    await expect(submitting).toHaveAttribute("aria-busy", "true");
+    await expect(submitting).toHaveCSS("opacity", "1");
+    await captureFinalPolish(page, "06-login-submitting");
+  } finally {
+    finishLogin();
+  }
   await expect(page.getByRole("main").getByRole("alert")).toContainText(auth.errors.invalid_credentials);
 
   await page.goto("/register");
@@ -166,5 +209,6 @@ test("production account routes preserve validation and controlled callbacks", a
   await page.getByLabel(auth.confirmNewPassword, { exact: true }).fill(password);
   await page.getByRole("button", { name: auth.resetButton, exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: auth.passwordUpdated })).toBeVisible();
+  await captureFinalPolish(page, "07-password-reset-feedback");
   expect(intents).toEqual(["login", "register", "verify_email", "forgot_password", "reset_password"]);
 });

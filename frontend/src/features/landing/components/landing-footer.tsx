@@ -4,7 +4,7 @@ import { Container } from "@/components/layout/container";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { navigationItems } from "@/features/landing/landing-content";
 
-const footerLink = "motion-control inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:text-primary hover:underline";
+const footerLink = "motion-control inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:text-primary hover:underline focus-visible:underline";
 
 export async function LandingFooter() {
   const [t, nav] = await Promise.all([getTranslations("Landing.footer"), getTranslations("Navigation")]);

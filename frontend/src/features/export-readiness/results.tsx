@@ -7,7 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { productJourney } from "@/features/workspace/product-journey";
 import { dimensionWeights, type Action, type Assessment, type Criterion, type Measure } from "./contract";
 
-export const disclosure = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
+export const disclosure = "motion-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm/relaxed font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-open:bg-muted/50 [&::-webkit-details-marker]:hidden";
+const disclosureChevron = "size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--motion-hover)";
 const pilotDestinations = new Set(["EU", "AU", "FR", "DE", "GB", "US"]);
 
 export function useReadinessFormat() {
@@ -75,7 +76,7 @@ function Breakdown({ assessment }: { assessment: Assessment }) {
             {t("dimensionWeight", { value: percent(dimensionWeights[dimension.id] * 100) })}
             <span>{dimension.measure.status === "withheld" ? t("withheldShort") : dimension.measure.score_bp === null
               ? t(`readinessStatus.${dimension.measure.status}`) : percent(dimension.measure.score_bp)}</span>
-            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown className={disclosureChevron} aria-hidden="true" />
           </span>
         </summary>
         <p className="px-3 pb-2 text-xs text-muted-foreground">{t("dimensionCoverage", { value: percent(dimension.measure.coverage_bp) })}</p>
@@ -166,7 +167,7 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
               </li>)}</ul>
             </div>}
             <details className="group">
-              <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" /></summary>
+              <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className={disclosureChevron} aria-hidden="true" /></summary>
               <dl className="space-y-2 px-3 py-2 text-sm leading-relaxed">
                 <dt className="text-xs font-semibold">{t("primarySource")}</dt><dd>{sourceLabel(row.source)}</dd>
                 {row.related_sources.length > 0 && <><dt className="text-xs font-semibold">{t("relatedSources")}</dt>

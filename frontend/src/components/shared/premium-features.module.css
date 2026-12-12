@@ -15,7 +15,6 @@
   transition: border-color var(--motion-hover) var(--ease-out-refined), translate var(--motion-hover) var(--ease-out-refined);
 }
 
-.featureCard:hover { border-color: var(--ring); translate: 0 -2px; }
 .featureCard[data-tone="navy"], .featureCard[data-tone="sapphire"] {
   border-color: #4a6380;
   color: var(--feature-ink);
@@ -37,7 +36,14 @@
   .featureCard { gap: 1.6rem; min-height: 11rem; }
 }
 
+@media (hover: hover) {
+  .featureCard:hover { border-color: var(--ring); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .featureCard:hover { translate: 0 -2px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .featureCard { transition: none; }
-  .featureCard:hover { translate: none; }
 }

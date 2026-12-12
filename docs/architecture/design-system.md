@@ -2,6 +2,8 @@
 
 Use Royal Navy and Sapphire Blue with warm ivory, Deep Midnight and fine antique-gold rules. Heritage Green supports the palette. Give editorial imagery room and use permissioned, credited photography for identifiable subjects. The development brand preview presents three heritage emblem candidates for review. [Phase 12.6A foundation and browser captures](phase-12-brand-foundation.md)
 
+Lotus Bloom is the user-approved Ceylon Global AI mark. Use the shared `BrandLogo` for navigation and account surfaces. Its editable `LotusBloom` artwork includes the approved full and compact geometries. Use Royal Navy and Royal Ivory as the icon pair, with Antique Gold for the lockup border. The browser favicon uses the compact petals and the application icon uses the full mark. [Brand integration](phase-12-6d-final-visual-polish.md)
+
 ## Themes and semantic tokens
 
 Use `bg-card`, `text-foreground`, `bg-field` and other semantic utilities. The seven fixed `--palette-*` values are Royal Navy `#10243B`, Sapphire Blue `#234E78`, Antique Gold `#B49A64`, Royal Ivory `#F6F1E7`, Deep Midnight `#101820`, Heritage Green `#24483C` and Soft Blue `#E8EFF5`. The semantic values in `frontend/src/app/globals.css` respond to `data-theme` across public, account and Atelier routes.
@@ -49,10 +51,10 @@ Before production, have native Sinhala and Tamil speakers review terminology and
 
 | Interaction | Convention |
 | --- | --- |
-| Controls and navigation | 150ms press and 180ms hover. Use `motion-control` for colour, border, shadow and small press feedback. Keep focus visible immediately. |
-| Dialogs and dropdowns | 200ms fades with small positional or scale changes. Use the existing Base UI focus handling and keep backdrop text or images out of the focus sequence. |
+| Controls and navigation | 150ms press and 180ms hover. Use `motion-control` for colour, border and small press feedback. Focus outlines appear immediately. |
+| Dialogs, drawers and dropdowns | 220ms fades with small positional or scale changes. Use the existing Base UI focus handling and keep backdrop text or images out of the focus sequence. |
 | Scroll reveals | 300–500ms for timed reveals. The showcase demonstrates a small scroll-linked translation on supported browsers and stationary content elsewhere. Keep essential content visible throughout. |
-| Loading, progress, charts, and AI analysis | Reserve layout space and use meaningful status text. Use motion only to clarify a state change or comparison. Keep the reduced-motion state readable and static. |
+| Loading, progress, charts, and AI analysis | Reserve layout space with static placeholders where the expected content is known. Use meaningful status text for indeterminate operations. Keep the reduced-motion state readable and static. |
 | Page transitions | 200–350ms if the transition adds context. Never gate navigation or authentication on animation. |
 | Future photography | Start with 500–800ms transitions and a 6–8 second interval if rotation is used. Prefer manual controls, support keyboard and touch, provide pause and previous/next controls, and stop rotation on focus and hover. Disable automatic rotation for reduced motion. Reserve an aspect ratio, use Next.js Image, and defer offscreen image loads. |
 

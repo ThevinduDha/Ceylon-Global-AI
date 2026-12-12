@@ -137,6 +137,10 @@ test("dialog opens from the keyboard, traps focus, and restores it on Escape", a
   await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Preview a market note" });
   await expect(dialog).toBeVisible();
+  const close = dialog.locator(":scope > button");
+  await expect(close).toHaveAccessibleName("Close");
+  await expect(close).toHaveCSS("width", "44px");
+  await expect(close).toHaveCSS("height", "44px");
 
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Tab");

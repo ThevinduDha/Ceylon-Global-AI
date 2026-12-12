@@ -47,7 +47,30 @@
 .preview :is(h1, h2, h3):lang(ta) { font-family: "Noto Sans Tamil Variable", var(--type-sans); }
 .preview :is(h2, h3):is(:lang(si), :lang(ta)) { line-height: 1.45; }
 
-.markLockup { display: flex; align-items: center; gap: 0.6rem; font-weight: 550; font-size: 0.875rem; overflow-wrap: anywhere; }
+.markSurface {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+  background: var(--palette-ivory);
+  color: var(--palette-navy);
+  --mark-ink: var(--palette-navy);
+  --mark-tile: var(--palette-navy);
+  --mark-tile-ink: var(--palette-ivory);
+}
+
+.markSurface[data-mark-tone="dark"] {
+  background: var(--palette-navy);
+  color: var(--palette-ivory);
+  --mark-ink: var(--palette-gold);
+  --mark-tile: var(--palette-ivory);
+  --mark-tile-ink: var(--palette-navy);
+}
+
+.markLockup { display: flex; align-items: center; gap: 0.75rem; overflow-wrap: anywhere; }
+.lockupEmblem { color: var(--mark-ink); }
+.lockupName { display: block; font: 1.875rem/1 Georgia, serif; letter-spacing: -0.035em; }
+.lockupDescriptor { display: block; margin-top: 0.25rem; font-size: 0.625rem; font-weight: 650; letter-spacing: 0.17em; text-transform: uppercase; }
+.markTile { display: grid; place-items: center; background: var(--mark-tile); color: var(--mark-tile-ink); }
 
 @media (width < 64rem) {
   .headerGrid { grid-template-columns: minmax(0, 1fr) auto; gap: 0; padding-top: 0.35rem; }

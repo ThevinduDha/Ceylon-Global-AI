@@ -134,9 +134,11 @@ export function FiveNumberSummary({ summary }: { summary: Summary }) {
       {[minimum, median, maximum].map((x, index) =>
         <line key={index} x1={x} x2={x} y1={index === 1 ? 11 : 17} y2={index === 1 ? 39 : 33} stroke="currentColor" strokeWidth="2" />)}
     </svg>
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 @xs:grid-cols-3 @lg:grid-cols-5">
-      {quartiles.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{t("statistics." + key)}</dt>
-        <dd className="text-sm font-semibold tabular-nums">{formatMoney(summary[key], summary.currency, locale)}</dd></div>)}
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 @xs:grid-cols-3 @2xl:grid-cols-5">
+      {quartiles.map((key) => <div key={key} className="min-w-0 wrap-anywhere">
+        <dt className="text-sm/relaxed text-muted-foreground">{t("statistics." + key)}</dt>
+        <dd className="mt-0.5 text-sm font-semibold tabular-nums">{formatMoney(summary[key], summary.currency, locale)}</dd>
+      </div>)}
     </dl>
   </figure>;
 }

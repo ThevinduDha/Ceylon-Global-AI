@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Output, Operation } from "./contract";
 
-export const control = "min-h-11 w-full min-w-0 rounded-md border border-input bg-field px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60";
+export const control = "motion-control min-h-11 w-full min-w-0 rounded-md border border-input bg-field px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60";
 export const panel = "workspace-panel p-4 sm:p-5";
 export const heading = "text-lg/snug font-semibold";
 

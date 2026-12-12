@@ -32,7 +32,7 @@ function SectionLinks({ fragment, compact = false, onClick }: {
             href={href}
             aria-current={fragment === href ? "location" : undefined}
             className={cn(
-              "motion-control flex min-h-11 items-center rounded-sm px-3 py-2 text-sm/relaxed font-medium text-muted-foreground underline-offset-8 decoration-accent hover:text-foreground hover:underline aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground aria-[current=location]:underline",
+              "motion-control flex min-h-11 items-center rounded-sm px-3 py-2 text-sm/relaxed font-medium text-muted-foreground underline-offset-8 decoration-accent hover:bg-muted hover:text-foreground hover:underline focus-visible:underline aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground aria-[current=location]:underline",
               !compact && "whitespace-nowrap @7xl/landing-header:px-4",
             )}
             onClick={onClick}

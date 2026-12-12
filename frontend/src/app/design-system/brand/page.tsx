@@ -34,6 +34,13 @@ const modules = [
   { id: "readiness", tone: "soft", Icon: ClipboardCheck },
 ] as const;
 
+const markSizes = [
+  { label: "16 px", tile: "size-4 rounded-[3px]", mark: "size-3" },
+  { label: "24 px", tile: "size-6 rounded-sm", mark: "size-[1.125rem]" },
+  { label: "32 px", tile: "size-8 rounded-md", mark: "size-6" },
+  { label: "48 px", tile: "size-12 rounded-lg", mark: "size-9" },
+] as const;
+
 export async function generateMetadata() {
   const t = await getTranslations("BrandFoundation");
   return { title: t("title"), robots: { index: false, follow: false } };
@@ -42,8 +49,8 @@ export async function generateMetadata() {
 export default async function BrandFoundationPage() {
   if (process.env.NODE_ENV !== "development") notFound();
 
-  const [t, a11y, locale, { Accessibility, Appearance, BrandFoundation, Navigation, Slideshow }, slides] = await Promise.all([
-    getTranslations("BrandFoundation"), getTranslations("Accessibility"), getLocale(), getMessages(), getCinematicStudies(),
+  const [t, a11y, appearance, locale, { Accessibility, Appearance, BrandFoundation, Navigation, Slideshow }, slides] = await Promise.all([
+    getTranslations("BrandFoundation"), getTranslations("Accessibility"), getTranslations("Appearance"), getLocale(), getMessages(), getCinematicStudies(),
   ]);
 
   return <>
@@ -125,24 +132,31 @@ export default async function BrandFoundationPage() {
           <h2 id="marks-title" className="type-page">{t("marksTitle")}</h2>
           <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("marksDescription")}</p>
         </div>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {marks.map((mark) => <li key={mark} data-mark={mark} className="min-w-0 border bg-card">
-            <div className="grid grid-cols-2" aria-label={t("markApplications")} role="group">
-              <div className="grid min-h-32 min-w-0 place-items-center gap-3 bg-[var(--palette-ivory)] p-3 text-[var(--palette-navy)]">
-                <HeritageMark mark={mark} className="size-12 sm:size-16" />
-                <div className={styles.markLockup} lang="en"><HeritageMark mark={mark} className="size-6 shrink-0" /><span>Ceylon Global AI</span></div>
-              </div>
-              <div className="grid min-h-32 min-w-0 place-items-center gap-3 bg-[var(--palette-navy)] p-3 text-[var(--palette-ivory)]">
-                <HeritageMark mark={mark} className="size-12 text-[var(--palette-gold)] sm:size-16" />
-                <div className="flex items-center gap-4" aria-hidden="true">
-                  <HeritageMark mark={mark} className="size-4 text-[var(--palette-gold)]" />
-                  <HeritageMark mark={mark} className="size-8 text-[var(--palette-gold)]" />
-                </div>
-              </div>
-            </div>
-            <div className="space-y-2 border-t p-5">
+        <ul className="grid gap-4 lg:grid-cols-3">
+          {marks.map((mark) => <li key={mark} data-mark={mark} className="grid min-w-0 grid-rows-[1fr_auto] overflow-hidden rounded-lg border bg-card">
+            <div className="space-y-2 p-5">
               <h3 className="text-lg font-semibold">{t(`marks.${mark}.title`)}</h3>
               <p className="text-sm/relaxed text-muted-foreground">{t(`marks.${mark}.description`)}</p>
+            </div>
+            <div aria-label={t("markApplications")} role="group" className="grid sm:grid-cols-2 lg:grid-cols-1">
+              {(["light", "dark"] as const).map((tone) => <div key={tone} data-mark-tone={tone} className={styles.markSurface}>
+                <p className="text-xs font-medium">{appearance(tone)}</p>
+                <div className={styles.markLockup} lang="en">
+                  <HeritageMark mark={mark} className={`size-12 shrink-0 ${styles.lockupEmblem}`} />
+                  <span className="min-w-0">
+                    <span className={styles.lockupName}>Ceylon</span>
+                    <span className={styles.lockupDescriptor}>Global AI</span>
+                  </span>
+                </div>
+                <ul className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t border-current/20 pt-3">
+                  {markSizes.map(({ label, tile, mark: size }, index) => <li key={label} className="grid justify-items-center gap-1">
+                    <span data-icon-size={label} className={`${styles.markTile} ${tile}`}>
+                      <HeritageMark mark={mark} compact={index < 3} className={size} />
+                    </span>
+                    <span className="text-xs tabular-nums">{label}</span>
+                  </li>)}
+                </ul>
+              </div>)}
             </div>
           </li>)}
         </ul>

@@ -12,6 +12,7 @@ import { consultation } from "../fixtures/export-consultant";
 import { assessment, availability as readinessAvailability } from "../fixtures/export-readiness";
 import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
 import { analysis, analysisId, date, missing, product, productId } from "../fixtures/product-studio";
+import { captureFinalPolish } from "../final-polish-capture";
 
 const productPath = "/products/" + productId;
 const marketPath = productPath + "/market-intelligence";
@@ -50,7 +51,7 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
   };
   const cover = { product_id: productId, image_id: photo.id, width: photo.width, height: photo.height, alt_text: photo.alt_text };
   const calls: { name: Operation; scope: Scope }[] = [];
-  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; onboarding: boolean; waitForMatch?: Promise<void> } = {
+  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; onboarding: boolean; waitForMatch?: Promise<void>; waitForPortfolio?: Promise<void> } = {
     revision: product.revision, conflict: false, outage: false, archived: false, onboarding: false,
   };
 
@@ -64,8 +65,11 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
     if (url.port !== "8000") return undefined;
     if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
     if (url.pathname === "/me") return Response.json(state.onboarding ? { ...account, onboarding_status: "not_started", business: null } : account);
-    if (url.pathname === "/me/portfolio" && request.method === "GET") return capture ? Response.json(portfolio)
-      : Response.json({ error: { code: "RESOURCE_NOT_FOUND" } }, { status: 404 });
+    if (url.pathname === "/me/portfolio" && request.method === "GET") {
+      await state.waitForPortfolio;
+      return capture ? Response.json(portfolio)
+        : Response.json({ error: { code: "RESOURCE_NOT_FOUND" } }, { status: 404 });
+    }
     if (capture && url.pathname === "/me/portfolio/preview") return Response.json({
       revision: portfolio.revision, issues: [], approval_token: "a".repeat(75), expires_at: new Date(Date.now() + 300_000).toISOString(),
       candidate: { title: portfolio.title, introduction: portfolio.introduction, business_name: account.business.name,
@@ -446,11 +450,19 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(main).toBeFocused();
   await main.blur();
   await capture("01-dashboard-light");
+  const desktopLotus = page.locator("#workspace-sidebar [data-brand-mark=lotus-bloom]");
+  await expect(desktopLotus).toBeVisible();
+  await expect(desktopLotus).toHaveCSS("width", "30px");
+  await captureFinalPolish(page, "lotus-dashboard-light", undefined, "CEYLON_LOTUS_CAPTURE");
+  await captureFinalPolish(page, "08-dashboard-light");
 
   await appearance(page, "dark");
   await expect(band).toHaveCSS("background-color", "rgb(20, 42, 65)");
   await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(16, 24, 32)");
   await capture("02-dashboard-dark");
+  await expect(desktopLotus).toHaveCSS("color", "rgb(16, 36, 59)");
+  await captureFinalPolish(page, "lotus-dashboard-dark", undefined, "CEYLON_LOTUS_CAPTURE");
+  await captureFinalPolish(page, "09-dashboard-dark");
 
   await appearance(page, "light");
   await page.setViewportSize({ width: 375, height: 850 });
@@ -460,6 +472,9 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(drawer).toBeVisible();
   expect(await drawer.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration))).toBeLessThanOrEqual(0.001);
   await capture("03-dashboard-mobile-navigation", false);
+  await expect(drawer.locator("[data-brand-mark=lotus-bloom]")).toBeVisible();
+  await captureFinalPolish(page, "lotus-workspace-mobile-navigation", undefined, "CEYLON_LOTUS_CAPTURE");
+  await captureFinalPolish(page, "10-dashboard-mobile-navigation");
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -479,16 +494,37 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(main.getByText(en.ProductStudio.embeddingStatus, { exact: true })).toBeVisible();
   await capture("06-ai-product-studio");
 
-  await page.goto("/portfolio");
+  let showPortfolio!: () => void;
+  state.waitForPortfolio = new Promise<void>((resolve) => { showPortfolio = resolve; });
+  await page.getByRole("navigation", { name: en.Workspace.navigation }).getByRole("link", { name: en.Workspace.portfolio }).click();
+  try {
+    await expect(main.getByRole("status")).toHaveText(en.Portfolio.loading);
+    await expect(main.locator("[data-slot=skeleton]").first()).toHaveCSS("animation-name", "none");
+    await captureFinalPolish(page, "11-portfolio-loading", main);
+  } finally {
+    showPortfolio();
+  }
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Fictional textile collection");
   await expect(main.getByRole("heading", { name: en.Publication.status })).toBeVisible();
   await capture("07-digital-portfolio");
   await main.getByRole("link", { name: en.Publication.review }).click();
   await expect(page).toHaveURL("/portfolio/preview");
-  await main.getByRole("button", { name: en.Publication.approve }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const approve = main.getByRole("button", { name: en.Publication.approve });
+  const approvalDialog = page.getByRole("dialog");
+  await approve.press("Enter");
+  await expect(approvalDialog).toBeVisible();
+  await expect(approvalDialog).toHaveCSS("transition-property", "opacity, scale");
+  await expect(approvalDialog).toHaveCSS("transition-duration", "0.22s");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(approvalDialog).toBeHidden();
+  await expect(approve).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await approve.press("Enter");
+  await expect(approvalDialog).toBeVisible();
+  expect(await approvalDialog.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration))).toBeLessThanOrEqual(0.001);
+  await page.keyboard.press("Escape");
+  await expect(approvalDialog).toBeHidden();
 
   await page.goto(`${marketPath}?destination=GBR`);
   await expect(main.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
@@ -539,6 +575,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(si.ExportReadiness.title);
   await capture("12-workspace-sinhala-tablet");
   await expect(main.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Noto Sans Sinhala/);
+  await captureFinalPolish(page, "12-readiness-sinhala-tablet");
 
   await page.getByRole("button", { name: si.Navigation.language }).click();
   await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
@@ -549,6 +586,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(main.getByRole("heading", { name: ta.Dashboard.next })).toBeVisible();
   await capture("13-dashboard-tamil-mobile");
   await expect(main.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Noto Sans Tamil/);
+  await captureFinalPolish(page, "13-dashboard-tamil-mobile");
 
   await page.goto(`${marketPath}?destination=GBR`);
   await expect(main.getByRole("table", { name: ta.MarketIntelligence.tradeContext.imports })).toBeVisible();

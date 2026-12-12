@@ -93,7 +93,7 @@
   color-scheme: light;
   --motion-press: 150ms;
   --motion-hover: 180ms;
-  --motion-overlay: 200ms;
+  --motion-overlay: 220ms;
   --motion-reveal: 400ms;
   --ease-out-refined: cubic-bezier(0.2, 0.7, 0.25, 1);
   --panel-shadow: 0 1px 2px rgb(16 24 32 / 0.08);
@@ -269,7 +269,7 @@
 }
 
 @utility motion-control {
-  transition-property: background-color, border-color, color, box-shadow, translate;
+  transition-property: background-color, border-color, color, translate;
   transition-duration: var(--motion-hover);
   transition-timing-function: var(--ease-out-refined);
 }
