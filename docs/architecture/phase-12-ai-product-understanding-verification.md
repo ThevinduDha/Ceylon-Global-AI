@@ -178,3 +178,24 @@ The frozen 25-case holdout and 21 original judged queries remain reserved. Recog
 - **Next action.** Technical approval is pending for the combined-stack qualification sequence. The owner workflow and frozen evaluation depend on that qualification. Phase 12.3 remains pending.
 
 Suggested commit message `docs: record Phase 12.2B CUDA recovery evidence`
+
+## Phase 12.2C post-restart qualification
+
+**12 December 2026, Asia/Colombo. Service recovery passed. Available host RAM blocked model qualification.** The Windows uptime counter places the boot at about 09:59. The checkout started clean on `feature/full-system-integration` at `0bd0bc6ce708cb4b17f9344d7685cb9d866dc95f`, matching the local remote-tracking ref.
+
+| Check | Observation |
+| --- | --- |
+| Supabase | Docker already had all six lightweight services running. PostgreSQL, GoTrue, Kong, Mailpit and Storage reported healthy, and PostgREST reported running. Auth, Storage and Mailpit HTTP probes returned `200`. The PostgreSQL port was reachable. |
+| FastAPI and Next.js | Restored the loopback services using the runbook's pinned local Storage and vision configuration and the verified local publishable key. FastAPI `/health` and `/openapi.json` returned `200`, with the five Studio paths present. Next.js `/login` returned `200`. |
+| Host RAM | The initial Windows counter reported 1,854 MiB available. With the application stack running and the login page compiled, the counter reported 1,806 MiB. The worker's Windows memory function later reported 1,154 MiB, 1,918 MiB below the 3,072 MiB entry floor. |
+| GPU | The RTX 3050 Ti Laptop GPU reported 3,935 MiB free of 4,096 MiB before CUDA initialization. |
+
+The initial check stopped before browser launch and ML imports. The stack stayed running for the follow-up. [Local runbook](../deployment/local-supabase-development.md#step-84-local-hybrid-adapter)
+
+### Combined-stack import preflight
+
+After the operator freed memory, the worker's Windows memory function reported 3,398 MiB with the local services running. A headless Chromium instance loaded `/login` with HTTP `200`. With the page open, host RAM measured 3,151 MiB and the GPU reported 3,965 MiB free of 4,096 MiB before CUDA initialization. The first preflight child saw 3,028 MiB and exited before importing ML dependencies. Five subsequent readings with Chromium open ranged from 3,118 to 3,166 MiB.
+
+The next preflight used a launcher limited to Python standard-library imports. The isolated child cleared the 3,072 MiB host gate at 3,142 MiB and used the existing package pins, offline environment and Windows GPU mutex. PyTorch imported in 19.484 seconds. The public `CLIPModel` and `CLIPTokenizerFast` imports had not completed at the 45-second diagnostic cap. The launcher terminated and reaped the child at 45.016 seconds. FastAPI and Next.js still returned `200`. Available RAM afterward was 3,243 MiB with Chromium still open, and free VRAM was 3,965 MiB.
+
+The import timeout blocked both fictional CUDA worker requests. Post-CUDA admission, analysis and paired encoding were unmeasured in this combined-stack run. The existing application safeguards, including the 24-second worker limit, stayed in place. The authenticated workflow and frozen evaluation remain pending.
