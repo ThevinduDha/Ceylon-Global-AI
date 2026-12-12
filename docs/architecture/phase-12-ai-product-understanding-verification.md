@@ -1,5 +1,7 @@
 # Phase 12.2 AI Product Understanding verification
 
+The [Phase 12.2B recovery checkpoint](#phase-122b-runtime-recovery-checkpoint) records genuine offline analysis and paired encoding on this laptop following import profiling. Reliable cold startup and the authenticated release gates remain open.
+
 **12 December 2026, Asia/Colombo. Blocked at cold-start initialization.** The operator recovered enough RAM to admit the pinned local OpenCLIP worker. One genuine execution attempt on a fictional development image reached the 24-second deadline during ML imports, before CUDA admission, model initialization or output. A separate import-only trace reproduced the failure boundary. Genuine authenticated inference, confirmation, new embedding persistence and the frozen evaluation remain open. The worker deadline, admission limits and model configuration are unchanged.
 
 ## Git baseline and execution scope
@@ -80,3 +82,99 @@ Retain the existing verified local flows and truthful unavailable behavior in th
 Use an approved Windows workstation with compatible CUDA and SSD storage, preferably with more sustained free RAM while the stack and browser run. About 5 GiB of available RAM is a planning target for the combined setup. The actual 3,072 MiB entry, 2,048 MiB pre-load host, 3,072 MiB pre-load VRAM and 24-second gates continue to govern execution. Qualify that host using the pinned runtime and one existing fictional development case. Once fresh-process startup is repeatable, verify an authorized owner product with a cleared photo and preserve the expected deltas. Run the original frozen runner in a fresh ignored output directory only after cold-start reliability is established. Retain both previous result directories. Step 12.3 is outside this checkpoint.
 
 Suggested commit message `docs: record Phase 12.2 Studio cold-start blocker`
+
+## Phase 12.2B runtime recovery checkpoint
+
+**12 December 2026, Asia/Colombo. Genuine offline inference succeeded with the filesystem cache likely warm. Cold-start reliability remains open.** Two separate production worker processes completed analysis and paired encoding within 24 seconds. The first import-only process needed 42.56 seconds just to reach the same CLIP classes. Keep the authenticated workflow and frozen evaluation pending until the runtime is qualified with the combined stack.
+
+### Git and host baseline
+
+`feature/full-system-integration`, HEAD, `origin/feature/full-system-integration` and the live GitHub branch each resolved to `a096d4aea50c64033fa04b82bc684428df28673e`. That commit contains the approved Phase 12.2A report. The worktree and index started clean, with ahead/behind 0/0. The Git ancestry and live ref checks were read-only.
+
+The Windows memory API reported 4,112 MiB available at the initial check. It reported 4,354 and 3,957 MiB before the two import probes and 4,190 and 4,229 MiB before the productive attempts. The RTX 3050 Ti Laptop GPU had 3,965 MiB free of 4,096 MiB before profiling and after both productive workers exited. The admission floors are 3,072 MiB host at entry and 2,048 MiB host plus 3,072 MiB GPU before model load. Local listener checks did not establish availability of all three Next.js, FastAPI and PostgreSQL services during this checkpoint. Treat the measurements as offline development results and measure headroom again with the full stack and browser.
+
+### What controlled the startup time
+
+Two serial, isolated Python processes used the existing package pins, offline environment, entry RAM gate and Windows GPU mutex. Each used `-X importtime`, a light audit counter and 12-second stack samples, with an independent 45-second diagnostic cap. The first process imported the public CLIP classes and the second used their defining modules. Both initialized the Transformers package before resolving the classes. The OS cache was allowed to operate normally, so import order and file cache state confound the timing comparison. The production worker deadline remained 24 seconds.
+
+| Stage | Public classes, first process | Direct CLIP modules, second process |
+| --- | ---: | ---: |
+| Parent spawn and first Python marker | 24 ms / 110 ms | 15 ms / 113 ms |
+| Dependency pin check | 81 ms | 10 ms |
+| PyTorch import | 19,250 ms | 2,776 ms |
+| Transformers package initializer | 20,443 ms | 1,958 ms |
+| Resolve and import both CLIP classes after package initialization | 2,554 ms | 1,931 ms |
+| End of imports from dispatch | 42,557 ms | 6,911 ms |
+| Process exit and reaping from dispatch | 43,573 ms | 7,454 ms |
+| Peak process working set | 565 MiB | 565 MiB |
+
+- The slow PyTorch stack was in the Windows DLL loader at the 12-second sample. PyTorch self time was 14.20 seconds. NumPy's native `_multiarray_umath` import also took 1.75 seconds cumulatively. The initial Python process startup accounted for about 0.11 seconds. [Worker entry](../../backend/scripts/local_clip_worker.py)
+- Transformers spent 17.16 seconds of self time in the package initializer on the slow run. Both later stack samples found it in `create_import_structure_from_path` at model source reads. Each process recorded 1,416 model-tree Python source opens during the root initializer and 2,856 by the time both classes resolved, with identical totals of 5,580 open events and 1,168 directory-enumeration events. These counts describe audit events, including repeated reads. They cannot determine how many requests reached physical storage.
+- Transformers initializes its package-level lazy import map even for direct CLIP module imports. It also performs optional package discovery and dependency validation. The `import_utils` import itself took 55 ms in the slow run and 24 ms in the faster run. The wider dependency-check subtree took 3.27 and 1.32 seconds respectively. Those subtree timings include other imports. The stack and audit counts locate the largest Transformers cost in package discovery of model exports, while the exact contribution from optional probes remains unmeasured.
+- Three host-wide samples taken late in the profiling window ranged from 0.05 to 17.06 MB/s of disk throughput, 0.004 to 0.197 average disk queue length and 0 to 3,318 pages input per second. This is insufficient to tie the long samples to paging, disk contention, security scanning or another host process. Available RAM remained above entry admission at the sampled points. Filesystem and DLL cache effects are plausible given the repeated source access and the faster subsequent public imports. Cache residency was unmeasured.
+- CLIP needs Torch, the pinned `CLIPModel` and `CLIPTokenizerFast`, the local checkpoint and tokenizer assets, and the existing preprocessing and protocol. Calls to `from_pretrained` and class definitions bring in shared Transformers modeling, tokenization and optional utility code. The worker enters through an isolated script and reuses pure protocol, labels and Windows guard code. It imports no FastAPI routes, Supabase access or catalogue services. Worker imports are already deferred until admission. A switch to direct class imports would still execute the dominant path, and dropping contract or pin checks has no measured benefit. [Worker entry](../../backend/scripts/local_clip_worker.py) · [Shared guard](../../backend/scripts/local_vision_worker.py) · [Supervisor](../../backend/app/modules/products/local_vision.py)
+
+### Genuine offline CUDA results
+
+The existing hybrid adapter verified all six artifact sizes and SHA-256 hashes in 714 ms before dispatch. The in-memory fictional development scarf was prepared in 88.05 ms. The two genuine operations ran serially in separate `-I` worker processes through the existing supervisor, without import profiling. Both loaded the pinned model and tokenizer from scratch. The earlier importing and artifact verification could have warmed the OS cache. Analysis returned tentative `textile_fabric` and blue/yellow, with an unknown pattern due to insufficient evidence. The fictional label expects an accessory and geometric pattern, consistent with the known model error on this development case. The pair used canonical synthetic text for blue/yellow and returned two finite unit-normalized 512-dimensional vectors in `laion-vit-b32-paired-v1`. Image and text norms were `1.000000007078` and `0.999999937771`. The adapter schema validated both operations. This is contract compatibility evidence, with no new coordinate-level comparison against persisted vectors. [Fixture labels](../../backend/scripts/evaluate_local_vision.py) · [Pair contract](phase-08-ai-product-architecture.md#embedding-compatibility-and-matching-handoff)
+
+| Measured stage | Analysis | Paired encoding |
+| --- | ---: | ---: |
+| Dispatch to stdin closure, including Python bootstrap and pipe startup | 235 ms | 266 ms |
+| Torch milestone from worker timing origin | 2,870 ms | 3,607 ms |
+| Transformers and CLIP imports after Torch | 3,424 ms | 3,932 ms |
+| CUDA admission, thread setup and availability checks | 330 ms | 120 ms |
+| Pre-load free RAM / VRAM | 3,505 / 3,292 MiB | 3,516 / 3,292 MiB |
+| Model and tokenizer loading | 517 ms | 191 ms |
+| Transfer to GPU and synchronize | 464 ms | 299 ms |
+| Tensor and token preprocessing | 28 ms | 4 ms |
+| Forward, normalization and ranking | 1,810 ms total | 178 ms image, 69 ms text, 46 ms normalization, validation and response preparation |
+| Parent exit and pipe cleanup from dispatch | 10,453 ms | 9,313 ms |
+| Adapter elapsed, excluding common preparation and startup hash check | **10,533.91 ms** | **9,315.66 ms** |
+| Peak working set / CUDA allocated / CUDA reserved | Unmeasured by the ranking worker | **1,261 / 588 / 632 MiB** |
+
+Both supervisor logs confirmed process exit and pipe cleanup before returning. Device headroom recovered to the 3,965 MiB pre-probe reading. Post-run available RAM was 4,229 MiB after analysis and 4,224 MiB after the pair. The subprocess timing origin starts at shared worker setup. The separate import probes provide the first-Python marker, while the genuine-worker pipe milestone includes bootstrap and I/O. The profiling and genuine attempts demonstrate why process freshness and OS filesystem cache state must be reported separately.
+
+### Recovery options and recommendation
+
+| Option | Evidence and expected improvement | Resources, complexity, safeguards and compatibility | Remaining uncertainty |
+| --- | --- | --- | --- |
+| A · Minimal imports and local preflight | Direct imports performed the same file work. Subsequent public imports and full executions completed in 6–8 seconds and 9–11 seconds respectively. A bounded preflight before the demo can use the fast condition observed here. | Use existing isolated workers, one GPU slot, the same memory floors, pinned classes and paired space. A synthetic preflight adds temporary work only. The observed pair peaked at 1,261 MiB host working set and 632 MiB CUDA reserved. | Cache lifetime and reproducibility after normal startup with the combined stack remain unverified. |
+| B · Separate startup and inference budgets | The 42.56-second import path exceeded the entire 24-second worker budget before CUDA. Warm CUDA admission, loading, transfer, preparation and analysis took about 3.15 seconds after imports. Separate stage measurements can size a bounded cold path. | Moderate cross-layer change if adopted. Preserve the process, output contract, offline mode, cancellation and floors. Existing budgets include 24 seconds for the worker, up to 25 seconds for inference at the API, 35 seconds for the analysis operation and 48/56 seconds at the frontend proxy/browser. A longer worker cap requires review of all deadlines, lease expiry and cleanup. Vectors retain the same encoding path. | Cold CUDA and load times and memory under full-stack pressure remain unknown. Approval is required for a policy change. |
+| C · Supervised pre-warmed inference process | Once ready, it could remove per-request imports and model loading. Current warm-cache runs already provide 9–11-second service, with pair forward at 247 ms before validation. | Highest process-management cost here. Measure idle and peak host/VRAM with the stack first. An approved design would need bounded startup readiness and health checks, single in-flight admission without an unbounded queue, failure recovery and cancellation by killing and reaping the affected process, graceful shutdown, request isolation and no request data retained across jobs. Keep private IPC, the GPU mutex, offline enforcement, revision revalidation and the exact model. A resident process carries ongoing resource and retention risk. | Idle residency and combined-stack feasibility are unmeasured. Architecture changes require approval. |
+| D · Alternative local runtime | Current pinned CUDA inference has succeeded on this laptop. An alternative could reduce Python import cost, with no measured startup or resource advantage available here. | Requires approval for conversion, artifacts or dependencies and independent preprocessing, vector parity and retrieval evaluation before sharing the existing embedding profile. New runtime security, offline behavior and maintenance would require review. | Numerical parity, library startup, compatibility and resource cost are unmeasured. |
+
+**Recommend Option A with the existing runtime.** For the next approved checkpoint, bring up the ordinary local stack and browser, record available RAM and GPU, run one bounded import-only preflight with no image or catalogue access, then use at most two fresh workers for the fictional analysis and paired encoding at the unchanged 24-second limit. Qualify this sequence from a normal operator-managed Windows startup and record the lapse between preflight and the worker requests. The preflight keeps the model out of a persistent process. If either operation times out or fails admission, stop the sequence and retain the manual catalogue and clearly labeled historical Studio demonstration as the competition fallback. An approved compatible Windows CUDA workstation is another qualification path using the same model and fixture. If the admitted stack remains short on RAM, request operator assistance.
+
+If that qualification fails on ML imports and cold first-request service is required, seek separate approval for an offline synthetic stage-budget trial before changing application policy. Proposed diagnostic ceilings are 1 second for startup/request intake, 45 for ML imports, 2 for CUDA and admission, 4 for model/tokenizer load and transfer, 5 for preparation/forward/serialization, and a 2-second cleanup reserve inside a 60-second overall cap. These are trial limits, based on the observed 42.56-second import milestone, sub-second warm loading and under-two-second warm ranking, rather than release settings. Keep the existing resource and offline guards. Stop dispatch at any exceeded stage, terminate only the trial child, and keep capacity occupied until it is reaped. One bounded attempt can establish whether later stages fit under cold conditions and whether a production timeout proposal is warranted.
+
+### Updated original Studio release checks
+
+| # | Requirement | Phase 12.2B status |
+| --- | --- | --- |
+| 1 | Authenticated owner browser analysis | **Blocked.** Combined-stack runtime qualification, manual sign-in and an approved product/photo are pending. |
+| 2 | Render genuine suggestions in the browser | **Blocked.** The offline worker returned genuine suggestions on the fictional scarf. No browser request was made. |
+| 3 | Owner reviews the result | **Blocked.** Owner review is pending. |
+| 4 | Explicit catalogue confirmation | **Blocked.** The owner must confirm in the browser. |
+| 5 | Verify the authoritative catalogue revision | **Blocked.** The application workflow has no new write to reconcile. |
+| 6 | Refresh embeddings at the confirmed revision | **Blocked.** Offline paired encoding passed with synthetic text. An owner refresh remains pending. |
+| 7 | Verify both new vectors in PostgreSQL | **Blocked.** New database pairs remain pending. |
+| 8 | Browser reports Current embedding status | **Blocked.** The current status must be reconciled with a new genuine pair. |
+| 9 | Capture genuine workflow screenshots | **Blocked.** An authorized browser run is pending. |
+| 10 | Historical data and private Storage preservation | **Passed for the Phase 12.2A diagnostic scope.** Phase 12.2B verified the local artifacts and tracked migrations. Repeat the live aggregate audit around the owner workflow. |
+| 11 | Resolve OpenCLIP cold-start reliability | **Open.** Genuine cache-assisted runs passed, and the first import-only run exceeded the production deadline. |
+| 12 | Run the original frozen 25-case evaluation | **Blocked.** Zero new cases. |
+| 13 | Measure recognition, abstention, structured validity and unsupported claims | **Unmeasured.** Zero scored frozen outputs. |
+| 14 | Measure frozen image-to-image and image-to-text retrieval | **Blocked.** Zero scored model queries. |
+| 15 | Compare with the approved thresholds | **Unmeasured.** No new scoring denominators. |
+
+The frozen 25-case holdout and 21 original judged queries remain reserved. Recognition, abstention and both model Recall@5 values remain unavailable. The historical metadata Recall@5 of 0.9762 is an independent baseline. Keep any representative authorized textile-photo validation separate. After runtime qualification, request manual sign-in without sharing credentials, select the approved product and photo, review live suggestions and wait for explicit confirmation before verifying the catalogue revision, paired vectors and Current status. [Frozen setup and thresholds](phase-08-final-verification.md) · [Owner and embedding contract](../api/product-ai-analysis-contract.md)
+
+### Verification and approval
+
+- **Focused checks.** 35 Pytest cases passed in 6.72 seconds. They cover bounded and sanitized errors, offline worker networking checks, timeout and cancellation reaping, artifact identity, API admission before photo access, vector validation, owner-scoped refresh and controlled persistence and rejection. One existing Starlette TestClient/httpx deprecation warning was emitted. The genuine workers exercised the positive RAM/VRAM gates. Live cancelled inference and live database isolation were outside this checkpoint.
+- **Preservation.** All 14 tracked migration files were preserved. Both retained holdout copies matched the original manifest and relevance SHA-256 pins, both script pins, 25 PNGs and 25 normalized WebPs per copy. The pinned six-file model hash check passed. The offline probes used fictional bytes through pipes and accessed no private Storage, Auth or database records. Expected application mutations were zero. The Phase 12.2A 125/125 live comparison remains the latest preservation evidence. The three historical Auth fingerprints and unattributed session and refresh-token records remain open.
+- **Changed file.** `docs/architecture/phase-12-ai-product-understanding-verification.md`. Runtime, frontend, dependencies and configuration had zero tracked changes. Diagnostic code ran in memory. Git staging, commits, pushes and merges were outside this checkpoint.
+- **Next action.** Technical approval is pending for the combined-stack qualification sequence. The owner workflow and frozen evaluation depend on that qualification. Phase 12.3 remains pending.
+
+Suggested commit message `docs: record Phase 12.2B CUDA recovery evidence`
