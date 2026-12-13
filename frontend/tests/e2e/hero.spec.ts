@@ -74,7 +74,9 @@ test("production controls pause, resume and allow direct and keyboard selection"
   const pause = carousel.getByRole("button", { name: en.Slideshow.pause });
   const play = carousel.getByRole("button", { name: en.Slideshow.play });
   const active = page.locator("#home img[data-current=true]");
-  await expect(page.locator('#home img[data-study="ocean"]')).toBeAttached();
+  const ocean = page.locator('#home img[data-study="ocean"]');
+  await expect(ocean).toBeAttached();
+  await ocean.evaluate((image: HTMLImageElement) => image.decode());
   await pause.click();
   await page.clock.runFor(6000);
   await expect(active).toHaveAttribute("data-study", "ancient");
@@ -88,6 +90,7 @@ test("production controls pause, resume and allow direct and keyboard selection"
   await expect(next).toBeFocused();
   await expect(next).toHaveCSS("outline-color", "rgb(246, 241, 231)");
   await expect(next).toHaveCSS("outline-style", "solid");
+  await page.locator('#home img[data-study="gallery"]').evaluate((image: HTMLImageElement) => image.decode());
   await expect(active).toHaveAttribute("data-study", "gallery");
   await expect(play).toBeEnabled();
   await carousel.getByRole("button", { name: en.Slideshow.previous }).click();
@@ -96,6 +99,44 @@ test("production controls pause, resume and allow direct and keyboard selection"
   await expect(active).toHaveAttribute("data-study", "traditions");
   await page.clock.runFor(6000);
   await expect(active).toHaveAttribute("data-study", "traditions");
+});
+
+test("keyboard selection uses an image decoded just before React renders its ready state", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-1440", "One Chromium context covers the decode and keyboard ordering");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function () {
+      if (this.dataset.study !== "gallery") return decode.call(this);
+      return new Promise<void>((resolve, reject) => {
+        decode.call(this).then(() => {
+          document.addEventListener("test-release-gallery-decode", () => resolve(), { once: true });
+          this.dataset.testDecoded = "true";
+        }, reject);
+      });
+    };
+  });
+  await page.goto("/");
+  const active = page.locator("#home img[data-current=true]");
+  const ocean = page.locator('#home img[data-study="ocean"]');
+  await expect(ocean).toBeAttached();
+  await ocean.evaluate((image: HTMLImageElement) => image.decode());
+  await page.clock.runFor(3000);
+  await expect(active).toHaveAttribute("data-study", "ocean");
+  const gallery = page.locator('#home img[data-study="gallery"]');
+  await expect(gallery).toHaveAttribute("data-test-decoded", "true");
+
+  const carousel = page.getByRole("group", { name: en.BrandFoundation.studies });
+  await carousel.getByRole("button", { name: en.Slideshow.next }).evaluate(async (button) => {
+    document.dispatchEvent(new Event("test-release-gallery-decode"));
+    // Let Next Image deliver the load callback while keeping the key event in the same turn.
+    await Promise.resolve();
+    await Promise.resolve();
+    button.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  });
+  await expect(carousel.getByRole("button", { name: en.Slideshow.play })).toBeEnabled();
+  await expect(active).toHaveAttribute("data-study", "gallery");
 });
 
 test("localized reduced-motion hero keeps the last decoded image when a study fails", async ({ page, context, baseURL }, info) => {
