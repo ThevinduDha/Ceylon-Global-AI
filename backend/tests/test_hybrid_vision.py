@@ -4,6 +4,8 @@ import json
 import sys
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
@@ -19,8 +21,15 @@ from app.modules.products.preprocessing import (
     prepare_image,
 )
 from app.schemas.product_ai import REVIEW_VALUES
+from scripts import qualify_clip_candidate
 from scripts.evaluate_local_vision import fixture
+from scripts.local_clip_worker import projected
 from scripts.product_clip_labels import CATEGORIES, PATTERNS, VERSION
+from scripts.product_clip_protocol import (
+    PAIR_OPERATION,
+    QUALIFICATION_OPTION,
+    QUALIFICATION_RUNTIME,
+)
 
 
 def answer(category="textile_fabric", pattern="Solid"):
@@ -143,3 +152,79 @@ def test_runtime_rejects_artifact_changed_after_configuration(runtime, prepared)
     artifact.write_bytes(b"changed after startup")
     with pytest.raises(AnalysisProcessingError, match="PROVIDER_UNAVAILABLE"):
         asyncio.run(live.analyze(prepared, "en"))
+
+
+def test_cuda_candidate_selection_and_pair_provenance_are_offline_only(runtime):
+    live, _, _ = runtime
+    candidate = qualify_clip_candidate.QualificationVision(live.python, live.model_dir)
+    assert live._command(pair=True)[-1] == PAIR_OPERATION
+    assert candidate._command(pair=True) == [
+        *live._command(pair=True),
+        QUALIFICATION_OPTION,
+    ]
+    assert candidate._command(pair=False) == [
+        *live._command(pair=False),
+        QUALIFICATION_OPTION,
+    ]
+
+    vector = [1.0] + [0.0] * 511
+    payload = {"profile_id": vision.PAIR_PROFILE, "visual": vector, "text": vector}
+    tagged = payload | {"qualification_runtime": QUALIFICATION_RUNTIME}
+    assert live._parse_pair(payload).visual == vector
+    assert candidate._parse_pair(tagged).visual == vector
+    with pytest.raises(AnalysisProcessingError, match="MODEL_OUTPUT_INVALID"):
+        live._parse_pair(tagged)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {"qualification_runtime": "another-runtime"},
+        {
+            "qualification_runtime": QUALIFICATION_RUNTIME,
+            "profile_id": vision.PAIR_PROFILE,
+            "visual": [0.0] * 512,
+            "text": [1.0] + [0.0] * 511,
+        },
+    ],
+)
+def test_cuda_candidate_pair_rejects_invalid_runtime_or_vector(runtime, payload):
+    live, _, _ = runtime
+    candidate = qualify_clip_candidate.QualificationVision(live.python, live.model_dir)
+    with pytest.raises(AnalysisProcessingError, match="MODEL_OUTPUT_INVALID"):
+        candidate._parse_pair(payload)
+
+
+def test_projected_features_use_v5_pooler_output_and_keep_legacy_tensor():
+    vector = object()
+    image = object()
+    legacy = Mock(return_value=vector)
+    candidate = Mock(return_value=SimpleNamespace(pooler_output=vector))
+
+    assert projected(legacy, image, candidate=False) is vector
+    legacy.assert_called_once_with(image)
+    assert projected(candidate, candidate=True, input_ids=(1, 2)) is vector
+    candidate.assert_called_once_with(input_ids=(1, 2), return_dict=True)
+
+
+def test_frozen_qualification_checks_runner_before_loading_it(
+    runtime, tmp_path, monkeypatch
+):
+    live, _, _ = runtime
+    candidate = qualify_clip_candidate.QualificationVision(live.python, live.model_dir)
+    artifact = tmp_path / "holdout"
+    artifact.mkdir()
+    manifest = json.dumps({"evaluation_runner_sha256": "0" * 64}).encode()
+    (artifact / "manifest.json").write_bytes(manifest)
+    (tmp_path / "evaluate.py").write_text(
+        "raise AssertionError('runner executed')", encoding="utf-8"
+    )
+    monkeypatch.setattr(qualify_clip_candidate, "FROZEN", tmp_path)
+    monkeypatch.setattr(
+        qualify_clip_candidate,
+        "FROZEN_MANIFEST_SHA256",
+        hashlib.sha256(manifest).hexdigest(),
+    )
+    with pytest.raises(SystemExit, match="frozen runner did not match"):
+        asyncio.run(qualify_clip_candidate.frozen(candidate))

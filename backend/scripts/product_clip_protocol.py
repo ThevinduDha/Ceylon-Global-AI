@@ -2,6 +2,8 @@
 
 PAIR_OPERATION = "embed-pair-v1"
 PAIR_PROFILE = "laion-vit-b32-paired-v1"
+QUALIFICATION_OPTION = "--qualify-cuda-v5"
+QUALIFICATION_RUNTIME = "torch-2.13.0-cu126-transformers-5.10.1"
 DIMENSION = 512
 TEXT_LIMIT = 512
 PAIR_RESPONSE_LIMIT = 32 * 1024

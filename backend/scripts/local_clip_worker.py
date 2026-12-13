@@ -16,23 +16,51 @@ DIMENSION = PROTOCOL["DIMENSION"]
 INPUT_BYTES = SIDE * SIDE * 3
 MEAN = (0.48145466, 0.4578275, 0.40821073)
 STD = (0.26862954, 0.26130258, 0.27577711)
+QUALIFICATION_PACKAGES = {
+    "torch": "2.13.0+cu126",
+    "transformers": "5.10.1",
+    "huggingface-hub": "1.5.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.8.0",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+}
 
 
-def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict:
+def projected(encoder, *args, candidate: bool, **kwargs):
+    if candidate:
+        return encoder(*args, return_dict=True, **kwargs).pooler_output
+    return encoder(*args, **kwargs)
+
+
+def infer(
+    path: Path,
+    raw: bytes,
+    shared: dict,
+    text: str | None = None,
+    *,
+    candidate: bool = False,
+) -> dict:
     mark = shared["mark"]
     measure = shared["resource_reading"]
     error = shared["WorkerError"]
     if measure("host_free", shared["available_ram"]()) < shared["RAM_MIN"]:
         raise error("resource")
     mark("host_admission")
-    if any(version(name) != pin for name, pin in shared["PACKAGES"].items()):
+    pins = QUALIFICATION_PACKAGES if candidate else shared["PACKAGES"]
+    if any(version(name) != pin for name, pin in pins.items()):
         raise error("unavailable")
     os.environ["TORCHINDUCTOR_CACHE_DIR"] = str(Path(sys.prefix) / "cgai-torch-cache")
 
     import torch
 
     mark("torch_import")
-    from transformers import CLIPModel, CLIPTokenizerFast
+    from transformers import CLIPModel
+
+    if candidate:
+        from transformers import CLIPTokenizer as Tokenizer
+    else:
+        from transformers import CLIPTokenizerFast as Tokenizer
 
     mark("imports")
     if torch.version.cuda != "12.6" or not torch.cuda.is_available():
@@ -70,7 +98,7 @@ def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict
             or model.config.vision_config.image_size != SIDE
         ):
             raise error("unavailable")
-        tokenizer = CLIPTokenizerFast.from_pretrained(path, local_files_only=True)
+        tokenizer = Tokenizer.from_pretrained(path, local_files_only=True)
         mark("model_init")
         model.eval().to("cuda:0")
         torch.cuda.synchronize()
@@ -93,11 +121,15 @@ def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict
             raise error("invalid")
         mark("processor")
         with torch.inference_mode():
-            image_vector = model.get_image_features(image)
+            image_vector = projected(
+                model.get_image_features, image, candidate=candidate
+            )
             if text is not None:
                 torch.cuda.synchronize()
                 mark("image_encoding")
-            text_vectors = model.get_text_features(**inputs)
+            text_vectors = projected(
+                model.get_text_features, candidate=candidate, **inputs
+            )
             if text is not None:
                 torch.cuda.synchronize()
                 mark("text_encoding")
@@ -121,11 +153,14 @@ def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict
                 measure("peak_host", shared["peak_ram"]() * shared["MIB"])
                 measure("peak_gpu_allocated", torch.cuda.max_memory_allocated())
                 measure("peak_gpu_reserved", torch.cuda.max_memory_reserved())
-                return {
+                pair = {
                     "profile_id": PROTOCOL["PAIR_PROFILE"],
                     "visual": image_vector[0].tolist(),
                     "text": text_vectors[0].tolist(),
                 }
+                if candidate:
+                    pair["qualification_runtime"] = PROTOCOL["QUALIFICATION_RUNTIME"]
+                return pair
             prototypes = torch.stack(
                 [
                     normalize(group.mean(dim=0), dim=0)
@@ -136,6 +171,10 @@ def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict
             )
             scores = (image_vector @ prototypes.T)[0].clamp(-1, 1).tolist()
         mark("encoding")
+        if candidate:
+            measure("peak_host", shared["peak_ram"]() * shared["MIB"])
+            measure("peak_gpu_allocated", torch.cuda.max_memory_allocated())
+            measure("peak_gpu_reserved", torch.cuda.max_memory_reserved())
         return {
             "prompt_version": labels["VERSION"],
             "dimension": DIMENSION,
@@ -147,8 +186,12 @@ def infer(path: Path, raw: bytes, shared: dict, text: str | None = None) -> dict
 
 
 def main():
-    pair = len(sys.argv) == 3 and sys.argv[2] == PROTOCOL["PAIR_OPERATION"]
-    if len(sys.argv) != 2 and not pair:
+    args = sys.argv[1:]
+    candidate = bool(args and args[-1] == PROTOCOL["QUALIFICATION_OPTION"])
+    if candidate:
+        args.pop()
+    pair = len(args) == 2 and args[1] == PROTOCOL["PAIR_OPERATION"]
+    if len(args) != 1 and not pair:
         return
     shared = run_path(str(SCRIPTS / "local_vision_worker.py"))
     mark = shared["mark"]
@@ -163,7 +206,9 @@ def main():
                 raise error("invalid")
             text = raw[INPUT_BYTES:].decode("utf-8") if pair else None
             mark("request_in")
-            result = infer(Path(sys.argv[1]), raw[:INPUT_BYTES], shared, text)
+            result = infer(
+                Path(args[0]), raw[:INPUT_BYTES], shared, text, candidate=candidate
+            )
     except error as exc:
         result = {"error": exc.code}
     except Exception:
