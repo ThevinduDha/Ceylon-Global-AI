@@ -557,7 +557,11 @@ def test_backend_startup_and_openapi_remain_inference_disabled(monkeypatch):
         spec = client.get("/openapi.json").json()
         assert len(spec["paths"]) == 28
         methods = {"get", "post", "put", "patch", "delete", "options", "head", "trace"}
-        assert sum(len(methods & path.keys()) for path in spec["paths"].values()) == 36
+        assert sum(len(methods & path.keys()) for path in spec["paths"].values()) == 37
+        assert set(spec["paths"]["/me/products/{product_id}/ai-analyses"]) == {
+            "get",
+            "post",
+        }
         assert set(spec["paths"]["/me/export-consultant/query"]) == {"post"}
         readiness = "/me/products/{product_id}/export-readiness"
         consultant = spec["paths"]["/me/export-consultant/query"]["post"]["responses"]

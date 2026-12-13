@@ -29,7 +29,7 @@ router = APIRouter(
 @router.get("", response_model=EmbeddingStatus)
 async def read_embeddings(request: Request, product_id: str):
     identity = canonical_id(product_id)
-    async with products.scoped(request) as (connection, business_id):
+    async with products.scoped(request, lock=True) as (connection, business_id):
         status = await embeddings.status(connection, business_id, identity)
     return products.response(status)
 

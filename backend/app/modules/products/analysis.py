@@ -330,6 +330,43 @@ async def read(connection, business_id, product_id, analysis_id, adapter):
     return await present(connection, business_id, product, row, adapter)
 
 
+async def recover(connection, business_id, product_id, adapter) -> Analysis | None:
+    product = await service.owned_product(connection, business_id, product_id)
+    if product["status"] == "archived":
+        return None
+
+    model_filter = ""
+    params = (business_id, product_id, product["revision"])
+    if adapter is not None:
+        model_filter = """
+          AND a.model - 'image_preparation' = %s
+          AND (a.model #>> '{image_preparation,processor_profile}') IS NOT DISTINCT FROM %s
+          AND (a.model #>> '{image_preparation,colour_profile}') IS NOT DISTINCT FROM %s"""
+        params += (
+            Jsonb(adapter.model.model_dump()),
+            adapter.processor_profile,
+            adapter.colour_profile,
+        )
+
+    row = await service.one(
+        connection,
+        f"""SELECT a.* FROM {TABLE} a
+        JOIN public.product_images i ON (i.business_id, i.product_id, i.id) =
+                                       (a.business_id, a.product_id, a.image_id)
+        WHERE a.business_id = %s AND a.product_id = %s AND i.state = 'ready'
+          AND coalesce(a.confirmed_revision, a.base_revision) = %s
+          AND (a.state = 'succeeded' OR
+               (a.state = 'running' AND a.lease_expires_at > statement_timestamp()))
+          {model_filter}
+        ORDER BY a.created_at DESC, a.id DESC LIMIT 1""",
+        params,
+    )
+    if row is None:
+        return None
+    result = await present(connection, business_id, product, row, adapter)
+    return None if result.review_state == "stale" else result
+
+
 async def require_reviewable(connection, business_id, product, row, revision, adapter):
     if row["state"] != "succeeded" or row["confirmed_at"] is not None:
         raise service.conflict(

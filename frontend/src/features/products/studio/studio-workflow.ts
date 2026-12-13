@@ -58,6 +58,12 @@ export function isCurrentReview(analysis: Analysis, product: ProductDetail) {
     analysis.review_state === "current" && product.images.some((image) => image.id === analysis.image_id);
 }
 
+export function matchesRecovery(analysis: Analysis, product: ProductDetail) {
+  return analysis.product_id === product.id && product.status !== "archived" &&
+    (analysis.confirmed_revision ?? analysis.base_revision) === product.revision &&
+    product.images.some((image) => image.id === analysis.image_id);
+}
+
 export function analysisEligibility(product: ProductDetail, imageId: string | undefined, imageUnavailable: boolean) {
   if (product.status === "archived") return "archived";
   if (!product.images.length) return "noPhotos";

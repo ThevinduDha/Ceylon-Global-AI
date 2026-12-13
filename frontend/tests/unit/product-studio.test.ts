@@ -109,7 +109,27 @@ describe("same-origin studio API", () => {
     expect(await response.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" }, uncertain: true });
   });
 
+  it("withholds a recovery for another product and keeps read failures definite", async () => {
+    upstream.mockResolvedValue(Response.json({ latest_analysis: { ...analysis, product_id: product.images[1].id } }));
+    const response = await forwardStudio(new Request("http://localhost:3000/api/products/" + productId + "/ai-analyses"),
+      "recover", productId);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" } });
+  });
+
+  it("rejects a vector response for the wrong revision", async () => {
+    upstream.mockResolvedValue(Response.json(current.embeddings, { status: 201 }));
+    const response = await forwardStudio(new Request("http://localhost:3000/api/products/" + productId + "/ai-embeddings", {
+      method: "POST", headers: { Origin: "http://localhost:3000", "Content-Type": "application/json" },
+      body: JSON.stringify({ analysis_id: analysisId, expected_revision: 3 }),
+    }), "embed", productId);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: { code: "SERVICE_UNAVAILABLE" }, uncertain: true });
+  });
+
   it.each([
+    { operation: "recover", method: "GET", suffix: "/ai-analyses", reply: { latest_analysis: analysis } },
     { operation: "analysis", method: "GET", suffix: "/ai-analyses/" + analysisId, reply: analysis },
     { operation: "review", method: "PUT", suffix: "/ai-analyses/" + analysisId + "/review",
       payload: { expected_review_revision: 0, decisions: { colours: { action: "accept" } } }, reply: analysis },

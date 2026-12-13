@@ -99,9 +99,11 @@ def flow(monkeypatch):
         visual=ref,
         text=ref,
     )
+    scope_locks = []
 
     @asynccontextmanager
     async def scoped(_request, *, lock=False):
+        scope_locks.append(lock)
         yield object(), BUSINESS
 
     owner = AsyncMock(return_value=UUID(int=10))
@@ -138,6 +140,7 @@ def flow(monkeypatch):
         download=download,
         result=result,
         owner=owner,
+        scope_locks=scope_locks,
     )
 
 
@@ -159,6 +162,7 @@ def test_refresh_and_replay_preserve_pair_and_return_metadata_only(flow):
             flow.encode.assert_awaited_once()
             flow.persist.assert_awaited_once()
             assert flow.encode.call_args.args[1] == flow.source.text
+            assert flow.scope_locks == [True, False, True, False]
 
     asyncio.run(run())
 

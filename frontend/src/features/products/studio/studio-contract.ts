@@ -126,6 +126,11 @@ export const analysisSchema = z.strictObject({
 }).refine((result) => (result.state === "succeeded") === Boolean(result.suggestions) &&
   (result.state === "failed") === Boolean(result.failure));
 
+export const analysisRecoverySchema = z.strictObject({
+  latest_analysis: analysisSchema.nullable(),
+}).refine(({ latest_analysis: analysis }) => analysis === null || analysis.state === "running" ||
+  (analysis.state === "succeeded" && (analysis.review_state === "current" || analysis.review_state === "confirmed")));
+
 export const confirmationSchema = z.strictObject({ analysis: analysisSchema, product: productDetailSchema });
 const embeddingReference = z.strictObject({ id: productIdSchema, created_at: dateTime });
 export const embeddingSetSchema = z.strictObject({

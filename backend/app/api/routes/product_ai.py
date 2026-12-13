@@ -16,6 +16,7 @@ from app.modules.products.preprocessing import ImageSnapshot, prepare_image
 from app.schemas.product import canonical_id
 from app.schemas.product_ai import (
     Analysis,
+    AnalysisRecovery,
     AnalysisRequest,
     ConfirmedAnalysis,
     ConfirmRequest,
@@ -207,6 +208,16 @@ async def request_analysis(request: Request, product_id: str):
     if result.failure is not None:
         return processing_failure(result)
     return result_response(result, 201)
+
+
+@router.get("", response_model=AnalysisRecovery)
+async def recover_analysis(request: Request, product_id: str):
+    product_uuid = canonical_id(product_id)
+    async with products.scoped(request, lock=True) as (connection, business_id):
+        result = await analysis.recover(
+            connection, business_id, product_uuid, adapter_for(request)
+        )
+    return products.response(AnalysisRecovery(latest_analysis=result))
 
 
 @router.get("/{analysis_id}", response_model=Analysis)

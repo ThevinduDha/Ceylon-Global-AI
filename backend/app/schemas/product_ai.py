@@ -235,6 +235,10 @@ class Analysis(StrictModel):
     allowed_actions: list[Literal["review", "confirm", "retry"]]
 
 
+class AnalysisRecovery(StrictModel):
+    latest_analysis: Analysis | None
+
+
 class ConfirmedAnalysis(StrictModel):
     analysis: Analysis
     product: ProductDetail
