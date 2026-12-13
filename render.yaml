@@ -1,0 +1,43 @@
+# Review-only blueprint. Importing it creates services and starts initial deploys.
+services:
+  - type: web
+    name: ceylon-global-ai-web
+    runtime: node
+    rootDir: frontend
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: '22.18.0'
+      - key: NEXT_PUBLIC_CEYLON_LOCAL_AUTH
+        value: '0'
+
+  - type: web
+    name: ceylon-global-ai-api
+    runtime: python
+    rootDir: backend
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    buildCommand: python -m pip install --only-binary=Pillow -r requirements.txt && python -m pip check
+    startCommand: python -m scripts.run_hosted_api
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.14.11'
+      - key: CEYLON_ENVIRONMENT
+        value: production
+      - key: CEYLON_DEBUG
+        value: 'false'
+      - key: CEYLON_LOCAL_AUTH
+        value: 'false'
+      - key: CEYLON_LOCAL_VISION_ENABLED
+        value: 'false'
+      - key: CEYLON_EXPORT_RESPONSE_PROVIDER
+        value: deterministic
+      - key: CEYLON_CORS_ALLOWED_ORIGINS
+        value: '[]'
