@@ -198,13 +198,10 @@ async def price_product(request: Request, product_id: str):
     try:
         pool = await request.app.state.get_market_pool()
         evidence = await market.retrieve(pool, scope)
-        checked_at = await market.recheck_rights(pool, evidence)
     except (ProfileDatabaseError, service.ProductError) as exc:
         if isinstance(exc, service.ProductError) and exc.status != 503:
             raise
-        if costs.break_even_price is None:
-            raise market.unavailable() from None
-        evidence, checked_at = empty, None
+        evidence = None
 
     async with products.scoped(request) as (connection, business_id):
         current = await pricing.product_snapshot(
@@ -215,6 +212,17 @@ async def price_product(request: Request, product_id: str):
             "PRODUCT_VERSION_CONFLICT",
             "The product pricing context changed. Refresh it and try again.",
         )
+    checked_at = None
+    if evidence is not None:
+        try:
+            checked_at = await market.recheck_rights(pool, evidence)
+        except service.ProductError as exc:
+            if exc.status != 503:
+                raise
+    if checked_at is None:
+        if costs.break_even_price is None:
+            raise market.unavailable()
+        evidence = empty
     return products.response(
         pricing.pricing_response(
             query,
@@ -260,5 +268,7 @@ async def analyse_gaps(request: Request, product_id: str):
             "PRODUCT_VERSION_CONFLICT",
             "The product analysis context changed. Refresh it and try again.",
         )
-    checked = await gaps.verify_cohort(pool, primary) if primary is not None else None
-    return products.response(gaps.analyse(query, snapshot, scope, checked, comparison))
+    checked, checked_comparison = await gaps.verify_cohorts(pool, primary, comparison)
+    return products.response(
+        gaps.analyse(query, snapshot, scope, checked, checked_comparison)
+    )

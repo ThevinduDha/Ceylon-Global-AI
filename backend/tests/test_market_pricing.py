@@ -569,15 +569,20 @@ def test_missing_subtype_does_not_prevent_cost_calculations(api):
 
 def test_revoked_evidence_discards_read_cohort_and_rechecks_product(api, monkeypatch):
     client, _ = api
+
+    async def revoked_after_owner_refresh(_pool, _evidence):
+        assert service.owned_product.await_count == 2
+        raise market.unavailable()
+
     monkeypatch.setattr(
-        market, "recheck_rights", AsyncMock(side_effect=market.unavailable())
+        market, "recheck_rights", AsyncMock(side_effect=revoked_after_owner_refresh)
     )
     result = client.post(URL, json=PARAMS | {"costs": cost_inputs()}, headers=HEADERS)
     assert result.status_code == 200
     assert result.json()["asking_price_summary"]["status"] == "unavailable"
     assert result.json()["coverage"]["priced_comparable_count"] == 0
     assert result.json()["asking_price_summary"]["provenance"] == []
-    assert service.owned_product.await_count == 2
+    assert result.headers["cache-control"] == "private, no-store"
 
 
 def test_pricing_source_counts_exclude_matching_only_records():

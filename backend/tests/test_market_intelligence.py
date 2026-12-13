@@ -210,14 +210,30 @@ def test_bounds_disclose_incomplete_cohort(monkeypatch):
     assert response.asking_price_cohort.reason == "incomplete_coverage"
 
 
-def test_database_scope_bounds_tie_order_and_revocation_recheck(monkeypatch):
+@pytest.mark.parametrize(
+    "rechecked_digest",
+    ["a" * 64, "b" * 64, None],
+    ids=["unchanged", "same-id-projection-changed", "revoked"],
+)
+def test_database_scope_bounds_tie_order_and_revocation_recheck(
+    monkeypatch, rechecked_digest
+):
     monkeypatch.setattr(market, "MAX_OBSERVATIONS", 1)
+    first, second = snapshot(20), snapshot(19)
+    rechecked = (
+        {}
+        if rechecked_digest is None
+        else {str(first.observation_id): rechecked_digest}
+    )
     cursor = SimpleNamespace(
         execute=AsyncMock(),
         fetchall=AsyncMock(
-            return_value=[snapshot(20).model_dump(), snapshot(19).model_dump()]
+            return_value=[
+                row.model_dump() | {"projection_sha256": "a" * 64}
+                for row in (first, second)
+            ]
         ),
-        fetchone=AsyncMock(return_value=(CUTOFF, 0)),
+        fetchone=AsyncMock(return_value=(CUTOFF, rechecked)),
     )
 
     @asynccontextmanager
@@ -243,8 +259,11 @@ def test_database_scope_bounds_tie_order_and_revocation_recheck(monkeypatch):
         2,
     )
     assert not result.complete
-    with pytest.raises(products.ProductError, match="SERVICE_UNAVAILABLE"):
-        asyncio.run(market.recheck_rights(pool, result))
+    if rechecked_digest == "a" * 64:
+        assert asyncio.run(market.recheck_rights(pool, result)) == CUTOFF
+    else:
+        with pytest.raises(products.ProductError, match="SERVICE_UNAVAILABLE"):
+            asyncio.run(market.recheck_rights(pool, result))
 
 
 def test_database_timeout_is_a_sanitized_service_failure():
