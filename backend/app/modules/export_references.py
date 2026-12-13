@@ -8,7 +8,7 @@ from app.modules.knowledge_catalog import CANDIDATES
 
 MAX_REFERENCES = 8
 Kind = Literal["document", "edition", "article", "annex", "unsupported"]
-ACT = r"(?:[0-9]{4}/[0-9]{1,4}|[0-9]{1,4}/[0-9]{4})"
+ACT = r"(?:\d{4}/\d{1,4}|\d{1,4}/\d{4})"
 ARTICLE = r"article|වගන්තිය|பிரிவு"
 ANNEX = r"annex|ඇමුණුම|இணைப்பு"
 PARAGRAPH = r"paragraph|ඡේදය|பத்தி|§"
@@ -65,9 +65,9 @@ class ReferenceLimit(ValueError):
 def act_identity(number: str) -> str | None:
     left, right = number.split("/")
     if len(left) == 4 and 1950 <= int(left) <= 2099:
-        return f"3{left}R{int(right):04d}"
+        return f"3{int(left)}R{int(right):04d}"
     if len(right) == 4 and 1950 <= int(right) <= 2099:
-        return f"3{right}R{int(left):04d}"
+        return f"3{int(right)}R{int(left):04d}"
     return None
 
 

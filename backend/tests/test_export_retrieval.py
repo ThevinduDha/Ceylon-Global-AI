@@ -304,6 +304,49 @@ def test_bad_vector_provenance_degrades_to_verified_lexical(rows, field, value):
     )
 
 
+def test_candidate_rechecks_projected_rights_after_source_withdrawal(rows):
+    connection = Connection(rows.copy())
+    connection.hits = [hit_for(row).model_dump() for row in rows]
+    worker = Worker()
+    retriever = ExportRetriever(
+        RetrievalStore(connection),
+        worker,
+        planner=lambda query: plan_query(query, r7_terminology=True),
+    )
+    query = ExportQuery(question="நார் கலவையை label")
+    assert retriever.retrieve(query).mode == "hybrid"
+    # Revocation and expiry both remove the edition from the current SQL
+    # projection. Simulate that boundary and leave stale hits in vector search.
+    connection.rows.pop(0)
+    result = retriever.retrieve(query)
+    assert (result.mode, result.issues, result.candidates) == (
+        "none",
+        ("rights_unavailable",),
+        (),
+    )
+    assert len(worker.queries) == 1
+
+
+@pytest.mark.parametrize(
+    "search_unavailable", [False, True], ids=["no-vectors", "database-error"]
+)
+def test_missing_or_unavailable_vector_search_returns_verified_lexical(
+    rows, monkeypatch, search_unavailable
+):
+    if search_unavailable:
+
+        def vector_search_unavailable(*args, **kwargs):
+            raise psycopg.OperationalError("private driver details")
+
+        monkeypatch.setattr(PgSearch, "rank_for_profile", vector_search_unavailable)
+    result = ExportRetriever(RetrievalStore(Connection(rows)), Worker()).retrieve(
+        ExportQuery(question="cotton")
+    )
+    assert (result.mode, result.issues) == ("lexical", ("semantic_unavailable",))
+    assert result.candidates and all(c.semantic is None for c in result.candidates)
+    assert "private driver details" not in str(result.issues)
+
+
 @pytest.mark.parametrize(
     "vector", [[float("nan")] * 384, [1.0], [0.0] * 384, [float("inf")] * 384]
 )
