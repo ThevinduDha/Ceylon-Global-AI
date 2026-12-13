@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, Mock
 from uuid import uuid4
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.modules import embedding_model
 from app.modules import embedding_store as store
@@ -31,6 +31,39 @@ from app.modules.retrieval_evaluation import (
 )
 from app.schemas.evidence import DataSource
 from scripts import retrieve_knowledge as cli
+
+
+@pytest.mark.parametrize(
+    "effective_password", [None, SecretStr(""), SecretStr("process")]
+)
+def test_reader_uses_effective_credential_or_explicit_cli_default(
+    monkeypatch, effective_password
+):
+    dotenv = Mock(return_value={"CEYLON_RETRIEVAL_DB_PASSWORD": "file"})
+    connect = Mock()
+    connect.return_value.execute.return_value.fetchone.return_value = {
+        "role": store.READER_LOGIN,
+        "login": store.READER_LOGIN,
+    }
+    monkeypatch.setattr(store, "dotenv_values", dotenv)
+    monkeypatch.setattr(store.psycopg, "connect", connect)
+
+    if effective_password == SecretStr(""):
+        with pytest.raises(IngestionError):
+            store.connect_reader(effective_password)
+        dotenv.assert_not_called()
+        connect.assert_not_called()
+        return
+
+    assert store.connect_reader(effective_password) is connect.return_value
+    if effective_password is None:
+        dotenv.assert_called_once()
+        assert connect.call_args.kwargs["password"] == "file"
+    else:
+        dotenv.assert_not_called()
+        assert connect.call_args.kwargs["password"] == "process"
+    assert connect.call_args.kwargs["user"] == store.READER_LOGIN
+    assert connect.call_args.kwargs["host"] == "127.0.0.1"
 
 
 class FixtureEncoder:

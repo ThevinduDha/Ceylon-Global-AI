@@ -12,6 +12,7 @@ from uuid import UUID
 
 import psycopg
 from psycopg_pool import AsyncConnectionPool
+from pydantic import SecretStr
 
 from app.core.admission import AdmissionError
 from app.core.profile_database import Connection, profile_transaction
@@ -94,8 +95,9 @@ class AssessmentBusy(Exception):
 class RestrictedAssessment:
     """One short-lived restricted connection and one active evidence job."""
 
-    def __init__(self, worker: VectorWorker | None = None):
+    def __init__(self, worker: VectorWorker | None = None, *, password: SecretStr):
         self.worker = worker
+        self._password = password
         self._slot = Lock()
 
     async def assess(
@@ -130,7 +132,7 @@ class RestrictedAssessment:
         cancelled: Event,
     ) -> EvidenceDecision:
         remaining(deadline, cancelled.is_set)
-        with closing(connect_reader()) as connection:
+        with closing(connect_reader(self._password)) as connection:
             remaining(deadline, cancelled.is_set)
             retriever = ExportRetriever(RetrievalStore(connection), self.worker)
             return ExportEvidenceDecider(retriever).assess(

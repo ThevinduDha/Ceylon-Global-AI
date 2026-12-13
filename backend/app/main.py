@@ -132,7 +132,9 @@ def create_app(
         lifespan=lifespan,
     )
     api.state.settings = config
-    api.state.export_assessment = RestrictedAssessment(export_worker)
+    api.state.export_assessment = RestrictedAssessment(
+        export_worker, password=config.retrieval_db_password
+    )
     api.state.export_quota = QueryQuota()
     api.state.readiness_quota = QueryQuota()
     api.state.export_response_provider = response_provider(

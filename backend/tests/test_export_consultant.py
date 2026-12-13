@@ -685,7 +685,7 @@ async def test_disconnect_emits_no_http_events_and_signals_worker(boundary):
 
 
 async def test_sync_reader_slot_is_held_until_cancelled_worker_closes(monkeypatch):
-    assessor = runtime.RestrictedAssessment()
+    assessor = runtime.RestrictedAssessment(password=SecretStr(""))
     started, cleanup, closed = Event(), Event(), Event()
 
     def connection_work(*args):
@@ -803,7 +803,13 @@ async def test_restricted_connection_closes_and_reuses_prewarmed_worker(monkeypa
     vector_worker = object()
     closed = Event()
     connection = SimpleNamespace(close=closed.set)
-    monkeypatch.setattr(runtime, "connect_reader", lambda: connection)
+    monkeypatch.setenv("CEYLON_RETRIEVAL_DB_PASSWORD", "process-only-reader-fixture")
+
+    def open_connection(password):
+        assert password == SecretStr("process-only-reader-fixture")
+        return connection
+
+    monkeypatch.setattr(runtime, "connect_reader", open_connection)
 
     class Decider:
         def __init__(self, retriever):
