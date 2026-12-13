@@ -1,4 +1,5 @@
 import { expect, test as base } from "@playwright/test";
+import en from "../../src/i18n/messages/en.json";
 
 const test = base.extend<{ guardRuntime: void }>({
   guardRuntime: [
@@ -40,17 +41,18 @@ test("production responses set browser safety headers and protect account pages 
 
 test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: "Sri Lankan craft. Global ambition." })).toBeVisible();
+  const { BrandFoundation: brand, Landing: landing } = en;
+  await expect(page.getByRole("heading", { level: 1, name: `${brand.headlineStart} ${brand.headlineEnd}` })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Good craft deserves a clearer path to market",
-    "From product details to better business decisions",
-    "From your first product to your next market",
-    "Prepare for a market you understand",
-    "The maker knows the work best",
-    "Start with your craft",
+    landing.problem.title,
+    landing.features.title,
+    landing.journey.title,
+    landing.craftsmanship.title,
+    landing.markets.title,
+    landing.cta.title,
   ]);
   await expect(page.locator("#features").getByRole("heading", { level: 3 })).toHaveCount(6);
-  await expect(page.locator("#how-it-works").getByRole("listitem")).toHaveCount(5);
+  await expect(page.locator("#how-it-works").getByRole("listitem")).toHaveCount(6);
 });
 
 test("showcase renders shared components within the current viewport", async ({ page }) => {

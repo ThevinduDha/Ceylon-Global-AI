@@ -18,6 +18,10 @@ const emails = [process.env.CEYLON_BROWSER_EMAIL_A!, process.env.CEYLON_BROWSER_
 const key = process.env.NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY!;
 const catalogs = { en, si, ta };
 
+function dashboardBusiness(page: Page, name: string) {
+  return page.getByRole("definition").and(page.getByText(name, { exact: true }));
+}
+
 async function fillPrivate(page: Page, label: string, value: string) {
   try {
     await page.getByLabel(label, { exact: true }).fill(value);
@@ -407,7 +411,7 @@ async function verifyBusinessEditing(page: Page, context: BrowserContext, origin
   await expect(name).toHaveValue(newName);
   await expect(page.getByRole("checkbox", { name: t.options.direct_in_person })).not.toBeChecked();
   await page.goto("/dashboard");
-  await expect(page.getByText(newName, { exact: true })).toBeVisible();
+  await expect(dashboardBusiness(page, newName)).toBeVisible();
   await expect(page.getByText(en.Dashboard.noObjectives)).toBeVisible();
   return edited;
 }
@@ -479,7 +483,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     expect((await replay).status()).toBe(200);
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(t.completeTitle, { exact: true })).toBeVisible();
-    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    await expect(dashboardBusiness(page, firstName)).toBeVisible();
     await verifyDirectReadDenial(page.request);
     const first = await getAccount(page.request, emails[0], true);
     expect(first.onboarding_status).toBe("complete");
@@ -489,7 +493,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
       revision: 1,
     });
     await page.reload();
-    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    await expect(dashboardBusiness(page, firstName)).toBeVisible();
     expect(await page.evaluate(() => Object.values(localStorage).some((value) => value.includes("Ceylon Thread Studio")))).toBe(false);
     await page.goto("/onboarding");
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -500,7 +504,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     await cdp.send("Network.enable");
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
     await page.reload();
-    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    await expect(dashboardBusiness(page, firstName)).toBeVisible();
     console.log("Local development dashboard at 1440px (browser cache disabled)", await page.evaluate(async () => {
       await document.fonts.ready;
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -519,7 +523,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     await fillPrivate(page, en.Auth.password, password);
     await page.getByRole("button", { name: en.Auth.login.title, exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByText(firstName, { exact: true })).toBeVisible();
+    await expect(dashboardBusiness(page, firstName)).toBeVisible();
     const edited = await verifyBusinessEditing(page, context, first);
     await pointerLogoutWithFailureFeedback(page);
     expect(runtimeErrors).toHaveLength(0);
@@ -544,7 +548,7 @@ test("live onboarding, dashboard, revision-safe settings and separate ownership"
     await expect(page.getByText(t.fields.sales_channels, { exact: true })).toHaveCount(0);
     await expect(page.getByText(t.fields.market_experience, { exact: true })).toHaveCount(0);
     await expect(page.getByText(firstName, { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Second Synthetic Business", { exact: true })).toBeVisible();
+    await expect(dashboardBusiness(page, "Second Synthetic Business")).toBeVisible();
     const second = await getAccount(page.request, emails[1]);
     expect(second.business).toMatchObject({
       name: "Second Synthetic Business", objectives: [], market_experience: null, sales_channels: [],
