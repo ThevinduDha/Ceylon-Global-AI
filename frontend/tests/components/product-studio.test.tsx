@@ -80,6 +80,31 @@ it("recovers a lost attempt with the same request key, then checks a running att
   expect(window.location.search).toBe("?analysis=" + analysis.id);
 });
 
+it("reopens a saved review by product when the original response and URL are gone", async () => {
+  const saved: Analysis = { ...analysis, image_id: changes, review_revision: 1,
+    review_decisions: { colours: { action: "reject" } } };
+  fetchApi.mockImplementation(async (path) => Response.json(String(path).endsWith("/ai-embeddings") ? missing :
+    String(path).endsWith(product.id) ? product : { latest_analysis: saved }));
+  show({ recoveryPending: true, issue: { error: { code: "SERVICE_UNAVAILABLE" } } });
+  expect(screen.queryByRole("button", { name: t.analyzePhoto })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: t.checkAnalysis }));
+  await screen.findByRole("heading", { name: t.reviewTitle });
+  expect(screen.getByRole("button", { name: "Select photo 2 for analysis" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByLabelText("Review decision for " + en.Products.coloursLabel)).toHaveValue("reject");
+  expect(window.location.search).toBe("?analysis=" + saved.id);
+  expect(fetchApi.mock.calls.map(([, options]) => options?.method ?? "GET")).toEqual(["GET", "GET", "GET"]);
+});
+
+it("withholds a recovered review while the catalogue snapshots disagree", async () => {
+  fetchApi.mockImplementation(async (path) => Response.json(String(path).endsWith("/ai-embeddings") ? missing :
+    String(path).endsWith(product.id) ? product : { latest_analysis: { ...analysis, base_revision: 4 } }));
+  show({ recoveryPending: true });
+  fireEvent.click(screen.getByRole("button", { name: t.checkAnalysis }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(t.errors.productChanged);
+  expect(screen.queryByRole("heading", { name: t.reviewTitle })).not.toBeInTheDocument();
+  expect(window.location.search).toBe("");
+});
+
 it("validates corrections, saves separately, previews the exact change and refreshes the embedding state after confirmation", async () => {
   const reviewed: Analysis = { ...analysis, review_revision: 1, review_decisions: {
     colours: { action: "accept" }, category: { action: "reject" }, pattern: { action: "correct", value: "Geometric" },

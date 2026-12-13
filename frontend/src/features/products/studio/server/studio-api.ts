@@ -5,12 +5,13 @@ import { mutationKeySchema } from "../../product-edit-contract";
 import { InvalidRequest, privateProductHeaders, productMutationOrigin, readProductJson } from "../../server/product-mutate";
 import { loadProductAccess, localProductUrl } from "../../server/product-read";
 import {
-  analysisRequestSchema, analysisSchema, confirmationSchema, confirmRequestSchema, embeddingRequestSchema,
+  analysisRecoverySchema, analysisRequestSchema, analysisSchema, confirmationSchema, confirmRequestSchema, embeddingRequestSchema,
   embeddingSetSchema, embeddingStatusSchema, reviewRequestSchema, studioErrorSchema, type StudioError,
 } from "../studio-contract";
 
 const operations = {
   analyze: { method: "POST", request: analysisRequestSchema, response: analysisSchema, statuses: [200, 201, 202], key: true },
+  recover: { method: "GET", request: null, response: analysisRecoverySchema, statuses: [200], key: false },
   analysis: { method: "GET", request: null, response: analysisSchema, statuses: [200], key: false },
   review: { method: "PUT", request: reviewRequestSchema, response: analysisSchema, statuses: [200], key: false },
   confirm: { method: "POST", request: confirmRequestSchema, response: confirmationSchema, statuses: [200], key: true },
@@ -58,6 +59,7 @@ export async function forwardStudio(request: Request, operation: Operation, prod
   let body: string | undefined;
   let requestedImage: string | undefined;
   let requestedAnalysis: string | undefined;
+  let requestedRevision: number | undefined;
   try {
     if (config.key) {
       const key = mutationKeySchema.safeParse(request.headers.get("idempotency-key"));
@@ -69,7 +71,10 @@ export async function forwardStudio(request: Request, operation: Operation, prod
       if (!parsed.success) return failure(422);
       body = JSON.stringify(parsed.data);
       if ("image_id" in parsed.data) requestedImage = parsed.data.image_id;
-      if ("analysis_id" in parsed.data) requestedAnalysis = parsed.data.analysis_id;
+      if ("analysis_id" in parsed.data) {
+        requestedAnalysis = parsed.data.analysis_id;
+        requestedRevision = parsed.data.expected_revision;
+      }
       headers.set("Content-Type", "application/json");
     }
   } catch (error) {
@@ -95,12 +100,14 @@ export async function forwardStudio(request: Request, operation: Operation, prod
       const parsed = config.response.safeParse(data);
       if (parsed.success) {
         const result = parsed.data;
-        const analysis = "analysis" in result ? result.analysis : "review_state" in result ? result : undefined;
+        const analysis = "analysis" in result ? result.analysis : "review_state" in result ? result :
+          "latest_analysis" in result ? result.latest_analysis : undefined;
         const pair = "embeddings" in result ? result.embeddings : "profile" in result ? result : undefined;
         if ((analysis && (analysis.product_id !== productId || (analysisId && analysis.id !== analysisId) ||
             (requestedImage && analysis.image_id !== requestedImage))) ||
             ("product" in result && result.product.id !== productId) ||
-            (pair && (pair.product_id !== productId || (requestedAnalysis && pair.analysis_id !== requestedAnalysis))) ||
+            (pair && (pair.product_id !== productId || (requestedAnalysis &&
+              (pair.analysis_id !== requestedAnalysis || pair.product_revision !== requestedRevision)))) ||
             (operation === "analyze" && (upstream.status === 202) !== (analysis?.state === "running"))) {
           throw new Error("Studio response did not match the request.");
         }

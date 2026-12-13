@@ -11,13 +11,14 @@ import {
   reviewRequestSchema, studioErrorCode, type Analysis, type AnalysisRequest, type ConfirmationRequest, type Decisions,
   type EmbeddingStatus, type StudioError,
 } from "./studio-contract";
-import { analysisEligibility, embeddingEligibility, isCurrentReview, mergeReview, requiresRefresh, sameReview } from "./studio-workflow";
+import { analysisEligibility, embeddingEligibility, isCurrentReview, matchesRecovery, mergeReview, requiresRefresh, sameReview } from "./studio-workflow";
 
 type Operation = "analyze" | "read" | "review" | "confirm" | "embed" | "embeddingStatus";
 type Attempt<T> = { body: T; key: string };
 
 export function useProductStudio(initial: {
   product: ProductDetail; analysis: Analysis | null; embeddings: EmbeddingStatus | null; analysisId?: string; issue?: StudioError;
+  recoveryPending?: boolean;
 }) {
   const locale = resolveLocale(useLocale());
   const [updatedProduct, setProduct] = useState(initial.product);
@@ -37,12 +38,13 @@ export function useProductStudio(initial: {
   const [attempt, setAttempt] = useState<Attempt<AnalysisRequest> | null>(null);
   const [confirmation, setConfirmation] = useState<Attempt<ConfirmationRequest> | null>(null);
   const [knownId, setKnownId] = useState(initial.analysis?.id ?? initial.analysisId);
+  const [recoveryPending, setRecoveryPending] = useState(Boolean(initial.recoveryPending));
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
   const selected = product.images.find((image) => image.id === selectedId);
   const currentAnalysis = analysis?.image_id === selectedId || analysis?.stale_reason === "image_not_ready" ? analysis : null;
-  const readPending = Boolean(knownId && !analysis);
+  const readPending = !analysis && Boolean(knownId || recoveryPending);
   const dirty = Boolean(analysis && !sameReview(analysis.review_decisions, draft));
   const validReview = reviewRequestSchema.safeParse({
     expected_review_revision: analysis?.review_revision ?? 0, decisions: draft,
@@ -98,7 +100,7 @@ export function useProductStudio(initial: {
         currentAnalysis?.review_state === "current" || currentAnalysis?.review_state === "confirmed" ||
         (currentAnalysis?.failure && !currentAnalysis.allowed_actions.includes("retry")))) return;
     if (!attempt && needsReview) return;
-    if (!attempt && knownId && !analysis) return;
+    if (!attempt && readPending) return;
     const request = attempt ?? (selected && {
       key: crypto.randomUUID(),
       body: {
@@ -148,7 +150,7 @@ export function useProductStudio(initial: {
     return run("read", async (client, signal) => {
       setNotice(null);
       const [latest, saved] = await Promise.all([
-        readLatest(product.id, signal), knownId ? client.analysis(knownId) : Promise.resolve(null),
+        readLatest(product.id, signal), knownId ? client.analysis(knownId) : client.recover(),
         loadEmbeddings(client, signal),
       ]);
       if (signal.aborted) return;
@@ -163,20 +165,31 @@ export function useProductStudio(initial: {
       setFailedPhotos([]);
       setPhotoVersion((version) => version + 1);
       if (!latest.product.images.some((image) => image.id === selectedId)) setSelectedId(latest.product.images[0]?.id);
-      if (saved?.ok) {
-        const decisions = analysis && saved.data.review_state === "current"
-          ? mergeReview(analysis.review_decisions, draft, saved.data.review_decisions) : saved.data.review_decisions;
-        applyAnalysis(saved.data, decisions);
-        if (!analysis && latest.product.images.some((image) => image.id === saved.data.image_id)) setSelectedId(saved.data.image_id);
-        if (needsReview && saved.data.review_state === "current") setNotice("reviewRecovered");
+      if (saved.ok) {
+        const next = "latest_analysis" in saved.data ? saved.data.latest_analysis : saved.data;
+        if (!knownId && next && !matchesRecovery(next, latest.product)) {
+          setRecoveryPending(true);
+          report({ error: { code: "ANALYSIS_STALE" } });
+          return;
+        }
+        setRecoveryPending(false);
         setNeedsReview(false);
-      } else if (saved && saved.error.code === "RESOURCE_NOT_FOUND") {
+        if (next) {
+          const decisions = analysis && next.review_state === "current"
+            ? mergeReview(analysis.review_decisions, draft, next.review_decisions) : next.review_decisions;
+          applyAnalysis(next, decisions);
+          if (!analysis && latest.product.images.some((image) => image.id === next.image_id)) setSelectedId(next.image_id);
+          if (needsReview && next.review_state === "current") setNotice("reviewRecovered");
+        }
+      } else if (saved.error.code === "RESOURCE_NOT_FOUND") {
         identify(undefined);
+        setRecoveryPending(false);
         setAnalysis(null);
         setDraft({});
         setNeedsReview(false);
         setIssue(saved);
-      } else if (saved) {
+      } else {
+        if (!knownId) setRecoveryPending(true);
         setIssue(saved);
       }
     });

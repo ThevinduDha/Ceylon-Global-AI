@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import {
-  analysisSchema, confirmationSchema, embeddingSetSchema, embeddingStatusSchema, studioErrorSchema,
+  analysisRecoverySchema, analysisSchema, confirmationSchema, embeddingSetSchema, embeddingStatusSchema, studioErrorSchema,
   type AnalysisRequest, type ConfirmationRequest, type Decisions, type StudioError,
 } from "./studio-contract";
 
@@ -38,6 +38,7 @@ export function studioClient(productId: string, lifetime?: AbortSignal) {
 
   return {
     analyze: (body: AnalysisRequest, key: string) => request(analyses, analysisSchema, "POST", body, key),
+    recover: () => request(analyses, analysisRecoverySchema),
     analysis: (id: string) => request(analyses + "/" + id, analysisSchema),
     review: (id: string, expected_review_revision: number, decisions: Decisions) =>
       request(analyses + "/" + id + "/review", analysisSchema, "PUT", { expected_review_revision, decisions }),

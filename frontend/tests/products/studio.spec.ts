@@ -80,6 +80,78 @@ async function reviewAndConfirm(page: Page, screenshotFolder: string) {
   return dialog;
 }
 
+test("recovers a saved review and an explicit confirmation from a clean Studio URL", async ({ page }) => {
+  test.skip(mode !== "r5", "Requires the isolated local R5 controlled analyzer");
+  await enter(page);
+  const initial = await (await page.request.get(api)).json() as ProductDetail;
+  const photo = initial.images[1];
+  const studioPath = productPath + "/studio";
+
+  await page.route("**" + api + "/ai-analyses", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect((await route.fetch()).status()).toBe(201);
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: t.analyzePhoto }).click();
+  await expect(page.getByRole("button", { name: t.recoverAnalysis })).toBeVisible();
+
+  await page.goto(studioPath);
+  await expect(page).toHaveURL(new RegExp(studioPath + "$"));
+  await expect(page.getByRole("heading", { name: t.reviewTitle })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select photo 2 for analysis" })).toHaveAttribute("aria-pressed", "true");
+  const recovered = await page.request.get(api + "/ai-analyses");
+  expect(recovered.headers()["cache-control"]).toContain("no-store");
+  const draft = (await recovered.json()).latest_analysis as Analysis;
+  expect(draft).toMatchObject({ image_id: photo.id, base_revision: initial.revision, review_state: "current" });
+
+  await page.getByLabel("Review decision for " + en.Products.category).selectOption("reject");
+  await page.getByLabel("Review decision for " + en.Products.coloursLabel).selectOption("accept");
+  await page.getByRole("button", { name: t.saveReview }).click();
+  await expect(page.getByText(t.reviewSaved)).toBeVisible();
+  const before = await (await page.request.get(api)).json() as ProductDetail;
+  expect(before).toEqual(initial);
+  await page.goto(studioPath);
+  await expect(page.getByLabel("Review decision for " + en.Products.category)).toHaveValue("reject");
+
+  const confirmationPath = api + "/ai-analyses/" + draft.id + "/confirm";
+  await page.route("**" + confirmationPath, async (route) => {
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: t.openConfirm }).click();
+  await page.getByRole("dialog").getByRole("button", { name: t.applyConfirmation }).click();
+  await expect(page.getByRole("button", { name: t.recoverConfirmation })).toBeVisible();
+  await page.goto(studioPath);
+  await expect(page.getByText("Confirmed at catalogue revision " + (initial.revision + 1) + ".")).toBeVisible();
+  await expect(page.getByRole("button", { name: t.openConfirm })).toHaveCount(0);
+  const after = await (await page.request.get(api)).json() as ProductDetail;
+  expect(after).toMatchObject({ revision: initial.revision + 1, colours: ["blue", "yellow"],
+    category: initial.category, description: initial.description, materials: initial.materials });
+
+  await page.getByRole("button", { name: t.generate }).click();
+  const intelligence = page.getByRole("region", { name: t.intelligenceTitle });
+  await expect(intelligence.getByRole("alert")).toContainText(t.errors.embeddingUnavailable);
+  await expect(intelligence.getByText(t.embeddingStates.missing, { exact: true })).toBeVisible();
+
+  await fits(page, 1440);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await theme(page, "dark");
+  await fits(page, 1024);
+  await theme(page, "light");
+  await fits(page, 768);
+  await theme(page, "system");
+  await fits(page, 375);
+  for (const [menu, language, catalogue] of [
+    [en.Navigation.language, "සිංහල", si],
+    [si.Navigation.language, "தமிழ்", ta],
+  ] as const) {
+    await page.getByRole("button", { name: menu, exact: true }).click();
+    await page.getByRole("menuitemradio", { name: language, exact: true }).click();
+    await expect(page.getByRole("heading", { name: catalogue.ProductStudio.reviewTitle })).toBeVisible();
+    await fits(page, 375);
+  }
+});
+
 test("reviews a private product at three widths, locales and appearance modes using controlled analysis responses", async ({ page }) => {
   test.skip(mode !== "browser" && mode !== "all", "Set CEYLON_STUDIO_RUN to browser or all");
   await enter(page);

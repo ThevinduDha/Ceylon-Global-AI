@@ -77,9 +77,9 @@ function Intelligence({ studio }: { studio: StudioState }) {
   </section>;
 }
 
-export function ProductStudio({ product, analysis, embeddings, analysisId, issue, destination, readinessLabel }: {
+export function ProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending, destination, readinessLabel }: {
   product: ProductDetail; analysis: Analysis | null; embeddings: EmbeddingStatus | null; analysisId?: string; issue?: StudioError;
-  destination?: string; readinessLabel?: string;
+  recoveryPending?: boolean; destination?: string; readinessLabel?: string;
 }) {
   const t = useTranslations("ProductStudio");
   const products = useTranslations("Products");
@@ -87,13 +87,14 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const studio = useProductStudio({ product, analysis, embeddings, analysisId, issue });
+  const studio = useProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending });
   const detail = studio.product;
   const result = studio.analysis;
   const canReview = result && isCurrentReview(result, detail);
   const selectedIndex = detail.images.findIndex((image) => image.id === studio.selected?.id);
   const locked = Boolean(studio.pending || studio.recoverAnalysis || studio.recoverConfirmation);
-  const needsStatus = result?.state === "running" || studio.readPending;
+  const needsStatus = result?.state === "running" || studio.readPending ||
+    (!result && studio.issue?.error.code === "REQUEST_IN_PROGRESS");
   const canStart = !result || result.review_state === "stale" || result.allowed_actions.includes("retry");
   const journey = productJourney(detail.id, destination);
   const manageImages = journey.editor + "#product-images";

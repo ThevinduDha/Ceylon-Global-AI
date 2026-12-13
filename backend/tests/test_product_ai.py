@@ -145,7 +145,7 @@ class FixtureStore:
             business, product = args
             row = self.products.get(product)
             return deepcopy(row) if row and row["business_id"] == business else None
-        if query.startswith("SELECT") and "public.product_images" in query:
+        if query.startswith("SELECT") and "FROM public.product_images" in query:
             business, product, photo = args
             row = self.photos.get(photo)
             if row and (row["business_id"], row["product_id"]) == (business, product):
@@ -168,6 +168,33 @@ class FixtureStore:
                 for row in self.rows.values()
                 if (row["business_id"], row["product_id"]) == (business, product)
             ]
+            if "ORDER BY a.created_at DESC, a.id DESC" in query:
+                revision, *profile = value
+                for row in sorted(
+                    rows, key=lambda row: (row["created_at"], row["id"]), reverse=True
+                ):
+                    photo = self.photos.get(row["image_id"])
+                    if not photo or photo["state"] != "ready":
+                        continue
+                    if (
+                        row["confirmed_revision"] or row["base_revision"]
+                    ) != revision or not (
+                        row["state"] == "succeeded"
+                        or row["state"] == "running"
+                        and row["lease_expires_at"] > now()
+                    ):
+                        continue
+                    if profile:
+                        model = dict(row["model"])
+                        preparation = model.pop("image_preparation", {})
+                        if (
+                            model,
+                            preparation.get("processor_profile"),
+                            preparation.get("colour_profile"),
+                        ) != (profile[0].obj, profile[1], profile[2]):
+                            continue
+                    return deepcopy(row)
+                return None
             if not value:
                 return next(
                     (deepcopy(row) for row in rows if row["state"] == "running"), None
@@ -394,6 +421,9 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
         location = created.headers["Location"]
         assert created.json()["suggestions"]["pattern"]["value"] is None
         assert client.get(location, headers=AUTH).json() == created.json()
+        assert client.get(URL, headers=AUTH).json() == {
+            "latest_analysis": created.json()
+        }
         assert client.post(URL, json=REQUEST, headers=key).status_code == 200
         assert (
             client.post(URL, json=REQUEST | {"locale": "ta"}, headers=key).json()[
@@ -430,6 +460,9 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
         )
         review = client.put(location + "/review", json=changes, headers=AUTH)
         assert review.status_code == 200 and review.json()["review_revision"] == 1
+        assert client.get(URL, headers=AUTH).json() == {
+            "latest_analysis": review.json()
+        }
         assert store.products[PRODUCT]["revision"] == 1
         same = client.put(
             location + "/review",
@@ -451,6 +484,17 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
         assert confirmed.status_code == 200, confirmed.text
         result = confirmed.json()
         assert result["analysis"]["review_state"] == "confirmed"
+        recovered = client.get(URL, headers=AUTH)
+        assert recovered.json() == {"latest_analysis": result["analysis"]}
+        assert recovered.headers["Cache-Control"] == "private, no-store"
+        assert (
+            client.post(
+                location + "/confirm",
+                json={"expected_revision": 2, "expected_review_revision": 1},
+                headers=request_headers(),
+            ).json()["error"]["code"]
+            == "ANALYSIS_NOT_REVIEWABLE"
+        )
         assert (
             result["analysis"]["confirmed_values"]["colours"]["source"]
             == "user_provided"
@@ -468,6 +512,7 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
             and result["product"]["selling_price"] == "25.00"
         )
         store.products[PRODUCT]["revision"] = 3
+        assert client.get(URL, headers=AUTH).json() == {"latest_analysis": None}
         replay = client.post(
             location + "/confirm", json=confirmation, headers=confirm_key
         ).json()
@@ -481,6 +526,71 @@ def test_review_confirmation_replays_and_keeps_untouched_fields(api_fixture):
         next(iter(store.rows.values()))["image_sha256"]
         == hashlib.sha256(store.bytes).digest()
     )
+
+
+def test_recovery_discloses_only_the_current_owned_attempt_and_never_mutates(
+    api_fixture,
+):
+    app, store = api_fixture
+    with TestClient(app) as client:
+        assert client.get(URL).status_code == 401
+        assert (
+            client.get(
+                URL, headers={"Authorization": "Bearer fictional-otp"}
+            ).status_code
+            == 403
+        )
+        assert (
+            client.get(
+                URL, headers={"Authorization": "Bearer fictional-other"}
+            ).status_code
+            == 404
+        )
+        assert client.get(
+            URL.replace(str(PRODUCT), str(SECOND_PRODUCT)), headers=AUTH
+        ).json() == {"latest_analysis": None}
+        for _ in range(2):
+            assert (
+                client.post(URL, json=REQUEST, headers=request_headers()).status_code
+                == 201
+            )
+        a, b = list(store.rows.values())
+        b["created_at"] = a["created_at"]
+        earlier, latest = sorted((a, b), key=lambda row: row["id"])
+
+        def recovered():
+            snapshot = deepcopy(
+                (store.rows, store.products, store.calls, store.downloads)
+            )
+            response = client.get(URL, headers=AUTH)
+            assert response.status_code == 200, response.text
+            assert (
+                store.rows,
+                store.products,
+                store.calls,
+                store.downloads,
+            ) == snapshot
+            return response.json()["latest_analysis"]
+
+        assert recovered()["id"] == str(latest["id"])
+        latest.update(state="running", suggestions=None, completed_at=None)
+        assert recovered()["state"] == "running"
+        latest["lease_expires_at"] = now() - timedelta(seconds=1)
+        assert recovered()["id"] == str(earlier["id"])
+        latest.update(state="failed", failure_code="ANALYSIS_TIMEOUT")
+        assert recovered()["id"] == str(earlier["id"])
+        older_adapter = app.state.product_analyzer
+        earlier["model"] = earlier["model"] | {"model_revision": "incompatible"}
+        assert recovered() is None
+        del app.state.product_analyzer
+        assert recovered()["id"] == str(earlier["id"])
+        app.state.product_analyzer = older_adapter
+        earlier["model"] = older_adapter.model.model_dump()
+        store.photos[PHOTO]["state"] = "retired"
+        assert recovered() is None
+        store.photos[PHOTO]["state"] = "ready"
+        store.products[PRODUCT]["status"] = "archived"
+        assert recovered() is None
 
 
 def test_invalid_photo_fails_before_claim_and_before_analysis(api_fixture):
