@@ -173,7 +173,7 @@ def start(runs: LocalRuns, raw: Bronze, digest: str) -> IngestionRun:
         id=uuid4(),
         source_id=source.id,
         is_synthetic=raw.synthetic,
-        run_type="market" if raw.synthetic else "trade",
+        run_type=raw.run_type,
         snapshot_key=f"{raw.run_id}:{raw.digest}",
         pipeline_version=raw.transformation_version,
         artifact_sha256=digest,
