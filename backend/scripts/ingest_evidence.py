@@ -6,13 +6,14 @@ import sys
 from collections.abc import Callable
 from contextlib import closing
 from datetime import date
+from pathlib import Path
 from uuid import UUID
 
 import httpx
 import psycopg
 from pydantic import ValidationError
 
-from app.modules import synthetic_market, world_bank
+from app.modules import market_feed, synthetic_market, world_bank
 from app.modules.ingestion import (
     Artifact,
     ArtifactGroup,
@@ -23,8 +24,6 @@ from app.modules.ingestion import (
     now,
 )
 from app.schemas.evidence import DataSource
-
-SOURCES = (world_bank.SOURCE, synthetic_market.SOURCE, "etsy", "ebay")
 
 
 def output(value: object) -> None:
@@ -106,7 +105,10 @@ def run_collection(
     collect: Callable[[], tuple[list[Artifact], dict]],
 ) -> dict:
     source = recheck()
-    run = runs.start(source, "trade" if group == "world_bank" else "market")
+    if group == market_feed.GROUP:
+        run = runs.start(source, "market", pipeline_version=market_feed.BRONZE_VERSION)
+    else:
+        run = runs.start(source, "trade" if group == "world_bank" else "market")
     try:
         artifacts, metadata = collect()
         manifest = store.save(group, run, artifacts, metadata, recheck)
@@ -129,7 +131,7 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command", required=True)
     commands.add_parser(
         "source", help="Inspect the local registry, without HTTP"
-    ).add_argument("code", choices=SOURCES)
+    ).add_argument("code")
     commands.add_parser(
         "marketplace", help="Check blocked marketplace access, without HTTP"
     ).add_argument("provider", choices=("etsy", "ebay"))
@@ -160,16 +162,23 @@ def parser() -> argparse.ArgumentParser:
         "--reference-date", type=date.fromisoformat, default=date(2026, 12, 8)
     )
     fixtures.add_argument("--dry-run", action="store_true")
+    feed = commands.add_parser(
+        "partner-feed", help="Capture an approved local JSON offer feed"
+    )
+    feed.add_argument("source", help="Reviewed source code in the existing registry")
+    feed.add_argument("--permission-revision", required=True)
+    feed.add_argument("--file", type=Path, required=True)
+    feed.add_argument("--dry-run", action="store_true")
     inspect = commands.add_parser(
         "artifact", help="Verify a completed manifest and its content hashes"
     )
-    inspect.add_argument("group", choices=("world_bank", "market"))
+    inspect.add_argument("group", choices=("world_bank", "market", market_feed.GROUP))
     inspect.add_argument("run_id", type=UUID)
     recover = commands.add_parser(
         "recover",
         help="Finalize a stopped run from its complete Bronze manifest, without HTTP",
     )
-    recover.add_argument("group", choices=("world_bank", "market"))
+    recover.add_argument("group", choices=("world_bank", "market", market_feed.GROUP))
     recover.add_argument("run_id", type=UUID)
     commands.add_parser(
         "run", help="Read a local ingestion run, without HTTP"
@@ -189,22 +198,48 @@ def execute(args: argparse.Namespace, runs: LocalRuns, store: ArtifactStore) -> 
         return
     if args.command in ("artifact", "recover"):
         status = runs.status(args.run_id)
+        direct = args.group == market_feed.GROUP
         code, kind = (
-            (world_bank.SOURCE, "trade")
-            if args.group == "world_bank"
-            else (synthetic_market.SOURCE, "synthetic")
+            (status["source"], None)
+            if direct
+            else (
+                (world_bank.SOURCE, "trade")
+                if args.group == "world_bank"
+                else (synthetic_market.SOURCE, "synthetic")
+            )
         )
         expected = "succeeded" if args.command == "artifact" else "running"
-        if status["source"] != code or status["status"] != expected:
+        if (
+            status["source"] != code
+            or status["status"] != expected
+            or (status["pipeline_version"] == market_feed.BRONZE_VERSION) != direct
+            or (direct and status["run_type"] != "market")
+        ):
             raise IngestionError(
                 "storage", "No matching run for that artifact operation."
             )
         source = runs.source(code)
-        recheck = guard(runs, code, kind, source.permission_revision)
+
+        def recheck() -> DataSource:
+            current = runs.source(code)
+            if direct:
+                market_feed.scope_for(current, code, source.permission_revision, now())
+            else:
+                authorize(current, code, kind, source.permission_revision, now())
+            return current
+
+        current = recheck()
         if args.group == "world_bank":
             world_bank.TradeScope().validate(recheck())
-        manifest = store.inspect(args.group, args.run_id, recheck())
-        recheck()
+        metadata = market_feed.collection(current) if direct else None
+        manifest = store.inspect(
+            args.group, args.run_id, current, expected_collection=metadata
+        )
+        current = recheck()
+        if direct and metadata != market_feed.collection(current):
+            raise IngestionError(
+                "authorization", "Partner feed scope changed after capture."
+            )
         if args.command == "recover":
             run = runs.running(args.run_id, source)
             runs.finish(run, digest=manifest["raw_sha256"])
@@ -213,6 +248,44 @@ def execute(args: argparse.Namespace, runs: LocalRuns, store: ArtifactStore) -> 
                 "storage", "The artifact hash does not match the completed run."
             )
         output(manifest)
+        return
+    if args.command == "partner-feed":
+        source = runs.source(args.source)
+        scope = market_feed.scope_for(
+            source, args.source, args.permission_revision, now()
+        )
+        metadata = market_feed.collection(source)
+
+        def check_feed() -> DataSource:
+            current = runs.source(args.source)
+            market_feed.scope_for(current, args.source, args.permission_revision, now())
+            if market_feed.collection(current) != metadata:
+                raise IngestionError(
+                    "authorization", "Partner feed scope changed after review."
+                )
+            return current
+
+        artifact = market_feed.read_feed(args.file, source, scope)
+        check_feed()
+        if args.dry_run:
+            output(
+                {
+                    "source": source.code,
+                    "permission_revision": source.permission_revision,
+                    "records": artifact.record_count,
+                    "dry_run": True,
+                }
+            )
+            return
+        output(
+            run_collection(
+                runs,
+                store,
+                market_feed.GROUP,
+                check_feed,
+                lambda: ([artifact], metadata),
+            )
+        )
         return
     if args.command == "world-bank":
         trade_scope = world_bank.TradeScope(

@@ -30,10 +30,11 @@ FailureCode = Literal[
     "storage",
     "internal",
 ]
-ArtifactGroup = Literal["world_bank", "market"]
+ArtifactGroup = Literal["world_bank", "market", "market_feed"]
 GROUPS: dict[str, tuple[str, str]] = {
     "world_bank": ("raw", "world_bank"),
     "market": ("synthetic", "market"),
+    "market_feed": ("raw", "market_feeds"),
 }
 
 
@@ -135,7 +136,11 @@ class LocalRuns:
         return DataSource.model_validate(row)
 
     def start(
-        self, source: DataSource, run_type: Literal["market", "trade", "knowledge"]
+        self,
+        source: DataSource,
+        run_type: Literal["market", "trade", "knowledge"],
+        *,
+        pipeline_version: str = PIPELINE_VERSION,
     ) -> IngestionRun:
         run_id = uuid4()
         run = IngestionRun(
@@ -144,7 +149,7 @@ class LocalRuns:
             is_synthetic=source.kind == "synthetic",
             run_type=run_type,
             snapshot_key=f"{source.code}:{run_id.hex}",
-            pipeline_version=PIPELINE_VERSION,
+            pipeline_version=pipeline_version,
             checkpoint=revision_checkpoint(source),
             started_at=now(),
         )
@@ -350,7 +355,14 @@ class ArtifactStore:
         )
         return manifest
 
-    def inspect(self, group: str, run_id: UUID, source: DataSource) -> dict:
+    def inspect(
+        self,
+        group: str,
+        run_id: UUID,
+        source: DataSource,
+        *,
+        expected_collection: dict | None = None,
+    ) -> dict:
         directory = self.directory(group)
         try:
             manifest = json.loads(
@@ -363,6 +375,10 @@ class ArtifactStore:
                 or manifest["permission_revision"] != source.permission_revision
                 or manifest["classification"]
                 != ("synthetic" if source.kind == "synthetic" else "observed")
+                or (
+                    expected_collection is not None
+                    and manifest.get("collection") != expected_collection
+                )
             ):
                 raise IngestionError(
                     "authorization", "Artifact permission or source no longer matches."

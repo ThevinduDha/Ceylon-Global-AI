@@ -7,12 +7,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid5
 
 from pydantic import ValidationError
 
-from app.modules import synthetic_market, world_bank
+from app.modules import market_feed, synthetic_market, world_bank
 from app.modules.ingestion import (
     PIPELINE_VERSION,
     ArtifactStore,
@@ -100,7 +101,17 @@ class Bronze:
         return self.source.kind == "synthetic"
 
     @property
+    def partner_feed(self) -> bool:
+        return self.manifest.get("pipeline_version") == market_feed.BRONZE_VERSION
+
+    @property
+    def run_type(self) -> Literal["market", "trade"]:
+        return "market" if self.synthetic or self.partner_feed else "trade"
+
+    @property
     def transformation_version(self) -> str:
+        if self.partner_feed:
+            return market_feed.SILVER_VERSION
         return "silver-v1" if self.synthetic else "silver-v2"
 
     @property
@@ -123,24 +134,39 @@ class Bronze:
             or current.authorization_reference
             != self.manifest["authorization_reference"]
             or current.permitted_scope != self.source.permitted_scope
+            or (
+                self.partner_feed
+                and self.manifest["collection"] != market_feed.collection(current)
+            )
         ):
             raise IngestionError(
                 "authorization", "Source policy changed after capture."
+            )
+        if self.partner_feed:
+            market_feed.scope_for(
+                current, self.source.code, self.source.permission_revision, now()
             )
         return current
 
 
 def capture(runs: LocalRuns, store: ArtifactStore, run_id: UUID) -> Bronze:
     row = runs.status(run_id)
+    direct = row["pipeline_version"] == market_feed.BRONZE_VERSION
     group, kind, run_type = {
         TRADE_SOURCE: ("world_bank", "trade", "trade"),
         MARKET_SOURCE: ("market", "synthetic", "market"),
     }.get(row["source"], ("", "", ""))
+    if direct:
+        group, kind, run_type = (
+            market_feed.GROUP,
+            "synthetic" if row["is_synthetic"] else "marketplace",
+            "market",
+        )
     digest = row["artifact_sha256"]
     if (
         not group
         or row["status"] != "succeeded"
-        or row["pipeline_version"] != PIPELINE_VERSION
+        or row["pipeline_version"] not in {PIPELINE_VERSION, market_feed.BRONZE_VERSION}
         or row["run_type"] != run_type
         or row["is_synthetic"] != (kind == "synthetic")
         or not isinstance(digest, str)
@@ -151,6 +177,8 @@ def capture(runs: LocalRuns, store: ArtifactStore, run_id: UUID) -> Bronze:
         )
     source = runs.source(row["source"])
     authorize(source, row["source"], kind, source.permission_revision, now())
+    if direct:
+        market_feed.scope_for(source, row["source"], source.permission_revision, now())
     if (
         row["checkpoint"]
         != f"raw_complete:{digest}:{revision_checkpoint(source).split(':')[1]}"
@@ -164,13 +192,17 @@ def capture(runs: LocalRuns, store: ArtifactStore, run_id: UUID) -> Bronze:
         if manifest_file.stat().st_size > 128 * 1024:
             raise ValueError
         manifest = json.loads(manifest_file.read_bytes())
+        if direct and manifest.get("collection") != market_feed.collection(source):
+            raise IngestionError(
+                "authorization", "Partner feed scope changed after capture."
+            )
         entries = manifest["artifacts"]
         expected = {
             "run_id": str(run_id),
             "source": source.code,
             "classification": "synthetic" if kind == "synthetic" else "observed",
             "permission_revision": source.permission_revision,
-            "pipeline_version": PIPELINE_VERSION,
+            "pipeline_version": row["pipeline_version"],
             "raw_sha256": digest,
             "state": "raw_complete",
             "transformation": "pending",
@@ -794,6 +826,113 @@ class Silver:
         }
 
 
+def feed_offer(capture: Bronze, row: dict) -> tuple[dict, list[str]]:
+    try:
+        record = market_feed.normalize(
+            row, datetime.fromisoformat(capture.manifest["captured_at"])
+        )
+        listing = MarketListing(
+            id=identity(capture, "partner_listing", record.market, record.external_id),
+            source_id=capture.source.id,
+            is_synthetic=capture.synthetic,
+            market=record.market,
+            external_id=record.external_id,
+            source_url=record.source_url,
+        )
+        category = market_feed.SUBTYPES[record.product_type]
+        timestamp = record.observed_at.isoformat().replace("+00:00", "Z")
+        optional = (
+            "asking_price",
+            "currency",
+            "offer_kind",
+            "listing_condition",
+            "tax_included",
+            "availability",
+            "materials",
+            "colours",
+            "craft_technique",
+            "description",
+        )
+        states = {
+            name: "missing"
+            if name not in row
+            else "unknown"
+            if row[name] is None
+            else "observed"
+            for name in optional
+        }
+        warnings = [
+            f"{name}_unavailable"
+            for name in ("asking_price", "availability")
+            if states[name] != "observed"
+        ]
+        observation = MarketObservation(
+            **record.model_dump(exclude={"external_id", "market", "source_url"}),
+            id=identity(capture, "partner_offer", str(listing.id), timestamp),
+            source_id=capture.source.id,
+            is_synthetic=capture.synthetic,
+            run_id=capture.run_id,
+            listing_id=listing.id,
+            observation_key=timestamp,
+            category=category,
+            source_category=category,
+            permission_revision=capture.source.permission_revision,
+            content_sha256="0" * 64,
+            field_states=states,
+            quality_status="warning" if warnings else "accepted",
+        )
+    except (ValidationError, ValueError):
+        raise InvalidRecord("partner_offer_invalid", "quarantined") from None
+
+    result = observation.model_dump(mode="json", exclude={"run_id", "content_sha256"})
+    if observation.asking_price is not None:
+        # Equal decimal quotes share a replay identity regardless of trailing zeros.
+        result["asking_price"] = format(
+            Decimal(decimal_text(observation.asking_price)), "f"
+        )
+    listing_data = listing.model_dump(mode="json")
+    result["content_sha256"] = sha(
+        canonical_json({"listing": listing_data, "observation": result})
+    )
+    return result | {"listing": listing_data}, warnings
+
+
+def feed_market_rows(capture: Bronze, quality: Quality) -> dict[str, list[dict]]:
+    if capture.manifest["collection"] != market_feed.collection(capture.source):
+        raise IngestionError(
+            "authorization", "Partner feed scope changed after capture."
+        )
+    entries = capture.manifest["artifacts"]
+    if len(entries) != 1 or entries[0]["name"] != "offers":
+        raise ValueError("Unexpected partner artifact inventory")
+    entry = entries[0]
+    scope = market_feed.scope_for(
+        capture.source, capture.source.code, capture.source.permission_revision, now()
+    )
+    rows = market_feed.rows(capture.blobs["offers"], capture.source, scope)
+    if len(rows) != entry["record_count"]:
+        raise ValueError("Partner feed count does not match")
+    for index, row in enumerate(rows):
+        quality.add(
+            "offers", entry, index, row, lambda value: feed_offer(capture, value)
+        )
+
+    candidates = quality.rows.pop("offers", [])
+    links: dict[str, set[str | None]] = {}
+    for _, _, item in candidates:
+        listing = item["value"]["listing"]
+        links.setdefault(listing["id"], set()).add(listing["source_url"])
+    quality.rows["offers"] = []
+    for key, blob, item in candidates:
+        if len(links[item["value"]["listing_id"]]) > 1:
+            quality.note(key, "quarantined", "conflicting_listing_link", blob)
+        else:
+            quality.rows["offers"].append((key, blob, item))
+    offers = quality.finish("offers")
+    listings = {offer["listing_id"]: offer.pop("listing") for offer in offers}
+    return {"market_listings": list(listings.values()), "market_observations": offers}
+
+
 def summary(records: dict[str, list[dict]], quality: Quality) -> dict:
     counts = {
         key: quality.counts[key]
@@ -859,7 +998,9 @@ def transform(capture: Bronze) -> Silver:
     quality = Quality()
     edges: list[dict] = []
     try:
-        if capture.synthetic:
+        if capture.partner_feed:
+            records = feed_market_rows(capture, quality)
+        elif capture.synthetic:
             records, edges = market_rows(capture, quality)
         else:
             records = {"trade_indicator_observations": trade_pages(capture, quality)}
