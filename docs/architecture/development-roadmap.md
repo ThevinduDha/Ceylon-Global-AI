@@ -43,7 +43,7 @@ Preserve the approved auth design. Signup and recovery OTP sessions stay isolate
 | **10 · Integrated conditionally for local development** | Multilingual RAG AI export consultant | The bounded deterministic pilot passed local verification and was merged in PR #11. Substantive generation, source delivery, multilingual quality and production approval remain open. [Final verification](phase-10-final-verification.md) |
 | **11 · Integrated conditionally for local development** | Export readiness and market requirement assessment | Regression, genuine owner-session integration and preservation verification completed with documented Auth limitations. PR #12 merged the phase. Earlier release gates remain open. [Phase 11 sequence](#phase-11-export-readiness-and-eligibility) |
 | **12 · Local qualification recorded for review** | Full system integration and refinement | Step 12.8 verified the genuine local account, business and catalogue path and recorded the remaining GPU, publication, evidence and deployment gates. The earlier supported API runtime verification remains in force. [Phase 12 sequence](#phase-12-full-system-integration-and-refinement) · [Final local qualification](phase-12-8-final-system-verification.md) |
-| **13** | Testing, optimization, deployment and competition preparation | Run release checks for security, accessibility, multilingual quality, performance and AI evaluations. Rehearse hosted migration and recovery under separate approval. Document deployment, monitoring and rollback. Prepare a repeatable demo using approved data. |
+| **13 · Critical functionality recovery** | Testing, optimization, deployment and competition preparation | Step 13.1 follows the Phase 12 merge at `39d6893`. Recover local portfolio and Studio delivery, confirm hosted CI evidence for the integrated commit, and preserve historical data. [Phase 13 sequence](#phase-13-final-qualification-and-competition-preparation) |
 
 Low-risk AI research can begin early using synthetic or approved samples. Evaluate dataset licenses and coverage, assemble authoritative export sources, and design test cases without making later AI dependencies prerequisites for the local account milestone. Run focused tests with each milestone and retain the existing CI workflow. [Testing strategy](testing-strategy.md) · [CI workflow](../deployment/ci-workflow.md)
 
@@ -229,6 +229,15 @@ Phase 12 integration verification also covers a fresh successful provider sign-i
 15. Compare measured results against the existing approved thresholds.
 
 Representative-photo validation, multilingual OpenCLIP evaluation, CPU throughput, catalogue-scale retrieval, and native-speaker localization review are still required. Document the existing lost-analysis-ID recovery limitation. Production deployment requires separate approval.
+
+## Phase 13 final qualification and competition preparation
+
+| Step | Current evidence and remaining work |
+| --- | --- |
+| **13.1 · Critical Functionality Recovery** | Public portfolio recovery passed with the restricted reader. Genuine local Chromium verified private review, explicit approval, anonymous showcase and image delivery, and withdrawal. PR #13 and the `develop` merge both passed frontend and backend CI. Isolated scarf analysis passed in 22.38 seconds and repeated the known category error. A fresh worker reproduced both retained fictional bag vectors in 19.98 seconds, and restricted reads verified current/stale retrieval and cross-owner denial. Combined-stack memory still gates browser confirmation and persistence of a new pair. [Recovery evidence](phase-13-1-critical-functionality-recovery.md) |
+| **13.2 · Frozen Evaluation and Remaining Security Qualification** | Pending. Run the complete unchanged holdout once reliable startup is demonstrated. Qualify an approved remediated worker, representative images, multilingual quality, and remaining security controls before release. |
+
+Later work includes accessibility, optimization, deployment and recovery verification, monitoring and the competition rehearsal. Hosted migration and release require separate approval. Demonstrate only the verified local workflows and mark fictional evidence explicitly.
 
 ## Technology strategy
 
