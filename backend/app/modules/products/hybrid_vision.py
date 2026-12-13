@@ -176,6 +176,12 @@ class HybridVision:
         self.identity = local_vision._verify_artifacts(model_dir, ARTIFACTS)
         self.slot = asyncio.Lock()
 
+    def _command(self, *, pair: bool) -> list[str]:
+        command = [str(self.python), "-I", str(WORKER), str(self.model_dir)]
+        if pair:
+            command.append(PAIR_OPERATION)
+        return command
+
     async def _execute(self, data: bytes, *, pair: bool = False) -> bytes:
         if self.slot.locked():
             raise AnalysisProcessingError("PROVIDER_RATE_LIMITED")
@@ -188,11 +194,8 @@ class HybridVision:
                     raise ValueError("Model artifacts changed.")
             except (OSError, ValueError):
                 raise AnalysisProcessingError("PROVIDER_UNAVAILABLE") from None
-            command = [str(self.python), "-I", str(WORKER), str(self.model_dir)]
-            if pair:
-                command.append(PAIR_OPERATION)
             return await local_vision.run_worker(
-                command,
+                self._command(pair=pair),
                 data,
                 local_vision.WORKER_TIMEOUT,
                 response_limit=PAIR_RESPONSE_LIMIT
@@ -210,10 +213,11 @@ class HybridVision:
         if not 1 <= len(description) <= TEXT_LIMIT:
             raise AnalysisProcessingError("MODEL_OUTPUT_INVALID")
         payload = await self._execute(_checked_clip(image) + description, pair=True)
+        return self._parse_pair(local_vision.worker_response(payload))
+
+    def _parse_pair(self, payload: object) -> WorkerEmbeddings:
         try:
-            result = WorkerEmbeddings.model_validate(
-                local_vision.worker_response(payload)
-            )
+            result = WorkerEmbeddings.model_validate(payload)
         except ValidationError:
             raise AnalysisProcessingError("MODEL_OUTPUT_INVALID") from None
         if result.profile_id != PAIR_PROFILE:
