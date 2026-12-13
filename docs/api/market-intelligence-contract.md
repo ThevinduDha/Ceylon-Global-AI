@@ -13,7 +13,9 @@ All paths are relative to `/me/products/{product_id}/market-intelligence`. Use t
 | `POST /pricing` | Common scope, optional cost inputs and optional approved rate reference | Separate asking-price statistics, deterministic owner cost calculation and compatible positioning |
 | `POST /gaps` | Common scope and optional comparison market and owner asking price | Versioned rule results with evidence references and limitations |
 
-The proposed same-origin prefix is `/api/products/{productId}/market-intelligence`. Machine-readable codes and raw values are locale-independent. Browser messages use the existing language catalogs. If a product revision or an included source’s permissions change while a response is assembled, discard the affected results and return the relevant refresh or unavailable state.
+The proposed same-origin prefix is `/api/products/{productId}/market-intelligence`. Machine-readable codes and raw values are locale-independent. Browser messages use the existing language catalogs. Discard affected results and return the relevant refresh or unavailable state when the final checks detect a change to the product revision or included evidence.
+
+R6 prepares a forward-only observed projection and implements `market-retrieval-v2`. The reader compares the fingerprint of each projected observation at retrieval and after the final owner revision check. A changed title, field redaction, attribution, revision or withdrawn observation visible to that final statement invalidates the affected snapshot, even when its observation ID is unchanged. Gap analysis checks the included cohorts in one PostgreSQL statement. Independent owner cost guidance can still be returned from the pricing operation. R6 preserves the request and response shapes. The observed projection needs separate approval and a reviewed commercial grant before activation. [Projection contract and verification](../architecture/functional-recovery-r6-commercial-market.md#restricted-commercial-projection)
 
 ## Common request scope
 

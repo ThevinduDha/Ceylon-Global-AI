@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -33,7 +33,7 @@ from app.schemas.market_intelligence import (
 )
 from app.schemas.product import Category, StrictModel
 
-CONFIG_VERSION = "market-retrieval-v1"
+CONFIG_VERSION = "market-retrieval-v2"
 TAXONOMY_VERSION = "market-taxonomy-v1"
 DEMO_REFERENCE_DATE = date(2026, 12, 8)
 WINDOW_DAYS = 90
@@ -61,23 +61,31 @@ SourceID = Annotated[
 ]
 Freshness = Literal["recent", "eligible_with_age"]
 SOURCE_ID = TypeAdapter(SourceID)
+PROJECTION_SHA256 = TypeAdapter(
+    Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+)
 READER_ERRORS = (*BOUNDARY_ERRORS, ProfileDatabaseError)
 
-READ_OBSERVATIONS = """
+# Bind the final rights check to the exact safe projection, including field-level
+# redactions and attribution that can change without changing an observation ID.
+PROJECTION_DIGEST = "encode(sha256(convert_to(to_jsonb(v)::text, 'UTF8')), 'hex')"
+READ_OBSERVATIONS = f"""
 SELECT evidence_mode, market, listing_id, external_id, observation_id, run_id,
        source_code, attribution, permission_revision, observed_at,
        title, source_category, category, product_type, craft_technique,
        materials, colours, pattern, asking_price, currency, offer_kind,
-       offer_basis, listing_condition, tax_included, availability, quality_status, field_states
-FROM market_evidence.current_observations
+       offer_basis, listing_condition, tax_included, availability, quality_status, field_states,
+       {PROJECTION_DIGEST} AS projection_sha256
+FROM market_evidence.current_observations AS v
 WHERE evidence_mode = %s AND market = %s
     AND (category = %s OR source_category = %s OR product_type = ANY(%s))
 ORDER BY observed_at DESC NULLS LAST, observation_id DESC
 LIMIT %s
 """
-RECHECK_RIGHTS = """
-SELECT statement_timestamp(), count(*)
-FROM market_evidence.current_observations
+RECHECK_RIGHTS = f"""
+SELECT statement_timestamp(),
+       coalesce(jsonb_object_agg(observation_id::text, {PROJECTION_DIGEST}), '{{}}'::jsonb)
+FROM market_evidence.current_observations AS v
 WHERE evidence_mode = %s AND observation_id = ANY(%s::uuid[])
 """
 READ_TRADE_CONTEXT = """
@@ -202,6 +210,7 @@ class Retrieval:
     exclusions: dict[str, int]
     complete: bool
     checked_observations: tuple[UUID, ...]
+    projection_digests: dict[str, str] | None = None
 
     @property
     def priced_comparable_count(self) -> int:
@@ -514,27 +523,48 @@ async def retrieve(pool: AsyncConnectionPool[Connection], scope: Scope) -> Retri
                 ),
             )
             rows = await cursor.fetchall()
-        observations = [Observation.model_validate(row) for row in rows]
-    except (*READER_ERRORS, ValidationError):
+        observations = []
+        digests = {}
+        for row in rows[:MAX_OBSERVATIONS]:
+            digest = PROJECTION_SHA256.validate_python(row.pop("projection_sha256"))
+            observation = Observation.model_validate(row)
+            observations.append(observation)
+            digests[str(observation.observation_id)] = digest
+        if len(digests) != len(observations):
+            raise unavailable()
+    except (*READER_ERRORS, ValidationError, KeyError):
         raise unavailable() from None
-    return select_candidates(
-        scope, observations[:MAX_OBSERVATIONS], complete=len(rows) <= MAX_OBSERVATIONS
+    return replace(
+        select_candidates(scope, observations, complete=len(rows) <= MAX_OBSERVATIONS),
+        projection_digests=digests,
     )
 
 
 async def recheck_rights(
-    pool: AsyncConnectionPool[Connection], result: Retrieval
+    pool: AsyncConnectionPool[Connection], result: Retrieval, *related: Retrieval
 ) -> datetime:
+    mode = result.scope.query.evidence_mode
+    snapshots = (result, *related)
+    if any(snapshot.scope.query.evidence_mode != mode for snapshot in snapshots):
+        raise unavailable()
+    observation_ids = sorted(
+        {uid for snapshot in snapshots for uid in snapshot.checked_observations}
+    )
     try:
         async with pool.connection(timeout=3) as connection:
             cursor = await connection.execute(
                 RECHECK_RIGHTS,
-                (result.scope.query.evidence_mode, list(result.checked_observations)),
+                (mode, observation_ids),
             )
-            checked_at, count = await cursor.fetchone()
+            checked_at, digests = await cursor.fetchone()
     except READER_ERRORS:
         raise unavailable() from None
-    if count != len(result.checked_observations):
+    if len(digests) != len(observation_ids) or any(
+        snapshot.projection_digests is None
+        or {str(uid): digests.get(str(uid)) for uid in snapshot.checked_observations}
+        != snapshot.projection_digests
+        for snapshot in snapshots
+    ):
         raise unavailable()
     return checked_at.astimezone(timezone.utc)
 

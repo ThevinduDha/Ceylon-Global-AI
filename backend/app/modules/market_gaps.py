@@ -135,12 +135,6 @@ class CheckedCohort:
         )
 
 
-async def verify_cohort(
-    pool: AsyncConnectionPool[Connection], result: market.Retrieval
-) -> CheckedCohort:
-    return CheckedCohort(result, await market.recheck_rights(pool, result))
-
-
 def assortment_scopes(
     scope: market.Scope, request: GapRequest
 ) -> tuple[market.Scope, market.Scope] | str:
@@ -173,15 +167,44 @@ def assortment_scopes(
 
 async def read_assortment(
     pool: AsyncConnectionPool[Connection], scopes: tuple[market.Scope, market.Scope]
-) -> tuple[CheckedCohort, CheckedCohort] | str:
+) -> tuple[market.Retrieval, market.Retrieval] | str:
     try:
         target = await market.retrieve(pool, scopes[0])
         comparison = await market.retrieve(pool, scopes[1])
-        return await verify_cohort(pool, target), await verify_cohort(pool, comparison)
+        return target, comparison
     except (ProfileDatabaseError, service.ProductError) as exc:
         if isinstance(exc, service.ProductError) and exc.status != 503:
             raise
         return "comparison_market_unavailable"
+
+
+async def verify_cohorts(
+    pool: AsyncConnectionPool[Connection] | None,
+    primary: market.Retrieval | None,
+    comparison: tuple[market.Retrieval, market.Retrieval] | str,
+) -> tuple[CheckedCohort | None, tuple[CheckedCohort, CheckedCohort] | str]:
+    if pool is None:
+        assert primary is None and isinstance(comparison, str)
+        return None, comparison
+    if not isinstance(comparison, str):
+        target, other = comparison
+        results = (target, other) if primary is None else (primary, target, other)
+        try:
+            checked_at = await market.recheck_rights(pool, *results)
+        except service.ProductError as exc:
+            if exc.status != 503:
+                raise
+            comparison = "comparison_market_unavailable"
+        else:
+            return (
+                CheckedCohort(primary, checked_at) if primary is not None else None,
+                (CheckedCohort(target, checked_at), CheckedCohort(other, checked_at)),
+            )
+    if primary is None:
+        return None, comparison
+    return CheckedCohort(
+        primary, await market.recheck_rights(pool, primary)
+    ), comparison
 
 
 def proportion(part: int, total: int) -> Fraction | None:

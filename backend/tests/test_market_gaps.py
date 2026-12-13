@@ -145,6 +145,7 @@ def test_known_value_denominator_and_exact_combination():
         (7, 2, 1, "insufficient_known_attribute_coverage", None),
         (8, 2, 1, None, "0.125000"),
         (5, 0, 1, None, "0.200000"),
+        (5, 1, 2, None, "0.400000"),
         (5, 0, 0, None, "0.000000"),
     ],
 )
@@ -636,6 +637,51 @@ def test_final_rights_recheck_discards_primary_evidence(api):
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
     assert service.owned_product.await_count == 2
+
+
+@pytest.mark.parametrize("comparison_revoked", [False, True])
+def test_gap_cohorts_share_final_rights_snapshot(api, comparison_revoked):
+    client, _ = api
+
+    async def rights_after_owner_refresh(_pool, *results):
+        assert service.owned_product.await_count == 2
+        if len(results) == 3:
+            assert [item.scope.query.target_market for item in results] == [
+                "USA",
+                "USA",
+                "GBR",
+            ]
+            if comparison_revoked:
+                raise market.unavailable()
+        else:
+            assert comparison_revoked and len(results) == 1
+        return CUTOFF
+
+    market.recheck_rights.side_effect = rights_after_owner_refresh
+    response = client.post(
+        URL,
+        json=PARAMS | {"comparison_market": "GBR", "comparison_currency": "GBP"},
+        headers=HEADERS,
+    )
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, no-store"
+    assert response.json()["coverage"]["eligible_listing_count"] == 12
+    assert market.recheck_rights.await_count == (2 if comparison_revoked else 1)
+    comparison_findings = [
+        signal
+        for signal in response.json()["signals"]
+        if signal["rule_code"] == "assortment_difference"
+    ]
+    if comparison_revoked:
+        assert len(comparison_findings) == 1
+        assert (
+            comparison_findings[0]["unavailable_reason"]
+            == "comparison_market_unavailable"
+        )
+        assert comparison_findings[0]["evidence"] is None
+    else:
+        assert len(comparison_findings) == 2
+        assert all(signal["evidence"] is not None for signal in comparison_findings)
 
 
 def test_category_assortment_can_run_without_a_resolved_subtype(api, monkeypatch):
