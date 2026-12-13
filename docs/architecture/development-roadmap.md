@@ -240,6 +240,16 @@ Representative-photo validation, multilingual OpenCLIP evaluation, CPU throughpu
 
 Later work includes accessibility, optimization, deployment and recovery verification, monitoring and the competition rehearsal. Hosted migration and release require separate approval. Demonstrate only the verified local workflows and mark fictional evidence explicitly.
 
+## Functional recovery before production
+
+| Milestone | Current disposition |
+| --- | --- |
+| **R1 · Functionality and API audit** | Approved and merged through PR #18. Documents the release gaps and eight implementation deliverables. [Recovery audit](functional-recovery-audit.md) |
+| **R2 · Core configuration and integration recovery** | Ready for technical review. Local provider, restricted DB, fresh signed-in Market flow and Windows production checks passed. Consultant now uses the effective retrieval credential. Hosted adapters, target Linux qualification, encrypted restore rehearsal and hosted acceptance remain open. [R2 evidence](functional-recovery-r2-core-integration.md) |
+| **R3–R7 · Evidence rights, runtime, Studio, Market and retrieval** | Pending. R3 rights and ingestion baseline, R4 bounded inference/runtime, R5 genuine Studio and new vectors, R6 commercial Market integration, R7 multilingual retrieval quality. [Acceptance criteria](functional-recovery-audit.md#prioritized-recovery-and-acceptance) |
+| **R8 · Regulatory rules and versioned evidence** | Pending. Rule-level rights, reviewed applicability and delivery remain independent release gates. |
+| **R9 · Substantive Consultant generation** | Pending. Separate model-input and delivery approval, independent language and grounding evaluation, and operating limits govern activation. |
+
 ## Technology strategy
 
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.

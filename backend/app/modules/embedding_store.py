@@ -13,6 +13,7 @@ import psycopg
 from dotenv import dotenv_values
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from pydantic import SecretStr
 
 from app.modules.embedding_model import (
     INPUT_VERSION,
@@ -489,11 +490,14 @@ class PgSearch:
         return hits
 
 
-def connect_reader() -> psycopg.Connection:
-    config = ROOT / "backend" / ".env.retrieval"
-    secret = dotenv_values(config, interpolate=False).get(
-        "CEYLON_RETRIEVAL_DB_PASSWORD"
-    )
+def connect_reader(password: SecretStr | None = None) -> psycopg.Connection:
+    if password is None:
+        config = ROOT / "backend" / ".env.retrieval"
+        secret = dotenv_values(config, interpolate=False).get(
+            "CEYLON_RETRIEVAL_DB_PASSWORD"
+        )
+    else:
+        secret = password.get_secret_value()
     if not secret:
         raise IngestionError(
             "authorization", "Provision the restricted loopback retrieval login first."
