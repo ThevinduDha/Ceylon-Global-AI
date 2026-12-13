@@ -397,16 +397,23 @@ def fuse(
 
 
 class ExportRetriever:
-    def __init__(self, store: RetrievalStore, worker: VectorWorker | None):
+    def __init__(
+        self,
+        store: RetrievalStore,
+        worker: VectorWorker | None,
+        *,
+        planner: Callable[[ExportQuery], QueryPlan] = plan_query,
+    ):
         self.store = store
         self.worker = worker
+        self.planner = planner
         self._slot = Lock()
 
     def retrieve(
         self, query: ExportQuery, cancelled: Callable[[], bool] = not_cancelled
     ) -> RetrievalResult:
         started = perf_counter()
-        plan = plan_query(query)
+        plan = self.planner(query)
         if plan.jurisdiction != "EU":
             return RetrievalResult(
                 STRATEGY_VERSION,

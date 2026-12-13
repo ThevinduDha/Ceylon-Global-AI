@@ -79,7 +79,7 @@ class LexicalIndex:
             for term, count in frequencies.items()
         }
 
-    def rank(self, query: str) -> Ranked:
+    def rank(self, query: str, *, limit: int | None = 5) -> Ranked:
         terms = tokenize(query)
         scores = [
             (locator, sum(self.weights[term] for term in sorted(terms & passage)))
@@ -87,7 +87,7 @@ class LexicalIndex:
         ]
         return sorted(
             (row for row in scores if row[1] > 0), key=lambda row: (-row[1], row[0])
-        )[:5]
+        )[:limit]
 
 
 def metrics(ranked: Ranked, relevant: set[str]) -> dict[str, float]:

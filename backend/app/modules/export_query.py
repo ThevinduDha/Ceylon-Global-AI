@@ -55,6 +55,18 @@ TERMS = (
     ),
 )
 
+# Evaluation-only variants. Each surface is a complete local-language phrase.
+# The mapping supplies search terms without choosing an act or a provision.
+R7_TERMS = (
+    Term("තන්තු සංයුතිය", "fibre composition", "fibre-composition"),
+    Term("நார் கலவை", "fibre composition", "fibre-composition"),
+    Term("நார் கலவையை", "fibre composition", "fibre-composition"),
+    Term("බෙදාහරින්නන්", "distributors", "distributor-obligations"),
+    Term("விநியோகஸ்தர்களின்", "distributors", "distributor-obligations"),
+    Term("අන්තර්ජාල වෙළඳපොළවල්", "online marketplaces", "marketplace-duties"),
+    Term("இணையச் சந்தைகளின்", "online marketplaces", "marketplace-duties"),
+)
+
 
 class ExportQuery(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
@@ -110,7 +122,7 @@ def _whole_phrase(text: str, phrase: str) -> bool:
     return False
 
 
-def plan_query(query: ExportQuery) -> QueryPlan:
+def plan_query(query: ExportQuery, *, r7_terminology: bool = False) -> QueryPlan:
     if any(
         ud.category(char) in {"Cc", "Cf", "Cs"} and char not in "\t\r\n\u200c\u200d"
         for char in query.question
@@ -122,10 +134,11 @@ def plan_query(query: ExportQuery) -> QueryPlan:
     script = script_of(normalized)
     # Ignore joiners only for matching the bounded terminology surfaces.
     lexical_text = ud.normalize("NFC", normalized.translate(JOINERS))
+    terms = (*TERMS, *R7_TERMS) if r7_terminology else TERMS
     aliases = tuple(
         dict.fromkeys(
             term.alias
-            for term in TERMS
+            for term in terms
             if script in {"sinhala", "tamil", "mixed"}
             and _whole_phrase(
                 lexical_text, ud.normalize("NFC", term.surface.translate(JOINERS))
@@ -149,7 +162,7 @@ def plan_query(query: ExportQuery) -> QueryPlan:
         normalized,
         " ".join((normalized, *aliases)),
         aliases,
-        TERMINOLOGY_VERSION,
+        "eur-lex-export-terms-r7-candidate" if r7_terminology else TERMINOLOGY_VERSION,
         script,
         query.response_language or response_language,
         query.response_language is not None,
