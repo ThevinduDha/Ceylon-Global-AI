@@ -14,9 +14,9 @@ import { ProductPhoto } from "./product-media";
 
 export function ProductStatus({ status }: { status: ProductSummary["status"] }) {
   const t = useTranslations("Products");
-  return <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground">
-    <span aria-hidden="true" className={status === "active" ? "size-1.5 shrink-0 rounded-full bg-success"
-      : status === "draft" ? "size-1.5 shrink-0 rounded-full bg-warning" : "size-1.5 shrink-0 rounded-full bg-muted-foreground"} />
+  const tone = { active: "bg-success-soft text-success", draft: "bg-warning-soft text-warning", archived: "bg-muted text-muted-foreground" };
+  return <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs/relaxed font-medium ${tone[status]}`}>
+    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
     {t(`status.${status}`)}
   </span>;
 }
@@ -34,7 +34,7 @@ export function ProductFilters({ query }: { query: ProductQuery }) {
   ];
   return (
     <form key={productQueryString(query)} action="/products" method="get" aria-label={t("filters")}
-      className="@container min-w-0 space-y-2.5 border-b border-t py-3">
+      className="workspace-panel @container space-y-2.5 p-3 sm:p-4">
       <div className="grid min-w-0 items-start gap-2.5 @xs:grid-cols-2 @3xl:grid-cols-[minmax(7rem,1fr)_minmax(0,10rem)_minmax(0,11rem)_auto_auto]">
         <div className="relative min-w-0 @xs:col-span-2 @3xl:col-span-1">
           <Label htmlFor="product-search" className="sr-only">{t("search")}</Label>
@@ -96,17 +96,17 @@ export function ProductCard({ product, search }: { product: ProductSummary; sear
   const t = useTranslations("Products");
   const image = product.primary_image;
   return (
-    <article className="atelier-card group relative flex h-full min-w-0 flex-col border-b pb-4 motion-safe:transition-colors motion-safe:duration-150 hover:border-primary">
+    <article className="workspace-panel atelier-card group relative flex h-full flex-col p-2 motion-safe:transition-colors motion-safe:duration-150 hover:border-primary">
       <ProductPhoto key={image?.id} src={image ? productImageHref(product.id, image.id) : undefined}
         alt="" unavailable={t("imageUnavailable")} fit="contain"
         sizes="(min-width: 1600px) 21vw, (min-width: 1024px) 27vw, (min-width: 640px) 44vw, 100vw"
-        className="atelier-card-photo aspect-4/5 rounded-md ring-1 ring-inset ring-border" />
-      <div className="flex flex-1 flex-col items-start gap-2 pt-3.5">
+        className="atelier-card-photo aspect-4/3 rounded-md ring-1 ring-inset ring-border" />
+      <div className="flex flex-1 flex-col items-start gap-2 px-2 pt-3 pb-2">
         <p className="text-xs/relaxed font-medium text-muted-foreground">{t(`categories.${product.category}`)}</p>
         <h3 className="text-lg/snug font-semibold wrap-anywhere">
           <Link prefetch={false} href={"/products/" + product.id + search}
             className="rounded-sm underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-            {product.name}
+            <span dir="auto">{product.name}</span>
           </Link>
         </h3>
         <div className="mt-auto flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-1.5">
@@ -158,7 +158,7 @@ export function ProductCatalogueSkeleton() {
     <p className="text-sm text-muted-foreground">{t("loading")}</p>
     <div aria-hidden="true" className="atelier-grid grid gap-x-5 gap-y-7">
       {[0, 1, 2].map((slot) => <div key={slot} className="space-y-3 border-b pb-4">
-        <div className="atelier-photo aspect-4/5 rounded-md" />
+        <div className="atelier-photo aspect-4/3 rounded-md" />
         <div className="h-4 w-2/3 bg-muted" />
         <div className="h-3 w-1/3 bg-muted" />
       </div>)}

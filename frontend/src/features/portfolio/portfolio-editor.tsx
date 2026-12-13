@@ -97,9 +97,9 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
   }
 
   return <div className="space-y-6">
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-      <div className="min-w-0 border-s-2 border-accent ps-4">
-        <h1 className="atelier-display text-3xl/tight sm:text-4xl">{saved?.title ?? t("title")}</h1>
+    <header className="workspace-heading">
+      <div className="min-w-0">
+        <h1 className="workspace-title atelier-display" dir="auto">{saved?.title ?? t("title")}</h1>
         <p className="mt-2 max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
       </div>
     </header>
@@ -110,7 +110,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
         setDraft((values) => JSON.stringify(values) === JSON.stringify(portfolioInput(saved)) ? portfolioInput(next) : values);
       }} />}
 
-    <div ref={feedback} tabIndex={-1} className="space-y-3 focus-visible:outline-2 focus-visible:outline-ring">
+    <div ref={feedback} tabIndex={-1} className="space-y-3 focus-visible:outline-2 focus-visible:outline-ring empty:hidden">
       {error && <p role="alert" className="border-s-2 border-destructive bg-destructive-soft p-3 text-sm text-destructive">
         {t.has("errors." + error) ? t("errors." + error) : t("errors.SERVICE_UNAVAILABLE")}
       </p>}
@@ -137,8 +137,8 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
       <p className="text-sm text-muted-foreground">{t("emptyDraftHelp")}</p>
       <Button className={action} disabled={busy} onClick={() => void run("POST")}><Plus aria-hidden="true" />{t("initialize")}</Button>
     </section> : <>
-      <div className="grid gap-6 border-b pb-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <section className="min-w-0 space-y-4" aria-labelledby="portfolio-details">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <section className="workspace-panel space-y-4 p-4 sm:p-5" aria-labelledby="portfolio-details">
           <h2 id="portfolio-details" className="atelier-display text-2xl">{t("details")}</h2>
           <form id="portfolio-draft" className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!recover && dirty) void run("PUT"); }}>
             <label className="grid gap-1.5 text-sm font-medium">{t("titleField")}
@@ -151,16 +151,16 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
           {dirty && <p className="text-xs text-muted-foreground">{t("unsaved")}</p>}
           <Button className={action} form="portfolio-draft" type="submit" disabled={!dirty || busy || recover}>{t("save")}</Button>
         </section>
-        <section className="min-w-0 space-y-2" aria-labelledby="portfolio-cover">
+        <section className="workspace-panel space-y-3 p-4 sm:p-5" aria-labelledby="portfolio-cover">
           <h2 id="portfolio-cover" className="atelier-display text-2xl">{t("cover")}</h2>
           {coverItem && coverImage ? <ProductPhoto key={coverImage.id} src={productImageHref(coverItem.product_id, coverImage.id)} alt={coverImage.alt_text ?? all[coverItem.product_id].name}
             unavailable={t("noPhoto")} fit="contain" className="aspect-[16/9] rounded-md" sizes="(min-width: 1280px) 42vw, 100vw" />
             : <p className="border-y bg-muted/60 px-4 py-5 text-sm text-muted-foreground">{t("coverEmpty")}</p>}
         </section>
       </div>
-      <section id="portfolio-picker" className="scroll-mt-4 border-b pb-5">
+      <section id="portfolio-picker" className="workspace-panel scroll-mt-4 px-4 sm:px-5">
         <details>
-          <summary className="cursor-pointer rounded-sm py-2 font-semibold focus-visible:outline-2 focus-visible:outline-ring">{t("pickProducts")}</summary>
+          <summary className="min-h-11 cursor-pointer rounded-sm py-3 font-semibold focus-visible:outline-2 focus-visible:outline-ring">{t("pickProducts")}</summary>
           <form className="my-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); router.push(candidatesHref(query)); }}>
             <label className="grid min-w-0 flex-1 basis-48 gap-1 text-sm">{t("search")}<input type="search" className={field} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
             <Button variant="outline" className={action} type="submit">{t("searchAction")}</Button>

@@ -7,11 +7,10 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogPortal, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 
 const desktop = "(min-width: 64rem)";
 
-export function WorkspaceMobileNavigation({ title, children, atelier = false }: { title: string; children: ReactNode; atelier?: boolean }) {
+export function WorkspaceMobileNavigation({ title, children }: { title: string; children: ReactNode }) {
   const t = useTranslations("Navigation");
   const [open, setOpen] = useState(false);
 
@@ -41,8 +40,7 @@ export function WorkspaceMobileNavigation({ title, children, atelier = false }: 
             finalFocus={() => window.matchMedia(desktop).matches
               ? document.querySelector<HTMLElement>("#workspace-sidebar [aria-current=page]") ?? document.getElementById("workspace-content")
               : true}
-            className={cn("fixed inset-y-0 start-0 z-50 flex w-[min(calc(100%-1.5rem),24rem)] flex-col border-e bg-card text-card-foreground outline-none motion-safe:transition-transform motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:-translate-x-full motion-safe:data-ending-style:-translate-x-full",
-              atelier && "atelier-overlay atelier-chrome w-[min(calc(100%-1.5rem),20rem)]")}
+            className="workspace-rail fixed inset-y-0 start-0 z-50 flex w-[min(calc(100%-1.5rem),20rem)] flex-col border-e text-foreground outline-none motion-safe:transition-transform motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:-translate-x-full motion-safe:data-ending-style:-translate-x-full"
           >
             <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
               <DialogTitle className="min-w-0 wrap-anywhere">{title}</DialogTitle>

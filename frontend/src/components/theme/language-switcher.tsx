@@ -40,7 +40,7 @@ export function LanguageSwitcher() {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={8} collisionPadding={12} className="z-50">
-          <Menu.Popup aria-label={t("language")} className="min-w-36 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
+          <Menu.Popup aria-label={t("language")} className="min-w-36 rounded-lg border bg-popover p-1 text-popover-foreground shadow-overlay">
             <Menu.RadioGroup value={locale} onValueChange={select}>
               {locales.map((value) => (
                 <Menu.RadioItem

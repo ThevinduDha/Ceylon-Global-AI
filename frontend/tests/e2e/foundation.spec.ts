@@ -1,4 +1,5 @@
 import { expect, test as base } from "@playwright/test";
+import en from "../../src/i18n/messages/en.json";
 
 const test = base.extend<{ guardRuntime: void }>({
   guardRuntime: [
@@ -26,19 +27,32 @@ const test = base.extend<{ guardRuntime: void }>({
   ],
 });
 
+test("production responses set browser safety headers and protect account pages from framing", async ({ request }) => {
+  for (const path of ["/", "/login", "/dashboard"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    const headers = response.headers();
+    expect(headers["x-powered-by"]).toBeUndefined();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    if (path !== "/") expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+    if (path === "/dashboard") expect(headers["cache-control"]).toContain("no-store");
+  }
+});
+
 test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: "Sri Lankan craft. Global ambition." })).toBeVisible();
+  const { BrandFoundation: brand, Landing: landing } = en;
+  await expect(page.getByRole("heading", { level: 1, name: `${brand.headlineStart} ${brand.headlineEnd}` })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Good craft deserves a clearer path to market",
-    "From product details to better business decisions",
-    "From your first product to your next market",
-    "Prepare for a market you understand",
-    "The maker knows the work best",
-    "Start with your craft",
+    landing.problem.title,
+    landing.features.title,
+    landing.journey.title,
+    landing.craftsmanship.title,
+    landing.markets.title,
+    landing.cta.title,
   ]);
   await expect(page.locator("#features").getByRole("heading", { level: 3 })).toHaveCount(6);
-  await expect(page.locator("#how-it-works").getByRole("listitem")).toHaveCount(5);
+  await expect(page.locator("#how-it-works").getByRole("listitem")).toHaveCount(6);
 });
 
 test("showcase renders shared components within the current viewport", async ({ page }) => {
@@ -137,6 +151,10 @@ test("dialog opens from the keyboard, traps focus, and restores it on Escape", a
   await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Preview a market note" });
   await expect(dialog).toBeVisible();
+  const close = dialog.locator(":scope > button");
+  await expect(close).toHaveAccessibleName("Close");
+  await expect(close).toHaveCSS("width", "44px");
+  await expect(close).toHaveCSS("height", "44px");
 
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Tab");

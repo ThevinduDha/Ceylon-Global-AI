@@ -159,6 +159,8 @@ test("admits ordinary sessions and verifies product links, search, archive and r
   await page.getByRole("link", { name: t.productEntry }).click();
   await expect(page).toHaveURL(workspace + "?productId=" + productId);
   await expect(page.getByText(product.name, { exact: true })).toBeVisible();
+  await expect(submit(page)).toBeDisabled();
+  await page.getByRole("button", { name: t.context.attach }).click();
   await composer(page).fill("Check fictional textile product context");
   state.revision++;
   await submit(page).click();

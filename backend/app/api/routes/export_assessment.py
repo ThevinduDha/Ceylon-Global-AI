@@ -10,7 +10,12 @@ from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
-from app.api.protected import ERRORS, admitted_identity, reply
+from app.api.protected import (
+    ERRORS,
+    admitted_identity,
+    openapi_error_descriptions,
+    reply,
+)
 from app.api.routes import products
 from app.api.routes.export_consultant import (
     CancelledResponse,
@@ -188,6 +193,7 @@ async def _handle(request: Request, product_id: str, *, compute: bool):
     f"{PREFIX}/availability",
     response_model=Availability,
     responses={status: {"model": AssessmentError} for status in AVAILABILITY_ERRORS},
+    openapi_extra={"responses": openapi_error_descriptions(422)},
 )
 async def readiness_availability(request: Request, product_id: str):
     return await _handle(request, product_id, compute=False)
@@ -197,7 +203,10 @@ async def readiness_availability(request: Request, product_id: str):
     f"{PREFIX}/assessment",
     response_model=Assessment,
     responses={status: {"model": AssessmentError} for status in ASSESSMENT_ERRORS},
-    openapi_extra=products.json_schema(AssessmentRequest),
+    openapi_extra={
+        **products.json_schema(AssessmentRequest),
+        "responses": openapi_error_descriptions(413, 422),
+    },
 )
 async def readiness_assessment(request: Request, product_id: str):
     return await _handle(request, product_id, compute=True)

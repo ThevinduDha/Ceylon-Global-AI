@@ -57,6 +57,7 @@ export default async function DesignSystemPage() {
   const t = await getTranslations("Design");
   const nav = await getTranslations("Navigation");
   const workspace = await getTranslations("Workspace");
+  const brand = await getTranslations("BrandFoundation");
   const a11y = await getTranslations("Accessibility");
   const { Design, Appearance, Accessibility, Common } = await getMessages();
   const { dialog, form, previewError, previewLoad, previewRestored, previewRetry } = Design;
@@ -75,9 +76,12 @@ export default async function DesignSystemPage() {
           </Link>
           <LanguageSwitcher />
           {process.env.NODE_ENV === "development" && (
-            <Link href="/design-system/workspace" prefetch={false} className={buttonVariants({ variant: "outline" })}>
-              {workspace("previewLink")}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/design-system/brand" prefetch={false} className={buttonVariants({ variant: "outline" })}>{brand("title")}</Link>
+              <Link href="/design-system/workspace" prefetch={false} className={buttonVariants({ variant: "outline" })}>
+                {workspace("previewLink")}
+              </Link>
+            </div>
           )}
         </Container>
       </header>

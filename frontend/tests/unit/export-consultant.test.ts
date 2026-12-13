@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { consultantQuery, matchesQuery, predefinedResponse, questionIssue, questionLength,
   publicStatuses, type ConsultantQuery } from "@/features/export-consultant/contract";
+import { consultationDestination, consultantHref } from "@/features/export-consultant/handoff";
 import { problemPresentation, predefinedPresentation } from "@/features/export-consultant/presentation";
 import { consultationProduct } from "@/features/export-consultant/product-context";
 import { proxyConsultation } from "@/features/export-consultant/server/proxy";
@@ -150,4 +151,12 @@ describe("protected consultant proxy", () => {
     expect((await response).status).toBe(503);
     expect(upstream.mock.calls[0][1]?.signal?.aborted).toBe(true);
   });
+});
+it("preserves destination identity and discards unsupported or repeated hints", () => {
+  expect(consultationDestination("DEU")).toBe("DE");
+  expect(consultationDestination("FRA")).toBe("FR");
+  expect(consultationDestination("EU")).toBe("EU");
+  expect(consultationDestination(["EU", "US"])).toBe("");
+  expect(consultantHref(productId, "USA")).toBe(`/export-consultant?productId=${productId}&destination=US`);
+  expect(consultantHref(productId, "CA")).toBe(`/export-consultant?productId=${productId}`);
 });

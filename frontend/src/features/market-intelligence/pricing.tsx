@@ -19,6 +19,7 @@ type CostDraft = {
   states: Record<(typeof components)[number], "unknown" | "known" | "not_applicable">;
   amounts: Record<(typeof components)[number], string>;
 };
+const emptyAmounts: CostDraft["amounts"] = { production: "", packaging: "", seller_shipping: "", fixed_fees: "", other: "" };
 
 export function CostForm({ product, calculate, calculation, retry }: {
   product: ProductDetail; calculate: (costs: Costs) => void; calculation: Analysis<"pricing">; retry: () => void;
@@ -27,10 +28,10 @@ export function CostForm({ product, calculate, calculation, retry }: {
   const errorId = useId();
   const [invalid, setInvalid] = useState(false);
   const [showTarget, setShowTarget] = useState(false);
-  const { control: fields, register, handleSubmit, setValue } = useForm<CostDraft>({
+  const { control: fields, register, handleSubmit, getValues, setValue } = useForm<CostDraft>({
     defaultValues: { currency: product.currency ?? "LKR", fee: "", kind: "", target: "",
       states: { production: "unknown", packaging: "unknown", seller_shipping: "unknown", fixed_fees: "unknown", other: "unknown" },
-      amounts: { production: "", packaging: "", seller_shipping: "", fixed_fees: "", other: "" } },
+      amounts: emptyAmounts },
   });
   function submit(draft: CostDraft) {
     const costs = costInputs.safeParse({
@@ -50,9 +51,12 @@ export function CostForm({ product, calculate, calculation, retry }: {
       <p className="mt-1 text-sm/relaxed text-muted-foreground">{t("costHelp")}</p>
     </div>
     <form noValidate onSubmit={handleSubmit(submit)} className="space-y-4" aria-describedby={invalid ? errorId : undefined}>
-      <Field label={t("costCurrency")}><select className={control} {...register("currency")}>
+      <Field label={t("costCurrency")}><select className={control} {...register("currency", {
+        onChange: () => setValue("amounts", { ...emptyAmounts }),
+      })}>
         {currency.options.map((unit) => <option key={unit}>{unit}</option>)}
       </select></Field>
+      <p className="text-xs text-muted-foreground">{t("costCurrencyHelp")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {components.map((name) => <Controller key={name} name={`states.${name}`} control={fields} render={({ field }) =>
           <div className="min-w-0 space-y-2">
@@ -66,6 +70,7 @@ export function CostForm({ product, calculate, calculation, retry }: {
           </div>} />)}
         {product.production_cost !== null && product.currency && <div className="self-end">
           <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" type="button" onClick={() => {
+            if (getValues("currency") !== product.currency) setValue("amounts", { ...emptyAmounts });
             setValue("currency", product.currency!);
             setValue("states.production", "known");
             setValue("amounts.production", product.production_cost!);
@@ -86,7 +91,7 @@ export function CostForm({ product, calculate, calculation, retry }: {
       <Button type="submit" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={calculation.pending}>{t("calculate")}</Button>
     </form>
     <AnalysisStatus {...calculation} result={Boolean(cost)} retry={retry} />
-    {cost && <div className="space-y-3 border-t pt-4">
+    {cost && <div className="space-y-3 rounded-md border bg-secondary p-4 text-secondary-foreground">
       <dl className="grid gap-3 min-[400px]:grid-cols-2">
         {[[t("costTotal"), cost.cost_total], [t("breakEven"), cost.break_even_price],
           [cost.target_kind ? code(cost.target_kind) : t("targetPrice"), cost.target_price]].map(([name, value]) =>
@@ -121,17 +126,19 @@ export function FiveNumberSummary({ summary }: { summary: Summary }) {
   const spread = numbers[4] - numbers[0];
   const [minimum, lower, median, upper, maximum] = numbers.map((value) =>
     spread === BigInt(0) ? 200 : 16 + Number((value - numbers[0]) * BigInt(36_800) / spread) / 100);
-  return <figure className="space-y-3">
+  return <figure className="@container space-y-3 rounded-md border p-3 sm:p-4">
     <figcaption className="text-sm font-medium">{t("fiveNumbers")}</figcaption>
-    <svg aria-hidden="true" viewBox="0 0 400 50" className="w-full text-primary">
+    <svg aria-hidden="true" viewBox="0 0 400 50" className="w-full text-chart-1">
       <line x1={minimum} x2={maximum} y1="25" y2="25" stroke="currentColor" strokeWidth="2" />
       <rect x={lower} y="13" width={upper - lower} height="24" rx="2" fill="var(--secondary)" stroke="currentColor" />
       {[minimum, median, maximum].map((x, index) =>
         <line key={index} x1={x} x2={x} y1={index === 1 ? 11 : 17} y2={index === 1 ? 39 : 33} stroke="currentColor" strokeWidth="2" />)}
     </svg>
-    <dl className="grid grid-cols-2 gap-3">
-      {quartiles.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{t("statistics." + key)}</dt>
-        <dd className="text-sm font-semibold tabular-nums">{formatMoney(summary[key], summary.currency, locale)}</dd></div>)}
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 @xs:grid-cols-3 @2xl:grid-cols-5">
+      {quartiles.map((key) => <div key={key} className="min-w-0 wrap-anywhere">
+        <dt className="text-sm/relaxed text-muted-foreground">{t("statistics." + key)}</dt>
+        <dd className="mt-0.5 text-sm font-semibold tabular-nums">{formatMoney(summary[key], summary.currency, locale)}</dd>
+      </div>)}
     </dl>
   </figure>;
 }

@@ -318,8 +318,60 @@ def test_availability_http_contract(api, mode, status, count):
     assert body["coverage"]["eligible_listing_count"] == count
     assert body["coverage"]["priced_comparable_count"] == count
     assert body["comparison_type_origin"] == "owner_selected"
+    assert body["trade_context"] is None
     assert products.owned_product.await_count == 2
     assert pool.await_count == 1
+
+
+def test_trade_context_is_optional_observed_and_never_opens_for_a_stale_product(
+    api, monkeypatch
+):
+    from pydantic import SecretStr
+
+    client, _ = api
+    client.app.state.settings.retrieval_db_password = SecretStr("fixture-only")
+    trade_pool = AsyncMock()
+    client.app.state.get_trade_pool = trade_pool
+    trade = AsyncMock(
+        return_value=[
+            market.TradeObservation(
+                indicator_code="NE.TRD.GNFS.ZS",
+                economy_code="GBR",
+                reporting_year=2025,
+                unit="percent_of_gdp",
+                observed_value=None,
+                observation_status="missing",
+                retrieved_at=CUTOFF,
+                source_revision="trade-fixture",
+                attribution="Fixture attribution",
+            )
+        ]
+    )
+    monkeypatch.setattr(market, "trade_context", trade)
+    headers = {"Authorization": "Bearer owner"}
+    observed = PARAMS | {"evidence_mode": "observed", "target_market": "GBR"}
+    stale = client.get(
+        URL, params=observed | {"expected_revision": "2"}, headers=headers
+    )
+    assert stale.status_code == 409
+    demo = client.get(
+        URL, params=observed | {"evidence_mode": "synthetic_demo"}, headers=headers
+    )
+    assert demo.json()["trade_context"] is None
+    trade_pool.assert_not_awaited()
+
+    response = client.get(URL, params=observed, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["trade_context"]["kind"] == "aggregate_trade"
+    assert response.json()["trade_context"]["observations"][0]["observed_value"] is None
+    assert response.json()["coverage"]["eligible_listing_count"] == 0
+    trade.assert_awaited_once_with(trade_pool.return_value, "GBR")
+
+    trade_pool.side_effect = ProfileDatabaseError("fixture outage")
+    unavailable = client.get(URL, params=observed, headers=headers)
+    assert unavailable.status_code == 200
+    assert unavailable.json()["trade_context"] is None
+    assert "fixture outage" not in unavailable.text
 
 
 @pytest.mark.parametrize(

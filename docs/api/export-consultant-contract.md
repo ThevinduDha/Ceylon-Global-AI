@@ -41,7 +41,7 @@ HTTP `200` represents a completed assessment, including a determination that the
 | `language` | Effective response language `en`, `si` or `ta`. Source language is separate. |
 | `target_jurisdiction` | Requested or safely resolved jurisdiction, or null if unresolved. For a scope conflict, preserve the explicit request value if it was supplied. |
 | `product_context` | Null or `{product_id, revision}` for the authorized context evaluated. No private catalogue or business values are echoed. |
-| `retrieval` | `{mode, policy_version}`. Mode is `none`, `semantic`, `lexical` or `hybrid`, describing channels used in the assessment. Version is a server-owned stable identifier, proposed as `export-retrieval-v1` for the first approved policy. No similarity or confidence values. |
+| `retrieval` | `{mode, policy_version}`. Mode is `none`, `semantic`, `lexical` or `hybrid` and reports the channels used in the assessment. The server reports `export-retrieval-v2` for Phase 12.4. The browser also accepts `export-retrieval-v1` responses during local version transitions. The response carries zero similarity or confidence values. |
 | `message_code` | Null for `answered`. Required for other statuses as listed below. |
 | `claims` | Up to six `{text, citation_ids}` objects. Plain text up to 480 characters each. References are unique within a claim, nonempty, and resolve to provided citations. |
 | `next_steps` | Up to three `{text, citation_ids}` objects. Plain text up to 240 characters each. Regulatory guidance requires citations. An empty citation list is reserved for server-owned housekeeping such as confirming an input. |
@@ -121,7 +121,7 @@ Illustrative generated response
   "language": "en",
   "target_jurisdiction": "EU",
   "product_context": null,
-  "retrieval": {"mode": "hybrid", "policy_version": "export-retrieval-v1"},
+  "retrieval": {"mode": "hybrid", "policy_version": "export-retrieval-v2"},
   "message_code": null,
   "claims": [
     {"text": "The stored textile edition describes legibility and accessibility for fibre-composition labels on textile products made available on the market.", "citation_ids": ["E1"]}
@@ -169,7 +169,7 @@ Illustrative clarification for a question about labelling with an unresolved des
   "language": "si",
   "target_jurisdiction": null,
   "product_context": null,
-  "retrieval": {"mode": "none", "policy_version": "export-retrieval-v1"},
+  "retrieval": {"mode": "none", "policy_version": "export-retrieval-v2"},
   "message_code": "CLARIFICATION_REQUIRED",
   "claims": [],
   "next_steps": [],

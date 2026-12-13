@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function LoadingState({ label = "Loading…" }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
   const t = useTranslations("Common");
   return (
     <div role="status" className="flex h-full flex-col justify-center gap-4 rounded-lg border bg-card p-5">

@@ -15,6 +15,20 @@ ERRORS = {
     503: ("SERVICE_UNAVAILABLE", "The account service is temporarily unavailable."),
 }
 
+_ERROR_RESPONSE_DESCRIPTIONS = {
+    413: "Request Entity Too Large",
+    422: "Unprocessable Entity",
+}
+
+
+def openapi_error_descriptions(*statuses: int) -> dict[str, dict[str, str]]:
+    # Merge through openapi_extra to replace the generated phrases in place.
+    # This keeps the response field order in the published schema.
+    return {
+        str(status): {"description": _ERROR_RESPONSE_DESCRIPTIONS[status]}
+        for status in statuses
+    }
+
 
 def reply(content: dict, status: int) -> JSONResponse:
     headers = {"Cache-Control": "private, no-store"}

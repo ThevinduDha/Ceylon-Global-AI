@@ -104,7 +104,7 @@ export function OnboardingForm() {
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,16.5rem)_minmax(0,1fr)] lg:gap-9">
       <aside className="min-w-0 space-y-4 lg:space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
+          <h1 className="workspace-title">{t("title")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
         </div>
         <ol aria-label={t("progress")} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -121,7 +121,7 @@ export function OnboardingForm() {
         <p className="text-sm leading-relaxed text-muted-foreground">{t("unsaved")}</p>
       </aside>
 
-      <form noValidate onSubmit={advance} aria-busy={pending} className="min-w-0 overflow-hidden rounded-xl border border-border border-t-2 border-t-accent bg-card">
+      <form noValidate onSubmit={advance} aria-busy={pending} className="workspace-panel border-t-2 border-t-accent">
         <div className="min-w-0 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
           <header>
             <p role="status" className="text-xs font-semibold text-primary">{t("step", { step: section + 1, total: 2 })}</p>

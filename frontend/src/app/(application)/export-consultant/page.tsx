@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { consultationDestination } from "@/features/export-consultant/handoff";
 import type { ProductContextResult } from "@/features/export-consultant/product-context";
 import type { ResultMessages } from "@/features/export-consultant/result";
 import { readConsultationProduct } from "@/features/export-consultant/server/products";
@@ -37,15 +38,16 @@ export default async function ExportConsultantPage({ searchParams }: { searchPar
       <ProductIssue kind="unavailable" href="/export-consultant" />
     </ProductWorkspace>;
   }
-  const { productId } = await searchParams;
+  const { productId, destination } = await searchParams;
+  const suggestedTarget = consultationDestination(destination);
   let context: ProductContextResult = { kind: "none" };
   if (typeof productId === "string") context = await readConsultationProduct(access.token, productId);
   else if (productId !== undefined) context = { kind: "missing" };
   const { ExportConsultant, Products } = await getMessages();
   return <ProductWorkspace active="consultant" name={access.name}>
     <NextIntlClientProvider messages={{ ExportConsultant, Products: { categories: Products.categories } }}>
-      <ExportConsultantWorkspace key={context.kind === "ready" ? `${context.product.id}:${context.product.revision}` : context.kind}
-        initialContext={context} messages={messages} />
+      <ExportConsultantWorkspace key={context.kind === "ready" ? `${context.product.id}:${context.product.revision}:${suggestedTarget}` : `${context.kind}:${suggestedTarget}`}
+        initialContext={context} suggestedTarget={suggestedTarget} messages={messages} />
     </NextIntlClientProvider>
   </ProductWorkspace>;
 }

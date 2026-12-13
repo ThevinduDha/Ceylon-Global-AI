@@ -1,0 +1,21 @@
+{
+  "provenance": "Phase 12.4 author-written development probes. Sinhala and Tamil wording and all applicability judgments are pending independent review.",
+  "cases": [
+    {"id": "en-subject", "language": "en", "question": "What does Article 1 of Regulation (EU) 1007/2011 cover?", "relevant": ["32011R1007:Article 1"], "decision": "answered"},
+    {"id": "en-responsible-person", "language": "en", "question": "Who is the responsible person for products placed on the Union market?", "target": "EU", "relevant": ["32023R0988:Article 16"]},
+    {"id": "en-tolerances", "language": "en", "question": "Where are the tolerance provisions for fibre composition in Regulation 1007/2011 Article 20?", "relevant": ["32011R1007:Article 20"]},
+    {"id": "si-local-numeral", "language": "si", "question": "1007/2011 වගන්තිය ෧ ගැන සාරාංශයක්?", "relevant": ["32011R1007:Article 1"], "decision": "answered"},
+    {"id": "si-composition", "language": "si", "question": "අතින් වියන ලද රෙදිවල තන්තු වර්ග සඳහන් කරන්නේ කොහොමද?", "target": "EU", "relevant": ["32011R1007:Article 9"]},
+    {"id": "si-distributors", "language": "si", "question": "2023/988 වගන්තිය 12 බෙදාහරින්නන් ගැන කුමක් කියයිද?", "relevant": ["32023R0988:Article 12"]},
+    {"id": "ta-local-numeral", "language": "ta", "question": "1007/2011 பிரிவு ௧ குறித்து சுருக்கமாக?", "relevant": ["32011R1007:Article 1"], "decision": "answered"},
+    {"id": "ta-cotton", "language": "ta", "question": "தூய பருத்தி துணிக்கு என்ன லேபிள் தேவை?", "target": "EU", "relevant": ["32011R1007:Article 7"]},
+    {"id": "ta-marketplace", "language": "ta", "question": "2023/988 பிரிவு ௩௫ இணையச் சந்தைகளில் என்ன தகவலைக் குறிப்பிடுகிறது?", "relevant": ["32023R0988:Article 35"]},
+    {"id": "mixed-edition", "language": "mixed", "question": "02011R1007-20180215 பிரிவு ௧௬ textile fibre names?", "relevant": ["32011R1007:Article 16"]},
+    {"id": "mixed-annex", "language": "mixed", "question": "1007/2011 Annex III ලොම් fibre names?", "relevant": ["32011R1007:ANNEX III"]},
+    {"id": "ambiguous-article", "language": "en", "question": "What does Article 9 say?", "target": "EU", "decision": "clarification_required", "reason": "REGULATION_REFERENCE_REQUIRED"},
+    {"id": "missing-target", "language": "si", "question": "අතින් වියන ලද රෙදි අපනයනය කරන්නේ කෙසේද?", "decision": "clarification_required", "reason": "TARGET_JURISDICTION_REQUIRED"},
+    {"id": "unsupported-target", "language": "ta", "question": "கையால் நெய்த துணிக்கான லேபிள் பற்றி என்ன தெரிந்துகொள்ள வேண்டும்?", "target": "US", "decision": "out_of_scope", "reason": "UNSUPPORTED_JURISDICTION"},
+    {"id": "outside-topic", "language": "en", "question": "What customs duties will I pay when shipping a scarf from Sri Lanka to the EU?", "target": "EU", "decision": "out_of_scope", "reason": "UNSUPPORTED_TOPIC"},
+    {"id": "insufficient", "language": "mixed", "question": "Can this handwoven bag use a QR code instead of a sewn-in label in the EU? துணி லேபிளை", "target": "EU", "decision": "insufficient_evidence", "reason": "COVERAGE_GAP"}
+  ]
+}

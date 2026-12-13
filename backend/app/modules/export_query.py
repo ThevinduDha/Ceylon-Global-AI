@@ -11,6 +11,7 @@ from app.modules.knowledge_embeddings import Language
 
 TERMINOLOGY_VERSION = "eur-lex-export-terms-v1"
 MAX_ALIASES = 4
+JOINERS = str.maketrans("", "", "\u200c\u200d")
 Script = Literal["latin", "sinhala", "tamil", "mixed", "ambiguous", "unsupported"]
 
 
@@ -119,12 +120,16 @@ def plan_query(query: ExportQuery) -> QueryPlan:
     if not normalized.strip(" \u200c\u200d"):
         raise ValueError("Question must contain visible text.")
     script = script_of(normalized)
+    # Ignore joiners only for matching the bounded terminology surfaces.
+    lexical_text = ud.normalize("NFC", normalized.translate(JOINERS))
     aliases = tuple(
         dict.fromkeys(
             term.alias
             for term in TERMS
             if script in {"sinhala", "tamil", "mixed"}
-            and _whole_phrase(normalized, ud.normalize("NFC", term.surface))
+            and _whole_phrase(
+                lexical_text, ud.normalize("NFC", term.surface.translate(JOINERS))
+            )
         )
     )[:MAX_ALIASES]
     response_language: Language = "en"

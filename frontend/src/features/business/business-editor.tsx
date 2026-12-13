@@ -159,13 +159,13 @@ export function BusinessEditor({ initial }: { initial: BusinessSettings }) {
       )}
       <fieldset disabled={pending || uncertain} className="min-w-0 space-y-5">
         {(["essentials", "experience"] as const).map((section) => (
-          <section key={section} aria-labelledby={`edit-${section}`} className="min-w-0 space-y-4 rounded-xl border border-s-2 border-s-accent bg-card p-4 sm:p-6">
+          <section key={section} aria-labelledby={`edit-${section}`} className="workspace-panel space-y-4 p-4 sm:p-6">
             <h2 id={`edit-${section}`} className="text-lg font-semibold">{labels(section)}</h2>
             <BusinessFields section={section} form={form} />
           </section>
         ))}
       </fieldset>
-      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      <footer className="workspace-panel flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="text-sm text-muted-foreground">{t(changed ? "unsaved" : "noChanges")}</p>
         <div className="flex min-w-0 max-w-full flex-wrap gap-2">
           <Button type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={cancel}>{t("cancel")}</Button>

@@ -1,11 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import DashboardPage from "@/app/(application)/dashboard/page";
+import Dashboard from "@/app/(application)/dashboard/page";
 import OnboardingPage from "@/app/(application)/onboarding/page";
 import SettingsPage from "@/app/(application)/settings/page";
 import BusinessSettingsPage from "@/app/(application)/settings/business/page";
-import { loadAccount } from "@/features/auth/server/account";
+import { accountSession, accountSnapshot, loadAccount } from "@/features/auth/server/account";
+import { loadPortfolio } from "@/features/portfolio/server/portfolio-api";
+import { loadProduct, loadProducts } from "@/features/products/server/product-read";
 
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => { throw new Error("redirect " + path); },
@@ -14,7 +16,9 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) => (key: string) => namespace + "." + key,
   getMessages: async () => ({ Onboarding: {} }),
 }));
-vi.mock("@/features/auth/server/account", () => ({ loadAccount: vi.fn() }));
+vi.mock("@/features/auth/server/account", () => ({ accountSession: vi.fn(), accountSnapshot: vi.fn(), loadAccount: vi.fn() }));
+vi.mock("@/features/portfolio/server/portfolio-api", () => ({ loadPortfolio: vi.fn() }));
+vi.mock("@/features/products/server/product-read", () => ({ loadProduct: vi.fn(), loadProducts: vi.fn() }));
 vi.mock("@/features/auth/components/auth-intl", () => ({ AuthIntl: "div" }));
 vi.mock("@/features/auth/components/live-auth", () => ({ AccountLogoutItem: "div" }));
 vi.mock("@/features/workspace/workspace-shell", () => ({
@@ -53,12 +57,25 @@ const business = {
   revision: 1,
 } as const;
 
-beforeEach(() => vi.clearAllMocks());
+function DashboardPage(params = {}) {
+  return Dashboard({ searchParams: Promise.resolve(params) });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(accountSession).mockResolvedValue({ status: 200, id, token: "fixture-token" });
+  vi.mocked(accountSnapshot).mockImplementation(() => loadAccount());
+  vi.mocked(loadProducts).mockResolvedValue({ kind: "ready", data: { items: [], next_cursor: null } });
+  vi.mocked(loadPortfolio).mockResolvedValue({ kind: "missing" });
+  vi.mocked(loadProduct).mockResolvedValue({ kind: "missing" });
+});
 
 it.each([401, 403] as const)("redirects unauthenticated or ineligible dashboard requests (%i) to login", async (status) => {
   vi.mocked(loadAccount).mockResolvedValue({ status });
   await expect(DashboardPage()).rejects.toThrow("redirect /login");
   expect(loadAccount).toHaveBeenCalledTimes(1);
+  expect(loadProducts).not.toHaveBeenCalled();
+  expect(loadPortfolio).not.toHaveBeenCalled();
 });
 
 it("routes missing display profiles to account from either protected route", async () => {
@@ -78,7 +95,21 @@ it("renders only the completed dashboard and redirects revisited onboarding to i
   } });
   render(await DashboardPage());
   expect(screen.getByRole("heading", { name: profile.full_name })).toBeVisible();
+  expect(loadProducts).toHaveBeenCalledOnce();
+  expect(loadPortfolio).toHaveBeenCalledWith("fixture-token");
+  expect(loadProduct).not.toHaveBeenCalled();
   await expect(OnboardingPage()).rejects.toThrow("redirect /dashboard");
+});
+
+it("reads a valid selected product under the admitted dashboard session and ignores repeated selectors", async () => {
+  vi.mocked(loadAccount).mockResolvedValue({ status: 200, account: {
+    id, profile, business: { ...business, sales_channels: [], objectives: [] }, onboarding_status: "complete",
+  } });
+  const productId = "49098f28-474d-4686-8544-61cc49779630";
+  await DashboardPage({ productId: [productId, productId] });
+  expect(loadProduct).not.toHaveBeenCalled();
+  await DashboardPage({ productId });
+  expect(loadProduct).toHaveBeenCalledExactlyOnceWith("fixture-token", productId);
 });
 
 it("offers a localized retry without private data when admission or the backend is unavailable", async () => {

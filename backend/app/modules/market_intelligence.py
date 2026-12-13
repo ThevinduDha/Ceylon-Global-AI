@@ -29,6 +29,7 @@ from app.schemas.market_intelligence import (
     Reason,
     Source,
     SourceCoverage,
+    TradeObservation,
 )
 from app.schemas.product import Category, StrictModel
 
@@ -79,6 +80,31 @@ SELECT statement_timestamp(), count(*)
 FROM market_evidence.current_observations
 WHERE evidence_mode = %s AND observation_id = ANY(%s::uuid[])
 """
+READ_TRADE_CONTEXT = """
+SELECT DISTINCT ON (indicator_code, reporting_year)
+       indicator_code, economy_code, reporting_year, unit, observed_value::text,
+       observation_status, retrieved_at, source_revision, attribution
+FROM evidence.current_trade_evidence
+WHERE source_code = 'world-bank-wdi' AND economy_code = %s
+    AND reporting_year BETWEEN 2021 AND 2025
+    AND (indicator_code, unit) IN (('BM.GSR.MRCH.CD', 'current_usd'),
+        ('BX.GSR.MRCH.CD', 'current_usd'), ('NE.TRD.GNFS.ZS', 'percent_of_gdp'))
+ORDER BY indicator_code, reporting_year, retrieved_at DESC, id DESC
+"""
+
+
+async def trade_context(
+    pool: AsyncConnectionPool[Connection], destination: Market
+) -> list[TradeObservation]:
+    try:
+        async with pool.connection(timeout=3) as connection:
+            cursor = connection.cursor(row_factory=dict_row)
+            await cursor.execute(READ_TRADE_CONTEXT, (destination,))
+            return [
+                TradeObservation.model_validate(row) for row in await cursor.fetchall()
+            ]
+    except (*BOUNDARY_ERRORS, ValidationError):
+        raise unavailable() from None
 
 
 class Observation(StrictModel):

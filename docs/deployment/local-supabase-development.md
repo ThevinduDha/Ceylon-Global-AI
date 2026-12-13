@@ -5,6 +5,7 @@ Step 2.3.3.3.10 records Developer A's successful local Auth and REST smoke tests
 ## Prerequisites and configuration
 
 - Use PowerShell on Windows with Node.js 22.18.0, npm, WSL2, and Docker Desktop running Linux containers. Use `npx.cmd supabase@3.5.0` from the repository root.
+- Run the API and local verification commands with the explicit Python 3.14.11 executable at `backend/.venv314/Scripts/python.exe`. Commands recorded in older verification steps use the interpreter paths from those runs. Use the current interpreter for new runs unless following a documented legacy rollback. [Backend setup](../../backend/README.md)
 - Use the standard stack and `supabase/config.jsonc`. Leave the experimental stack disabled. Local and hosted PostgreSQL were both verified at 17.12. The local config selects major version 17 and the default storage engine.
 - The local project ID is `Ceylon-Global-AI`. The Data API and migrations are enabled. New public objects created by `postgres` require explicit grants for Data API access. Seeding is disabled pending an approved dataset. Application schema, grants and RLS belong in reviewed migrations. [Database and migration conventions](../architecture/supabase.md)
 
@@ -34,7 +35,7 @@ Forward migration `20261208100000_create_products.sql` was rehearsed with rollba
 Docker Desktop `desktop-linux` ran Storage API `v1.103.0` behind the loopback gateway. The bucket is private, accepts `image/webp`, and caps objects at 2 MiB. Local Storage RLS provides default denial to browser roles in this setup. The dedicated FastAPI adapter uses only `product-images` and database-issued keys. Its privileged secret bypasses RLS and retains its full provider permissions. With the existing local account settings available to the backend process, run from `backend/`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.run_local_api --product-storage
+.\.venv314\Scripts\python.exe -m scripts.run_local_api --product-storage
 ```
 
 The runner gets the modern local secret from the verified pinned CLI in memory. Product JSON operations use the existing restricted database connection. Image requests validate actual bytes, normalize single-frame JPEG, PNG and WebP to a metadata-free WebP, and deliver authorized bytes through FastAPI with private no-store headers. Exact media limits are in the [API contract](../api/product-portfolio-contract.md#image-operations).
@@ -56,7 +57,7 @@ Search remains accent-sensitive. The backend suite reported the existing Starlet
 
 ### Phase 06 product catalogue visual review
 
-With the Storage-enabled local stack running, follow the [process-only local Auth startup](#start-the-apps-for-manual-dashboard-review) and use `.\.venv\Scripts\python.exe -m scripts.run_local_api --product-storage` for the backend command. Open `http://localhost:3000/login`, then choose Products or enter `/products` directly. Product links open `/products/[productId]`. Both pages verify ordinary-session admission and the authoritative display profile and business state before loading product information. The same-origin `/api/products/[productId]/images/[imageId]` route verifies account state and forwards only checked, private no-store WebP bytes. Product images skip the shared Next.js optimizer.
+With the Storage-enabled local stack running, follow the [process-only local Auth startup](#start-the-apps-for-manual-dashboard-review) and use `.\.venv314\Scripts\python.exe -m scripts.run_local_api --product-storage` for the backend command. Open `http://localhost:3000/login`, then choose Products or enter `/products` directly. Product links open `/products/[productId]`. Both pages verify ordinary-session admission and the authoritative display profile and business state before loading product information. The same-origin `/api/products/[productId]/images/[imageId]` route verifies account state and forwards only checked, private no-store WebP bytes. Product images skip the shared Next.js optimizer.
 
 Run the browser verification from `backend/` with both applications running. It provisions two new synthetic owners through local Auth, seeds the first owner's catalogue through FastAPI, and keeps the other catalogue empty. It leaves the exact fixture IDs in `frontend/tests/products/test-results/visual/cleanup-candidates.json` and saves ignored PNGs in the same directory, outside the production browser run's output directory. Run it once per intended pair and obtain approval for exact fixture cleanup.
 
@@ -733,7 +734,7 @@ $env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
 Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
 Push-Location backend
 try {
-    $localKey = & .\.venv\Scripts\python.exe -c "from scripts.smoke_local_supabase_auth import read_cli_key; print(read_cli_key())"
+    $localKey = & .\.venv314\Scripts\python.exe -c "from scripts.smoke_local_supabase_auth import read_cli_key; print(read_cli_key())"
     if ($LASTEXITCODE -ne 0 -or $localKey -cnotmatch '^sb_publishable_[A-Za-z0-9_-]+$') {
         throw 'Could not read the verified local publishable key.'
     }
@@ -750,7 +751,7 @@ $env:CEYLON_LOCAL_AUTH = 'true'
 $env:CEYLON_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
 $env:CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY = $localKey
 Set-Location backend
-.\.venv\Scripts\python.exe -m scripts.run_local_api
+.\.venv314\Scripts\python.exe -m scripts.run_local_api
 ```
 
 In the frontend terminal, use the same verified gateway and key.
@@ -1214,6 +1215,8 @@ Free physical RAM was 3,480 MiB at the first resource check. On a later check th
 Keep the bounded adapter and leave inference disabled by default. For technical review, consider replacing SmolVLM as the pilot candidate. Microsoft documents Florence-2-base as an MIT-licensed 0.23B-parameter model with task prompts for captioning, object detection and other vision tasks. Its captions or detections would need an evaluated mapping into the existing catalogue vocabulary, with explicit abstention. The Microsoft example uses remote model code. The Transformers documentation shows a native Florence-2 class with a different checkpoint, which makes checkpoint compatibility and provenance part of any approved selection. Textile recognition, memory use and latency on this laptop are unmeasured. Step 8.4 remains incomplete pending recognition and successful owner-scoped API verification. [Microsoft model card](https://huggingface.co/microsoft/Florence-2-base) · [Transformers Florence-2 documentation](https://huggingface.co/docs/transformers/model_doc/florence2)
 
 ## Step 8.4 local hybrid adapter
+
+This section records the historical Python 3.10.6 worker setup. The current API and patched worker commands are in [Phase 12.7C](../architecture/phase-12-7c-secure-runtime-migration.md#select-the-patched-worker-for-approved-local-use). Keep vision disabled by default. The prior interpreter is retained for historical reproduction with the corresponding code revision.
 
 The hybrid adapter is a local development option. Prepare the [existing local Auth and Storage startup](#start-the-apps-for-manual-dashboard-review) and use the pinned, verified `research/local/hybrid-evaluation/cache` snapshot. Set these process variables from `backend/` for a single local API worker.
 

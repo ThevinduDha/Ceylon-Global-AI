@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <style>
+    .tile { fill: #10243b; }
+    .lotus { fill: #f6f1e7; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #f6f1e7; }
+      .lotus { fill: #10243b; }
+    }
+  </style>
+  <rect class="tile" width="48" height="48" rx="9" />
+  <g class="lotus" transform="translate(6 6) scale(.75)">
+    <path d="M24 4c-6 7-8 12-8 17 0 5 3 9 8 13 5-4 8-8 8-13 0-5-2-10-8-17Z" />
+    <path d="M3 26c2 9 9 15 21 17 12-2 19-8 21-17-6 7-13 11-21 13-8-2-15-6-21-13Z" />
+  </g>
+</svg>

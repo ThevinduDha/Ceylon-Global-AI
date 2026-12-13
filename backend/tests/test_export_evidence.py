@@ -28,8 +28,9 @@ from app.modules.export_retrieval import (
     RetrievalStore,
 )
 from app.modules.knowledge_catalog import CANDIDATES
+from scripts import evaluate_export_evidence
 from scripts.evaluate_export_evidence import compare
-from scripts.evaluate_export_retrieval import FIXTURE, FIXTURE_SHA, file_digest, freeze
+from scripts.evaluate_export_retrieval import FIXTURE, FIXTURE_SHA, file_digest
 
 
 class FakeConnection:
@@ -172,6 +173,8 @@ def assess(pipeline, question, **kwargs):
         ),
         ("Paragraph 2 of Article 9", [("article", "Article 9", "2", None)]),
         ("Article 9, paragraph 3", [("article", "Article 9", "3", None)]),
+        ("பிரிவு ௯(௨)(a)", [("article", "Article 9", "2", "a")]),
+        ("වගන්තිය ෦෯", [("unsupported", None, None, None)]),
         (
             "CELEX:02023R0988-20260529 Annex III",
             [("document", None, None, None), ("annex", "ANNEX III", None, None)],
@@ -505,5 +508,43 @@ def test_metric_and_frozen_inputs(pipeline):
         == "88ea7a6a66be0d5ec3c479c7c4597b4f36d19dfbefdbffec2d1025b051c843c8"
     )
     assert (
-        freeze() == "1b1eb6f8f5b4a777a67f457ba4887242258accd155ec5683734d64d679134ae2"
+        file_digest(evaluate_export_evidence.FIXTURE)
+        == "33361933191bc008f7ef84d7989700143f5925d9a55b11bdd81568fa58ada552"
     )
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "මගේ නිෂ්පාදනයේ රෙදි නොවන සත්ත්ව කොටස් ගැන 1007/2011 වගන්තිය 12 කුමක් කියයිද?",
+        "என் பொருளில் உள்ள துணியல்லாத விலங்கு பாகங்கள் குறித்து 1007/2011 பிரிவு ௧௨ என்ன கூறுகிறது?",
+    ],
+)
+def test_native_product_reference_requires_confirmed_product_use(pipeline, question):
+    result = assess(
+        pipeline,
+        question,
+        product=ConfirmedProduct(
+            product_id=UUID(int=1),
+            revision=1,
+            category="textile",
+        ),
+    )
+    assert result.package.status == "clarification_required"
+    assert result.clarification == ("PRODUCT_USE_REQUIRED",)
+    assert result.package.original_question == question
+    assert not result.package.selected
+
+
+def test_shipping_origin_does_not_override_an_explicit_destination(pipeline):
+    result = assess(
+        pipeline,
+        "What customs duties will I pay when shipping a scarf from Sri Lanka to the EU?",
+        jurisdiction="EU",
+    )
+    assert result.package.status == "out_of_scope"
+    assert result.limitations == ("UNSUPPORTED_TOPIC",)
+    conflict = assess(
+        pipeline, "What about shipping from Sri Lanka to the UK?", jurisdiction="EU"
+    )
+    assert conflict.clarification == ("CONFIRM_TARGET_JURISDICTION",)

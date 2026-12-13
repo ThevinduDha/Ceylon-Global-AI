@@ -5,10 +5,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { useConsultation } from "@/features/export-consultant/use-consultation";
 import { ConsultationResultPanel } from "@/features/export-consultant/result";
+import { ExportConsultantWorkspace } from "@/features/export-consultant/workspace";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
 import { consultation } from "../fixtures/export-consultant";
+import { product } from "../fixtures/export-readiness";
+
+vi.mock("@/features/export-consultant/server/product-actions", () => ({
+  refreshConsultantProduct: vi.fn(), searchConsultantProducts: vi.fn(),
+}));
 
 const send = vi.fn<typeof fetch>();
 const older = { question: "First fictional question" };
@@ -63,4 +69,30 @@ it("renders generation unavailability in the explicitly requested response langu
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
   const heading = await screen.findByRole("heading", { name: si.ExportConsultant.result.generation.title });
   expect(heading.closest("[lang]")).toHaveAttribute("lang", "si");
+});
+
+it("confirms suggested product and destination separately and sends the current revision", async () => {
+  const t = en.ExportConsultant;
+  send.mockImplementation(async (_url, init) => Response.json(consultation(JSON.parse(String(init?.body)), "out_of_scope")));
+  render(<NextIntlClientProvider locale="en" messages={en}>
+    <ExportConsultantWorkspace initialContext={{ kind: "ready", product }} suggestedTarget="FR" messages={{ en, si, ta }} />
+  </NextIntlClientProvider>);
+  fireEvent.change(screen.getByLabelText(t.composer.label), { target: { value: "Check destination coverage" } });
+  const submit = screen.getByRole("button", { name: t.composer.submit });
+  fireEvent.click(submit);
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByLabelText(t.context.target)).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: t.context.attach }));
+  fireEvent.click(screen.getByRole("button", { name: "Use suggested destination: France" }));
+  expect(screen.getByLabelText(t.context.target)).toHaveFocus();
+  expect(screen.getByRole("link", { name: t.context.readiness })).toHaveAttribute("href", `/products/${product.id}/export-readiness?destination=FR`);
+  fireEvent.click(submit);
+  await screen.findByRole("heading", { name: t.result.outside.title });
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({
+    target_jurisdiction: "FR", product_context: { product_id: product.id, expected_revision: product.revision },
+  });
+  fireEvent.click(screen.getByRole("button", { name: t.context.remove }));
+  fireEvent.click(submit);
+  await screen.findByRole("heading", { name: t.result.outside.title });
+  expect(JSON.parse(String(send.mock.calls[1][1]?.body))).not.toHaveProperty("product_context");
 });

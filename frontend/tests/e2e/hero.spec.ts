@@ -3,208 +3,160 @@ import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
 
-test("hero serves essential content and only the first photo without JavaScript", async ({ browser, baseURL, viewport }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport });
+const order = ["ancient", "ocean", "gallery", "trade", "traditions"] as const;
+const assets = /ancient-royal-ceylon|pearl-indian-ocean|royal-craft-gallery|historic-global-trade|timeless-traditions/;
+const start = Date.UTC(2026, 11, 12);
+
+test("production hero serves its copy, account links and only the lead study without JavaScript", async ({ browser, baseURL, viewport }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
   try {
     const page = await context.newPage();
     const requested: string[] = [];
     page.on("request", (request) => {
-      if (/hero-(?:craftsmanship|artisan|ai-business|global-market|export)/.test(request.url())) {
-        requested.push(request.url());
-      }
+      if (request.resourceType() === "image" && assets.test(request.url())) requested.push(request.url());
     });
-    await page.goto(baseURL!);
+    await page.goto("/");
     const hero = page.locator("#home");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Sri Lankan craft. Global ambition.");
+    await expect(hero.getByRole("heading", { level: 1 })).toContainText(en.BrandFoundation.headlineStart);
+    await expect(hero.getByRole("heading", { level: 1 })).toContainText(en.BrandFoundation.headlineEnd);
     await expect(hero.getByRole("link", { name: en.Landing.hero.explore })).toHaveAttribute("href", "/register");
-    await expect(hero.getByRole("link", { name: en.Landing.hero.learn })).toHaveAttribute("href", "#features");
-    await expect(hero.getByText(en.Visuals.credits)).toBeVisible();
-    const first = hero.getByRole("img", { name: en.Visuals.heroPhotos.craftsmanship.alt });
-    await expect(first).toHaveAttribute("loading", "eager");
-    await expect(first).toHaveAttribute("fetchpriority", "high");
-    await expect.poll(() => first.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(hero.getByText(en.BrandFoundation.studyCredit)).toBeVisible();
+    await expect(hero.locator("img")).toHaveCount(1);
+    const lead = hero.locator("img[data-current=true]");
+    await expect(lead).toHaveAttribute("fetchpriority", "high");
+    expect(await lead.evaluate(async (image: HTMLImageElement) => { await image.decode(); return image.naturalWidth; })).toBeGreaterThan(0);
     expect(requested).toHaveLength(1);
-    expect(requested[0]).toContain("hero-craftsmanship");
+    expect(requested[0]).toContain("ancient-royal-ceylon");
     await hero.getByRole("link", { name: en.Landing.hero.learn }).click();
-    await expect(page.locator("#features")).toBeFocused();
+    await expect(page).toHaveURL(/#features$/);
   } finally {
     await context.close();
   }
 });
 
-test("hero slideshow keeps its frame on photo failure and localizes keyboard announcements", async ({ page, context, baseURL }) => {
-  const project = test.info().project.name;
-  const [locale, catalog] = project === "mobile-375" ? ["si", si] : project === "tablet-768" ? ["ta", ta] : ["en", en];
-  await context.addCookies([{ name: "ceylon-locale", value: locale, url: baseURL! }]);
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.clock.install();
-  await page.route("**/_next/image?*", (route) => route.request().url().includes("hero-artisan") ? route.abort() : route.continue());
-  await page.goto("/");
-  const carousel = page.locator("#home").getByRole("region", { name: catalog.Visuals.showcase });
-  const viewport = carousel.getByRole("group", { name: catalog.Slideshow.viewport, exact: true });
-  await expect(carousel.getByRole("button", { name: catalog.Slideshow.reduced })).toBeDisabled();
-  const next = carousel.getByRole("button", { name: catalog.Slideshow.next });
-  await expect(next).toBeEnabled();
-  await page.clock.fastForward(8000);
-  await expect(carousel.getByRole("img", { name: catalog.Visuals.heroPhotos.craftsmanship.alt })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const frame = await viewport.boundingBox();
-  await viewport.focus();
-  await expect(viewport).toHaveCSS("outline-style", "solid");
-  await viewport.press("ArrowRight");
-  await expect(carousel.getByText(catalog.Slideshow.unavailable)).toBeVisible();
-  expect(await viewport.boundingBox()).toEqual(frame);
-  const announcement = catalog.Slideshow.announcement.replace("{index}", "2").replace("{count}", "5").replace("{title}", catalog.Visuals.heroPhotos.artisan.title);
-  await expect(carousel.locator('[aria-live="polite"]')).toHaveText(announcement);
-  await next.press("Enter");
-  await expect(carousel.getByRole("img", { name: catalog.Visuals.heroPhotos.technology.alt })).toHaveAttribute("loading", "lazy");
-  const indicators = carousel.getByRole("group", { name: catalog.Slideshow.indicators }).getByRole("button");
-  await expect(indicators).toHaveCount(5);
-  for (const [index, photo] of Object.values(catalog.Visuals.heroPhotos).entries()) {
-    await indicators.nth(index).click();
-    await expect(indicators.nth(index)).toHaveAttribute("aria-current", "true");
-    if (index === 1) continue;
-    const image = carousel.getByRole("img", { name: photo.alt, exact: true });
-    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
-    expect((await viewport.boundingBox())?.height).toBe(frame?.height);
-  }
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-});
-
-test("hero autoplay advances every four seconds, loops, and respects playback interruptions", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "One desktop pointer context covers playback timing");
-  const start = new Date("2026-12-07T09:00:00Z");
+test("production hero advances at each 3000ms boundary with a stable layout and loops", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-1440", "One Chromium context confirms the exact playback cadence");
   await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(start.getTime() + 1000));
-  await page.addInitScript(() => {
-    let hidden = false;
-    Object.defineProperty(document, "hidden", { get: () => hidden });
-    document.addEventListener("test-visibility", () => {
-      hidden = !hidden;
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-  });
+  await page.clock.pauseAt(start + 1000);
   await page.goto("/");
-  const carousel = page.locator("#home").getByRole("region", { name: en.Visuals.showcase });
-  const viewport = carousel.getByRole("group", { name: en.Slideshow.viewport, exact: true });
-  const play = carousel.getByRole("button", { name: en.Slideshow.play });
-  const pause = carousel.getByRole("button", { name: en.Slideshow.pause });
-  const active = carousel.locator('button[aria-current="true"]');
-  const photos = Object.values(en.Visuals.heroPhotos);
-  const titles = photos.map(({ title }) => title);
-  const imageReady = async (index: number) => {
-    await expect.poll(() => viewport.evaluate(async (element, alt) => {
-      const image = [...element.querySelectorAll("img")].find((photo) => photo.alt === alt);
-      return image ? await image.decode().then(() => true, () => false) : false;
-    },
-    photos[index].alt)).toBe(true);
-  };
-  const current = (index: number) => expect(active).toHaveAccessibleName(en.Slideshow.show
-    .replace("{index}", String(index + 1)).replace("{title}", titles[index]));
-
-  await expect(pause).toBeEnabled();
-  await current(0);
-  await imageReady(1);
-  await expect(viewport.locator("img")).toHaveCount(2);
-  await page.clock.runFor(3999);
-  await current(0);
-  await page.clock.runFor(1);
-  await current(1);
-  for (const index of [2, 3, 4, 0]) {
-    await imageReady(index);
-    await page.clock.runFor(4000);
-    await current(index);
+  await page.evaluate(() => document.fonts.ready);
+  const active = page.locator("#home img[data-current=true]");
+  const geometry = () => page.locator("header, #hero-heading, #home a").evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON()),
+  );
+  const before = await geometry();
+  await expect(active).toHaveAttribute("data-study", order[0]);
+  for (let index = 0; index < 6; index++) {
+    const next = order[(index + 1) % order.length];
+    const target = page.locator(`#home img[data-study="${next}"]`);
+    await expect(target).toBeAttached();
+    await target.evaluate((image: HTMLImageElement) => image.decode());
+    await page.clock.runFor(2999);
+    await expect(active).toHaveAttribute("data-study", order[index % order.length]);
+    await page.clock.runFor(1);
+    await expect(active).toHaveAttribute("data-study", next);
+    expect(await geometry()).toEqual(before);
   }
-
-  const frame = (await viewport.boundingBox())!;
-  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
-  await expect(carousel.locator('[aria-live="polite"]')).toBeAttached();
-  await page.clock.runFor(8000);
-  await current(0);
-  const toggleVisibility = () => page.evaluate(() => document.dispatchEvent(new Event("test-visibility")));
-  await toggleVisibility();
-  await page.mouse.move(0, 0);
-  await page.clock.runFor(8000);
-  await current(0);
-  await toggleVisibility();
-  await expect(carousel.locator('[aria-live="off"]')).toBeAttached();
-  await page.clock.runFor(4000);
-  await current(1);
-
-  await viewport.focus();
-  await page.keyboard.press("Tab");
-  await expect(play).toBeFocused();
-  await page.clock.runFor(8000);
-  await current(1);
-  await play.press("Enter");
-  await page.clock.runFor(4000);
-  await current(2);
-  await pause.press("Enter");
-  await expect(play).toBeFocused();
-  await page.clock.runFor(8000);
-  await current(2);
-
-  await play.press("Enter");
-  await carousel.getByRole("button", { name: en.Slideshow.next }).press("Enter");
-  await current(3);
-  await expect(play).toBeVisible();
-  await page.clock.runFor(8000);
-  await current(3);
-  expect(await viewport.boundingBox()).toEqual(frame);
+  await expect(active).toHaveCSS("transition-duration", "0.65s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(active).toHaveCSS("transition-property", "none");
+  await expect(page.getByRole("button", { name: en.Slideshow.reduced })).toBeDisabled();
+  await page.clock.runFor(6000);
+  await expect(active).toHaveAttribute("data-study", "ocean");
 });
 
-test("a mobile swipe changes the hero slide and stops automatic rotation", async ({ page, context }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-375", "Uses the touch-enabled mobile project");
-  await page.clock.install();
+test("production controls pause, resume and allow direct and keyboard selection", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-1440", "One desktop pointer context covers playback controls");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
   await page.goto("/");
-  const carousel = page.locator("#home").getByRole("region", { name: en.Visuals.showcase });
-  await expect(carousel.getByRole("button", { name: en.Slideshow.pause })).toBeEnabled();
-  const viewport = carousel.getByRole("group", { name: en.Slideshow.viewport, exact: true });
-  await viewport.scrollIntoViewIfNeeded();
-  const frame = (await viewport.boundingBox())!;
+  const carousel = page.getByRole("group", { name: en.BrandFoundation.studies });
+  const pause = carousel.getByRole("button", { name: en.Slideshow.pause });
+  const play = carousel.getByRole("button", { name: en.Slideshow.play });
+  const active = page.locator("#home img[data-current=true]");
+  await expect(page.locator('#home img[data-study="ocean"]')).toBeAttached();
+  await pause.click();
+  await page.clock.runFor(6000);
+  await expect(active).toHaveAttribute("data-study", "ancient");
+  await play.click();
+  await page.mouse.move(250, 250);
+  await expect(carousel.locator("[aria-live]")).toHaveAttribute("aria-live", "off");
+  await page.clock.runFor(3100);
+  await expect(active).toHaveAttribute("data-study", "ocean");
+  const next = carousel.getByRole("button", { name: en.Slideshow.next });
+  await next.press("ArrowRight");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-color", "rgb(246, 241, 231)");
+  await expect(next).toHaveCSS("outline-style", "solid");
+  await expect(active).toHaveAttribute("data-study", "gallery");
+  await expect(play).toBeEnabled();
+  await carousel.getByRole("button", { name: en.Slideshow.previous }).click();
+  await expect(active).toHaveAttribute("data-study", "ocean");
+  await carousel.getByRole("button", { name: /5.*Timeless Traditions/ }).click();
+  await expect(active).toHaveAttribute("data-study", "traditions");
+  await page.clock.runFor(6000);
+  await expect(active).toHaveAttribute("data-study", "traditions");
+});
+
+test("localized reduced-motion hero keeps the last decoded image when a study fails", async ({ page, context, baseURL }, info) => {
+  const locale = info.project.name === "mobile-375" ? "si" : "ta";
+  const t = locale === "si" ? si : ta;
+  await context.addCookies([{ name: "ceylon-locale", value: locale, url: baseURL! }]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/_next/image?*pearl-indian-ocean*", (route) => route.abort());
+  await page.goto("/");
+  const carousel = page.getByRole("group", { name: t.BrandFoundation.studies });
+  const active = page.locator("#home img[data-current=true]");
+  await expect(active).toHaveCSS("object-position", info.project.name === "mobile-375" ? "74% 42%" : "62% 45%");
+  const next = carousel.getByRole("button", { name: t.Slideshow.next });
+  await next.press("ArrowRight");
+  await expect(carousel.getByText(t.Slideshow.unavailable, { exact: false })).toBeVisible();
+  await expect(carousel.getByText(t.BrandFoundation.studyCredit, { exact: false })).toBeVisible();
+  await expect(active).toHaveAttribute("data-study", "ancient");
+  await next.press("ArrowRight");
+  await expect(active).toHaveAttribute("data-study", "gallery");
+  await expect(carousel.locator("[aria-live]")).toHaveAttribute("aria-live", "polite");
+  await expect(carousel.getByText(t.BrandFoundation.scenes.gallery.title, { exact: true })).toBeVisible();
+});
+
+test("one mobile swipe advances the study and pauses playback", async ({ page, context }, info) => {
+  test.skip(info.project.name !== "mobile-375", "Run the touch gesture on the phone");
+  await page.goto("/");
+  const hero = page.locator("#home");
+  const frame = (await hero.boundingBox())!;
   const cdp = await context.newCDPSession(page);
-  const point = (position: number) => [{ x: Math.round(frame.x + frame.width * position), y: Math.round(frame.y + frame.height / 2) }];
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0.82) });
-  for (const position of [0.72, 0.60, 0.48, 0.34, 0.20]) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(position) });
+  const point = (x: number) => [{ x: Math.round(frame.x + frame.width * x), y: frame.y + 140 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0.75) });
+  for (const x of [0.64, 0.53, 0.41, 0.29, 0.2]) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(x) });
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  const second = carousel.getByRole("button", { name: en.Slideshow.show.replace("{index}", "2").replace("{title}", en.Visuals.heroPhotos.artisan.title) });
-  await expect(second).toHaveAttribute("aria-current", "true");
-  await expect(carousel.getByRole("button", { name: en.Slideshow.play })).toBeVisible();
-  await page.clock.runFor(8000);
-  await expect(second).toHaveAttribute("aria-current", "true");
+  await expect(hero.locator("img[data-current=true]")).toHaveAttribute("data-study", "ocean");
+  await expect(hero.getByRole("button", { name: en.Slideshow.play })).toBeVisible();
 });
 
-test("autoplay holds the decoded lead while its successor is still loading", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "One context is sufficient to delay the successor");
-  const start = new Date("2026-12-07T09:00:00Z");
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+test("production autoplay keeps the lead while the successor is loading", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-1440", "One context is sufficient for the slow-image case");
   let release!: () => void;
-  const hold = new Promise<void>((resolve) => { release = resolve; });
-  let requested = false;
-  await page.route("**/_next/image?*hero-artisan*", async (route) => {
-    requested = true;
-    await hold;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/_next/image?*pearl-indian-ocean*", async (route) => {
+    await held;
     await route.continue();
   });
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
   try {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const hero = page.locator("#home");
-    const lead = hero.getByRole("img", { name: en.Visuals.heroPhotos.craftsmanship.alt });
-    await expect.poll(() => requested).toBe(true);
-    await page.clock.runFor(4500);
-    await expect(lead).toBeVisible();
+    const lead = page.locator("#home img[data-current=true]");
+    const successor = page.locator('#home img[data-study="ocean"]');
+    await expect(successor).toBeAttached();
+    await expect(page.locator("#home img")).toHaveCount(2);
+    await page.clock.runFor(3000);
+    await expect(lead).toHaveAttribute("data-study", "ancient");
     release();
-    const incoming = hero.locator("img").filter({ visible: true }).last();
-    await incoming.evaluate((image: HTMLImageElement) => image.decode());
-    await page.clock.runFor(200);
-    await expect(hero.getByRole("img", { name: en.Visuals.heroPhotos.artisan.alt })).toBeVisible();
+    await expect(lead).toHaveAttribute("data-study", "ocean");
   } finally {
     release();
-    await page.unrouteAll({ behavior: "wait" });
   }
 });
 
@@ -216,7 +168,7 @@ test("late font responses preserve first-paint hero and desktop navigation geome
     let release!: () => void;
     const holdFonts = new Promise<void>((resolve) => { release = resolve; });
     await page.route("**/*.woff2", async (route) => { await holdFonts; await route.continue(); });
-    const geometry = () => page.evaluate(() => Array.from(document.querySelectorAll("header a, #home h1, #home figure"), (element) => {
+    const geometry = () => page.evaluate(() => Array.from(document.querySelectorAll("header a, #home h1, #home"), (element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };
     }));

@@ -6,7 +6,7 @@ The repository includes a responsive public landing page, reusable UI, an authen
 
 ## Local setup
 
-Use Windows PowerShell with Node.js 22.18.0, npm 10.9.3, and Python 3.10.6. Run the blocks below in separate terminals, each starting from the repository root.
+Use Windows PowerShell with Node.js 22.18.0, npm 10.9.3, and CPython 3.14.11 x64. Run the blocks below in separate terminals, each starting from the repository root.
 
 **Frontend**
 
@@ -22,12 +22,13 @@ Open `http://localhost:3000`. The development showcase is at `/design-system`, a
 
 ```powershell
 Set-Location backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+$python314 = Join-Path $env:LOCALAPPDATA 'Programs/Python/Python314/python.exe'
+& $python314 -m venv .venv314
+.\.venv314\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv314\Scripts\python.exe -m scripts.run_local_api
 ```
 
-Reuse the existing virtual environment if it is already set up. Swagger UI is at `http://127.0.0.1:8000/docs`.
+Reuse `.venv314` after initial setup. Swagger UI is at `http://127.0.0.1:8000/docs`. [Backend setup](backend/README.md)
 
 Supabase configuration is optional for the landing page, health endpoint and offline tests. Use the [local development stack runbook](docs/deployment/local-supabase-development.md) for approved local integration. See the [testing strategy](docs/architecture/testing-strategy.md), [CI guide](docs/deployment/ci-workflow.md), and [contributor instructions](AGENTS.md).
 
@@ -49,8 +50,8 @@ From the repository root, run the following in separate PowerShell terminals. Us
 
 ```powershell
 Set-Location backend
-.\.venv\Scripts\python.exe -m scripts.smoke_local_supabase_auth --check --cli-key
-.\.venv\Scripts\python.exe -m scripts.run_local_api
+.\.venv314\Scripts\python.exe -m scripts.smoke_local_supabase_auth --check --cli-key
+.\.venv314\Scripts\python.exe -m scripts.run_local_api
 ```
 
 ```powershell

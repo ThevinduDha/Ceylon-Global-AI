@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -9,7 +10,9 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { cn } from "@/lib/utils";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
 import { WorkspaceMobileNavigation } from "./workspace-mobile-navigation";
-import { WorkspaceNavigation, usesAtelier, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
+import { WorkspaceNavigation, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
+import "@/features/products/product-atelier.css";
+import "./workspace.css";
 
 type WorkspaceShellProps = {
   active: WorkspacePage;
@@ -21,45 +24,33 @@ type WorkspaceShellProps = {
   children: ReactNode;
 };
 
-function WorkspaceSidebarContent({ active, links, workspaceName }: Pick<WorkspaceShellProps, "active" | "links" | "workspaceName">) {
-  const t = useTranslations("Workspace");
-  const atelier = usesAtelier(active);
+function WorkspaceSidebarContent({ active, links, workspaceName, preview }: Omit<WorkspaceShellProps, "children">) {
   return (
-    <div className={atelier ? "space-y-6" : "space-y-5"}>
-      <div className={atelier ? "border-b px-2.5 pb-5" : "border-b px-2.5 pb-4"}>
-        <BrandLogo editorial={atelier} />
-        {!atelier && <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere">
-          {workspaceName ?? t("workspace")}
+    <div className="space-y-5">
+      <div className="border-b px-3 pb-5">
+        <BrandLogo editorial />
+        {workspaceName && <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere" dir="auto">
+          {workspaceName}
         </p>}
       </div>
-      <WorkspaceNavigation active={active} links={links} />
+      <WorkspaceNavigation active={active} links={links} preview={preview} />
     </div>
   );
 }
 
-function WorkspaceHeader({ active, links, workspaceName, accountName, accountAction, preview }: Omit<WorkspaceShellProps, "children">) {
+export function WorkspaceToolbar({ children, accountName, accountHref, accountAction }: {
+  children: ReactNode; accountName?: string; accountHref?: string; accountAction?: ReactNode;
+}) {
   const t = useTranslations("Workspace");
-  const atelier = usesAtelier(active);
   return (
-    <header className={cn("flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8",
-      atelier && "min-h-14 bg-background py-1.5 xl:px-10")}>
-      <div className={cn("flex min-w-0 flex-1 items-center gap-2", atelier && "min-w-[min(100%,9rem)]")}>
-        <WorkspaceMobileNavigation title={t("navigation")} atelier={atelier}>
-          <WorkspaceSidebarContent active={active} links={links} workspaceName={workspaceName} />
-        </WorkspaceMobileNavigation>
-        <p className={cn("min-w-0 text-sm font-semibold wrap-anywhere", atelier && "font-medium")}>
-          <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")} <span aria-hidden="true">/</span>{" "}</span>
-          {t(active)}
-        </p>
-      </div>
+    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">{children}</div>
       <div className="ms-auto flex max-w-full flex-wrap items-center gap-0.5 sm:gap-1">
         <LanguageSwitcher />
         <ThemeSwitcher compact />
-        {accountName && (
-          <WorkspaceAccountMenu name={accountName} label={t("accountMenu")} accountLabel={t("account")} accountHref={links.account} action={accountAction} />
-        )}
+        {accountName && <WorkspaceAccountMenu name={accountName} label={t("accountMenu")} accountLabel={t("account")}
+          accountHref={accountHref} action={accountAction} />}
       </div>
-      {preview && <p className="w-full px-2 text-xs font-medium text-muted-foreground lg:hidden">{t("previewLabel")}</p>}
     </header>
   );
 }
@@ -67,22 +58,30 @@ function WorkspaceHeader({ active, links, workspaceName, accountName, accountAct
 export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const a11y = useTranslations("Accessibility");
   const t = useTranslations("Workspace");
-  const atelier = usesAtelier(props.active);
+  const { active, links, preview, accountName, accountAction } = props;
   return (
-    <div className={cn("min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15rem,21vw,18rem)_minmax(0,1fr)]",
-      atelier && "product-atelier lg:grid-cols-[14.5rem_minmax(0,1fr)]")}>
+    <div className="application-workspace min-h-dvh bg-background lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>
-      <aside id="workspace-sidebar" className={cn("sticky top-0 hidden max-h-dvh flex-col overflow-y-auto overscroll-contain border-e bg-card px-3 py-5 lg:flex",
-        atelier && "atelier-chrome py-6")}>
-        <WorkspaceSidebarContent active={props.active} links={props.links} workspaceName={props.workspaceName} />
-        {props.preview && <p className="mt-5 border-t px-2.5 pt-4 text-xs font-medium text-muted-foreground">{t("previewLabel")}</p>}
+      <aside id="workspace-sidebar" className="workspace-rail sticky top-0 hidden max-h-dvh flex-col overflow-y-auto overscroll-contain border-e px-3 py-5 lg:flex">
+        <WorkspaceSidebarContent {...props} />
+        {preview && <p className="mt-5 border-t px-3 pt-4 text-xs text-muted-foreground">{t("previewLabel")}</p>}
       </aside>
       <div className="min-w-0">
-        <WorkspaceHeader {...props} />
-        <PageShell id="workspace-content" tabIndex={-1} className={cn("py-6 wrap-anywhere sm:py-9 lg:py-10", atelier && "sm:py-8 lg:py-9")}
-          containerClassName={atelier ? "max-w-[95rem] space-y-6 md:space-y-8" : "space-y-7 md:space-y-9"}>
+        <WorkspaceToolbar accountName={accountName} accountHref={links.account} accountAction={accountAction}>
+          <WorkspaceMobileNavigation title={t("navigation")}>
+            <WorkspaceSidebarContent {...props} />
+          </WorkspaceMobileNavigation>
+          <p className="flex min-w-0 items-center gap-2 text-sm/relaxed font-semibold wrap-anywhere">
+            <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")}</span>
+            <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+            <span className="min-w-0">{t(active)}</span>
+          </p>
+        </WorkspaceToolbar>
+        {preview && <p className="px-4 pt-2 text-xs text-muted-foreground lg:hidden">{t("previewLabel")}</p>}
+        <PageShell id="workspace-content" tabIndex={-1} className="py-5 wrap-anywhere sm:py-7 lg:py-8"
+          containerClassName="max-w-[92rem] space-y-5 md:space-y-7">
           {children}
         </PageShell>
       </div>
@@ -90,6 +89,7 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   );
 }
 
-export function WorkspacePageHeading({ className, ...props }: ComponentProps<typeof PageHeader>) {
-  return <PageHeader className={cn("md:flex-wrap", className)} titleClassName="text-2xl/tight wrap-anywhere md:text-3xl/tight" {...props} />;
+export function WorkspacePageHeading({ className, titleClassName, ...props }: ComponentProps<typeof PageHeader>) {
+  return <PageHeader className={cn("workspace-heading md:flex-wrap", className)}
+    titleClassName={cn("workspace-title", titleClassName)} {...props} />;
 }

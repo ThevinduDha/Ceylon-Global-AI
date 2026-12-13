@@ -18,7 +18,7 @@ export async function PortfolioPreview({ preview, publication }: { preview: Prev
   const issueCounts = new Map<(typeof issues)[number]["code"], number>();
   for (const issue of issues) issueCounts.set(issue.code, (issueCounts.get(issue.code) ?? 0) + 1);
   return <div className="mx-auto max-w-6xl space-y-7">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+    <div className="workspace-heading flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm font-semibold">{t("privatePreview")}</p>
       <Link href="/portfolio" prefetch={false} className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>{t("back")}</Link>
     </div>

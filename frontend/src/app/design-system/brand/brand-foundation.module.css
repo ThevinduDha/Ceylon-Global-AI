@@ -1,0 +1,79 @@
+.frame {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+}
+
+.heroHeader {
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.headerGrid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  min-height: 5rem;
+}
+
+.heroNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 clamp(1rem, 2.25vw, 2.5rem);
+}
+
+.heroNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: inherit;
+  text-underline-offset: 0.3em;
+}
+
+.heroNav a:hover { text-decoration: underline; }
+
+.heroPreferences {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.preview :is(h1, h2, h3):lang(si) { font-family: "Noto Sans Sinhala Variable", var(--type-sans); }
+.preview :is(h1, h2, h3):lang(ta) { font-family: "Noto Sans Tamil Variable", var(--type-sans); }
+.preview :is(h2, h3):is(:lang(si), :lang(ta)) { line-height: 1.45; }
+
+.markSurface {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+  background: var(--palette-ivory);
+  color: var(--palette-navy);
+  --mark-ink: var(--palette-navy);
+  --mark-tile: var(--palette-navy);
+  --mark-tile-ink: var(--palette-ivory);
+}
+
+.markSurface[data-mark-tone="dark"] {
+  background: var(--palette-navy);
+  color: var(--palette-ivory);
+  --mark-ink: var(--palette-gold);
+  --mark-tile: var(--palette-ivory);
+  --mark-tile-ink: var(--palette-navy);
+}
+
+.markLockup { display: flex; align-items: center; gap: 0.75rem; overflow-wrap: anywhere; }
+.lockupEmblem { color: var(--mark-ink); }
+.lockupName { display: block; font: 1.875rem/1 Georgia, serif; letter-spacing: -0.035em; }
+.lockupDescriptor { display: block; margin-top: 0.25rem; font-size: 0.625rem; font-weight: 650; letter-spacing: 0.17em; text-transform: uppercase; }
+.markTile { display: grid; place-items: center; background: var(--mark-tile); color: var(--mark-tile-ink); }
+
+@media (width < 64rem) {
+  .headerGrid { grid-template-columns: minmax(0, 1fr) auto; gap: 0; padding-top: 0.35rem; }
+  .heroNav { grid-row: 2; grid-column: 1 / -1; border-top: 1px solid var(--border); }
+  .heroPreferences { grid-row: 1; grid-column: 2; }
+}

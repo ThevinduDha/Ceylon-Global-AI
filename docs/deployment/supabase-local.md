@@ -18,7 +18,7 @@ From the repository root in PowerShell, after configuring the backend environmen
 
 ```powershell
 Set-Location backend
-.\.venv\Scripts\python.exe -m scripts.check_supabase
+.\.venv314\Scripts\python.exe -m scripts.check_supabase
 ```
 
 The command reports three outcomes.
@@ -28,7 +28,7 @@ The command reports three outcomes.
 3. **Database query** is skipped by default. Auth settings do not prove Data API or database access. After an approved anonymous-readable test relation with a non-sensitive column exists, run the following from `backend/`, substituting its identifiers:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.check_supabase --table approved_table --column approved_column
+.\.venv314\Scripts\python.exe -m scripts.check_supabase --table approved_table --column approved_column
 ```
 
 The optional probe sends a read-only HEAD SELECT through the Data API with a one-row limit and prints no row data. A successful query can match zero rows and does not verify authenticated access or user-specific RLS behavior. A missing relation or a rejected query leaves database verification pending. The CLI prints stage results and HTTP statuses without displaying credentials or response bodies.

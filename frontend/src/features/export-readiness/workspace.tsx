@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { productJourney } from "@/features/workspace/product-journey";
 import type { ConsultantProduct } from "@/features/export-consultant/product-context";
 import { searchConsultantProducts } from "@/features/export-consultant/server/product-actions";
 import type { ReadinessError } from "./contract";
@@ -23,8 +24,9 @@ function Issue({ code }: { code: ReadinessError }) {
   </div>;
 }
 
-export function ReadinessWorkspace({ initialProduct, initialProducts, initialCursor, initialError }: {
+export function ReadinessWorkspace({ initialProduct, initialProducts, initialCursor, initialError, suggestedTarget, consultantLabel }: {
   initialProduct?: ConsultantProduct; initialProducts: ConsultantProduct[]; initialCursor: string | null; initialError?: ReadinessError;
+  suggestedTarget: string; consultantLabel: string;
 }) {
   const t = useTranslations("ExportReadiness");
   const { country } = useReadinessFormat();
@@ -40,8 +42,10 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   const readiness = useReadiness(product?.id);
   const { context, result } = readiness;
   const checked = context.kind === "ready" || context.kind === "review" ? context.data : undefined;
+  const journey = product && context.kind === "ready" ? productJourney(product.id, readiness.target) : undefined;
   const eligible = checked?.readiness_scope === "pilot";
   const marketScope = checked?.market_options.find((row) => row.jurisdiction === readiness.target)?.advertised_scope;
+  const suggested = product?.id === initialProduct?.id && checked?.market_options.some((row) => row.jurisdiction === suggestedTarget);
   const assessable = context.kind === "ready" && eligible && result.kind !== "pending";
   const options = product && !products.some((row) => row.id === product.id) ? [product, ...products] : products;
 
@@ -82,17 +86,17 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   }
 
   return <>
-    <header className="flex max-w-3xl items-start gap-3 border-b pb-5 sm:gap-4">
+    <header className="workspace-heading flex items-start gap-3 sm:gap-4">
       <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-md border border-accent/50 bg-muted text-primary">
         <ClipboardCheck className="size-5" aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <h1 className="atelier-display text-3xl leading-tight sm:text-4xl">{t("title")}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{t("intro")}</p>
+        <h1 className="workspace-title">{t("title")}</h1>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{t("intro")}</p>
       </div>
     </header>
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] xl:gap-8">
-      <section className="min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-labelledby="readiness-context">
+      <section className="workspace-panel space-y-4 p-4 sm:p-5" aria-labelledby="readiness-context">
         <h2 id="readiness-context" className="atelier-display text-xl">{t("context")}</h2>
         {entryError && <Issue code={entryError} />}
         <form className="space-y-4" onSubmit={start}>
@@ -104,12 +108,17 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
           </label>
           {options.length === 0 && !searching && !entryError && !searchError && <p role="status" className="text-sm text-muted-foreground">{t(applied ? "noMatches" : "noProducts")}</p>}
           <label className="grid gap-1.5 text-sm font-semibold">{t("destination")}
-            <select value={readiness.target} className={field} disabled={!eligible || context.kind !== "ready"}
+            <select id="readiness-destination" value={readiness.target} className={field} disabled={!eligible || context.kind !== "ready"}
               aria-describedby="readiness-market-scope" onChange={(event) => readiness.selectTarget(event.target.value)}>
               <option value="">{t("noDestination")}</option>
               {checked?.market_options.map((option) => <option key={option.jurisdiction} value={option.jurisdiction}>{country(option.jurisdiction)}</option>)}
             </select>
           </label>
+          {suggested && !readiness.target && eligible && context.kind === "ready" && <Button type="button" variant="outline"
+            className="h-auto min-h-11 whitespace-normal" onClick={() => {
+              readiness.selectTarget(suggestedTarget);
+              document.getElementById("readiness-destination")?.focus();
+            }}>{t("useDestination", { destination: country(suggestedTarget) })}</Button>}
           <div id="readiness-market-scope" className="-mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
             {marketScope && <p className="font-semibold">{t(`scope.${marketScope}`)}</p>}
             <p>{t("selectionLimit")}</p>
@@ -133,6 +142,11 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
             {result.kind === "pending" && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={readiness.cancel}>{t("cancel")}</Button>}
           </div>
         </form>
+        {journey && <nav aria-label={t("productNavigation")} className="flex flex-wrap gap-x-4 border-t pt-2">
+          <Link href={journey.detail} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{t("reviewProduct")}</Link>
+          <Link href={journey.consultant} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{consultantLabel}</Link>
+          <Link href={journey.dashboard} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{t("returnDashboard")}</Link>
+        </nav>}
         <details className="group border-t pt-1">
           <summary className={disclosure}>{t("searchCatalogue")}<Search className="size-4 shrink-0" aria-hidden="true" /></summary>
           <form role="search" aria-label={t("searchCatalogue")} className="mt-2 space-y-2"
@@ -152,7 +166,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
       </section>
       <div className="min-w-0">
         {result.kind === "ready" ? <><p className="sr-only" role="status">{t("ready")}</p><ReadinessResults assessment={result.data} /></>
-          : <section className="space-y-3 border-y py-5" aria-labelledby="readiness-result-state">
+          : <section className="workspace-panel space-y-3 p-4 sm:p-5" aria-labelledby="readiness-result-state">
             <h2 id="readiness-result-state" className="atelier-display text-xl">{t("summary")}</h2>
             {result.kind === "error" ? <Issue code={result.code} /> : <p role="status" className="max-w-prose text-sm leading-relaxed text-muted-foreground">
               {t(result.kind === "pending" ? "assessing" : result.kind === "cancelled" ? "cancelled" : "awaiting")}

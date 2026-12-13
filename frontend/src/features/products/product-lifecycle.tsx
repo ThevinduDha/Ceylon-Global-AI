@@ -12,7 +12,7 @@ import type { ProductDetail } from "./product-contract";
 import { ProductConfirm } from "./product-confirm";
 import { productLifecycleActions, type MutationError } from "./product-edit-contract";
 
-export function ProductLifecycle({ product }: { product: ProductDetail }) {
+export function ProductLifecycle({ product, editorHref = `/products/${product.id}/edit` }: { product: ProductDetail; editorHref?: string }) {
   const t = useTranslations("ProductEditor");
   const router = useRouter();
   const lock = useRef(false);
@@ -59,7 +59,7 @@ export function ProductLifecycle({ product }: { product: ProductDetail }) {
   return <div className="space-y-2">
     <div className="flex flex-wrap items-center gap-2" aria-busy={busy}>
       {current.status !== "archived" && !needsRefresh && !busy &&
-        <Link href={"/products/" + current.id + "/edit"} className={buttonVariants({ className: actionClass })}>
+        <Link href={editorHref} prefetch={false} className={buttonVariants({ className: actionClass })}>
           <Pencil aria-hidden="true" />{t("edit")}
         </Link>}
       {!needsRefresh && productLifecycleActions(current.status).map((status) =>

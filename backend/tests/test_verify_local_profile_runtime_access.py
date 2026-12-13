@@ -131,3 +131,34 @@ def test_unexpected_error_is_sanitized_before_password_prompt(monkeypatch, capsy
     assert runtime.main() == 1
     hidden.assert_not_called()
     assert "private test detail" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cleanup_fails", [False, True])
+def test_main_reports_final_cleanup_outcome(monkeypatch, capsys, cleanup_fails):
+    monkeypatch.setattr(runtime.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(runtime.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda _: "RUNTIME")
+    for name in (
+        "verify_ports",
+        "verify_empty_baseline",
+        "verify_catalog",
+        "check_apis",
+    ):
+        monkeypatch.setattr(runtime, name, Mock())
+    monkeypatch.setattr(runtime, "read_cli_key", lambda: "fixture-key")
+    monkeypatch.setattr(runtime, "read_hidden", lambda _: "fixture-password")
+    monkeypatch.setattr(runtime, "verify_database", AsyncMock())
+    monkeypatch.setattr(runtime, "verify_api", Mock())
+    final_cleanup = RuntimeError("private cleanup detail") if cleanup_fails else 0
+    cleanup = Mock(side_effect=[1, 1, final_cleanup])
+    monkeypatch.setattr(runtime, "cleanup", cleanup)
+    original_logging = runtime.logging.root.manager.disable
+
+    assert runtime.main() == int(cleanup_fails)
+
+    assert cleanup.call_count == 3
+    assert runtime.logging.root.manager.disable == original_logging
+    output = capsys.readouterr().out
+    assert "private cleanup detail" not in output
+    assert ("Final cleanup verified" in output) is (not cleanup_fails)
+    assert ("Fixture cleanup could not be verified" in output) is cleanup_fails

@@ -15,10 +15,11 @@ vi.mock("@/features/export-readiness/client", async (importOriginal) => ({
 vi.mock("@/features/export-consultant/server/product-actions", () => ({ searchConsultantProducts: search }));
 const t = en.ExportReadiness;
 
-function workspace(locale: "en" | "si" | "ta" = "en", initial = false) {
+function workspace(locale: "en" | "si" | "ta" = "en", initial = false, suggestedTarget = "") {
   const messages = { en, si, ta }[locale];
   return render(<NextIntlClientProvider locale={locale} messages={{ ExportReadiness: messages.ExportReadiness }}>
-    <ReadinessWorkspace initialProducts={[product, alternate]} initialCursor={null} initialProduct={initial ? product : undefined} />
+    <ReadinessWorkspace initialProducts={[product, alternate]} initialCursor={null} initialProduct={initial ? product : undefined}
+      consultantLabel={messages.ExportConsultant.productEntry} suggestedTarget={suggestedTarget} />
   </NextIntlClientProvider>);
 }
 const selectProduct = (id: string = product.id) => fireEvent.change(screen.getByLabelText(t.product), { target: { value: id } });
@@ -27,6 +28,17 @@ const selectMarket = (id = "EU") => fireEvent.change(screen.getByLabelText(t.des
 afterEach(() => vi.resetAllMocks());
 
 describe("readiness workspace", () => {
+  it("offers a destination only once the current product availability permits the hint", async () => {
+    load.mockResolvedValue(availability());
+    workspace("en", true, "EU");
+    const useHint = await screen.findByRole("button", { name: "Use suggested destination: European Union" });
+    expect(screen.getByLabelText(t.destination)).toHaveValue("");
+    fireEvent.click(useHint);
+    expect(screen.getByLabelText(t.destination)).toHaveValue("EU");
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: en.ExportConsultant.productEntry })).toHaveAttribute("href", `/export-consultant?productId=${product.id}&destination=EU`);
+  });
+
   it("loads availability before assessment, submits authoritative revisions, and renders score and coverage separately", async () => {
     load.mockResolvedValue(availability());
     submit.mockResolvedValue(assessment());

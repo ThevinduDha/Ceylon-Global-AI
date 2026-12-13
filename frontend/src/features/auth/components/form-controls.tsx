@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useValidationMessage } from "./validation-message";
 import { NEW_PASSWORD_MIN_LENGTH } from "@/features/auth/schemas/auth-schemas";
 
-const fieldStyle = "motion-control bg-card px-3 dark:bg-card md:text-base";
+const fieldStyle = "motion-control px-3 md:text-base";
 
 type TextFieldProps = {
   label: string;
@@ -55,7 +55,7 @@ export function TextField({
         {...registration}
       />
       {error && (
-        <p id={errorId} className="text-sm text-destructive">
+        <p id={errorId} className="text-sm/relaxed wrap-anywhere text-destructive">
           {validation(error.message)}
         </p>
       )}
@@ -132,7 +132,7 @@ export function PasswordField({
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-destructive">
+        <p id={errorId} className="text-sm/relaxed wrap-anywhere text-destructive">
           {validation(error.message)}
         </p>
       )}

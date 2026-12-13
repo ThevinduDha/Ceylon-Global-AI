@@ -4,6 +4,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 
 import { MarketWorkspace } from "@/features/market-intelligence/workspace";
+import { marketDestination } from "@/features/market-intelligence/contract";
 import { ProductReturnLink } from "@/features/products/product-detail";
 import { normalizeProductQuery } from "@/features/products/product-contract";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
@@ -17,7 +18,7 @@ export async function generateMetadata() {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-export default async function MarketPage({ params }: { params: Promise<{ productId: string }> }) {
+export default async function MarketPage({ params, searchParams }: PageProps<"/products/[productId]/market-intelligence">) {
   const access = await loadProductAccess();
   if (access.kind === "redirect") redirect(access.to);
   const { productId } = await params;
@@ -29,10 +30,13 @@ export default async function MarketPage({ params }: { params: Promise<{ product
   if (access.kind === "ready" && product && product.kind === "ready" && product.data.status !== "archived") {
     const catalogue = await loadProducts(access.token, normalizeProductQuery({}));
     if (catalogue.kind === "redirect") redirect(catalogue.to);
-    const { MarketIntelligence, Products } = await getMessages();
+    const { MarketIntelligence, Products, ExportConsultant, ExportReadiness } = await getMessages();
+    const { destination: hint, view } = await searchParams;
+    const destination = marketDestination(hint);
     return <ProductWorkspace name={access.name} active="markets">
       <NextIntlClientProvider messages={{ MarketIntelligence, Products }}>
-        <MarketWorkspace key={product.data.id} initialProduct={product.data}
+        <MarketWorkspace key={product.data.id} initialProduct={product.data} initialDestination={destination} consultantLabel={ExportConsultant.productEntry}
+          initialView={view === "pricing" ? "pricing" : "overview"} readinessLabel={ExportReadiness.title}
           catalogue={catalogue.kind === "ready" ? catalogue.data.items : []} />
       </NextIntlClientProvider>
     </ProductWorkspace>;

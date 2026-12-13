@@ -9,9 +9,9 @@ export async function CraftsmanshipSection() {
   const t = await getTranslations("Landing");
 
   return (
-    <section aria-labelledby="craftsmanship-heading" className="border-b bg-card py-12 sm:py-16 lg:py-24">
-      <Container className="max-w-[90rem]">
-        <EditorialSplit mediaSide="start" media={
+    <section aria-labelledby="craftsmanship-heading" className="border-b bg-card py-14 sm:py-20 lg:py-24">
+      <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
+        <EditorialSplit media={
           <div className="motion-reveal">
             <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-start gap-2 sm:gap-4">
               <div className="mt-6 border-t border-accent pt-2 sm:mt-12 sm:pt-3">
@@ -25,7 +25,7 @@ export async function CraftsmanshipSection() {
           </div>
         }>
           <p className="text-sm font-semibold text-primary">{t("craftsmanship.eyebrow")}</p>
-          <h2 id="craftsmanship-heading" className="text-3xl/tight font-semibold tracking-tight sm:text-4xl/tight">{t("craftsmanship.title")}</h2>
+          <h2 id="craftsmanship-heading" className="type-page">{t("craftsmanship.title")}</h2>
           <p className="text-base/relaxed text-muted-foreground">{t("craftsmanship.description")}</p>
           <p className="border-s-2 border-accent ps-4 text-base/relaxed">{t("craftsmanship.agency")}</p>
         </EditorialSplit>

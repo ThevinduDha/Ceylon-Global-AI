@@ -103,9 +103,30 @@ class MarketResult(MarketScopeResult):
     modalities: Modalities
 
 
+TradeIndicator = Literal["BM.GSR.MRCH.CD", "BX.GSR.MRCH.CD", "NE.TRD.GNFS.ZS"]
+
+
+class TradeObservation(StrictModel):
+    indicator_code: TradeIndicator
+    economy_code: Market
+    reporting_year: Annotated[int, Field(ge=2021, le=2025)]
+    unit: Literal["current_usd", "percent_of_gdp"]
+    observed_value: str | None
+    observation_status: Literal["observed", "missing"]
+    retrieved_at: datetime
+    source_revision: str
+    attribution: str
+
+
+class TradeContext(StrictModel):
+    kind: Literal["aggregate_trade"] = "aggregate_trade"
+    observations: Annotated[list[TradeObservation], Field(max_length=15)]
+
+
 class Availability(MarketResult):
     asking_price_cohort: Modality
     price_groups: list[OfferGroup]
+    trade_context: TradeContext | None = None
 
 
 MatchField = Literal["production_technique", "pattern", "colours", "materials"]

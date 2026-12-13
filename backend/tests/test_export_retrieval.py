@@ -342,13 +342,46 @@ def test_rank_lexical_exact_references_and_candidate_limit(rows):
     parents = [
         retrieval.Parent(**(rows[0] | {"chunk_id": UUID(int=i)})) for i in range(20)
     ]
-    other = retrieval.Parent(**rows[1])
-    ranked = rank_lexical([*parents, other], "02011R1007-20180215 Article 1")
-    assert len(ranked) == CHANNEL_LIMIT
-    assert [hit.identity for hit in ranked] == [
-        p.identity for p in parents[:CHANNEL_LIMIT]
+    others = [
+        retrieval.Parent(
+            **(rows[1] | {"chunk_id": UUID(int=100 + i), "section": f"Article {i}"})
+        )
+        for i in range(1, 20)
     ]
+    parent_index = {parent.identity: parent for parent in (*parents, *others)}
+    ranked = rank_lexical([*parents, *others], "02011R1007-20180215 Article 1")
+    assert len(ranked) == CHANNEL_LIMIT
+    assert ranked[0].identity == parents[0].identity
+    assert (
+        len({parent_index[hit.identity].judgment_key for hit in ranked})
+        == CHANNEL_LIMIT
+    )
     assert rank_lexical(parents, "අනුරූප") == []
+
+
+@pytest.mark.parametrize("reference", ["වගන්තිය ෧", "பிரிவு ௧", "Article １"])
+def test_exact_reference_stays_bound_to_its_edition(rows, reference):
+    correct = retrieval.Parent(**rows[0])
+    wrong = retrieval.Parent(
+        **(rows[1] | {"text_content": "rare repeated question term"})
+    )
+    ranked = rank_lexical(
+        [wrong, correct], f"02011R1007-20180215 {reference} rare repeated question term"
+    )
+    assert ranked[0].identity == correct.identity
+    unpinned = rank_lexical(
+        [wrong, correct], f"02011R1007-20180216 {reference} rare repeated question term"
+    )
+    assert unpinned[0].identity == wrong.identity
+
+
+def test_lexical_joiner_folding_preserves_semantic_input_and_original():
+    raw = "  රෙදි ලේ‍බලය  "
+    plan = plan_query(ExportQuery(question=raw))
+    assert plan.original == raw
+    assert plan.normalized == raw.strip()
+    assert plan.aliases == ("textile labelling",)
+    assert plan.lexical == f"{raw.strip()} textile labelling"
 
 
 def test_degradation_timeout_cancellation_and_errors(rows, monkeypatch):

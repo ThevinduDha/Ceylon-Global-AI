@@ -639,6 +639,7 @@ def main() -> int:
     run_id = uuid4()
     active: list[Row] = []
     started = False
+    exit_code = 0
     try:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             print("Use an interactive terminal.")
@@ -689,10 +690,10 @@ def main() -> int:
         active.clear()
     except SmokeTestError as exc:
         print(exc)
-        return 1
+        exit_code = 1
     except (Exception, KeyboardInterrupt):  # noqa: BLE001 - Never print driver or provider diagnostics.
         print("Local runtime verification stopped. No raw diagnostics were retained.")
-        return 1
+        exit_code = 1
     finally:
         logging.disable(previous_logging)
         if started:
@@ -707,8 +708,8 @@ def main() -> int:
                 print(
                     "Fixture cleanup could not be verified. Stop for Developer A review."
                 )
-                return 1
-    return 0
+                exit_code = 1
+    return exit_code
 
 
 if __name__ == "__main__":

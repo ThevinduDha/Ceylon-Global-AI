@@ -6,8 +6,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { accountDestination } from "@/features/auth/account-destination";
 import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AccountLogoutItem } from "@/features/auth/components/live-auth";
-import { loadAccount } from "@/features/auth/server/account";
+import { accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { BusinessOverview } from "@/features/dashboard/business-overview";
+import { loadPortfolio } from "@/features/portfolio/server/portfolio-api";
+import { normalizeProductQuery, productIdSchema, type ProductSearchParams } from "@/features/products/product-contract";
+import { loadProduct, loadProducts } from "@/features/products/server/product-read";
 import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspacePageHeading, WorkspaceShell } from "@/features/workspace/workspace-shell";
 
@@ -18,19 +21,35 @@ export async function generateMetadata() {
   return { title: t("overview"), robots: { index: false, follow: false } };
 }
 
-export default async function DashboardPage() {
-  const snapshot = await loadAccount();
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<ProductSearchParams> }) {
+  const session = await accountSession();
+  const snapshot = session.status === 200 ? await accountSnapshot(session.token, session.id) : session;
   if (snapshot.status === 401 || snapshot.status === 403) redirect("/login");
-  if (snapshot.status === 200) {
+  if (session.status === 200 && snapshot.status === 200) {
     const { account } = snapshot;
     const destination = accountDestination(account);
     if (destination !== "/dashboard") redirect(destination);
     if (account.profile && account.business) {
+      const { productId, destination: target } = await searchParams;
+      const requested = productIdSchema.safeParse(productId).data;
+      const [catalogue, portfolio, detail] = await Promise.all([
+        loadProducts(session.token, normalizeProductQuery({})),
+        loadPortfolio(session.token),
+        requested ? loadProduct(session.token, requested) : undefined,
+      ]);
+      if (catalogue.kind === "redirect") redirect(catalogue.to);
+      if (portfolio.kind === "redirect") redirect(portfolio.to);
+      if (detail?.kind === "redirect") redirect(detail.to);
+      const selected = detail?.kind === "ready" && detail.data.status !== "archived" ? detail.data : undefined;
       const name = account.profile.full_name;
       return (
         <AuthIntl>
           <WorkspaceShell active="overview" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
-            <BusinessOverview displayName={name} business={account.business} />
+            <BusinessOverview displayName={name} business={account.business} catalogue={catalogue.kind === "ready" ? catalogue.data : undefined}
+              portfolio={portfolio.kind === "ready" ? portfolio.data.publication ? "published" : "draft"
+                : portfolio.kind === "missing" ? "uninitialized" : "unavailable"}
+              selected={selected} selectionIssue={productId !== undefined && !selected ? detail?.kind === "unavailable" ? "unavailable" : "missing" : undefined}
+              destination={target} />
           </WorkspaceShell>
         </AuthIntl>
       );

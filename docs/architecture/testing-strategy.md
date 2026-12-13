@@ -30,11 +30,11 @@ Run the watch and UI commands separately. Playwright starts the production build
 From `backend/`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe -m pytest
+.\.venv314\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv314\Scripts\python.exe -m pip check
+.\.venv314\Scripts\python.exe -m ruff check .
+.\.venv314\Scripts\python.exe -m ruff format --check .
+.\.venv314\Scripts\python.exe -m pytest
 ```
 
 The health tests use HTTPX's in-process ASGI transport on AnyIO's asyncio backend. This retains the existing HTTPX dependency used by Supabase while avoiding the deprecated Starlette `TestClient` fallback to HTTPX. Starlette documents HTTPX2 as the supported transport for its `TestClient`. HTTPX's ASGI transport does not run lifespan events, so use a live server or an explicit lifespan harness if future tests need that coverage. [Starlette TestClient](https://starlette.dev/testclient/) · [HTTPX transports](https://www.python-httpx.org/advanced/transports/#asgi-transport)
@@ -52,4 +52,4 @@ Start the frontend on `127.0.0.1:3000` and FastAPI on `127.0.0.1:8000` in separa
 
 ## Separate live Supabase check
 
-Follow the [local Supabase guide](../deployment/supabase-local.md). From `backend/` run `.\.venv\Scripts\python.exe -m scripts.check_supabase` for API reachability and publishable-key acceptance. Keep this check outside automated CI. Database query verification awaits an approved application table and column. The current browser suite covers Chromium and representative keyboard behavior. Other browsers and manual screen-reader testing are separate checks.
+Follow the [local Supabase guide](../deployment/supabase-local.md). From `backend/` run `.\.venv314\Scripts\python.exe -m scripts.check_supabase` for API reachability and publishable-key acceptance. Keep this check outside automated CI. Database query verification awaits an approved application table and column. The current browser suite covers Chromium and representative keyboard behavior. Other browsers and manual screen-reader testing are separate checks.

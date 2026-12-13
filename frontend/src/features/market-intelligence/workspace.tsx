@@ -7,14 +7,17 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { consultantHref } from "@/features/export-consultant/handoff";
+import { productJourney } from "@/features/workspace/product-journey";
 import { productImageHref, type ProductDetail, type ProductSummary } from "@/features/products/product-contract";
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
-import { currency, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type OwnerPrice, type Scope } from "./contract";
+import { currency, destinationQuery, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type OwnerPrice, type Scope } from "./contract";
 import { Findings, Matches, MatchLimit, Overview } from "./market-results";
 import { AnalysisStatus, Field, control, heading, panel, useMarketLabels } from "./presentation";
 import { AskingPriceForm, AskingPrices, CostForm } from "./pricing";
+import { TradeContext } from "./trade-context";
 import { useAnalysis } from "./use-analysis";
 
 const views = [
@@ -23,17 +26,21 @@ const views = [
 ] as const;
 type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
-const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal";
+const actionStyle = "h-auto min-h-11 max-w-full py-2 whitespace-normal";
 
-export function MarketWorkspace({ initialProduct: product, catalogue }: { initialProduct: ProductDetail; catalogue: ProductSummary[] }) {
+export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel, readinessLabel, initialView }: {
+  initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[]; consultantLabel: string;
+  readinessLabel: string; initialView: "overview" | "pricing";
+}) {
   const router = useRouter();
   const { t, code, number } = useMarketLabels();
   const products = useTranslations("Products");
-  const [target, setTarget] = useState<Market>("USA");
-  const [unit, setUnit] = useState<Currency>(nativeCurrency.USA);
+  const [target, setTarget] = useState<Market>(initialDestination ?? "USA");
+  const [destinationChosen, setDestinationChosen] = useState(Boolean(initialDestination));
+  const [unit, setUnit] = useState<Currency>(nativeCurrency[initialDestination ?? "USA"]);
   const [mode, setMode] = useState<Scope["evidence_mode"]>("observed");
   const [type, setType] = useState<Scope["comparison_type"]>();
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(initialView);
   const [staleRevision, setStaleRevision] = useState<number>();
   const [refreshing, startRefresh] = useTransition();
   const refresh = useCallback(() => startRefresh(() => router.refresh()), [router]);
@@ -48,6 +55,7 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
     offer_basis: "each", evidence_mode: mode, comparison_type: type,
   }), [product.revision, target, unit, mode, type]);
   const productPath = "/products/" + product.id;
+  const journey = productJourney(product.id, destinationChosen ? target : undefined);
   const choices = [product, ...catalogue.filter((item) => item.id !== product.id && item.status !== "archived")];
   const types = (Object.keys(subtypes) as NonNullable<Scope["comparison_type"]>[]).filter((key) => subtypes[key] === product.category);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -68,23 +76,29 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
   }
 
   return <div className="space-y-5 sm:space-y-6">
-    <header className="space-y-2">
+    <header className="workspace-heading space-y-1">
       <nav aria-label={t("breadcrumb")} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("catalogue")}</Link>
         <span aria-hidden="true">/</span>
-        <Link href={productPath} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
+        <Link href={productPath + destinationQuery(destinationChosen ? target : undefined)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
       </nav>
-      <div className="space-y-2 border-s-2 border-accent ps-4">
-        <h1 className="atelier-display text-[clamp(1.8rem,4vw,3rem)]/tight">{t("title")}</h1>
-        <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t("description")}</p>
+      <div className="space-y-2">
+        <h1 className="workspace-title">{t("title")}</h1>
+        <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
+            className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
+          <Link href={journey.readiness} prefetch={false}
+            className={buttonVariants({ variant: "outline", className: actionStyle })}>{readinessLabel}</Link>
+        </div>
       </div>
     </header>
-    <section aria-label={t("context")} className="grid items-start gap-4 rounded-md border bg-card p-4 sm:p-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="grid min-w-0 gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
+    <section aria-label={t("context")} className="workspace-panel grid items-start gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-md bg-secondary p-3 text-secondary-foreground sm:grid-cols-[5rem_minmax(0,1fr)]">
         <ProductPhoto key={product.primary_image?.id} decorative={!product.primary_image}
           src={product.primary_image ? productImageHref(product.id, product.primary_image.id) : undefined}
           alt={product.primary_image?.alt_text || product.name} unavailable="" sizes="80px"
-          className="size-20 rounded-sm" />
+          className="size-16 rounded-sm sm:size-20" />
         <div className="min-w-0 space-y-1.5">
           <h2 className={heading + " wrap-anywhere"}>{product.name}</h2>
           <p className="text-sm text-muted-foreground">{products("categories." + product.category)} · {products("crafts." + product.craft_type)}</p>
@@ -96,12 +110,21 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
               ...product.materials.map((material) => products("materials." + material)),
               product.production_technique && products("techniques." + product.production_technique),
             ].filter(Boolean).join(" · ")}</p>}
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 border-t pt-2 text-xs min-[420px]:grid-cols-2">
+            {[
+              [products("availabilityLabel"), product.availability && products("availability." + product.availability)],
+              [products("minimumOrder"), product.minimum_order_quantity === null ? null : number.format(product.minimum_order_quantity)],
+              [products("leadTime"), product.lead_time_days === null ? null : products("days", { count: product.lead_time_days })],
+            ].filter(([, value]) => value !== null).map(([label, value]) => <div key={label}>
+              <dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd>
+            </div>)}
+          </dl>
         </div>
       </div>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label={t("productLabel")}><select className={control} value={product.id} disabled={selectingProduct} onChange={(event) => {
           const selected = event.target.value;
-          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence"));
+          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence" + destinationQuery(destinationChosen ? target : undefined)));
         }}>
           {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></Field>
@@ -109,6 +132,9 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
           const selected = market.parse(event.target.value);
           setTarget(selected);
           setUnit(nativeCurrency[selected]);
+          setDestinationChosen(true);
+          const updatedJourney = productJourney(product.id, selected);
+          window.history.replaceState(null, "", view === "pricing" ? updatedJourney.pricing : updatedJourney.market);
         }}>
           {markets.map((value) => <option key={value} value={value}>{t("markets." + value)} · {nativeCurrency[value]}</option>)}
         </select></Field>
@@ -131,11 +157,11 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
     </section>
     {selectingProduct && <p role="status" className="text-sm text-muted-foreground">{t("loadingProduct")}</p>}
     {mode === "synthetic_demo" && <p role="status" className="rounded-sm border-s-2 border-accent bg-secondary px-3 py-2 text-sm text-secondary-foreground">{t("fictionalNotice")}</p>}
-    <div role="tablist" aria-label={t("analyticalViews")} className="grid grid-cols-2 gap-1 border-b sm:flex sm:flex-wrap">
+    <div role="tablist" aria-label={t("analyticalViews")} className="workspace-panel grid grid-cols-2 gap-1 p-1 sm:flex sm:flex-wrap">
       {views.map(({ id, icon: Icon }, index) => <button key={id} ref={(node) => { tabRefs.current[index] = node; }}
         type="button" role="tab" id={"market-tab-" + id} aria-selected={id === view} aria-controls={"market-panel-" + id}
         tabIndex={id === view ? 0 : -1} onClick={() => setView(id)} onKeyDown={(event) => navigateTab(event, index)}
-        className="flex min-h-11 min-w-0 items-center gap-2 rounded-t-sm border-b-2 border-transparent px-2 py-2 text-start text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-primary motion-safe:transition-colors sm:px-3">
+        className="motion-control flex min-h-11 min-w-0 items-center gap-2 rounded-sm border-b-2 border-transparent px-2 py-2 text-start text-sm/relaxed font-medium wrap-anywhere text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:bg-secondary aria-selected:text-secondary-foreground sm:px-3">
         <Icon aria-hidden="true" className="size-4 shrink-0" />{t("tabs." + id)}
       </button>)}
     </div>
@@ -146,7 +172,7 @@ export function MarketWorkspace({ initialProduct: product, catalogue }: { initia
     </ViewPanel>) : <>
       {revised && <p role="status" className="text-sm text-muted-foreground">{t("productRefreshed")}</p>}
       <MarketAnalyses key={JSON.stringify(scope)} scope={scope} product={product} view={view}
-        editHref={productPath + "/edit"} studioHref={productPath + "/studio"}
+        editHref={journey.editor} studioHref={journey.studio}
         stale={markStale} selectDemo={() => { modeControl.current?.focus(); setMode("synthetic_demo"); }} go={go} />
     </>}
   </div>;
@@ -171,6 +197,8 @@ function MarketAnalyses({ scope, product, view, editHref, studioHref, stale, sel
       {availability.data?.comparison_type && <p className="text-sm font-medium">{t("resolvedSubtype")} {code(availability.data.comparison_type)} · {code(availability.data.comparison_type_origin)}</p>}
       <AnalysisStatus {...availability} result={Boolean(availability.data)} retry={() => availability.run(scope)} />
       {availability.data && <Overview data={availability.data} editHref={editHref} studioHref={studioHref} selectDemo={selectDemo} go={go} />}
+      {availability.data && scope.evidence_mode === "observed" &&
+        <TradeContext destination={scope.target_market} observations={availability.data.trade_context?.observations} />}
     </ViewPanel>
     <ViewPanel id="matches" view={view}>
       <div className="max-w-52"><MatchLimit limit={limit} onChange={setLimit} /></div>

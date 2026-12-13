@@ -4,9 +4,11 @@ import { ArrowUpRight, ChevronDown, ClipboardList, Layers, ListChecks } from "lu
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { productJourney } from "@/features/workspace/product-journey";
 import { dimensionWeights, type Action, type Assessment, type Criterion, type Measure } from "./contract";
 
-export const disclosure = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
+export const disclosure = "motion-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm/relaxed font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-open:bg-muted/50 [&::-webkit-details-marker]:hidden";
+const disclosureChevron = "size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-(--motion-hover)";
 const pilotDestinations = new Set(["EU", "AU", "FR", "DE", "GB", "US"]);
 
 export function useReadinessFormat() {
@@ -20,10 +22,11 @@ export function useReadinessFormat() {
   };
 }
 
-function Indicator({ value, coverage = false }: { value: number | null; coverage?: boolean }) {
+function Indicator({ value, coverage, label, formatted }: { value: number | null; coverage: boolean; label: string; formatted: string }) {
   if (value === null) return null;
-  return <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-    <div className={coverage ? "h-full rounded-full bg-accent" : "h-full rounded-full bg-primary"} style={{ width: `${value / 100}%` }} />
+  return <div className={"mt-3 h-2 overflow-hidden rounded-full " + (coverage ? "bg-muted" : "bg-white/20")}
+    role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value / 100} aria-valuetext={formatted}>
+    <div className={coverage ? "h-full rounded-full bg-chart-1" : "h-full rounded-full bg-accent"} style={{ width: `${value / 100}%` }} />
   </div>;
 }
 
@@ -31,14 +34,18 @@ function Metric({ kind, measure }: { kind: "score" | "coverage"; measure: Measur
   const t = useTranslations("ExportReadiness");
   const { percent } = useReadinessFormat();
   const value = kind === "score" ? measure.score_bp : measure.coverage_bp;
-  return <div className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
-    <dt className="text-sm font-semibold text-muted-foreground">{t(kind)}</dt>
-    <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className={`atelier-display ${value === null ? "text-xl" : "text-3xl"} leading-tight tabular-nums text-foreground`}>{value === null ? t(`readinessStatus.${measure.status}`) : percent(value)}</span>
-      {kind === "score" && value !== null && <span className="text-xs font-medium text-muted-foreground">{t(`readinessStatus.${measure.status}`)}</span>}
+  const isScore = kind === "score";
+  const formatted = value === null ? t(`readinessStatus.${measure.status}`) : percent(value);
+  return <div className={(isScore ? "workspace-band" : "workspace-panel") + " min-w-0 p-4 sm:p-5"}>
+    <dt className="text-sm font-semibold">{t(kind)}</dt>
+    <dd className="mt-1">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className={`${value === null ? "text-xl" : "text-3xl"} font-semibold tabular-nums`}>{formatted}</span>
+        {isScore && value !== null && <span className="text-xs font-medium">{t(`readinessStatus.${measure.status}`)}</span>}
+      </div>
+      <Indicator value={value} coverage={!isScore} label={t(kind)} formatted={formatted} />
+      <p className="mt-2 text-sm leading-relaxed">{t(isScore ? "scoreNote" : "coverageNote")}</p>
     </dd>
-    <Indicator value={value} coverage={kind === "coverage"} />
-    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(kind === "score" ? "scoreNote" : "coverageNote")}</p>
   </div>;
 }
 
@@ -69,7 +76,7 @@ function Breakdown({ assessment }: { assessment: Assessment }) {
             {t("dimensionWeight", { value: percent(dimensionWeights[dimension.id] * 100) })}
             <span>{dimension.measure.status === "withheld" ? t("withheldShort") : dimension.measure.score_bp === null
               ? t(`readinessStatus.${dimension.measure.status}`) : percent(dimension.measure.score_bp)}</span>
-            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown className={disclosureChevron} aria-hidden="true" />
           </span>
         </summary>
         <p className="px-3 pb-2 text-xs text-muted-foreground">{t("dimensionCoverage", { value: percent(dimension.measure.coverage_bp) })}</p>
@@ -84,7 +91,7 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
   const { country } = useReadinessFormat();
   return <section aria-labelledby="readiness-market" className="space-y-3">
     <h2 id="readiness-market" className="atelier-display flex items-center gap-2 text-xl"><ClipboardList className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("marketHeading")}</h2>
-    <div className="space-y-2 border border-s-2 border-s-accent bg-card px-4 py-4">
+    <div className="workspace-panel space-y-2 border-s-[3px] border-s-accent p-4">
       <p className="font-semibold">{market ? `${country(market.jurisdiction)} · ${t(`marketStatus.${market.status}`)}` : t("marketNotSelected")}</p>
       {market?.reasons.map((reason) => <p key={reason} className="text-sm leading-relaxed text-muted-foreground">{t(`marketReason.${reason}`)}</p>)}
       <p className="text-sm leading-relaxed text-muted-foreground">{t("marketLimit")}</p>
@@ -104,19 +111,19 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
   </section>;
 }
 
-function actionPath(destination: NonNullable<Action["destination"]>, id: string) {
-  const product = `/products/${id}`;
-  return {
-    business_settings: "/settings/business", product_editor: `${product}/edit`, product_studio: `${product}/studio`,
-    market_intelligence: `${product}/market-intelligence`, export_consultant: `/export-consultant?productId=${id}`,
-  }[destination];
-}
-
 function ActionPlan({ assessment }: { assessment: Assessment }) {
   const t = useTranslations("ExportReadiness");
   const { country } = useReadinessFormat();
   const criteria = new Map(assessment.readiness.criteria.map((row) => [row.id, row]));
   const requirements = new Map(assessment.market?.requirements.map((row) => [row.id, row]));
+  const journey = productJourney(assessment.product_id, assessment.market?.jurisdiction);
+  const actionLinks = {
+    business_settings: "/settings/business",
+    product_editor: `${journey.editor}${journey.editor.includes("?") ? "&" : "?"}from=readiness`,
+    product_studio: journey.studio,
+    market_intelligence: journey.pricing,
+    export_consultant: journey.consultant,
+  };
   function title(row: Action) {
     if (row.message_key === "export_readiness.actions.collect_price_and_cost") return t("combinedFinance");
     if (row.source.kind === "criterion") {
@@ -142,32 +149,39 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
     <h2 id="readiness-actions" className="atelier-display flex items-center gap-2 text-xl"><ListChecks className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("actionHeading")}</h2>
     {assessment.actions.length === 0 ? <p className="text-sm text-muted-foreground">{t("noActions")}</p> :
       <ol className="divide-y rounded-lg border bg-card">
-        {assessment.actions.map((row) => <li key={row.id} id={row.id} className="space-y-2 p-4">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
-            <span className="rounded-sm bg-secondary px-2 py-1 text-secondary-foreground">{t(`priorities.${row.priority}`)}</span>
-            <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>
-          </div>
-          <h3 className="text-base font-semibold">{titles.get(row.id)}</h3>
-          {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{t(assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")}</p>}
-          {row.depends_on.length > 0 && <div className="text-sm">
-            <p className="font-medium">{t("prerequisites")}</p>
-            <ul className="flex flex-wrap gap-x-4">{row.depends_on.map((id) => <li key={id}>
-              <a href={`#${id}`} className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{titles.get(id)}</a>
-            </li>)}</ul>
-          </div>}
-          <details className="group">
-            <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" /></summary>
-            <dl className="space-y-2 px-3 py-2 text-sm leading-relaxed">
-              <dt className="text-xs font-semibold">{t("primarySource")}</dt><dd>{sourceLabel(row.source)}</dd>
-              {row.related_sources.length > 0 && <><dt className="text-xs font-semibold">{t("relatedSources")}</dt>
-                <dd><ul className="space-y-2">{row.related_sources.map((source) => <li key={source.id}>{sourceLabel(source)}</li>)}</ul></dd></>}
-            </dl>
-          </details>
-          {row.destination && <Link href={actionPath(row.destination, assessment.product_id)} prefetch={false}
-            className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>
-            {t(`workflow.${row.destination}`)}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>}
-        </li>)}
+        {assessment.actions.map((row) => {
+          const criterion = row.source.kind === "criterion" ? row.source.id : undefined;
+          const activation = criterion === "PRD_ACTIVE";
+          return <li key={row.id} id={row.id} tabIndex={-1} className="space-y-2 p-4 focus-visible:outline-2 focus-visible:outline-ring">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
+              <span className="rounded-sm bg-secondary px-2 py-1 text-secondary-foreground">{t(`priorities.${row.priority}`)}</span>
+              <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>
+            </div>
+            <h3 className="text-base font-semibold">{titles.get(row.id)}</h3>
+            {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{t(assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")}</p>}
+            {(criterion === "DOC_PACK_PLAN" || criterion === "DOC_INVENTORY") && <p className="text-sm text-muted-foreground">{t("unsupportedField")}</p>}
+            {row.depends_on.length > 0 && <div className="text-sm">
+              <p className="font-medium">{t("prerequisites")}</p>
+              <ul className="flex flex-wrap gap-x-4">{row.depends_on.map((id) => <li key={id}>
+                <a href={`#${id}`} className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-2 focus-visible:outline-ring">{titles.get(id)}</a>
+              </li>)}</ul>
+            </div>}
+            <details className="group">
+              <summary className={disclosure + " border border-border"}>{t("actionSources")}<ChevronDown className={disclosureChevron} aria-hidden="true" /></summary>
+              <dl className="space-y-2 px-3 py-2 text-sm leading-relaxed">
+                <dt className="text-xs font-semibold">{t("primarySource")}</dt><dd>{sourceLabel(row.source)}</dd>
+                {row.related_sources.length > 0 && <><dt className="text-xs font-semibold">{t("relatedSources")}</dt>
+                  <dd><ul className="space-y-2">{row.related_sources.map((source) => <li key={source.id}>{sourceLabel(source)}</li>)}</ul></dd></>}
+              </dl>
+            </details>
+            {row.destination && <Link href={activation ? journey.detail : actionLinks[row.destination]} prefetch={false}
+              className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>
+              {t(activation ? "reviewProduct" : `workflow.${row.destination}`)}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>}
+            {criterion === "FIN_COST_COVER" && <Link href={journey.pricing} prefetch={false}
+              className={buttonVariants({ variant: "ghost", className: "min-h-11 max-w-full whitespace-normal text-primary" })}>{t("checkPricing")}</Link>}
+          </li>;
+        })}
       </ol>}
   </section>;
 }
