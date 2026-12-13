@@ -84,7 +84,7 @@ export function CinematicHero({ id, headingId, slides, eyebrow, headline, descri
     setPlaying(false);
     pending.current = { index: target, automatic: false };
     setRequested(target);
-    if (ready.has(target)) select(target);
+    if (loadResults.current.has(target)) select(target);
   }
 
   function finish(index: number, didFail = false) {
