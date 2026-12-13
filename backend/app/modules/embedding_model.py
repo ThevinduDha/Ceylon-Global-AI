@@ -20,6 +20,20 @@ MODEL_FILES = (
     "tokenizer_config.json",
     "model.safetensors",
 )
+E5_SMALL_METADATA = {
+    "config.json": (
+        655,
+        "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+    ),
+    "tokenizer.json": (
+        17082730,
+        "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+    ),
+    "tokenizer_config.json": (
+        443,
+        "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -127,18 +141,24 @@ def cached_model(profile: ModelProfile, *, download: bool = False) -> Path:
     )
     if not all((path / name).is_file() for name in MODEL_FILES):
         raise IngestionError("storage", "The pinned model snapshot is incomplete.")
-    weights = path / "model.safetensors"
-    digest = hashlib.sha256()
-    with weights.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    if (
-        weights.stat().st_size != profile.weight_bytes
-        or digest.hexdigest() != profile.weight_sha256
-    ):
-        raise IngestionError(
-            "storage", "Pinned model weights failed integrity verification."
-        )
+    artifacts = {"model.safetensors": (profile.weight_bytes, profile.weight_sha256)}
+    if profile == MODELS["e5-small"]:
+        if {member.name for member in path.iterdir()} != set(MODEL_FILES):
+            raise IngestionError(
+                "storage", "The pinned embedding snapshot has unexpected files."
+            )
+        artifacts.update(E5_SMALL_METADATA)
+    for name, (length, expected) in artifacts.items():
+        member = path / name
+        integrity_error = "A pinned embedding artifact failed integrity verification."
+        if member.stat().st_size != length:
+            raise IngestionError("storage", integrity_error)
+        digest = hashlib.sha256()
+        with member.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            raise IngestionError("storage", integrity_error)
     return path
 
 

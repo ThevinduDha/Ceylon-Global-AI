@@ -1,11 +1,15 @@
+import sys
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
+from app.modules import embedding_model
 from app.modules import embedding_store as store
 from app.modules.embedding_model import INPUT_VERSION, MODELS, validate_vector
 from app.modules.evidence_etl import sha
@@ -41,6 +45,48 @@ class FixtureEncoder:
 
     def runtime(self):
         return {"device": "cpu", "encoder": "fixture-v1"}
+
+
+def test_cached_e5_checks_all_model_artifacts_before_loading(tmp_path, monkeypatch):
+    files = {
+        "config.json": b"abc",
+        "tokenizer.json": b"abcdef",
+        "tokenizer_config.json": b"abcd",
+        "model.safetensors": b"abcdefgh",
+    }
+    for name, body in files.items():
+        (tmp_path / name).write_bytes(body)
+    weights = files["model.safetensors"]
+    profile = replace(
+        MODELS["e5-small"], weight_bytes=len(weights), weight_sha256=sha(weights)
+    )
+    monkeypatch.setitem(MODELS, "e5-small", profile)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(
+        embedding_model,
+        "E5_SMALL_METADATA",
+        {
+            name: (len(body), sha(body))
+            for name, body in files.items()
+            if name != "model.safetensors"
+        },
+    )
+    snapshot = Mock(return_value=str(tmp_path))
+    monkeypatch.setitem(
+        sys.modules,
+        "huggingface_hub",
+        SimpleNamespace(snapshot_download=snapshot),
+    )
+    assert embedding_model.cached_model(profile) == tmp_path
+    assert snapshot.call_args.kwargs["local_files_only"] is True
+    config = tmp_path / "config.json"
+    config.write_bytes(b"xyz")
+    with pytest.raises(IngestionError, match="integrity verification"):
+        embedding_model.cached_model(profile)
+    config.write_bytes(files["config.json"])
+    (tmp_path / "extra.model").write_bytes(b"unreviewed")
+    with pytest.raises(IngestionError, match="unexpected files"):
+        embedding_model.cached_model(profile)
 
 
 @pytest.fixture
