@@ -245,6 +245,7 @@ test("verifies the unmocked loopback response and deliberate recovery when infer
     const { error } = await response.json();
     expect(error.code).toBe(unavailableCode);
     await expect(page.getByRole("region", { name: t.analysisTitle }).getByRole("alert")).toContainText(t.errors.unavailable);
+    await expect(page.getByRole("link", { name: t.editManually })).toHaveAttribute("href", productPath + "/edit");
     if (mode === "resource") {
       expect(error.analysis_id).toMatch(/^[a-f0-9-]{36}$/);
       const status = await page.request.get(api + "/ai-analyses/" + error.analysis_id);
@@ -257,8 +258,9 @@ test("verifies the unmocked loopback response and deliberate recovery when infer
   await capture(page, mode === "resource" ? "worker-resource-unavailable" : "provider-unavailable", t.analysisTitle, "loopback");
 });
 
-test("persists genuine analysis, confirms known fictional colours and generates the paired product information", async ({ page }, testInfo) => {
-  test.skip(mode !== "live", "Set CEYLON_STUDIO_RUN to live after checking the CUDA resource gates");
+test("persists genuine analysis and confirms known fictional colours", async ({ page }, testInfo) => {
+  const cpu = mode === "cpu";
+  test.skip(!cpu && mode !== "live", "Set CEYLON_STUDIO_RUN to cpu or live after qualification");
   await enter(page);
   await capture(page, "01-initial", undefined, "live");
   const before = await (await page.request.get(api)).json() as ProductDetail;
@@ -275,6 +277,7 @@ test("persists genuine analysis, confirms known fictional colours and generates 
   expect(response.status(), JSON.stringify(body.error)).toBe(201);
   const actual = body as Analysis;
   expect(actual.image_id).toBe(before.images[1].id);
+  expect(actual.model.provider).toBe(cpu ? "local-openclip-cpu-v5" : "local-openclip-hybrid");
   await expect(page.getByRole("heading", { name: t.reviewTitle })).toBeVisible();
   await capture(page, "03-structured-results", t.reviewTitle, "live");
   const known = ["blue", "yellow"];
@@ -304,6 +307,16 @@ test("persists genuine analysis, confirms known fictional colours and generates 
   expect(authoritative).toEqual(replacement);
   expect(authoritative).toEqual({ ...before, colours: known, revision: before.revision + 1, updated_at: authoritative.updated_at });
   await expect(page.getByText("Confirmed at catalogue revision " + authoritative.revision + ".")).toBeVisible();
+  if (cpu) {
+    await page.goto(productPath + "/studio");
+    await expect(page.getByText(t.embeddingProfileUnverified)).toBeVisible();
+    await expect(page.getByRole("button", { name: t.generate })).toHaveCount(0);
+    const status = await page.request.get(api + "/ai-analyses");
+    expect(await status.json()).toMatchObject({ latest_analysis: {
+      id: actual.id, model: actual.model, review_state: "confirmed", confirmed_revision: authoritative.revision,
+    } });
+    return;
+  }
   const startEmbedding = Date.now();
   const generation = page.waitForResponse((reply) => reply.url().endsWith("/ai-embeddings") && reply.request().method() === "POST", { timeout: 60_000 })
     .then((reply) => ({ reply, embeddingMs: Date.now() - startEmbedding }));

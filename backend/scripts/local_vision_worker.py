@@ -63,7 +63,7 @@ def deny_network(_event, _args):
 
 
 @contextmanager
-def gpu_slot():
+def vision_slot(name):
     if os.name != "nt":
         raise WorkerError("unavailable")
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -72,7 +72,7 @@ def gpu_slot():
     kernel.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_ulong)
     kernel.WaitForSingleObject.restype = ctypes.c_ulong
     kernel.ReleaseMutex.argtypes = kernel.CloseHandle.argtypes = (ctypes.c_void_p,)
-    handle = kernel.CreateMutexW(None, False, "Local\\CeylonGlobalAIVisionGPU")
+    handle = kernel.CreateMutexW(None, False, name)
     if not handle:
         raise WorkerError("unavailable")
     try:
@@ -87,6 +87,10 @@ def gpu_slot():
             kernel.ReleaseMutex(handle)
     finally:
         kernel.CloseHandle(handle)
+
+
+def gpu_slot():
+    return vision_slot("Local\\CeylonGlobalAIVisionGPU")
 
 
 def available_ram():

@@ -237,6 +237,10 @@ def test_timings_on_stderr_are_bounded_and_allowlisted(fake_runtime, prepared, c
         "print('private worker text', file=sys.stderr)\n"
         "print('x'*10240, file=sys.stderr)\n"
         "print('VST imports 21', file=sys.stderr)\n"
+        "print('VST model_loaded 24', file=sys.stderr)\n"
+        "print('VST image_preprocessed 25', file=sys.stderr)\n"
+        "print('VST text_encoding 26', file=sys.stderr)\n"
+        "print('VST response_built 27', file=sys.stderr)\n"
         "print('VSR host_free 3010', file=sys.stderr)\n"
         "print('VST unexpected 100', file=sys.stderr)\n"
         f"print({json.dumps(result())!r})\n",
@@ -246,6 +250,10 @@ def test_timings_on_stderr_are_bounded_and_allowlisted(fake_runtime, prepared, c
         output = asyncio.run(runtime.analyze(prepared, "en"))
     assert output["suggestions"]["category"]["value"] == "accessory"
     assert "vision worker imports 21 ms" in caplog.text
+    assert "vision worker model_loaded 24 ms" in caplog.text
+    assert "vision worker image_preprocessed 25 ms" in caplog.text
+    assert "vision worker text_encoding 26 ms" in caplog.text
+    assert "vision worker response_built 27 ms" in caplog.text
     assert "vision worker host_free 3010 MiB" in caplog.text
     assert "private worker text" not in caplog.text
     assert "unexpected" not in caplog.text

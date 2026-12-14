@@ -55,6 +55,8 @@ describe("studio contract", () => {
     expect(embeddingEligibility(product, confirmed, missing)).toBe("errors.embeddingText");
     expect(embeddingEligibility(product, confirmed, current)).toBe("errors.productChanged");
     expect(embeddingEligibility({ ...product, images: [] }, confirmed, missing)).toBe("embeddingNeedsConfirmation");
+    const cpu = { ...confirmed, model: { ...confirmed.model, provider: "local-openclip-cpu-v5" } };
+    expect(embeddingEligibility(product, cpu, missing)).toBe("embeddingProfileUnverified");
   });
 
   it.each([

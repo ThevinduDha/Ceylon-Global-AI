@@ -807,6 +807,7 @@
     "photoUnavailable": "This photograph could not be displayed. Choose another photo or refresh the product.",
     "analyzePhoto": "Analyze photo",
     "retryAnalysis": "Retry analysis",
+    "editManually": "Edit product details manually",
     "recoverAnalysis": "Recover analysis request",
     "checkAnalysis": "Check analysis status",
     "analysisRunning": "The analysis is still running. Check its status again in a moment.",
@@ -889,6 +890,7 @@
       "unavailable": "Temporarily unavailable"
     },
     "embeddingNeedsConfirmation": "Confirm a photo analysis for this catalogue revision to prepare product information.",
+    "embeddingProfileUnverified": "Matching is unavailable until this analysis model’s compatibility is verified. Your confirmed product details are saved.",
     "generate": "Prepare product information",
     "refreshEmbeddings": "Refresh product intelligence",
     "checkEmbeddingStatus": "Check intelligence status",

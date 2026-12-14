@@ -39,7 +39,7 @@ def infer(
     shared: dict,
     text: str | None = None,
     *,
-    candidate: bool = False,
+    option: str | None = None,
 ) -> dict:
     mark = shared["mark"]
     measure = shared["resource_reading"]
@@ -47,7 +47,11 @@ def infer(
     if measure("host_free", shared["available_ram"]()) < shared["RAM_MIN"]:
         raise error("resource")
     mark("host_admission")
+    cpu = option == PROTOCOL["CPU_OPTION"]
+    candidate = option is not None
     pins = QUALIFICATION_PACKAGES if candidate else shared["PACKAGES"]
+    if cpu:
+        pins = pins | {"torch": "2.13.0+cpu"}
     if any(version(name) != pin for name, pin in pins.items()):
         raise error("unavailable")
     os.environ["TORCHINDUCTOR_CACHE_DIR"] = str(Path(sys.prefix) / "cgai-torch-cache")
@@ -57,18 +61,26 @@ def infer(
     mark("torch_import")
     from transformers import CLIPModel
 
+    mark("model_import")
     if candidate:
         from transformers import CLIPTokenizer as Tokenizer
     else:
         from transformers import CLIPTokenizerFast as Tokenizer
 
+    mark("tokenizer_import")
     mark("imports")
-    if torch.version.cuda != "12.6" or not torch.cuda.is_available():
-        raise error("unavailable")
     torch.set_num_threads(2)
-    gpu = measure("load_gpu_free", torch.cuda.mem_get_info()[0])
+    device = "cpu" if cpu else "cuda:0"
+    if cpu:
+        if torch.version.cuda is not None:
+            raise error("unavailable")
+    else:
+        if torch.version.cuda != "12.6" or not torch.cuda.is_available():
+            raise error("unavailable")
+        if measure("load_gpu_free", torch.cuda.mem_get_info()[0]) < shared["VRAM_MIN"]:
+            raise error("resource")
     host = measure("load_host_free", shared["available_ram"]())
-    if gpu < shared["VRAM_MIN"] or host < 2048 * shared["MIB"]:
+    if host < 2048 * shared["MIB"]:
         raise error("resource")
     mark("load_admission")
     labels = run_path(str(SCRIPTS / "product_clip_labels.py"))
@@ -83,6 +95,7 @@ def infer(
         ]
     )
     try:
+        mark("model_load_start")
         model, loading = CLIPModel.from_pretrained(
             path,
             local_files_only=True,
@@ -92,6 +105,7 @@ def infer(
             attn_implementation="sdpa",
             output_loading_info=True,
         )
+        mark("model_loaded")
         if (
             any(loading.values())
             or model.config.projection_dim != DIMENSION
@@ -100,8 +114,9 @@ def infer(
             raise error("unavailable")
         tokenizer = Tokenizer.from_pretrained(path, local_files_only=True)
         mark("model_init")
-        model.eval().to("cuda:0")
-        torch.cuda.synchronize()
+        model.eval().to(device)
+        if not cpu:
+            torch.cuda.synchronize()
         mark("model_transfer")
         chw = (
             torch.frombuffer(bytearray(raw), dtype=torch.uint8)
@@ -110,12 +125,11 @@ def infer(
         )
         mean = torch.tensor(MEAN).view(3, 1, 1)
         std = torch.tensor(STD).view(3, 1, 1)
-        image = (
-            ((chw.float() / 255 - mean) / std).unsqueeze(0).contiguous().to("cuda:0")
-        )
+        image = ((chw.float() / 255 - mean) / std).unsqueeze(0).contiguous().to(device)
+        mark("image_preprocessed")
         inputs = tokenizer(
             texts, padding=True, truncation=False, return_tensors="pt"
-        ).to("cuda:0")
+        ).to(device)
         tokens = inputs["input_ids"].shape[1]
         if not 1 <= tokens <= 77:
             raise error("invalid")
@@ -126,12 +140,14 @@ def infer(
             )
             if text is not None:
                 torch.cuda.synchronize()
+            if cpu or text is not None:
                 mark("image_encoding")
             text_vectors = projected(
                 model.get_text_features, candidate=candidate, **inputs
             )
             if text is not None:
                 torch.cuda.synchronize()
+            if cpu or text is not None:
                 mark("text_encoding")
             if image_vector.shape != (1, DIMENSION) or text_vectors.shape != (
                 len(texts),
@@ -144,7 +160,7 @@ def infer(
             vectors = torch.cat((image_vector, text_vectors))
             if not torch.isfinite(vectors).all() or not torch.allclose(
                 vectors.norm(dim=-1),
-                torch.ones(len(vectors), device="cuda:0"),
+                torch.ones(len(vectors), device=device),
                 atol=1e-5,
                 rtol=0,
             ):
@@ -173,25 +189,33 @@ def infer(
         mark("encoding")
         if candidate:
             measure("peak_host", shared["peak_ram"]() * shared["MIB"])
+        if option == PROTOCOL["QUALIFICATION_OPTION"]:
             measure("peak_gpu_allocated", torch.cuda.max_memory_allocated())
             measure("peak_gpu_reserved", torch.cuda.max_memory_reserved())
-        return {
+        result = {
             "prompt_version": labels["VERSION"],
             "dimension": DIMENSION,
             "text_count": len(texts),
             "scores": dict(zip(groups, scores, strict=True)),
         }
+        if cpu:
+            result["runtime"] = PROTOCOL["CPU_RUNTIME"]
+        return result
     except torch.cuda.OutOfMemoryError:
         raise error("oom") from None
 
 
 def main():
     args = sys.argv[1:]
-    candidate = bool(args and args[-1] == PROTOCOL["QUALIFICATION_OPTION"])
-    if candidate:
+    option = (
         args.pop()
+        if args
+        and args[-1] in {PROTOCOL["CPU_OPTION"], PROTOCOL["QUALIFICATION_OPTION"]}
+        else None
+    )
+    cpu = option == PROTOCOL["CPU_OPTION"]
     pair = len(args) == 2 and args[1] == PROTOCOL["PAIR_OPERATION"]
-    if len(args) != 1 and not pair:
+    if len(args) != 1 and (not pair or cpu):
         return
     shared = run_path(str(SCRIPTS / "local_vision_worker.py"))
     mark = shared["mark"]
@@ -199,7 +223,12 @@ def main():
     try:
         mark("started")
         sys.addaudithook(shared["deny_network"])
-        with redirect_stdout(sys.stderr), shared["gpu_slot"]():
+        slot = (
+            shared["vision_slot"]("Local\\CeylonGlobalAIVisionCPU")
+            if cpu
+            else shared["gpu_slot"]()
+        )
+        with redirect_stdout(sys.stderr), slot:
             limit = PROTOCOL["TEXT_LIMIT"] if pair else 0
             raw = sys.stdin.buffer.read(INPUT_BYTES + limit + 1)
             if not INPUT_BYTES + int(pair) <= len(raw) <= INPUT_BYTES + limit:
@@ -207,14 +236,16 @@ def main():
             text = raw[INPUT_BYTES:].decode("utf-8") if pair else None
             mark("request_in")
             result = infer(
-                Path(args[0]), raw[:INPUT_BYTES], shared, text, candidate=candidate
+                Path(args[0]), raw[:INPUT_BYTES], shared, text, option=option
             )
     except error as exc:
         result = {"error": exc.code}
     except Exception:
         result = {"error": "unavailable"}
+    mark("response_built")
+    payload = json.dumps(result, separators=(",", ":"))
     mark("serialized")
-    print(json.dumps(result, separators=(",", ":")), flush=True)
+    print(payload, flush=True)
     mark("response_out")
 
 

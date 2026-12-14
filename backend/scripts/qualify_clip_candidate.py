@@ -1,4 +1,4 @@
-"""Run the pinned CUDA v5 candidate against local fictional inputs only."""
+"""Run pinned OpenCLIP v5 candidates against local fictional inputs only."""
 
 import argparse
 import asyncio
@@ -22,10 +22,18 @@ from app.modules.products.preprocessing import ImageSnapshot, prepare_hybrid_ima
 from app.modules.products.processing import normalize_image
 from scripts.evaluate_local_vision import fixture
 from scripts.local_vision_worker import MIB, RAM_MIN, VRAM_MIN, available_ram
-from scripts.product_clip_protocol import QUALIFICATION_OPTION, QUALIFICATION_RUNTIME
+from scripts.product_clip_protocol import (
+    CPU_RUNTIME,
+    QUALIFICATION_OPTION,
+    QUALIFICATION_RUNTIME,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
-CANDIDATE = ROOT / "backend/test-results/phase-13-2/candidate-cu126/Scripts/python.exe"
+CANDIDATES = ROOT / "backend/test-results/phase-13-2"
+CANDIDATE = CANDIDATES / "candidate-cu126/Scripts/python.exe"
+CPU_CANDIDATE = CANDIDATES / "candidate-cpu/Scripts/python.exe"
+CPU_OFFLINE_MIN_MIB = 4096
+CPU_TIMEOUT_MAX = 120
 RESEARCH = ROOT / "research/local"
 MODEL_DIR = RESEARCH / "hybrid-evaluation/cache" / hybrid_vision.MODEL_REVISION
 FROZEN = RESEARCH / "phase-08-final"
@@ -57,6 +65,18 @@ class QualificationVision(hybrid_vision.HybridVision):
         )
 
 
+class CpuQualificationVision(hybrid_vision.HybridVision):
+    """Use the CPU qualification budget in the offline harness only."""
+
+    def __init__(self, python: Path, model_dir: Path, timeout: int):
+        if not local_vision.WORKER_TIMEOUT <= timeout <= CPU_TIMEOUT_MAX:
+            raise ValueError(
+                "CPU qualification timeout is outside its supported range."
+            )
+        super().__init__(python, model_dir, cpu=True)
+        self._worker_timeout = timeout
+
+
 def resources() -> tuple[int, int]:
     gpu_mib = int(
         subprocess.check_output(
@@ -75,7 +95,15 @@ def resources() -> tuple[int, int]:
     return available_ram() // MIB, gpu_mib
 
 
-async def offline(runtime: QualificationVision, operation: str) -> None:
+def admit_cpu_offline() -> None:
+    host_mib = available_ram() // MIB
+    print(f"{CPU_RUNTIME}: {host_mib} MiB host RAM", flush=True)
+    if host_mib < CPU_OFFLINE_MIN_MIB:
+        raise SystemExit("The 4 GiB offline floor was not met. No worker was spawned.")
+
+
+async def offline(runtime: hybrid_vision.HybridVision, operation: str) -> None:
+    start = perf_counter()
     image = normalize_image(fixture("scarf", image_format="PNG"))
     identity = UUID(int=1)
     snapshot = ImageSnapshot(
@@ -89,6 +117,12 @@ async def offline(runtime: QualificationVision, operation: str) -> None:
         hashlib.sha256(image.data).digest(),
     )
     prepared = prepare_hybrid_image(image.data, snapshot)
+    local_vision.TIMING.debug(
+        "vision qualification preprocessing %d ms",
+        round((perf_counter() - start) * 1000),
+    )
+    if runtime.cpu:
+        admit_cpu_offline()
     start = perf_counter()
     if operation == "analysis":
         result = AnalysisOutput.model_validate(
@@ -98,7 +132,7 @@ async def offline(runtime: QualificationVision, operation: str) -> None:
             json.dumps(
                 {
                     key: result["suggestions"][key]
-                    for key in ("category", "pattern", "colours")
+                    for key in ("category", "pattern", "colours", "image_quality")
                 },
                 sort_keys=True,
             )
@@ -161,16 +195,33 @@ async def frozen(runtime: QualificationVision) -> None:
         raise SystemExit("The frozen runner stopped at its existing gate.")
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("analysis", "pair", "frozen"))
-    parser.add_argument("--python", type=Path, default=CANDIDATE)
+    parser.add_argument("--cpu", action="store_true", help="run CPU v5 analysis only")
+    parser.add_argument(
+        "--timeout-seconds",
+        type=int,
+        choices=range(local_vision.WORKER_TIMEOUT, CPU_TIMEOUT_MAX + 1),
+        metavar=f"{local_vision.WORKER_TIMEOUT}-{CPU_TIMEOUT_MAX}",
+        help=f"offline CPU worker deadline in seconds (default: {CPU_TIMEOUT_MAX})",
+    )
+    parser.add_argument("--python", type=Path)
     parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
     args = parser.parse_args()
-    if os.name != "nt":
-        raise SystemExit("The candidate currently requires a Windows CUDA host.")
+    if args.cpu and args.operation != "analysis":
+        parser.error("CPU v5 qualification supports analysis only.")
+    if args.timeout_seconds is not None and not args.cpu:
+        parser.error("--timeout-seconds requires --cpu.")
+    if not _is_windows():
+        raise SystemExit("The candidate currently requires a Windows host.")
     try:
-        python = args.python.resolve(strict=True)
+        default_python = CPU_CANDIDATE if args.cpu else CANDIDATE
+        python = (args.python or default_python).resolve(strict=True)
         model_dir = args.model_dir.resolve(strict=True)
         if (
             not python.is_file()
@@ -179,14 +230,27 @@ def main() -> None:
             or any(str(path).startswith("\\\\") for path in (python, model_dir))
         ):
             raise ValueError
-        host_mib, gpu_mib = resources()
-        print(
-            f"{QUALIFICATION_RUNTIME}: {host_mib} MiB host RAM, {gpu_mib} MiB free VRAM",
-            flush=True,
-        )
-        if host_mib * MIB < RAM_MIN or gpu_mib * MIB < VRAM_MIN:
-            raise SystemExit("Existing resource floors not met. No worker was spawned.")
-        runtime = QualificationVision(python, model_dir)
+        if args.cpu:
+            admit_cpu_offline()
+            timeout = args.timeout_seconds or CPU_TIMEOUT_MAX
+            start = perf_counter()
+            runtime = CpuQualificationVision(python, model_dir, timeout)
+            print(
+                f"Verified model artifacts in {perf_counter() - start:.3f} s. "
+                f"CPU worker deadline: {timeout} s.",
+                flush=True,
+            )
+        else:
+            host_mib, gpu_mib = resources()
+            print(
+                f"{QUALIFICATION_RUNTIME}: {host_mib} MiB host RAM, {gpu_mib} MiB free VRAM",
+                flush=True,
+            )
+            if host_mib * MIB < RAM_MIN or gpu_mib * MIB < VRAM_MIN:
+                raise SystemExit(
+                    "Existing resource floors not met. No worker was spawned."
+                )
+            runtime = QualificationVision(python, model_dir)
     except (OSError, ValueError, subprocess.SubprocessError):
         raise SystemExit(
             "Could not verify the local candidate paths, pinned artifacts or resources."
