@@ -1,5 +1,6 @@
 """Closed result and context types for the Phase 11 market assessment."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -9,6 +10,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from app.schemas.export_consultant import JURISDICTIONS
 from app.schemas.export_readiness import ReadinessContext, ReadinessModel
@@ -74,6 +76,9 @@ class RequirementProvenance(ReadinessModel):
     edition: Edition
     locator: Locator | None
     reference_url: ReferenceURL | None
+    official_id: Edition | SkipJsonSchema[None] = Field(
+        default_factory=lambda: None, exclude_if=lambda v: v is None
+    )
 
 
 class RequirementResult(ReadinessModel):
@@ -85,10 +90,19 @@ class RequirementResult(ReadinessModel):
     reasons: Annotated[tuple[RequirementReason, ...], Field(max_length=4)]
     provenance: RequirementProvenance | None
     message_key: str
+    rule_version: Edition | SkipJsonSchema[None] = Field(
+        default_factory=lambda: None, exclude_if=lambda v: v is None
+    )
+    applicable_from: date | SkipJsonSchema[None] = Field(
+        default_factory=lambda: None, exclude_if=lambda v: v is None
+    )
+    supporting_sources: Annotated[
+        tuple[RequirementProvenance, ...], Field(max_length=7)
+    ] = Field(default=(), exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def validate_result(self) -> "RequirementResult":
-        if (
+        if (self.supporting_sources and self.provenance is None) or (
             not set(self.missing_evidence) <= set(self.needed_evidence)
             or len(set(self.needed_evidence)) != len(self.needed_evidence)
             or len(set(self.missing_evidence)) != len(self.missing_evidence)
@@ -120,6 +134,12 @@ class MarketResult(ReadinessModel):
     as_of: AwareDatetime
     reasons: Annotated[tuple[MarketReason, ...], Field(max_length=4)]
     requirements: Annotated[tuple[RequirementResult, ...], Field(max_length=16)]
+
+    @property
+    def needs_external_verification(self) -> bool:
+        return self.status in ("withheld", "outside_supported_scope") or (
+            self.status == "insufficient_evidence" and not self.requirements
+        )
 
     @model_validator(mode="after")
     def validate_disclosure(self) -> "MarketResult":

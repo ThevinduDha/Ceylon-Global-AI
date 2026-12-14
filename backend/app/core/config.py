@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     publication_db_password: SecretStr = SecretStr("")
     market_db_password: SecretStr = SecretStr("")
     retrieval_db_password: SecretStr = SecretStr("")
+    regulatory_db_password: SecretStr = SecretStr("")
     publication_signing_key: SecretStr = SecretStr("")
     cors_allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]

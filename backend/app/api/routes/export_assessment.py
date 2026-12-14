@@ -143,6 +143,7 @@ async def _respond(request: Request, product_id: str, *, compute: bool):
                 selected,
                 get_pool=state.get_profile_pool,
                 recheck_identity=lambda: admitted_identity(request),
+                rule_runtime=state.export_rule_runtime,
             ),
         )
         return (

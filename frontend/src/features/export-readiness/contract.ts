@@ -67,17 +67,23 @@ const readiness = z.strictObject({
 
 const ruleKey = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const edition = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/);
+const requirementSource = z.strictObject({
+  source_key: edition, edition, locator: z.string().min(1).max(80).nullable(),
+  reference_url: z.url({ protocol: /^https$/ }).regex(/^https:\/\/[^\s]+$/).max(512).nullable(),
+  official_id: edition.optional(),
+});
 const requirement = z.strictObject({
   id: ruleKey, jurisdiction, state: z.enum(["documented_satisfied", "documented_not_satisfied", "insufficient_evidence",
     "applicability_unknown", "not_applicable", "outside_supported_scope"]),
   needed_evidence: z.array(ruleKey).max(8), missing_evidence: z.array(ruleKey).max(8),
   reasons: z.array(z.enum(["APPLICABILITY_UNRESOLVED", "EVIDENCE_MISSING", "EVIDENCE_CONFLICT", "EVIDENCE_STALE"])).max(4),
-  provenance: z.strictObject({
-    source_key: edition, edition, locator: z.string().min(1).max(80).nullable(),
-    reference_url: z.url({ protocol: /^https$/ }).regex(/^https:\/\/[^\s]+$/).max(512).nullable(),
-  }).nullable(),
+  provenance: requirementSource.nullable(),
+  rule_version: edition.optional(),
+  applicable_from: z.iso.date().optional(),
+  supporting_sources: z.array(requirementSource).max(7).optional(),
   message_key: z.string().max(160),
 }).refine((row) => row.message_key === `export_readiness.requirements.${row.id}.${row.state}` &&
+  (!row.supporting_sources?.length || row.provenance !== null) &&
   unique(row.needed_evidence) && unique(row.missing_evidence) && unique(row.reasons) &&
   row.missing_evidence.every((key) => row.needed_evidence.includes(key)) &&
   (!row.state.startsWith("documented_") || (!row.missing_evidence.length && !row.reasons.length)));
@@ -138,9 +144,14 @@ export const assessmentSchema = z.strictObject({
       const requirement = requirements.get(source.id);
       if (!requirement || !["documented_not_satisfied", "insufficient_evidence", "applicability_unknown"].includes(requirement.state) ||
         !id.startsWith(`requirement:${source.id}:`) || message_key !== `export_readiness.requirement_actions.${source.id}.${requirement.state}`) return false;
-    } else if (!result.market || result.market.jurisdiction !== source.id ||
-      !["withheld", "outside_supported_scope"].includes(result.market.status) || id !== "market:verify-externally" ||
-      message_key !== `export_readiness.market_actions.${result.market.status}`) return false;
+    } else {
+      const market = result.market;
+      if (!market || market.jurisdiction !== source.id || id !== "market:verify-externally" ||
+        !(market.status === "withheld" || market.status === "outside_supported_scope" ||
+          (market.status === "insufficient_evidence" && !market.requirements.length)) ||
+        row.kind !== (market.status === "outside_supported_scope" ? "unsupported_market" : "independent_verification") ||
+        message_key !== `export_readiness.market_actions.${market.status}`) return false;
+    }
     seen.set(id, seen.size);
     return true;
   });

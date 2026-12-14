@@ -14,6 +14,11 @@ from app.core.profile_database import (
 from app.modules import export_actions, export_readiness, export_requirements
 from app.modules.business.service import BUSINESS_COLUMNS
 from app.modules.export_consultant import GetProfilePool
+from app.modules.export_rule_evidence import (
+    RuleCheck,
+    RuleEvidenceUnavailable,
+    RuleRuntime,
+)
 from app.modules.products import analysis, service
 from app.schemas.business import DISTRICT_PROVINCES, Business
 from app.schemas.export_assessment import (
@@ -28,6 +33,7 @@ from app.schemas.export_requirements import (
     EU_DESTINATIONS,
     MarketAssessment,
     MarketRequest,
+    MarketResult,
 )
 from app.schemas.product import Category, Craft, ProductDetail, Status
 from app.schemas.product_ai import Analysis
@@ -235,6 +241,7 @@ async def assess(
     *,
     get_pool: GetProfilePool,
     recheck_identity: Callable[[], Awaitable[UUID]],
+    rule_runtime: RuleRuntime | None = None,
 ) -> Assessment:
     first = await owner_snapshot(
         get_pool,
@@ -245,19 +252,124 @@ async def assess(
         expected=request,
     )
     assert first.business is not None and first.product is not None
+    product = first.product
     as_of = datetime.now(timezone.utc)
     readiness = export_readiness.assess_readiness(
         first.business, first.product, analyses=first.confirmations
     )
     initial_market = None
-    if request.target_jurisdiction is not None:
-        initial_market = market_check(
-            MarketRequest(jurisdiction=request.target_jurisdiction, as_of=as_of),
-            first,
-            first.product,
+    target = request.target_jurisdiction
+    use_rule_runtime = (
+        rule_runtime if first.pilot and target in EU_DESTINATIONS else None
+    )
+
+    async def check_market(
+        at: datetime, snapshot: OwnerSnapshot
+    ) -> MarketCheck | RuleCheck | None:
+        if target is None:
+            return None
+        market_request = MarketRequest(jurisdiction=target, as_of=at)
+        if use_rule_runtime is None:
+            return market_check(market_request, snapshot, product)
+        try:
+            return await use_rule_runtime.check(
+                market_request, owner, snapshot.context, product
+            )
+        except RuleEvidenceUnavailable:
+            return None
+
+    def withheld() -> MarketResult:
+        return MarketResult(
+            jurisdiction=target,
+            status="withheld",
+            as_of=as_of,
+            reasons=("LIMITED_EU_SCOPE", "RIGHTS_UNCLEARED"),
+            requirements=(),
         )
-    market = initial_market.assessment.market if initial_market is not None else None
-    result = Assessment(
+
+    market = None
+    if request.target_jurisdiction is not None:
+        initial_market = await check_market(as_of, first)
+        market = (
+            initial_market.assessment.market
+            if initial_market is not None
+            else withheld()
+        )
+
+    async def recheck_owner() -> OwnerSnapshot:
+        if await recheck_identity() != owner:
+            raise AdmissionError(401)
+        try:
+            current = await owner_snapshot(
+                get_pool,
+                owner,
+                product_id,
+                confirmation_provenance=first.pilot,
+                expected=request,
+                expected_business=first.business_id,
+            )
+        except service.ProductError as exc:
+            if exc.error[0] in ("PROFILE_REQUIRED", "ONBOARDING_REQUIRED"):
+                raise service.missing() from None
+            raise
+        if (
+            current.business_id != first.business_id
+            or current.context.product_id != first.context.product_id
+        ):
+            raise service.missing() from None
+        if current.scope != first.scope or current.confirmations != first.confirmations:
+            raise service.conflict(
+                "PRODUCT_VERSION_CONFLICT",
+                "The product changed. Refresh it and try again.",
+            )
+        return current
+
+    current = await recheck_owner()
+    if initial_market is not None and market is not None:
+        verified = await check_market(datetime.now(timezone.utc), current)
+        same_result = (
+            verified is not None
+            and verified.assessment.policy_version
+            == initial_market.assessment.policy_version
+            and verified.assessment.market.model_dump(exclude={"as_of"})
+            == market.model_dump(exclude={"as_of"})
+        )
+        if isinstance(initial_market, RuleCheck):
+            if market.requirements:
+                await recheck_owner()
+            elif await recheck_identity() != owner:
+                raise AdmissionError(401)
+            if not isinstance(verified, RuleCheck):
+                market = withheld()
+            else:
+                unchanged = same_result and (
+                    verified.records,
+                    verified.evidence,
+                    verified.proofs,
+                ) == (
+                    initial_market.records,
+                    initial_market.evidence,
+                    initial_market.proofs,
+                )
+                if unchanged and market.requirements and use_rule_runtime is not None:
+                    try:
+                        latest = await use_rule_runtime.current_evidence(
+                            verified.records
+                        )
+                        unchanged = latest == verified.evidence
+                    except RuleEvidenceUnavailable:
+                        unchanged = False
+                if not unchanged or not verified.unchanged_at(
+                    datetime.now(timezone.utc)
+                ):
+                    market = withheld()
+        elif (
+            not same_result
+            or not isinstance(verified, MarketCheck)
+            or verified.permissions != initial_market.permissions
+        ):
+            raise ProfileDatabaseError("Market permissions changed before delivery")
+    return Assessment(
         **first.context.model_dump(),
         assessed_at=as_of,
         policies=AssessmentPolicies(
@@ -269,45 +381,3 @@ async def assess(
         market=market,
         actions=export_actions.plan_actions(readiness.readiness, market),
     )
-
-    if await recheck_identity() != owner:
-        raise AdmissionError(401)
-    try:
-        current = await owner_snapshot(
-            get_pool,
-            owner,
-            product_id,
-            confirmation_provenance=first.pilot,
-            expected=request,
-            expected_business=first.business_id,
-        )
-    except service.ProductError as exc:
-        if exc.error[0] in ("PROFILE_REQUIRED", "ONBOARDING_REQUIRED"):
-            raise service.missing() from None
-        raise
-    if (
-        current.business_id != first.business_id
-        or current.context.product_id != first.context.product_id
-    ):
-        raise service.missing()
-    if current.scope != first.scope or current.confirmations != first.confirmations:
-        raise service.conflict(
-            "PRODUCT_VERSION_CONFLICT", "The product changed. Refresh it and try again."
-        )
-    if initial_market is not None and market is not None:
-        verified = market_check(
-            MarketRequest(
-                jurisdiction=market.jurisdiction, as_of=datetime.now(timezone.utc)
-            ),
-            current,
-            first.product,
-        )
-        if (
-            verified.permissions != initial_market.permissions
-            or verified.assessment.policy_version
-            != initial_market.assessment.policy_version
-            or verified.assessment.market.model_dump(exclude={"as_of"})
-            != market.model_dump(exclude={"as_of"})
-        ):
-            raise ProfileDatabaseError("Market permissions changed before delivery")
-    return result

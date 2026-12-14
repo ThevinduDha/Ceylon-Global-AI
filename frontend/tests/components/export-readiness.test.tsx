@@ -59,6 +59,24 @@ describe("readiness workspace", () => {
     expect(screen.getByText(t.criteria.FUL_MAKE_TIME).closest("li")).toHaveTextContent(t.criterionState.not_applicable);
   });
 
+  it.each(["en", "si", "ta"] as const)("shows a generic verification action without a finding in %s", async (locale) => {
+    const messages = { en, si, ta }[locale].ExportReadiness;
+    const fixture = assessment();
+    load.mockResolvedValue(availability());
+    submit.mockResolvedValue({
+      ...fixture,
+      market: { ...fixture.market, status: "insufficient_evidence", reasons: ["EVIDENCE_MISSING"], requirements: [] },
+      actions: fixture.actions.map((row) => row.source.kind === "market_scope"
+        ? { ...row, message_key: "export_readiness.market_actions.insufficient_evidence" } : row),
+    });
+    workspace(locale, true);
+    await screen.findByText(messages.businessRevision);
+    fireEvent.change(screen.getByLabelText(messages.destination), { target: { value: "EU" } });
+    fireEvent.click(screen.getByRole("button", { name: messages.assess }));
+    expect(await screen.findByText(messages.insufficientAction)).toBeVisible();
+    expect(screen.queryByRole("link", { name: messages.viewSource })).not.toBeInTheDocument();
+  });
+
   it("renders all criteria and actual limitations, related sources, and prerequisites in backend order", async () => {
     load.mockResolvedValue(availability());
     submit.mockResolvedValue(assessment({ ...input, target_jurisdiction: "GB" }, product.id, true));

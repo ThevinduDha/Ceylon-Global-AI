@@ -716,6 +716,155 @@ async def test_changed_grant_blocks_delivery_even_if_visible_finding_is_unchange
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "change",
+    [
+        "none",
+        "revoked",
+        "same_result_grant",
+        "same_result_proof",
+        "missing_provision",
+        "foreign_owner",
+    ],
+)
+async def test_r8_runtime_rechecks_fictional_evidence_without_changing_readiness(
+    boundary, change
+):
+    from dataclasses import replace
+
+    from tests.test_export_rule_evidence import fictional_runtime
+
+    app, state = boundary
+    payload = BODY | {"target_jurisdiction": "EU"}
+    baseline = await send(app, headers=HEADERS, json=payload)
+    expect(baseline, 200)
+    state["trace"].clear()
+    operator, proofs, evidence = fictional_runtime(
+        PRODUCT, OWNER, datetime.now(timezone.utc) - timedelta(seconds=1)
+    )
+    if change == "foreign_owner":
+        state["owner"] = UUID(int=987)
+    calls = 0
+
+    def read(_):
+        nonlocal calls
+        calls += 1
+        if change == "missing_provision":
+            return replace(evidence, provisions=evidence.provisions[:1])
+        if calls == 2:
+            if change == "revoked":
+                return replace(evidence, grants=())
+            if change == "same_result_grant":
+                first, second = evidence.grants
+                return replace(
+                    evidence,
+                    grants=(
+                        first.model_copy(update={"grant_revision": "fixture-v2"}),
+                        second,
+                    ),
+                )
+            if change == "same_result_proof":
+                first, *rest = proofs.proofs
+                proofs.proofs = (
+                    first.model_copy(update={"proof_revision": "fixture-v2"}),
+                    *rest,
+                )
+        return evidence
+
+    app.state.export_rule_runtime = replace(operator, read_evidence=read)
+    response = await send(app, headers=HEADERS, json=payload)
+    if change == "foreign_owner":
+        expect(response, 404, "RESOURCE_NOT_FOUND")
+        assert calls == 0 and not proofs.calls
+        return
+    expect(response, 200)
+    assert calls == (3 if change == "none" else 2)
+    result = response.json()
+    assert result["readiness"] == baseline.json()["readiness"]
+    assert (
+        "proof_revision" not in response.text and "grant_revision" not in response.text
+    )
+    if change == "none":
+        assert result["market"]["requirements"][0]["state"] == "documented_satisfied"
+    else:
+        assert result["market"]["status"] == (
+            "insufficient_evidence" if change == "missing_provision" else "withheld"
+        )
+        assert result["market"]["requirements"] == []
+        assert "fictional_label_control" not in response.text
+        assert any(
+            action["id"] == "market:verify-externally" for action in result["actions"]
+        )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "change", ["grant_revoked", "proof_expired", "product_revised"]
+)
+async def test_r8_final_proof_read_interleaves_with_changes(
+    boundary, monkeypatch, change
+):
+    from dataclasses import replace
+
+    from tests.test_export_rule_evidence import fictional_runtime
+
+    class Clock(datetime):
+        instant = datetime.now(timezone.utc)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.instant.astimezone(tz)
+
+    app, state = boundary
+    monkeypatch.setattr(runtime, "datetime", Clock)
+    started = Clock.instant
+    timeout_at = started + timedelta(seconds=3)
+    operator, proofs, evidence = fictional_runtime(
+        PRODUCT, OWNER, started - timedelta(seconds=1)
+    )
+    proofs.proofs = tuple(
+        proof.model_copy(update={"valid_until": timeout_at}) for proof in proofs.proofs
+    )
+    final_proof_read = asyncio.Event()
+    finish_proof_read = asyncio.Event()
+    read_proofs = proofs.read
+    current_evidence = evidence
+
+    async def paused_proofs(owner, context, rules):
+        if len(proofs.calls) == 1:
+            final_proof_read.set()
+            await finish_proof_read.wait()
+        return await read_proofs(owner, context, rules)
+
+    monkeypatch.setattr(proofs, "read", paused_proofs)
+    app.state.export_rule_runtime = replace(
+        operator, read_evidence=lambda _: current_evidence
+    )
+    assessment = asyncio.create_task(
+        send(app, headers=HEADERS, json=BODY | {"target_jurisdiction": "EU"})
+    )
+    try:
+        await asyncio.wait_for(final_proof_read.wait(), timeout=3)
+        if change == "grant_revoked":
+            current_evidence = replace(evidence, grants=())
+        elif change == "proof_expired":
+            Clock.instant = timeout_at
+        else:
+            state["before"]["product_revision"] = PRODUCT.revision + 1
+    finally:
+        finish_proof_read.set()
+        response = await assessment
+
+    if change == "product_revised":
+        expect(response, 409, "PRODUCT_VERSION_CONFLICT")
+    else:
+        expect(response, 200)
+        assert response.json()["market"]["status"] == "withheld"
+        assert response.json()["market"]["requirements"] == []
+    assert "fictional_label_control" not in response.text
+
+
+@pytest.mark.anyio
 async def test_out_of_pilot_product_receives_scope_only_and_no_market_evidence(
     boundary, monkeypatch
 ):

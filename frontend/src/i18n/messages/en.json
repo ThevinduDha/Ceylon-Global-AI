@@ -270,6 +270,10 @@
       "EVIDENCE_CONFLICT": "Available evidence conflicts.",
       "EVIDENCE_STALE": "Evidence needs an updated verification."
     },
+    "applicableFrom": "Applicable from {date}",
+    "ruleVersion": "Rule version {version}",
+    "approvedSources": "Approved source references",
+    "insufficientAction": "The available evidence could not establish a finding. Check current requirements with an appropriate authority or qualified adviser.",
     "requirementState": {
       "documented_satisfied": "Documented as satisfied",
       "documented_not_satisfied": "Documented as unmet",

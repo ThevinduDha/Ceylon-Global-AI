@@ -204,6 +204,46 @@ test("refresh, reconfirm and cancel without delivering an obsolete result", asyn
   expect(calls[1].input.expected_product_revision).toBe(7);
 });
 
+test("shows only cleared citation fields and replaces an obsolete finding with a generic action", async ({ page, next }) => {
+  const { state } = await controlled(page, next);
+  state.reply = (input, id) => {
+    const value = assessment(input, id);
+    return Response.json({
+      ...value,
+      market: {
+        ...value.market, status: "limited_assessment", reasons: ["LIMITED_EU_SCOPE"],
+        requirements: [{
+          id: "fictional_label_control", jurisdiction: "EU", state: "documented_satisfied",
+          needed_evidence: [], missing_evidence: [], reasons: [], rule_version: "fixture-v1",
+          applicable_from: "2026-12-14", message_key: "export_readiness.requirements.fictional_label_control.documented_satisfied",
+          provenance: { source_key: "fictional", edition: "fixture-edition", locator: "Article 1", reference_url: null },
+          supporting_sources: [{ source_key: "fictional", edition: "fixture-edition", locator: "Article 2", reference_url: null }],
+        }],
+      },
+      actions: value.actions.filter(({ source }) => source.kind !== "market_scope"),
+    });
+  };
+  await page.goto(workspace);
+  await assess(page, t);
+  const sources = page.getByRole("list", { name: t.approvedSources });
+  await expect(sources.getByText(/fixture-edition · Article 1/)).toBeVisible();
+  await expect(sources.getByText(/fixture-edition · Article 2/)).toBeVisible();
+  await expect(sources.getByRole("link")).toHaveCount(0);
+  state.reply = (input, id) => {
+    const value = assessment(input, id);
+    return Response.json({
+      ...value,
+      market: { ...value.market, status: "insufficient_evidence", reasons: ["EVIDENCE_MISSING"], requirements: [] },
+      actions: value.actions.map((row) => row.source.kind === "market_scope"
+        ? { ...row, message_key: "export_readiness.market_actions.insufficient_evidence" } : row),
+    });
+  };
+  await assess(page, t, "EU", alternate.id);
+  await expect(page.getByText(t.insufficientAction)).toBeVisible();
+  await expect(sources).toHaveCount(0);
+  await expect(page.getByText(/fictional_label_control/)).toHaveCount(0);
+});
+
 test("Sinhala and Tamil fit the tablet and mobile layouts under dark and system themes", async ({ page, next }) => {
   await controlled(page, next);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });

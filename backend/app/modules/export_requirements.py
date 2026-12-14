@@ -1,7 +1,7 @@
 """Deterministic market findings behind exact evidence and disclosure checks."""
 
-from collections.abc import Callable
-from datetime import datetime, timezone
+from collections.abc import Callable, Mapping
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -41,6 +41,11 @@ Permission = Literal[
     "citation_metadata",
     "locator",
     "reference_url",
+    "official_id",
+    "rule_version",
+    "applicable_from",
+    "supporting_sources",
+    "evidence_keys",
 ]
 REQUIRED_PERMISSIONS = frozenset(
     {"assessment", "derived_findings", "requirement_metadata"}
@@ -267,19 +272,28 @@ def _finding(
     product: ProductDetail,
     snapshot: EvidenceSnapshot,
     as_of: datetime,
+    additional_conditions: tuple[EvidenceCheck, ...] = (),
 ) -> tuple[RequirementState, tuple[RuleKey, ...], tuple[RequirementReason, ...]]:
     if product.category not in rule.categories or product.craft_type not in rule.crafts:
         return "not_applicable", (), ()
-    if rule.applicability is not None:
-        value, reason = _observe(rule.applicability, snapshot, as_of)
+    conditions = (
+        (rule.applicability,) if rule.applicability else ()
+    ) + additional_conditions
+    unresolved: list[RuleKey] = []
+    applicability_reasons: set[RequirementReason] = set()
+    for condition in conditions:
+        value, reason = _observe(condition, snapshot, as_of)
         if reason is not None:
-            return (
-                "applicability_unknown",
-                (rule.applicability.key,),
-                ("APPLICABILITY_UNRESOLVED", reason),
-            )
-        if value != rule.applicability.expected:
+            unresolved.append(condition.key)
+            applicability_reasons.add(reason)
+        elif value != condition.expected:
             return "not_applicable", (), ()
+    if unresolved:
+        return (
+            "applicability_unknown",
+            tuple(sorted(unresolved)),
+            ("APPLICABILITY_UNRESOLVED", *sorted(applicability_reasons)),
+        )
     missing: list[RuleKey] = []
     reasons: list[RequirementReason] = []
     satisfied = True
@@ -309,6 +323,7 @@ def _provenance(
         edition=source.edition,
         locator=source.locator if "locator" in permissions else None,
         reference_url=source.reference_url if "reference_url" in permissions else None,
+        official_id=source.official_id if "official_id" in permissions else None,
     )
 
 
@@ -318,6 +333,11 @@ def _evaluate(
     snapshot: EvidenceSnapshot,
     registry: RequirementRegistry,
     resolve: Callable[[SourceReference], SourceReference | None],
+    *,
+    rule_inputs: Mapping[
+        RuleKey, tuple[tuple[SupportingFact, ...], tuple[EvidenceCheck, ...], date]
+    ]
+    | None = None,
 ) -> MarketAssessment:
     context = snapshot.context
     product = ProductDetail.model_validate(product.model_dump(warnings=False))
@@ -366,20 +386,40 @@ def _evaluate(
         if any(resolve(source) != source for source in rule.dependencies):
             missing_source = True
             continue
-        state, missing, reasons = _finding(rule, product, snapshot, as_of)
         needed = {check.key for check in rule.checks}
         if rule.applicability is not None:
             needed.add(rule.applicability.key)
+        rule_snapshot, conditions, applicable_from = snapshot, (), None
+        if rule_inputs is not None:
+            facts, conditions, applicable_from = rule_inputs[rule.id]
+            rule_snapshot = snapshot.model_copy(update={"facts": facts})
+            permissions &= rule.permissions
+            needed.update(check.key for check in conditions)
+        state, missing, reasons = _finding(
+            rule, product, rule_snapshot, as_of, conditions
+        )
+        expose_keys = rule_inputs is None or "evidence_keys" in permissions
         rows.append(
             RequirementResult(
                 id=rule.id,
                 jurisdiction=rule.jurisdiction,
                 state=state,
-                needed_evidence=tuple(sorted(needed)),
-                missing_evidence=missing,
+                needed_evidence=tuple(sorted(needed)) if expose_keys else (),
+                missing_evidence=missing if expose_keys else (),
                 reasons=reasons,
                 provenance=_provenance(rule.dependencies[0], permissions),
                 message_key=f"export_readiness.requirements.{rule.id}.{state}",
+                rule_version=rule.version if "rule_version" in permissions else None,
+                applicable_from=applicable_from
+                if "applicable_from" in permissions
+                else None,
+                supporting_sources=tuple(
+                    cite
+                    for source in rule.dependencies[1:]
+                    if (cite := _provenance(source, permissions)) is not None
+                )
+                if "supporting_sources" in permissions
+                else (),
             )
         )
 

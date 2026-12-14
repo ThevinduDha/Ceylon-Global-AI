@@ -102,13 +102,13 @@ def _combine_finance(
 def _market(market: MarketResult | None) -> tuple[Candidate, ...]:
     if market is None:
         return ()
-    if market.status in ("withheld", "outside_supported_scope"):
+    if market.needs_external_verification:
         return (
             Candidate(
                 Action(
                     id="market:verify-externally",
                     kind="independent_verification"
-                    if market.status == "withheld"
+                    if market.status != "outside_supported_scope"
                     else "unsupported_market",
                     priority="later",
                     source=MarketScopeSource(

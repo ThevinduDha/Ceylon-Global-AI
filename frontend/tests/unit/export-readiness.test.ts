@@ -66,6 +66,22 @@ describe("closed assessment contract", () => {
     for (const value of cases) expect(assessmentSchema.safeParse(value).success).toBe(false);
   });
 
+  it("accepts a generic action for evidence insufficiency without visible requirements", () => {
+    const fixture = assessment();
+    const value = {
+      ...fixture,
+      market: { ...fixture.market, status: "insufficient_evidence", reasons: ["EVIDENCE_MISSING"], requirements: [] },
+      actions: fixture.actions.map((row) => row.source.kind === "market_scope"
+        ? { ...row, message_key: "export_readiness.market_actions.insufficient_evidence" } : row),
+    };
+    expect(assessmentSchema.safeParse(value).success).toBe(true);
+    expect(assessmentSchema.safeParse({
+      ...value,
+      actions: value.actions.map((row) => row.source.kind === "market_scope"
+        ? { ...row, kind: "documented_requirement_gap" } : row),
+    }).success).toBe(false);
+  });
+
   it("keeps the same localized keys and interpolation parameters in all three languages", () => {
     function keys(value: object, path = ""): string[] {
       return Object.entries(value).flatMap(([key, entry]) => typeof entry === "string"
