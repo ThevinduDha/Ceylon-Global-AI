@@ -254,6 +254,19 @@ Later work includes accessibility, optimization, deployment and recovery verific
 | **R8 · Regulatory rules and versioned evidence** | Partial pass for engineering. The default registry is empty. Article 12 of Regulation (EU) No 1007/2011 is a draft candidate. Independent applicability and native-language review, accepted product proofs, specific outward rights and activation remain open. [R8 report](functional-recovery-r8-regulatory-rules-evidence.md) |
 | **R9 · Substantive Consultant generation** | Phase 1 implements the private fictional draft and delivery checks, multilingual fixture replay and independent qualification protocol. The protected Consultant still uses predefined localized responses and the generation-unavailable state. Genuine inference, source-use approval, independent evaluation and measured runtime qualification remain open. Phase 2 requires separate owner approval. [R9 Phase 1 report](functional-recovery-r9-consultant-generation.md) |
 
+## H1–H6 hackathon completion sprint
+
+Deliver one reliable, product-led local journey in the two-day sprint. Developer A owns the application, security, AI, data and integration decisions. Developer B can take self-contained presentation and accessibility tasks using the existing contracts. Each essential demonstration step must remain deliverable by Developer A. The recovery reports continue to govern production and inference qualification.
+
+| Milestone | Hackathon outcome |
+| --- | --- |
+| **H1 · Local environment and functional integration** | Pass for the local hackathon demonstration. One fictional batik product completed account, catalogue, market, pricing, readiness, private preview and public portfolio workflows. H1.1 verified a backend cold start, anonymous showcase and image delivery, public field allowlisting and withdrawal. [H1 evidence and startup](hackathon-h1-environment-integration.md) |
+| **H2 · Product Studio runtime** | Qualify an already approved candidate on a host with measured headroom. Demonstrate real owner-reviewed analysis on one authorized image if it passes startup, correctness and provenance checks. Keep manual entry available and gate new vector writes on compatibility. |
+| **H3 · Evidence-grounded Consultant** | Start with a narrow answer and exact purpose-specific source clearance. Require validated support, current authorization and a credible abstention path. Local substantive generation needs separately approved inference and admission. |
+| **H4 · Market and regulatory evidence** | Verify authorized data, source limitations, pricing and scope. Keep observed context and fictional comparisons distinguishable. Activate a regulatory finding only after approved proof, rule and disclosure checks. |
+| **H5 · Premium, multilingual UI/UX** | Refine the existing Lotus Bloom workspace and public portfolio around the verified journey. Prioritize mobile usability, clear states and accessible Sinhala, Tamil and English labels. |
+| **H6 · Demonstration and handoff** | Rehearse the complete approved local journey from a cold startup. Record actual results and fallback timings. Keep hosted activation, wider model qualification and unfinished recovery issues under their existing approval gates. |
+
 ## Technology strategy
 
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.
