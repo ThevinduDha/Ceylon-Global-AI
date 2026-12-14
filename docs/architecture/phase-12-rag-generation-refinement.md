@@ -52,6 +52,8 @@ Internal delivery checks now reject mismatched title, authority, language, juris
 
 ## Generation feasibility
 
+R9 Phase 1 implements a private replay of fictional Amber Weir cases. It uses complete evidence groups, purpose-specific permissions, exact claim forms with required support roles and current owner and grant snapshots before returning a fixture result. The two authorized internal editions continue to require separate model-input and outward delivery review. [R9 Phase 1 report](functional-recovery-r9-consultant-generation.md)
+
 | Option | Grounding, quality and output | Cost, operations, rights and demonstration |
 | --- | --- | --- |
 | A. Existing predefined provider | Typed states, controlled localized copy and decision-linked clarification. English, Sinhala and Tamil UI strings are available. Native review remains open. The provider emits no substantive claims. | No model call or per-token cost. Runs in process with the existing deadline and avoids external data processing. The evidence worker and reader still determine availability. This is the competition path once local services and owner sign-in are verified. |

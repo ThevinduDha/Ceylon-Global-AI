@@ -8,7 +8,7 @@ Technically approved by Step 10.1. Steps 10.5 and 10.6 implement the protected F
 | --- | --- | --- |
 | Next.js App Router | `/export-consultant` | Protected Artisan Atelier workspace under the existing Consultant navigation item. |
 | Same-origin Next.js handler | `POST /api/export-consultant/query` | Exact configured-origin check, bounded JSON forwarding and sanitized responses. No generic backend forwarding or browser-visible provider bearer. |
-| FastAPI | `POST /me/export-consultant/query` | Independent ordinary-session admission, owner context, retrieval, evidence checks, generation and citation validation. |
+| FastAPI | `POST /me/export-consultant/query` | Independent ordinary-session admission, owner context, retrieval, evidence checks and predefined response validation. |
 
 Use the existing verified password-origin session and current provider lookup. Require an owned display profile and completed business. Apply the existing restricted profile transaction for owner context. Neither this operation nor the workspace visit creates conversations, writes products or updates the knowledge corpus. The existing platform health endpoint remains independent of the consultant. This pilot uses no separate availability, streaming or job-status operation. [Authentication contract](authentication-contract.md) · [Product access conventions](product-portfolio-contract.md)
 
@@ -96,6 +96,8 @@ The initial synchronous deadline is 30 seconds end to end. Cancel on disconnect,
 ## Implemented API surface
 
 FastAPI returns `200` only for predefined clarification, insufficient evidence and out-of-scope outcomes. All three have empty `claims`, `citations` and `next_steps` and a null `model`. Internal answered and partial decisions map to `503 GENERATION_UNAVAILABLE`. The browser proxy retains the approved error code and status while keeping the FastAPI message and request identifier on the server. The workspace uses the effective locale for predefined results. For generation unavailability it uses the explicitly requested language, or the workspace locale when the request used automatic detection. [Final verification](../architecture/phase-10-final-verification.md)
+
+R9 Phase 1 uses `export-generation-draft-v1` in a private fixture replay. Its draft and fixture result are outside the HTTP response schema. FastAPI OpenAPI and the browser decoder accept the implemented predefined surface. The same localized limitation and error codes support clarification, abstention, cancellation and deliberate retry. [Private contract and delivery checks](../architecture/functional-recovery-r9-consultant-generation.md#private-contract-and-delivery)
 
 ## Illustrative examples
 
