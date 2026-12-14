@@ -77,9 +77,11 @@ export function embeddingEligibility(product: ProductDetail, analysis: Analysis 
   if (product.status === "archived") return "archived";
   if (status && status.product_revision !== product.revision) return "errors.productChanged";
   if (!analysis || analysis.review_state !== "confirmed" || analysis.confirmed_revision !== product.revision ||
-    analysis.model.provider !== "local-openclip-hybrid" || !product.images.some((image) => image.id === analysis.image_id)) {
+    !product.images.some((image) => image.id === analysis.image_id)) {
     return "embeddingNeedsConfirmation";
   }
+  if (analysis.model.provider === "local-openclip-cpu-v5") return "embeddingProfileUnverified";
+  if (analysis.model.provider !== "local-openclip-hybrid") return "embeddingNeedsConfirmation";
   if (!embeddedFields.some((field) => analysis.confirmed_values?.[field]) ||
       (Array.isArray(analysis.confirmed_values?.colours?.value) && !analysis.confirmed_values.colours.value.length)) {
     return "errors.embeddingText";

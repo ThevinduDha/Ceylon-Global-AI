@@ -37,8 +37,10 @@ WORKER_TIMEOUT = 24
 RESPONSE_LIMIT = 4096
 TIMING = logging.getLogger("app.vision.timing")
 WORKER_STAGES = frozenset(
-    b"started request_in host_admission torch_import imports cuda_admission processor "
-    b"load_admission model_init model_transfer input_transfer generation encoding image_encoding text_encoding serialized response_out".split()
+    b"started request_in host_admission torch_import model_import tokenizer_import "
+    b"imports cuda_admission load_admission model_load_start model_loaded model_init "
+    b"model_transfer image_preprocessed processor input_transfer generation encoding "
+    b"image_encoding text_encoding response_built serialized response_out".split()
 )
 RESOURCE_METRICS = frozenset(
     b"host_free load_host_free gpu_free load_gpu_free peak_host peak_gpu_allocated peak_gpu_reserved".split()

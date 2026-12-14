@@ -5,7 +5,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
 import pytest
@@ -21,11 +21,14 @@ from app.modules.products.preprocessing import (
     prepare_image,
 )
 from app.schemas.product_ai import REVIEW_VALUES
-from scripts import qualify_clip_candidate
+from scripts import local_clip_worker, local_vision_worker, qualify_clip_candidate
 from scripts.evaluate_local_vision import fixture
-from scripts.local_clip_worker import projected
+from scripts.local_clip_worker import infer, projected
 from scripts.product_clip_labels import CATEGORIES, PATTERNS, VERSION
 from scripts.product_clip_protocol import (
+    CPU_OPTION,
+    CPU_PROVIDER,
+    CPU_RUNTIME,
     PAIR_OPERATION,
     QUALIFICATION_OPTION,
     QUALIFICATION_RUNTIME,
@@ -76,20 +79,23 @@ def runtime(tmp_path, monkeypatch):
     return vision.HybridVision(Path(sys.executable), model), worker, artifact
 
 
-def test_enabled_startup_uses_only_the_hybrid_provider(runtime, tmp_path):
+@pytest.mark.parametrize("cpu", [False, True])
+def test_enabled_startup_uses_only_the_hybrid_provider(runtime, tmp_path, cpu):
     live, _, artifact = runtime
     interpreter = tmp_path / "python.exe"
     interpreter.touch(mode=0o700)
     settings = Settings(
         local_vision_enabled=True,
         local_auth=True,
+        local_vision_runtime="cpu-v5" if cpu else "legacy-cu126",
         local_vision_python=interpreter,
         local_vision_model_dir=live.model_dir,
     )
     with TestClient(create_app(settings)) as client:
-        assert (
-            client.app.state.product_analyzer.model.provider == "local-openclip-hybrid"
+        assert client.app.state.product_analyzer.model.provider == (
+            CPU_PROVIDER if cpu else "local-openclip-hybrid"
         )
+        assert hasattr(client.app.state, "product_embedding_encoder") is not cpu
         assert client.app.state.product_analyzer.notice_version == "local-hybrid-v1"
         paths = client.get("/openapi.json").json()["paths"]
         assert len(paths) == 28
@@ -152,6 +158,130 @@ def test_runtime_rejects_artifact_changed_after_configuration(runtime, prepared)
     artifact.write_bytes(b"changed after startup")
     with pytest.raises(AnalysisProcessingError, match="PROVIDER_UNAVAILABLE"):
         asyncio.run(live.analyze(prepared, "en"))
+
+
+def test_cpu_runtime_requires_pinned_worker_provenance_and_disables_pairs(
+    runtime, prepared
+):
+    live, worker, _ = runtime
+    cpu = vision.HybridVision(live.python, live.model_dir, cpu=True)
+    assert cpu._command(pair=False) == [*live._command(pair=False), CPU_OPTION]
+    with pytest.raises(AnalysisProcessingError, match="MODEL_OUTPUT_INVALID"):
+        asyncio.run(cpu.analyze(prepared, "en"))
+    payload = answer() | {"runtime": CPU_RUNTIME}
+    worker.write_text(f"print({json.dumps(payload)!r})", encoding="utf-8")
+    suggestions = asyncio.run(cpu.analyze(prepared, "ta"))["suggestions"]
+    assert suggestions["category"]["basis"] == "tentative"
+    assert suggestions["materials"]["value"] is None
+    with pytest.raises(AnalysisProcessingError, match="MODEL_OUTPUT_INVALID"):
+        asyncio.run(live.analyze(prepared, "en"))
+    with pytest.raises(AnalysisProcessingError, match="PROVIDER_UNAVAILABLE"):
+        asyncio.run(cpu.embed(prepared.clip, "textile product"))
+
+
+def test_cpu_worker_checks_admission_before_runtime_import(monkeypatch):
+    package_version = Mock(side_effect=AssertionError("worker was not admitted"))
+    monkeypatch.setattr(local_clip_worker, "version", package_version)
+    shared = vars(local_vision_worker) | {
+        "available_ram": lambda: local_vision_worker.RAM_MIN - 1,
+    }
+    with pytest.raises(local_vision_worker.WorkerError, match="resource"):
+        infer(Path("unused"), b"", shared, option=CPU_OPTION)
+    package_version.assert_not_called()
+
+
+def test_cpu_worker_rechecks_ram_after_import_without_querying_cuda(monkeypatch):
+    load = Mock(side_effect=AssertionError("weight loading was not admitted"))
+    set_threads = Mock()
+    monkeypatch.setitem(
+        sys.modules,
+        "torch",
+        SimpleNamespace(
+            version=SimpleNamespace(cuda=None), set_num_threads=set_threads
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(
+            CLIPModel=SimpleNamespace(from_pretrained=load), CLIPTokenizer=object()
+        ),
+    )
+    pins = local_clip_worker.QUALIFICATION_PACKAGES | {"torch": "2.13.0+cpu"}
+    monkeypatch.setattr(local_clip_worker, "version", pins.__getitem__)
+    samples = iter([local_vision_worker.RAM_MIN, 2047 * local_vision_worker.MIB])
+    shared = vars(local_vision_worker) | {"available_ram": lambda: next(samples)}
+    with pytest.raises(local_vision_worker.WorkerError, match="resource"):
+        infer(Path("unused"), b"", shared, option=CPU_OPTION)
+    set_threads.assert_called_once_with(2)
+    load.assert_not_called()
+
+
+@pytest.mark.parametrize("mib", [4095, 4096])
+def test_cpu_offline_qualification_preserves_four_gib_floor(monkeypatch, mib):
+    monkeypatch.setattr(
+        qualify_clip_candidate,
+        "available_ram",
+        lambda: mib * qualify_clip_candidate.MIB,
+    )
+    if mib == 4095:
+        with pytest.raises(SystemExit, match="4 GiB offline floor"):
+            qualify_clip_candidate.admit_cpu_offline()
+    else:
+        qualify_clip_candidate.admit_cpu_offline()
+
+
+@pytest.mark.parametrize(
+    ("option", "timeout"), [([], 120), (["--timeout-seconds", "90"], 90)]
+)
+def test_cpu_qualification_deadline_is_offline_only(
+    runtime, prepared, monkeypatch, option, timeout
+):
+    live, worker, _ = runtime
+    interpreter = worker.with_name("isolated-python.exe")
+    interpreter.touch()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "qualify_clip_candidate",
+            "analysis",
+            "--cpu",
+            "--python",
+            str(interpreter),
+            "--model-dir",
+            str(live.model_dir),
+            *option,
+        ],
+    )
+    admit = Mock()
+    monkeypatch.setattr(qualify_clip_candidate, "admit_cpu_offline", admit)
+    exchange = AsyncMock(
+        return_value=json.dumps(answer() | {"runtime": CPU_RUNTIME}).encode()
+    )
+    monkeypatch.setattr(vision.local_vision, "run_worker", exchange)
+
+    qualify_clip_candidate.main()
+    assert admit.call_count == 2
+    assert exchange.await_args.args[2] == timeout
+
+    cpu = vision.HybridVision(live.python, live.model_dir, cpu=True)
+    asyncio.run(cpu.analyze(prepared, "en"))
+    assert exchange.await_args.args[2] == 24
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--cpu", "--timeout-seconds", "23"],
+        ["--cpu", "--timeout-seconds", "121"],
+        ["--timeout-seconds", "90"],
+    ],
+)
+def test_qualification_rejects_invalid_deadlines(monkeypatch, options):
+    monkeypatch.setattr(sys, "argv", ["qualify_clip_candidate", "analysis", *options])
+    with pytest.raises(SystemExit, match="^2$"):
+        qualify_clip_candidate.main()
 
 
 def test_cuda_candidate_selection_and_pair_provenance_are_offline_only(runtime):

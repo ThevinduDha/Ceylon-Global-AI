@@ -47,7 +47,8 @@ def create_app(
 
                 runtime = await asyncio.to_thread(configured_runtime, config)
                 app.state.product_analyzer = analyzer(runtime)
-                app.state.product_embedding_encoder = runtime
+                if not runtime.cpu:
+                    app.state.product_embedding_encoder = runtime
             app.state.product_image_slots = asyncio.Semaphore(2)
             app.state.product_decode_slots = asyncio.Semaphore(1)
             app.state.product_analysis_slot = asyncio.Lock()

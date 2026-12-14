@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import math
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError, field_validator
@@ -29,6 +30,9 @@ from app.schemas.product import StrictModel
 from app.schemas.product_ai import REVIEW_VALUES, Locale, ModelSummary
 from scripts.product_clip_labels import CATEGORIES, PATTERNS, VERSION, select
 from scripts.product_clip_protocol import (
+    CPU_OPTION,
+    CPU_PROVIDER,
+    CPU_RUNTIME,
     DIMENSION,
     PAIR_OPERATION,
     PAIR_PROFILE,
@@ -77,6 +81,10 @@ class WorkerScores(StrictModel):
     scores: dict[str, Cosine]
 
 
+class CpuWorkerScores(WorkerScores):
+    runtime: str
+
+
 Vector = Annotated[list[Cosine], Field(min_length=DIMENSION, max_length=DIMENSION)]
 
 
@@ -93,14 +101,16 @@ class WorkerEmbeddings(StrictModel):
         return value
 
 
-def parse_scores(payload: bytes) -> WorkerScores:
+def parse_scores(payload: bytes, *, cpu: bool = False) -> WorkerScores:
     try:
-        result = WorkerScores.model_validate(local_vision.worker_response(payload))
+        schema = CpuWorkerScores if cpu else WorkerScores
+        result = schema.model_validate(local_vision.worker_response(payload))
     except ValidationError:
         raise AnalysisProcessingError("MODEL_OUTPUT_INVALID") from None
     if (
         result.text_count != TEXT_COUNT
         or result.scores.keys() != (CATEGORIES | PATTERNS).keys()
+        or (isinstance(result, CpuWorkerScores) and result.runtime != CPU_RUNTIME)
     ):
         raise AnalysisProcessingError("MODEL_OUTPUT_INVALID")
     return result
@@ -170,9 +180,12 @@ def _suggestions(image: PreparedHybridImage, scores: WorkerScores) -> dict:
 
 
 class HybridVision:
-    def __init__(self, python: Path, model_dir: Path):
+    _worker_timeout = local_vision.WORKER_TIMEOUT
+
+    def __init__(self, python: Path, model_dir: Path, *, cpu: bool = False):
         self.python = python
         self.model_dir = model_dir
+        self.cpu = cpu
         self.identity = local_vision._verify_artifacts(model_dir, ARTIFACTS)
         self.slot = asyncio.Lock()
 
@@ -180,6 +193,8 @@ class HybridVision:
         command = [str(self.python), "-I", str(WORKER), str(self.model_dir)]
         if pair:
             command.append(PAIR_OPERATION)
+        if self.cpu:
+            command.append(CPU_OPTION)
         return command
 
     async def _execute(self, data: bytes, *, pair: bool = False) -> bytes:
@@ -197,7 +212,7 @@ class HybridVision:
             return await local_vision.run_worker(
                 self._command(pair=pair),
                 data,
-                local_vision.WORKER_TIMEOUT,
+                self._worker_timeout,
                 response_limit=PAIR_RESPONSE_LIMIT
                 if pair
                 else local_vision.RESPONSE_LIMIT,
@@ -205,10 +220,18 @@ class HybridVision:
 
     async def analyze(self, image: PreparedImage, _locale: Locale) -> dict:
         prepared = _checked_image(image)
-        scores = parse_scores(await self._execute(prepared.clip.data))
-        return await asyncio.to_thread(_suggestions, prepared, scores)
+        payload = await self._execute(prepared.clip.data)
+        start = monotonic()
+        scores = parse_scores(payload, cpu=self.cpu)
+        output = await asyncio.to_thread(_suggestions, prepared, scores)
+        local_vision.TIMING.debug(
+            "vision parent output_validation %d ms", round((monotonic() - start) * 1000)
+        )
+        return output
 
     async def embed(self, image: PreparedImage, text: str) -> WorkerEmbeddings:
+        if self.cpu:
+            raise AnalysisProcessingError("PROVIDER_UNAVAILABLE")
         description = text.encode("utf-8")
         if not 1 <= len(description) <= TEXT_LIMIT:
             raise AnalysisProcessingError("MODEL_OUTPUT_INVALID")
@@ -228,7 +251,8 @@ class HybridVision:
 def configured_runtime(settings: Settings) -> HybridVision:
     try:
         return HybridVision(
-            *local_vision.configured_paths(settings, WORKER, MODEL_REVISION)
+            *local_vision.configured_paths(settings, WORKER, MODEL_REVISION),
+            cpu=settings.local_vision_runtime == "cpu-v5",
         )
     except (OSError, ValueError, RuntimeError):
         raise RuntimeError(
@@ -239,7 +263,7 @@ def configured_runtime(settings: Settings) -> HybridVision:
 def analyzer(runtime: HybridVision) -> Analyzer:
     return Analyzer(
         model=ModelSummary(
-            provider="local-openclip-hybrid",
+            provider=CPU_PROVIDER if runtime.cpu else "local-openclip-hybrid",
             model_id=MODEL_ID,
             model_revision=MODEL_REVISION,
             prompt_version=VERSION,

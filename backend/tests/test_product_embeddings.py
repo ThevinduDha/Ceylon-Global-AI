@@ -24,6 +24,7 @@ from app.schemas.product_embeddings import (
     EmbeddingStatus,
 )
 from scripts.evaluate_local_vision import fixture
+from scripts.product_clip_protocol import CPU_PROVIDER
 
 BUSINESS, PRODUCT, IMAGE, ANALYSIS = (UUID(int=i) for i in range(1, 5))
 URL = f"/me/products/{PRODUCT}/ai-embeddings"
@@ -73,6 +74,39 @@ def test_canonical_text_uses_confirmed_allowlist_in_stable_order():
     ) == embeddings.canonical_text(values)
     with pytest.raises(service.ProductError, match="EMBEDDING_TEXT_UNAVAILABLE"):
         embeddings.canonical_text({"colours": {"value": ["blue"]}})
+
+
+def test_cpu_analysis_cannot_source_a_legacy_vector_pair(monkeypatch):
+    monkeypatch.setattr(
+        service,
+        "owned_product",
+        AsyncMock(return_value={"status": "draft", "revision": 3}),
+    )
+    monkeypatch.setattr(
+        embeddings.analysis,
+        "find",
+        AsyncMock(
+            return_value={
+                "state": "succeeded",
+                "confirmed_at": datetime.now(timezone.utc),
+                "confirmed_revision": 3,
+                "image_id": IMAGE,
+                "model": {
+                    "provider": CPU_PROVIDER,
+                    "model_id": embeddings.PROFILE.model_id,
+                    "model_revision": embeddings.PROFILE.model_revision,
+                    "image_preparation": {
+                        "processor_profile": embeddings.PROFILE.preprocessing_version
+                    },
+                },
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        embeddings.analysis, "image", AsyncMock(return_value={"state": "ready"})
+    )
+    with pytest.raises(service.ProductError, match="ANALYSIS_STALE"):
+        asyncio.run(embeddings.source_for(object(), BUSINESS, PRODUCT, ANALYSIS, 3))
 
 
 @pytest.fixture
