@@ -20,10 +20,19 @@ from app.core.profile_database import (
 from app.modules.export_consultant import QueryQuota, RestrictedAssessment
 from app.modules.export_response import response_provider
 from app.modules.export_retrieval import VectorWorker
+from app.modules.export_rule_evidence import (
+    RULE_RECORDS,
+    LocalRuleEvidence,
+    ProofProvider,
+    RuleRuntime,
+)
 
 
 def create_app(
-    settings: Settings | None = None, *, export_worker: VectorWorker | None = None
+    settings: Settings | None = None,
+    *,
+    export_worker: VectorWorker | None = None,
+    regulatory_proofs: ProofProvider | None = None,
 ) -> FastAPI:
     config = settings if settings is not None else Settings()
 
@@ -132,6 +141,17 @@ def create_app(
         lifespan=lifespan,
     )
     api.state.settings = config
+    api.state.export_rule_runtime = (
+        RuleRuntime(
+            RULE_RECORDS,
+            regulatory_proofs,
+            LocalRuleEvidence(
+                config.regulatory_db_password, config.retrieval_db_password
+            ).read,
+        )
+        if RULE_RECORDS and regulatory_proofs is not None
+        else None
+    )
     api.state.export_assessment = RestrictedAssessment(
         export_worker, password=config.retrieval_db_password
     )

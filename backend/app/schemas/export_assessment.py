@@ -164,12 +164,7 @@ class Assessment(ReadinessContext):
             {
                 self.market.jurisdiction: f"export_readiness.market_actions.{self.market.status}"
             }
-            if self.market
-            and self.market.status
-            in (
-                "withheld",
-                "outside_supported_scope",
-            )
+            if self.market and self.market.needs_external_verification
             else {}
         )
         visible = {
@@ -198,7 +193,11 @@ class Assessment(ReadinessContext):
                 contributors.add(contributor)
             source = action.source
             if source.kind == "market_scope":
-                matches_source = action.id == "market:verify-externally"
+                matches_source = action.id == "market:verify-externally" and (
+                    action.kind == "unsupported_market"
+                    if self.market and self.market.status == "outside_supported_scope"
+                    else action.kind == "independent_verification"
+                )
             else:
                 prefix = "readiness" if source.kind == "criterion" else "requirement"
                 matches_source = action.id.startswith(f"{prefix}:{source.id}:")

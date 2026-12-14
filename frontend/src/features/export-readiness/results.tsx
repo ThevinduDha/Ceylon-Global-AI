@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, ChevronDown, ClipboardList, Layers, ListChecks } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { productJourney } from "@/features/workspace/product-journey";
@@ -88,6 +88,7 @@ function Breakdown({ assessment }: { assessment: Assessment }) {
 
 function MarketAssessment({ market }: { market: Assessment["market"] }) {
   const t = useTranslations("ExportReadiness");
+  const formatter = useFormatter();
   const { country } = useReadinessFormat();
   return <section aria-labelledby="readiness-market" className="space-y-3">
     <h2 id="readiness-market" className="atelier-display flex items-center gap-2 text-xl"><ClipboardList className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("marketHeading")}</h2>
@@ -99,13 +100,20 @@ function MarketAssessment({ market }: { market: Assessment["market"] }) {
     {market?.requirements.length ? <ul className="divide-y rounded-lg border bg-card">
       {market.requirements.map((row) => <li key={row.id} className="space-y-2 p-4 text-sm">
         <h3 className="font-semibold">{t("requirement", { id: row.id })} · {t(`requirementState.${row.state}`)}</h3>
+        {row.rule_version && <p>{t("ruleVersion", { version: row.rule_version })}</p>}
+        {row.applicable_from && <p>{t("applicableFrom", {
+          date: formatter.dateTime(new Date(row.applicable_from), { dateStyle: "medium", timeZone: "UTC" }),
+        })}</p>}
         {row.reasons.map((reason) => <p className="text-muted-foreground" key={reason}>{t(`marketReason.${reason}`)}</p>)}
         {row.needed_evidence.length > 0 && <p>{t("neededEvidence", { items: row.needed_evidence.join(", ") })}</p>}
         {row.missing_evidence.length > 0 && <p>{t("missingEvidence", { items: row.missing_evidence.join(", ") })}</p>}
-        {row.provenance && <div className="text-muted-foreground">
-          <p>{row.provenance.source_key} · {row.provenance.edition}{row.provenance.locator && ` · ${row.provenance.locator}`}</p>
-          {row.provenance.reference_url && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-ring" href={row.provenance.reference_url} rel="noreferrer">{t("viewSource")}</a>}
-        </div>}
+        {row.provenance && <ul className="space-y-2 text-muted-foreground" aria-label={t("approvedSources")}>
+          {[row.provenance, ...(row.supporting_sources ?? [])].map((source, index) => <li key={index}>
+            <p>{[source.source_key, source.official_id, source.edition, source.locator].filter(Boolean).join(" · ")}</p>
+            {source.reference_url && <a className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-ring"
+              href={source.reference_url} rel="noreferrer">{t("viewSource")}</a>}
+          </li>)}
+        </ul>}
       </li>)}
     </ul> : null}
   </section>;
@@ -158,7 +166,10 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
               <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>
             </div>
             <h3 className="text-base font-semibold">{titles.get(row.id)}</h3>
-            {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{t(assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")}</p>}
+            {row.source.kind === "market_scope" && <p className="text-sm text-muted-foreground">{
+              t(assessment.market?.status === "insufficient_evidence" ? "insufficientAction"
+                : assessment.market?.status === "withheld" ? "withheldAction" : "unsupportedAction")
+            }</p>}
             {(criterion === "DOC_PACK_PLAN" || criterion === "DOC_INVENTORY") && <p className="text-sm text-muted-foreground">{t("unsupportedField")}</p>}
             {row.depends_on.length > 0 && <div className="text-sm">
               <p className="font-medium">{t("prerequisites")}</p>

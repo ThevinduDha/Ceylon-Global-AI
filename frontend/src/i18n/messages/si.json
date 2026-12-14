@@ -270,6 +270,10 @@
       "EVIDENCE_CONFLICT": "ලබාගත හැකි සාක්ෂි පරස්පරය.",
       "EVIDENCE_STALE": "සාක්ෂි යළි තහවුරු කළ යුතුය."
     },
+    "applicableFrom": "අදාළ වන ආරම්භක දිනය {date}",
+    "ruleVersion": "නියමයේ අනුවාදය {version}",
+    "approvedSources": "අනුමත මූලාශ්‍ර යොමු",
+    "insufficientAction": "ලබා ඇති සාක්ෂි මත තීරණයකට එළඹිය නොහැකි විය. වත්මන් අවශ්‍යතා සුදුසු අධිකාරියකින් හෝ සුදුසුකම් ලත් උපදේශකයෙකුගෙන් විමසන්න.",
     "requirementState": {
       "documented_satisfied": "සපුරා ඇති බව ලේඛනගතයි",
       "documented_not_satisfied": "සපුරා නැති බව ලේඛනගතයි",
