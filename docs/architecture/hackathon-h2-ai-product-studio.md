@@ -31,6 +31,8 @@ Both existing OpenCLIP entry points required a CUDA wheel and device. Passing th
 
 The ignored local evidence includes `backend/test-results/h2/live-evidence.json`, `backend/test-results/h2/chromium.log` and screenshots of the result and confirmation dialog under `frontend/tests/products/test-results/studio/live/`. The saved analysis, browser assertions and status matrix establish the outcome without another inference run.
 
+PR #39, GitHub Actions run #57 exposed two deadline tests that reached the Windows-only admission check on Ubuntu. The tests now mock the qualification script's platform predicate and assert the 120-second default, the explicit 90-second override and the independent 24-second interactive deadline. A regression test verifies that the CLI still rejects unsupported hosts.
+
 ## Remaining release gates
 
 The single successful Windows CPU browser journey verifies the local workflow and its abstention and confirmation behavior. Repeatability, cold-start behavior and representative image quality still require qualification. CPU matching and pair generation remain disabled pending image and text vector parity and ranking against `laion-vit-b32-paired-v1` or approval of a separately versioned profile. CUDA qualification, fresh genuine vector persistence, the frozen holdout, independent model quality evaluation and hosted deployment and isolation keep their existing gates. Vision remains disabled by default. [R4 release gates](functional-recovery-r4-ai-runtime.md) · [R5 embedding provenance and release gates](functional-recovery-r5-ai-studio-vectors.md) · [Production qualification](phase-13-2-final-ai-security-qualification.md)

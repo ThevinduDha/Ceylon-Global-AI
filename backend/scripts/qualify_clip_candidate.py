@@ -195,6 +195,10 @@ async def frozen(runtime: QualificationVision) -> None:
         raise SystemExit("The frozen runner stopped at its existing gate.")
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("analysis", "pair", "frozen"))
@@ -213,7 +217,7 @@ def main() -> None:
         parser.error("CPU v5 qualification supports analysis only.")
     if args.timeout_seconds is not None and not args.cpu:
         parser.error("--timeout-seconds requires --cpu.")
-    if os.name != "nt":
+    if not _is_windows():
         raise SystemExit("The candidate currently requires a Windows host.")
     try:
         default_python = CPU_CANDIDATE if args.cpu else CANDIDATE

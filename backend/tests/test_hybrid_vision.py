@@ -254,6 +254,7 @@ def test_cpu_qualification_deadline_is_offline_only(
             *option,
         ],
     )
+    monkeypatch.setattr(qualify_clip_candidate, "_is_windows", lambda: True)
     admit = Mock()
     monkeypatch.setattr(qualify_clip_candidate, "admit_cpu_offline", admit)
     exchange = AsyncMock(
@@ -268,6 +269,15 @@ def test_cpu_qualification_deadline_is_offline_only(
     cpu = vision.HybridVision(live.python, live.model_dir, cpu=True)
     asyncio.run(cpu.analyze(prepared, "en"))
     assert exchange.await_args.args[2] == 24
+
+
+def test_qualification_rejects_unsupported_host(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["qualify_clip_candidate", "analysis", "--cpu"])
+    monkeypatch.setattr(qualify_clip_candidate, "os", SimpleNamespace(name="posix"))
+    with pytest.raises(
+        SystemExit, match="The candidate currently requires a Windows host"
+    ):
+        qualify_clip_candidate.main()
 
 
 @pytest.mark.parametrize(
