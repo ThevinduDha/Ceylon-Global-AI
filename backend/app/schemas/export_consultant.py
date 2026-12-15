@@ -286,9 +286,14 @@ class ConsultantQuery(EvidenceRequest):
         Annotated[str, Field(pattern=r"^[A-Z]{2}$")] | SkipJsonSchema[None]
     ) = None
     product_context: ProductContextRequest | SkipJsonSchema[None] = None
+    history_save_id: Identifier | SkipJsonSchema[None] = None
 
     @field_validator(
-        "response_language", "target_jurisdiction", "product_context", mode="before"
+        "response_language",
+        "target_jurisdiction",
+        "product_context",
+        "history_save_id",
+        mode="before",
     )
     @classmethod
     def reject_explicit_null(cls, value):
@@ -301,6 +306,12 @@ class ConsultantQuery(EvidenceRequest):
     def known_jurisdiction(cls, value: str) -> str:
         if value not in JURISDICTIONS:
             raise ValueError("Unknown jurisdiction.")
+        return value
+
+    @field_validator("history_save_id")
+    @classmethod
+    def valid_history_save_id(cls, value: str) -> str:
+        canonical_id(value, version=4)
         return value
 
     @field_validator("question")

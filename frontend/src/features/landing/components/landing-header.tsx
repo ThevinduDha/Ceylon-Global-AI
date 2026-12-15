@@ -125,19 +125,19 @@ export function LandingHeader() {
   return (
     <header className="landing-first-paint @container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
       <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
-        <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @5xl/landing-header:grid @5xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+        <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @6xl/landing-header:grid @6xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
           <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>
             <BrandLogo editorial />
           </a>
 
-          <nav ref={desktopNavigation} aria-label={t("primary")} className="hidden @5xl/landing-header:block">
+          <nav ref={desktopNavigation} aria-label={t("primary")} className="hidden @6xl/landing-header:block">
             <SectionLinks fragment={fragment} />
           </nav>
 
-          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-0.5 @5xl/landing-header:flex-nowrap">
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-0.5 @6xl/landing-header:flex-nowrap">
             <LanguageSwitcher />
             <ThemeSwitcher compact />
-            <div ref={desktopAccount} className="ml-2 hidden items-center gap-1 border-s ps-2 @5xl/landing-header:flex @7xl/landing-header:ml-3 @7xl/landing-header:gap-2 @7xl/landing-header:ps-3">
+            <div ref={desktopAccount} className="ml-2 hidden items-center gap-1 border-s ps-2 @6xl/landing-header:flex @7xl/landing-header:ml-3 @7xl/landing-header:gap-2 @7xl/landing-header:ps-3">
               <AccountLinks />
             </div>
             <Button
@@ -145,7 +145,7 @@ export function LandingHeader() {
               type="button"
               size="icon"
               variant="outline"
-              className="ms-1.5 rounded-sm @5xl/landing-header:hidden"
+              className="ms-1.5 rounded-sm @6xl/landing-header:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? t("close") : t("open")}
@@ -160,7 +160,7 @@ export function LandingHeader() {
           ref={mobilePanel}
           id="mobile-navigation"
           className={cn(
-            "border-t border-t-accent pt-2 pb-4 @5xl/landing-header:hidden",
+            "border-t border-t-accent pt-2 pb-4 @6xl/landing-header:hidden",
             menuOpen ? "motion-safe:animate-in motion-safe:slide-in-from-top-1 motion-safe:duration-[var(--motion-overlay)]" : "hidden",
           )}
         >

@@ -19,6 +19,10 @@ export function TradeContext({ destination, observations }: {
       <p className="mt-1 max-w-prose text-sm/relaxed text-muted-foreground">{t("tradeContext.limit")}</p>
     </div>
     {observations?.length ? <>
+      <div>
+        <p className="text-sm font-medium">{t("tradeContext.retained")}</p>
+        <p className="text-sm text-muted-foreground">{t("tradeContext.retrievedExplanation")}</p>
+      </div>
       <div className="grid gap-x-6 gap-y-5 xl:grid-cols-3">
         {tradeIndicators.map((indicator, index) => {
           const isShare = indicator === "NE.TRD.GNFS.ZS";

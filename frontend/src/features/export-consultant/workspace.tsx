@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConsultationContext, consultantField, type ResponseLanguage } from "./context";
-import { QUESTION_LIMIT, consultantQuery, questionIssue, questionLength } from "./contract";
+import { QUESTION_LIMIT, consultantQuery, questionIssue, questionLength, type ConsultantQuery } from "./contract";
 import type { Target } from "./handoff";
 import type { ProductContextResult } from "./product-context";
 import { ConsultationResultPanel, type ResultMessages } from "./result";
@@ -22,14 +22,17 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
   const [language, setLanguage] = useState<ResponseLanguage>("");
   const [target, setTarget] = useState<Target>("");
   const [question, setQuestion] = useState("");
+  const [save, setSave] = useState(false);
   const [validated, setValidated] = useState(false);
   const [composing, setComposing] = useState(false);
   const composition = useRef(false);
   const composer = useRef<HTMLTextAreaElement>(null);
   const controls = useRef<HTMLElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const lastInput = useRef<ConsultantQuery | null>(null);
   const { result, run, clear, cancel } = useConsultation();
   const pending = result.kind === "pending";
+  const saveStatus = "saveStatus" in result ? result.saveStatus : undefined;
   const suggestions = ["labelling", attached ? "product" : "reference", "safety"] as const;
   const blocked = context.kind === "ready" && result.kind === "error" &&
     (result.code === "PRODUCT_VERSION_CONFLICT" || result.code === "RESOURCE_NOT_FOUND");
@@ -69,7 +72,9 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
       composer.current?.focus();
       return;
     }
-    void run(input.data);
+    lastInput.current = save ? { ...input.data, history_save_id: crypto.randomUUID() } : input.data;
+    setSave(false);
+    void run(lastInput.current);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -82,6 +87,9 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
       <h1 className="workspace-title">{t("title")}</h1>
       <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("intro")}</p>
       <p className="flex items-center gap-2 text-xs/relaxed font-medium text-primary"><Earth aria-hidden="true" className="size-4 shrink-0" />{t("scope")}</p>
+      <Link prefetch={false} href="/export-consultant/history" className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>
+        {t("history.title")}
+      </Link>
     </header>
     <div className="flex items-start gap-3 rounded-md border-s-[3px] border-accent bg-secondary px-4 py-3 text-sm/relaxed text-secondary-foreground sm:px-5">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><p>{t("capability")}</p>
@@ -104,6 +112,14 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
             </div>
             {visibleIssue && <p id="consultation-validation" role="alert" className="text-sm font-medium text-destructive">{t(`composer.${issue}`)}</p>}
             {contextInvalid && <a href="#consultation-context" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{t("context.chooseMode")}</a>}
+            <div className="space-y-1">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" checked={save} disabled={pending} aria-describedby="consultation-save-hint"
+                  onChange={(event) => setSave(event.target.checked)} className="size-4 accent-primary" />
+                {t("history.save")}
+              </label>
+              <p id="consultation-save-hint" className="text-xs text-muted-foreground">{t("history.saveHint")}</p>
+            </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button type="submit" aria-disabled={pending || blocked || contextInvalid || composing} className="min-h-11 max-w-full whitespace-normal aria-disabled:opacity-55">
                 <Send aria-hidden="true" />{t(pending ? "composer.submitting" : "composer.submit")}
@@ -114,7 +130,8 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
         </section>
         <ConsultationResultPanel result={result} messages={messages} heading={resultHeading} review={() => composer.current?.focus()}
           reviewDestination={() => document.getElementById("consultation-target")?.focus()}
-          retry={() => { if (result.kind === "error") send(result.question); }} />
+          retry={() => { if (!blocked && !contextInvalid && !pending && lastInput.current) void run(lastInput.current); }} />
+        {saveStatus && <p role="status" className="text-sm text-muted-foreground">{t(`history.${saveStatus}`)}</p>}
       </div>
       <aside className="min-w-0 space-y-5">
         <ConsultationContext context={context} attached={attached} blocked={blocked} change={applyContext} locale={language} target={target} suggestedTarget={suggestedTarget}

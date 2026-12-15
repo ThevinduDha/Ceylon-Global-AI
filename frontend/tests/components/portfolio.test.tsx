@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -7,7 +7,7 @@ import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
 import { PortfolioEditor } from "@/features/portfolio/portfolio-editor";
-import { inputSchema, previewSchema, type Portfolio, type PortfolioChoice } from "@/features/portfolio/portfolio-contract";
+import { contactSchema, inputSchema, previewSchema, type Portfolio, type PortfolioChoice } from "@/features/portfolio/portfolio-contract";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -33,6 +33,48 @@ function editor(draft: Portfolio | null, products = [one, two]) {
   </NextIntlClientProvider>);
 }
 
+it("requests a controlled description after confirmation and keeps it out of the saved draft until the owner acts", async () => {
+  const t = translations.assistance;
+  const user = userEvent.setup();
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+    language: "ta", description: "பத்திக் துணிகள் தயாரிக்கிறோம்.",
+  }));
+  try {
+    editor(initial);
+    await user.click(screen.getByText(t.title, { exact: true }));
+    expect(screen.getByRole("button", { name: t.generate })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText(t.language), "ta");
+    await user.selectOptions(screen.getByLabelText(t.craft), "batik");
+    await user.click(screen.getByLabelText(t.confirm));
+    await user.click(screen.getByRole("button", { name: t.generate }));
+    expect(await screen.findByText("பத்திக் துணிகள் தயாரிக்கிறோம்.")).toHaveAttribute("lang", "ta");
+    expect(screen.getByLabelText(translations.introduction)).toHaveValue("");
+    expect(mock.mock.calls).toHaveLength(1);
+    expect(mock.mock.calls[0][0]).toBe("/api/portfolio/description");
+    await user.click(screen.getByRole("button", { name: t.use }));
+    expect(screen.getByLabelText(translations.introduction)).toHaveValue("பத்திக் துணிகள் தயாரிக்கிறோம்.");
+    expect(screen.getByRole("button", { name: translations.save })).toBeEnabled();
+    expect(mock.mock.calls).toHaveLength(1);
+  } finally { mock.mockRestore(); }
+});
+
+it("rejects unsafe or misleading contact links and clears the saved contact on explicit save", async () => {
+  expect(contactSchema.safeParse({ instagram: "https://instagram.com.example.test/fake" }).success).toBe(false);
+  expect(contactSchema.safeParse({ website: "https://secret@example.test" }).success).toBe(false);
+  expect(contactSchema.safeParse({ website: "javascript:alert(1)" }).success).toBe(false);
+  const draft = { ...initial, contact: { email: "studio@example.test", website: "https://example.test" } };
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ ...initial, revision: 2 }));
+  try {
+    const user = userEvent.setup();
+    editor(draft);
+    await user.clear(screen.getByLabelText(translations.contact.email));
+    await user.clear(screen.getByLabelText(translations.contact.website));
+    await user.click(screen.getByRole("button", { name: translations.save }));
+    expect(await screen.findByText(translations.saved)).toBeVisible();
+    expect(JSON.parse(String(mock.mock.calls[0][1]?.body)).portfolio.contact).toBeNull();
+  } finally { mock.mockRestore(); }
+});
+
 it("shows explicit initialization and a no-eligible picker", async () => {
   const view = editor(null);
   expect(screen.getByRole("button", { name: translations.initialize })).toBeVisible();
@@ -54,6 +96,31 @@ it("announces initialization in progress until the authorized draft arrives", as
     expect(screen.getByRole("status")).toHaveTextContent(translations.working);
     respond(Response.json(initial, { status: 201 }));
     expect(await screen.findByRole("link", { name: en.Publication.review })).toBeVisible();
+  } finally { mock.mockRestore(); }
+});
+
+it("requires explicit consent for the published edition and preserves its direct link on opt-out", async () => {
+  const t = en.Publication;
+  const publication = { slug: "artisan-1234567890abcdef", published_at: initial.created_at,
+    has_unpublished_changes: false, discoverable: false };
+  const mock = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ ...initial, revision: 3, publication: { ...publication, discoverable: true } }))
+    .mockResolvedValueOnce(Response.json({ ...initial, revision: 4, publication }));
+  try {
+    const user = userEvent.setup();
+    editor({ ...initial, revision: 2, publication });
+    await user.click(screen.getByRole("button", { name: t.startDiscovery }));
+    expect(mock).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(t.discoveryConfirm);
+    await user.click(within(dialog).getByRole("button", { name: t.startDiscovery }));
+    await user.click(await screen.findByRole("button", { name: t.stopDiscovery }));
+    await screen.findByRole("button", { name: t.startDiscovery });
+    expect(mock.mock.calls.map(([url, request]) => [url, JSON.parse(String(request?.body))])).toEqual([
+      ["/api/portfolio/discovery", { expected_revision: 2, discoverable: true }],
+      ["/api/portfolio/discovery", { expected_revision: 3, discoverable: false }],
+    ]);
+    expect(screen.getByRole("link", { name: t.view })).toHaveAttribute("href", "/showcase/" + publication.slug);
   } finally { mock.mockRestore(); }
 });
 
@@ -100,6 +167,10 @@ it("matches message keys and substitutions and rejects unapproved preview fields
   }
   expect(shape(si.Portfolio)).toEqual(shape(en.Portfolio));
   expect(shape(ta.Portfolio)).toEqual(shape(en.Portfolio));
+  expect(shape(si.Directory)).toEqual(shape(en.Directory));
+  expect(shape(ta.Directory)).toEqual(shape(en.Directory));
+  expect(shape(si.Publication)).toEqual(shape(en.Publication));
+  expect(shape(ta.Publication)).toEqual(shape(en.Publication));
   expect(inputSchema.safeParse({ title: null, introduction: null, cover_image_id: image, items: [] }).success).toBe(false);
   const preview = { revision: 1, candidate: { title: null, introduction: null, business_name: "Atelier", cover_image: null, items: [] },
     issues: [{ code: "TITLE_REQUIRED" }], approval_token: null, expires_at: null };

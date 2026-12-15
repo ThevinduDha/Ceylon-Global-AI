@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     local_auth: bool = False
     export_response_provider: Literal["deterministic", "disabled"] = "deterministic"
     local_consultant_article1_enabled: bool = False
+    local_consultant_article1_history_enabled: bool = False
+    local_portfolio_description_enabled: bool = False
     local_vision_enabled: bool = False
     local_vision_runtime: Literal["legacy-cu126", "cpu-v5"] = "legacy-cu126"
     local_vision_python: Path | None = Field(default=None, repr=False)

@@ -17,7 +17,7 @@ describe("landing navigation", () => {
     expect(screen.getByRole("button", { name: "Close navigation menu" })).toHaveAttribute("aria-expanded", "true");
     const mobileNavigation = screen.getByRole("navigation", { name: "Mobile navigation" });
     expect(within(mobileNavigation).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "#features", "#how-it-works", "#about",
+      "#features", "#how-it-works", "#about", "/artisans",
     ]);
 
     await user.click(within(mobileNavigation).getByRole("link", { name: "Platform" }));

@@ -171,7 +171,10 @@ test("public navigation stays localized and preserves its URL and appearance", a
     const compact = await toggle.isVisible();
     if (compact) await toggle.click();
     const navigation = header.getByRole("navigation", { name: compact ? messages.Navigation.mobile : messages.Navigation.primary });
-    await expect(navigation.getByRole("link")).toHaveText([messages.Navigation.platform, messages.Navigation.journey, messages.Navigation.about]);
+    await expect(navigation.getByRole("link")).toHaveText([
+      messages.Navigation.platform, messages.Navigation.journey, messages.Navigation.about, messages.Navigation.directory,
+    ]);
+    await expect(navigation.getByRole("link", { name: messages.Navigation.directory, exact: true })).toHaveAttribute("href", "/artisans");
     await expect(navigation.locator('[aria-current="location"]')).toHaveText(messages.Navigation.platform);
     if (compact) await page.keyboard.press("Escape");
     current = messages;

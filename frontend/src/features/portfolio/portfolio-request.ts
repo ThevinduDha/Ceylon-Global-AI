@@ -1,8 +1,8 @@
 import { portfolioSchema, type Portfolio } from "./portfolio-contract";
 
-type Operation = "publish" | "unpublish";
+export type PublicationOperation = "publish" | "unpublish" | "discovery";
 
-export async function requestPortfolio(method: "GET" | "POST" | "PUT", body?: object, operation?: Operation):
+export async function requestPortfolio(method: "GET" | "POST" | "PUT", body?: object, operation?: PublicationOperation):
   Promise<{ draft: Portfolio } | { error: string }> {
   try {
     const response = await fetch("/api/portfolio" + (operation ? "/" + operation : ""), {

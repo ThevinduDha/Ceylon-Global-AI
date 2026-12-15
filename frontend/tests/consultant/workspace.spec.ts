@@ -2,6 +2,7 @@ import { createSign, generateKeyPairSync } from "node:crypto";
 import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
 
 import { consultantQuery, publicStatuses, type Article1Response, type ConsultantError, type ConsultantQuery } from "../../src/features/export-consultant/contract";
+import type { HistoryDetail } from "../../src/features/export-consultant/history-contract";
 import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
@@ -38,7 +39,9 @@ async function controlledServices(page: Page, next: NextFixture) {
       district_code: "galle", province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
       market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
   const calls: ConsultantQuery[] = [];
+  const saved = new Map<string, HistoryDetail>();
   const state = { revision: product.revision, archived: false, admitted: true,
+    historyAvailable: true,
     reply: (input: ConsultantQuery): Response | Promise<Response> => Response.json(consultation(input)) };
 
   next.onFetch(async (request) => {
@@ -64,13 +67,37 @@ async function controlledServices(page: Page, next: NextFixture) {
     if (url.pathname === "/me" + productPath) return Response.json(current);
     if (url.pathname === "/me/products/" + alternate.id) return Response.json(alternate);
     if (url.pathname.startsWith("/me/products/")) return problem("RESOURCE_NOT_FOUND");
+    const history = "/me/export-consultant/history";
+    if (url.pathname === history) {
+      return Response.json({ items: Array.from(saved.values(), ({ item }) => item), next_cursor: null });
+    }
+    if (url.pathname.startsWith(history + "/")) {
+      const id = url.pathname.slice(history.length + 1);
+      const result = saved.get(id);
+      if (!result) return problem("RESOURCE_NOT_FOUND");
+      if (request.method === "DELETE") {
+        saved.delete(id);
+        return new Response(null, { status: 204 });
+      }
+      return Response.json(state.historyAvailable ? result : { ...result, response: null });
+    }
     if (url.pathname !== "/me/export-consultant/query") return undefined;
     expect(request.method).toBe("POST");
     const input = consultantQuery.parse(await request.json());
     calls.push(input);
     if (input.product_context?.product_id === productId && state.archived) return problem("RESOURCE_NOT_FOUND");
     if (input.product_context?.product_id === productId && input.product_context.expected_revision !== state.revision) return problem("PRODUCT_VERSION_CONFLICT");
-    return state.reply(input);
+    const response = await state.reply(input);
+    if (input.history_save_id && response.ok) {
+      const answer: Article1Response = await response.clone().json();
+      saved.set(answer.request_id, {
+        item: { id: answer.request_id, language: answer.language, status: answer.status,
+          created_at: "2026-12-15T07:00:00Z", expires_at: "2027-01-14T07:00:00Z" },
+        response: answer,
+      });
+      response.headers.set("X-Consultation-History", "saved");
+    }
+    return response;
   });
   await page.context().addCookies([{ url: origin, name: "sb-127-auth-token", value: "base64-" + encode(session), httpOnly: true, sameSite: "Lax" }]);
   return { calls, state };
@@ -89,6 +116,66 @@ async function fits(page: Page, width: number, locale: "en" | "si" | "ta", filen
 function composer(page: Page) { return page.getByRole("textbox", { name: t.composer.label }); }
 function submit(page: Page) { return page.getByRole("button", { name: t.composer.submit }); }
 function resultHeading(page: Page, name: string) { return page.getByRole("heading", { name }); }
+
+test("controls saving, reopens a localized result after reload and deletes withheld history", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  const articleUrl = "https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng";
+  const answer: Article1Response = {
+    request_id: requestId, mode: "local_generation", status: "answered", language: "ta",
+    target_jurisdiction: "EU", product_context: null, model: "Qwen3.5-2B-Q4_K_M",
+    retrieval: { mode: "lexical", policy_version: "export-retrieval-v2" },
+    claims: [{ text: "பிரிவு 1 பற்றிய சோதனைச் சுருக்கம்.", citation_ids: ["E1"] }],
+    citations: [{ id: "E1", title: "Regulation (EU) No 1007/2011", edition: "02011R1007-20180215",
+      provision: "Article 1", url: articleUrl, attribution: "European Union",
+      license_url: "https://creativecommons.org/licenses/by/4.0/" }],
+  };
+  state.reply = () => Response.json(answer);
+  const h = t.history;
+
+  async function prepare() {
+    await page.getByRole("combobox", { name: t.context.target }).selectOption("EU");
+    await page.getByRole("combobox", { name: t.context.language }).selectOption("ta");
+    await composer(page).fill("Fixture question about Article 1?");
+  }
+
+  await page.goto(workspace);
+  await prepare();
+  const save = page.getByRole("checkbox", { name: h.save });
+  await expect(save).not.toBeChecked();
+  await submit(page).click();
+  await expect(resultHeading(page, ta.ExportConsultant.result.generated.title)).toBeVisible();
+  expect(calls[0].history_save_id).toBeUndefined();
+  await page.getByRole("link", { name: h.title }).click();
+  await expect(page.getByText(h.empty, { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: h.back }).click();
+  await expect(page).toHaveURL(/\/export-consultant$/);
+  await prepare();
+  await save.check();
+  await submit(page).click();
+  await expect(page.getByText(h.saved, { exact: true })).toBeVisible();
+  expect(calls[1].history_save_id).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(save).not.toBeChecked();
+  await page.getByRole("link", { name: h.title }).click();
+  await expect(page).toHaveURL(/\/export-consultant\/history$/);
+  await page.reload();
+  const open = page.getByRole("button", { name: new RegExp(h.outcomes.answered) });
+  await open.click();
+  const localized = page.locator("section [lang=ta]");
+  await expect(localized.getByText(answer.claims[0].text, { exact: true })).toBeVisible();
+  await expect(localized.getByRole("link", { name: /02011R1007-20180215/ })).toHaveAttribute("href", articleUrl);
+  await expect(page.getByText("Fixture question about Article 1?", { exact: true })).toHaveCount(0);
+
+  state.historyAvailable = false;
+  await page.reload();
+  await open.click();
+  await expect(page.getByText(h.evidenceUnavailable, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /02011R1007-20180215/ })).toHaveCount(0);
+  await page.getByRole("button", { name: h.delete }).click();
+  await page.getByRole("dialog").getByRole("button", { name: h.delete }).click();
+  await expect(page.getByText(h.deleted, { exact: true })).toBeVisible();
+  await expect(page.getByText(h.empty, { exact: true })).toBeVisible();
+});
 
 test("renders controlled Article 1 responses through the protected proxy in all three languages", async ({ page, next }) => {
   const { calls, state } = await controlledServices(page, next);

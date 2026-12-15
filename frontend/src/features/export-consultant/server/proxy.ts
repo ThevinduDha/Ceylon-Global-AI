@@ -1,11 +1,13 @@
 import "server-only";
 
 import { accountSession } from "@/features/auth/server/account";
+import { productIdSchema } from "@/features/products/product-contract";
 import { boundedBody, InvalidRequest, privateProductHeaders, productMutationOrigin } from "@/features/products/server/product-mutate";
 import { localProductUrl } from "@/features/products/server/product-read";
 
 import { CONSULTANT_BODY_LIMIT, consultantQuery, consultationResponse, matchesQuery, publicStatuses,
   questionIssue, upstreamError, upstreamStatuses, type ConsultantError } from "../contract";
+import { historyDetail, historyPage, historySaveHeader, historySaveStatus } from "../history-contract";
 
 const mediaType = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i;
 
@@ -61,7 +63,12 @@ export async function proxyConsultation(request: Request) {
     if (response.status === 200) {
       const parsed = consultationResponse.safeParse(payload);
       if (parsed.success && matchesQuery(parsed.data, query.data)) {
-        return Response.json(parsed.data, { headers: privateProductHeaders });
+        const headers = new Headers(privateProductHeaders);
+        if (query.data.history_save_id) {
+          const saved = historySaveStatus.safeParse(response.headers.get(historySaveHeader));
+          headers.set(historySaveHeader, saved.success ? saved.data : "unavailable");
+        }
+        return Response.json(parsed.data, { headers });
       }
     } else {
       const parsed = upstreamError.safeParse(payload);
@@ -69,6 +76,62 @@ export async function proxyConsultation(request: Request) {
     }
   } catch {
     // Every decoding and contract failure is represented by the same public error.
+  }
+  return failure("MALFORMED_RESPONSE");
+}
+
+export async function proxyConsultationHistory(request: Request, id?: string) {
+  const deleting = request.method === "DELETE";
+  if (deleting && request.headers.get("origin") !== productMutationOrigin) return failure("FORBIDDEN");
+  const session = await accountSession();
+  if (session.status === 401) return failure("AUTH_REQUIRED");
+  if (session.status === 403) return failure("FORBIDDEN");
+  if (session.status !== 200) return failure("SERVICE_UNAVAILABLE");
+
+  const params = new URL(request.url).searchParams;
+  const before = params.get("before");
+  if ((id !== undefined && (!productIdSchema.safeParse(id).success || params.size)) ||
+      (id === undefined && params.size && (params.size !== 1 || !productIdSchema.safeParse(before).success))) {
+    return failure("VALIDATION_ERROR");
+  }
+  if (deleting) {
+    try {
+      if ((await boundedBody(request, 1)).byteLength) return failure("VALIDATION_ERROR");
+    } catch {
+      return failure("VALIDATION_ERROR");
+    }
+  }
+
+  let response: Response;
+  try {
+    const suffix = id !== undefined ? "/" + id : before ? "?before=" + before : "";
+    const destination = localProductUrl("/me/export-consultant/history" + suffix);
+    response = await fetch(destination, {
+      method: request.method, headers: { Authorization: "Bearer " + session.token },
+      cache: "no-store", redirect: "error", signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]),
+    });
+  } catch {
+    return failure("SERVICE_UNAVAILABLE");
+  }
+  if (deleting && response.status === 204) return new Response(null, { status: 204, headers: privateProductHeaders });
+  if (response.status === 401) return failure("AUTH_REQUIRED");
+  if (response.status === 403) return failure("FORBIDDEN");
+  if (response.status === 404) return failure("RESOURCE_NOT_FOUND");
+  if (response.status === 503) return failure("SERVICE_UNAVAILABLE");
+  if (!deleting && response.status === 200 && mediaType.test(response.headers.get("content-type") ?? "")) {
+    try {
+      const payload: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+        .decode(await boundedBody(response, CONSULTANT_BODY_LIMIT)));
+      if (id === undefined) {
+        const parsed = historyPage.safeParse(payload);
+        if (parsed.success) return Response.json(parsed.data, { headers: privateProductHeaders });
+      } else {
+        const parsed = historyDetail.safeParse(payload);
+        if (parsed.success && parsed.data.item.id === id) return Response.json(parsed.data, { headers: privateProductHeaders });
+      }
+    } catch {
+      // Reject unreadable history instead of forwarding upstream content.
+    }
   }
   return failure("MALFORMED_RESPONSE");
 }

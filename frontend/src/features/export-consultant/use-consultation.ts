@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ConsultationFailure, submitConsultation } from "./client";
 import type { Article1Response, ConsultantError, ConsultantQuery, PredefinedResponse } from "./contract";
+import type { HistorySaveStatus } from "./history-contract";
 
 export type ConsultationResult =
   | { kind: "initial" | "cancelled" }
   | { kind: "pending"; question: string }
-  | { kind: "predefined"; question: string; response: PredefinedResponse }
-  | { kind: "generated"; question: string; response: Article1Response }
+  | { kind: "predefined"; question?: string; response: PredefinedResponse; saveStatus?: HistorySaveStatus }
+  | { kind: "generated"; question?: string; response: Article1Response; saveStatus?: HistorySaveStatus }
   | { kind: "error"; question: string; code: ConsultantError; language?: ConsultantQuery["response_language"] };
 
 export function useConsultation() {
@@ -38,10 +39,10 @@ export function useConsultation() {
     active.current = controller;
     setResult({ kind: "pending", question: input.question });
     try {
-      const response = await submitConsultation(input, controller.signal);
+      const { response, saveStatus } = await submitConsultation(input, controller.signal);
       if (active.current === controller) {
-        if (response.mode === "local_generation") setResult({ kind: "generated", question: input.question, response });
-        else setResult({ kind: "predefined", question: input.question, response });
+        if (response.mode === "local_generation") setResult({ kind: "generated", question: input.question, response, saveStatus });
+        else setResult({ kind: "predefined", question: input.question, response, saveStatus });
       }
     } catch (error) {
       if (active.current === controller) {

@@ -13,13 +13,13 @@ function CollectionPhoto({ image, alt, eager }: { image: Photo; alt: string; eag
 }
 
 export async function CollectionEditorial({ collection }: {
-  collection: Pick<PublicPortfolio, "business_name"> & {
+  collection: Pick<PublicPortfolio, "business_name" | "contact"> & {
     title: string | null; introduction: string | null; cover_image: Photo | null; items: CollectionItem[];
   };
 }) {
   const t = await getTranslations("Showcase");
   const products = await getTranslations("Products");
-  const { title, introduction, business_name, cover_image: cover, items } = collection;
+  const { title, introduction, business_name, cover_image: cover, items, contact } = collection;
   return <article className="showcase-collection">
     <header className="showcase-hero" data-cover={cover ? cover.width > cover.height ? "wide" : "upright" : "none"}>
       <div className="showcase-heading">
@@ -29,6 +29,14 @@ export async function CollectionEditorial({ collection }: {
       </div>
       {cover && <figure className="showcase-cover"><CollectionPhoto image={cover} alt={title ?? business_name} eager /></figure>}
     </header>
+    {contact && <section className="showcase-selection space-y-3" aria-labelledby="showcase-contact">
+      <h2 className="atelier-display" id="showcase-contact">{t("contact.title")}</h2>
+      <ul className="flex flex-wrap gap-x-5 gap-y-2">
+        {contact.email && <li><a className="inline-flex min-h-11 items-center break-all underline" href={"mailto:" + contact.email}>{contact.email}</a></li>}
+        {(["website", "facebook", "instagram"] as const).map((platform) => contact[platform] &&
+          <li key={platform}><a className="inline-flex min-h-11 items-center underline" href={contact[platform]} rel="noreferrer noopener">{t("contact." + platform)}</a></li>)}
+      </ul>
+    </section>}
     <section className="showcase-selection" aria-labelledby="showcase-collection">
       <h2 className="atelier-display" id="showcase-collection">{t("collection")}</h2>
       {items.length ? <ol className="showcase-grid" data-single={items.length === 1} data-columns={Math.min(items.length, 3)}>

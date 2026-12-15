@@ -1,9 +1,13 @@
 """Owner portfolio operations using the existing protected boundary."""
 
+import asyncio
 from datetime import datetime, timezone
+from time import perf_counter
 
 from fastapi import APIRouter, Request
 
+from app.api.protected import admitted_identity
+from app.api.routes.export_consultant import CancelledResponse, wait_for_disconnect
 from app.api.routes.products import (
     ERRORS,
     ProtectedProductRoute,
@@ -14,10 +18,15 @@ from app.api.routes.products import (
     scoped,
     single_query,
 )
-from app.modules import portfolio, portfolio_publication
-from app.modules.products.service import invalid
+from app.core.admission import AdmissionError
+from app.modules import portfolio, portfolio_description, portfolio_publication
+from app.modules.export_generation import GenerationRejected
+from app.modules.products.service import ProductError, conflict, invalid, missing, one
 from app.schemas.portfolio import (
     Portfolio,
+    PortfolioDescriptionDraft,
+    PortfolioDescriptionRequest,
+    PortfolioDiscovery,
     PortfolioPreview,
     PortfolioPublish,
     PortfolioRevision,
@@ -27,6 +36,78 @@ from app.schemas.portfolio import (
 router = APIRouter(
     prefix="/me/portfolio", route_class=ProtectedProductRoute, responses=ERRORS
 )
+
+
+async def _draft_identity(request: Request):
+    async with scoped(request) as (connection, business_id):
+        row = await one(
+            connection,
+            "SELECT id, revision FROM public.portfolios WHERE business_id = %s",
+            (business_id,),
+        )
+        if row is None:
+            raise missing()
+        return row
+
+
+def _draft_unavailable() -> ProductError:
+    return ProductError(
+        503, "PORTFOLIO_GENERATION_UNAVAILABLE", "Portfolio drafting is unavailable."
+    )
+
+
+@router.post(
+    "/description",
+    response_model=PortfolioDescriptionDraft,
+    openapi_extra=json_schema(PortfolioDescriptionRequest),
+)
+async def generate_description(request: Request):
+    single_query(request, set())
+    origins = request.headers.getlist("origin")
+    if origins and (
+        len(origins) != 1
+        or origins[0] not in request.app.state.settings.cors_allowed_origins
+    ):
+        raise AdmissionError(403)
+    facts = await json_input(request, PortfolioDescriptionRequest)
+    state = request.app.state
+    owner = request.state.product_owner
+    worker = state.portfolio_local_draft
+    if worker is None:
+        raise _draft_unavailable()
+    budget = 30 - request.state.product_admission_seconds
+    deadline = perf_counter() + budget
+    async with state.portfolio_draft_quota.enter(owner):
+        try:
+            async with asyncio.timeout(max(0, budget)):
+                initial = await _draft_identity(request)
+                task = asyncio.create_task(
+                    portfolio_description.generate(worker, facts, deadline - 2)
+                )
+                disconnected = asyncio.create_task(wait_for_disconnect(request))
+                try:
+                    done, _ = await asyncio.wait(
+                        (task, disconnected), return_when=asyncio.FIRST_COMPLETED
+                    )
+                    if disconnected in done:
+                        disconnected.result()
+                        return CancelledResponse()
+                    draft = task.result()
+                finally:
+                    for pending in (task, disconnected):
+                        if not pending.done():
+                            pending.cancel()
+                    await asyncio.gather(task, disconnected, return_exceptions=True)
+                if await admitted_identity(request) != owner:
+                    raise AdmissionError(401)
+                if await _draft_identity(request) != initial:
+                    raise conflict(
+                        "PORTFOLIO_VERSION_CONFLICT",
+                        "Review the latest portfolio draft.",
+                    )
+                return response(draft)
+        except (GenerationRejected, TimeoutError):
+            raise _draft_unavailable() from None
 
 
 @router.get("", response_model=Portfolio)
@@ -100,5 +181,20 @@ async def unpublish_portfolio(request: Request):
     async with scoped(request, lock=True) as (connection, business_id):
         updated = await portfolio_publication.unpublish(
             connection, business_id, change.expected_revision
+        )
+    return response(updated)
+
+
+@router.post(
+    "/discovery",
+    response_model=Portfolio,
+    openapi_extra=json_schema(PortfolioDiscovery),
+)
+async def set_portfolio_discovery(request: Request):
+    single_query(request, set())
+    change = await json_input(request, PortfolioDiscovery)
+    async with scoped(request, lock=True) as (connection, business_id):
+        updated = await portfolio_publication.change_discovery(
+            connection, business_id, change
         )
     return response(updated)

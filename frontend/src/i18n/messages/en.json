@@ -328,6 +328,35 @@
     }
   },
   "ExportConsultant": {
+    "history": {
+      "title": "Consultation history",
+      "back": "Back to the Consultant",
+      "save": "Save this consultation",
+      "saveHint": "Eligible results stay private and are available for 30 days. Your question is never saved.",
+      "saved": "Consultation saved.",
+      "not_eligible": "This result could not be saved under its current evidence permissions.",
+      "unavailable": "The answer is available, but history did not confirm the save.",
+      "recent": "Recent consultations",
+      "loading": "Loading consultation history…",
+      "error": "Consultation history is unavailable. Try again or sign in again.",
+      "empty": "No saved consultations.",
+      "item": "{date} · {language}",
+      "latest": "Newest results",
+      "older": "Older results",
+      "expired": "This consultation has expired or is no longer available.",
+      "evidenceUnavailable": "The evidence for this answer is no longer available for display. You can still delete the consultation.",
+      "delete": "Delete consultation",
+      "confirmTitle": "Delete this consultation?",
+      "confirmBody": "This permanently removes the saved result from your history.",
+      "deleted": "Consultation deleted.",
+      "deleteError": "The consultation could not be deleted. Try again.",
+      "outcomes": {
+        "answered": "Article 1 summary",
+        "clarification_required": "Clarification requested",
+        "insufficient_evidence": "Insufficient evidence",
+        "out_of_scope": "Outside supported scope"
+      }
+    },
     "title": "Export Consultant",
     "productEntry": "Consult about this product",
     "scope": "European Union pilot",
@@ -409,6 +438,8 @@
   "MarketIntelligence": {
     "costCurrencyHelp": "Changing the cost currency clears entered amounts. Enter costs in the selected currency.",
     "tradeContext": {
+      "retained": "Retained World Bank data",
+      "retrievedExplanation": "The table uses retained World Development Indicators. The retrieval date is shown for each available record.",
       "title": "Trade context for {destination}",
       "limit": "Country-level trade totals cover many industries and do not measure demand for individual products.",
       "imports": "Merchandise imports",
@@ -1216,7 +1247,27 @@
       "unavailable": "Unavailable"
     }
   },
+  "Directory": {
+    "title": "Artisan directory",
+    "home": "Home",
+    "search": "Search by business name, craft or product category",
+    "category": "Product category",
+    "craft": "Craft",
+    "allCategories": "All categories",
+    "allCrafts": "All crafts",
+    "apply": "Search",
+    "reset": "Reset filters",
+    "invalid": "Check the search and filter values and try again.",
+    "unavailable": "The artisan directory is temporarily unavailable.",
+    "empty": "No artisans match these filters.",
+    "products": "Published products",
+    "pagination": "Directory pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "loading": "Loading artisans…"
+  },
   "Navigation": {
+    "directory": "Artisans",
     "platform": "Platform",
     "journey": "How it works",
     "about": "About",
@@ -1935,6 +1986,11 @@
     "reset": "Reset password"
   },
   "Publication": {
+    "discoveryEnabled": "Listed in the artisan directory.",
+    "discoveryDisabled": "Direct link only. Directory participation is off.",
+    "startDiscovery": "List in artisan directory",
+    "stopDiscovery": "Remove from artisan directory",
+    "discoveryConfirm": "Allow visitors to find this published showcase by business name, craft and product category. Your already approved public contact details remain on the showcase.",
     "status": "Showcase publication",
     "private": "Private draft",
     "published": "Published",
@@ -1971,6 +2027,12 @@
     }
   },
   "Showcase": {
+    "contact": {
+      "title": "Business contacts",
+      "website": "Website",
+      "facebook": "Facebook",
+      "instagram": "Instagram"
+    },
     "platform": "Ceylon Global AI",
     "attribution": "Presented with Ceylon Global AI",
     "collection": "The collection",
@@ -1982,6 +2044,39 @@
     "temporarilyUnavailable": "The showcase could not be loaded. Please refresh the page in a moment."
   },
   "Portfolio": {
+    "assistance": {
+      "title": "Draft with local AI",
+      "help": "Select facts about your work. You can review and edit the draft before saving.",
+      "facts": "Facts for the description",
+      "language": "Draft language",
+      "languages": {
+        "en": "English",
+        "si": "Sinhala",
+        "ta": "Tamil"
+      },
+      "craft": "Craft",
+      "chooseCraft": "Choose a craft",
+      "category": "Product category",
+      "material": "Material",
+      "omit": "Leave out",
+      "confirm": "I confirm these facts describe my work.",
+      "generate": "Generate description",
+      "regenerate": "Generate another draft",
+      "working": "Generating a local AI draft…",
+      "cancel": "Cancel generation",
+      "unavailable": "Local AI drafting is unavailable. You can still write and save your introduction.",
+      "draft": "AI draft for review",
+      "use": "Use draft in introduction"
+    },
+    "contact": {
+      "title": "Business contacts",
+      "help": "Enter only business details you want to share. Preview them before publishing. Removing a saved contact withdraws the current showcase.",
+      "email": "Business email",
+      "website": "Business website",
+      "facebook": "Facebook business page",
+      "instagram": "Instagram business profile",
+      "invalid": "Check the email and HTTPS links. Use direct Facebook or Instagram profile links without query strings."
+    },
     "privateDraft": "Private draft",
     "title": "Digital portfolio",
     "description": "Curate the products and photographs buyers will see in your collection.",

@@ -19,7 +19,14 @@ BEGIN
         IF NOT has_any_column_privilege('cgai_publication_login', 'public.' || protected_table, 'SELECT')
             OR has_any_column_privilege('cgai_publication_login', 'public.' || protected_table, 'INSERT,UPDATE,REFERENCES')
             OR has_table_privilege('cgai_publication_login', 'public.' || protected_table, 'DELETE,TRUNCATE,TRIGGER')
-            OR has_any_column_privilege('cgai_profile_runtime', 'public.' || protected_table, 'UPDATE') THEN
+            OR has_table_privilege('cgai_profile_runtime', 'public.' || protected_table, 'UPDATE')
+            OR EXISTS (
+                SELECT FROM pg_attribute a
+                WHERE a.attrelid = ('public.' || protected_table)::regclass
+                    AND a.attnum > 0 AND NOT a.attisdropped
+                    AND has_column_privilege('cgai_profile_runtime', a.attrelid, a.attnum, 'UPDATE')
+                    AND NOT (protected_table = 'portfolio_publications' AND a.attname = 'discoverable')
+            ) THEN
             RAISE EXCEPTION 'Unexpected publication read/write grants';
         END IF;
         IF (SELECT count(*) FROM pg_catalog.pg_policies

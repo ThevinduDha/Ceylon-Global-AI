@@ -83,7 +83,7 @@ test("localized routes fit every target width in both themes", async ({ page, co
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await expect(page.getByRole("button", { name: messages.Navigation.language })).toBeVisible();
-        for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+        for (const width of [320, 375, 768, 1024, 1152, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           const overflow = await page.evaluate(async () => {
             await document.fonts.ready;

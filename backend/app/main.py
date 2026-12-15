@@ -157,14 +157,26 @@ def create_app(
     api.state.export_assessment = RestrictedAssessment(
         export_worker, password=config.retrieval_db_password
     )
-    api.state.export_local_draft = (
+    local_draft = (
         LocalDraftProvider()
-        if config.local_consultant_article1_enabled
+        if (
+            config.local_consultant_article1_enabled
+            or config.local_portfolio_description_enabled
+        )
         and config.local_auth
         and config.environment == "development"
+        else None
+    )
+    api.state.export_local_draft = (
+        local_draft
+        if config.local_consultant_article1_enabled
         and config.export_response_provider == "deterministic"
         else None
     )
+    api.state.portfolio_local_draft = (
+        local_draft if config.local_portfolio_description_enabled else None
+    )
+    api.state.portfolio_draft_quota = QueryQuota()
     api.state.export_quota = QueryQuota()
     api.state.readiness_quota = QueryQuota()
     api.state.export_response_provider = response_provider(
