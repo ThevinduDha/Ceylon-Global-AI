@@ -4,7 +4,7 @@ import { serverAuthFetch } from "@/lib/supabase/server";
 import { loadProduct, loadProductAccess, localProductUrl, readPrivateProductApi } from "@/features/products/server/product-read";
 import { productPageSchema, productQueryString, type ProductQuery } from "@/features/products/product-contract";
 import {
-  portfolioRevisionSchema, portfolioSchema, previewSchema, publishSchema, updateSchema, type PortfolioChoice,
+  descriptionRequest, descriptionResponse, portfolioRevisionSchema, portfolioSchema, previewSchema, publishSchema, updateSchema, type PortfolioChoice,
 } from "../portfolio-contract";
 
 export function loadPortfolio(token: string) {
@@ -69,7 +69,7 @@ async function readRequest(request: Request, limit: number) {
   } finally { reader.releaseLock(); }
 }
 
-export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish") {
+export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish" | "description") {
   const method = request.method;
   if (operation && method !== "POST") return fail(405);
   if (method !== "GET" && request.headers.get("origin") !== "http://localhost:3000") return fail(403);
@@ -82,7 +82,7 @@ export async function portfolioHandler(request: Request, operation?: "publish" |
   if (new URL(request.url).search) return fail(422);
   let body: string | undefined;
   if (method !== "GET") {
-    const schema = operation === "publish" ? publishSchema : operation === "unpublish" ? portfolioRevisionSchema
+    const schema = operation === "description" ? descriptionRequest : operation === "publish" ? publishSchema : operation === "unpublish" ? portfolioRevisionSchema
       : method === "PUT" ? updateSchema : null;
     const content = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     const encoding = request.headers.get("content-encoding");
@@ -99,9 +99,22 @@ export async function portfolioHandler(request: Request, operation?: "publish" |
   }
 
   try {
-    const result = await serverAuthFetch(localProductUrl("/me/portfolio" + (operation ? "/" + operation : "")), {
+    const destination = localProductUrl("/me/portfolio" + (operation ? "/" + operation : ""));
+    const options = {
       method, body, headers: { Authorization: "Bearer " + access.token, ...(body ? { "Content-Type": "application/json" } : {}) },
-    });
+    };
+    if (operation === "description") {
+      const result = await fetch(destination, { ...options, cache: "no-store", redirect: "error",
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(32_000)]) });
+      if (result.status === 200) {
+        const checked = descriptionResponse.safeParse(await result.json());
+        if (checked.success && checked.data.language === JSON.parse(body ?? "{}").language) {
+          return Response.json(checked.data, { headers });
+        }
+      }
+      return fail(result.status >= 400 && result.status < 500 ? result.status : 503);
+    }
+    const result = await serverAuthFetch(destination, options);
     if (result.status === 200 || (!operation && method === "POST" && result.status === 201)) {
       const checked = portfolioSchema.safeParse(await result.json());
       if (checked.success) return Response.json(checked.data, { status: result.status, headers });

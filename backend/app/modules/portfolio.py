@@ -2,10 +2,13 @@
 
 from uuid import UUID
 
+from psycopg.types.json import Jsonb
+
 from app.core.profile_database import Connection
 from app.modules.products import service
 from app.schemas.portfolio import (
     Portfolio,
+    PortfolioContact,
     PortfolioInput,
     PortfolioItem,
     PortfolioPreview,
@@ -38,6 +41,7 @@ async def read(connection: Connection, business_id: UUID) -> Portfolio:
         )
     return Portfolio(
         **fields,
+        contact=first.get("contact"),
         publication=publication,
         items=[
             PortfolioItem(
@@ -104,6 +108,8 @@ async def update(connection: Connection, business_id: UUID, change: PortfolioUpd
             "This portfolio has changed. Review the saved draft.",
         )
     draft = change.portfolio
+    if "contact" not in draft.model_fields_set:
+        draft = draft.model_copy(update={"contact": current.contact})
     await validate_sources(connection, business_id, draft)
     if draft.model_dump() == current.model_dump(
         include=set(PortfolioInput.model_fields)
@@ -126,18 +132,25 @@ async def update(connection: Connection, business_id: UUID, change: PortfolioUpd
             )
     await connection.execute(
         "UPDATE public.portfolios SET title = %s, introduction = %s, "
-        "cover_image_id = %s, revision = revision + 1 WHERE business_id = %s AND id = %s "
+        "cover_image_id = %s, contact = %s, revision = revision + 1 WHERE business_id = %s AND id = %s "
         "AND revision = %s",
         (
             draft.title,
             draft.introduction,
             draft.cover_image_id,
+            serialize_contact(draft.contact),
             business_id,
             current.id,
             change.expected_revision,
         ),
     )
     return await read(connection, business_id)
+
+
+def serialize_contact(contact: PortfolioContact | None) -> Jsonb | None:
+    if contact is None:
+        return None
+    return Jsonb(contact.model_dump(exclude_none=True))
 
 
 def project(rows: list[dict]) -> PortfolioPreview:
@@ -185,6 +198,7 @@ def project(rows: list[dict]) -> PortfolioPreview:
             title=first["title"],
             introduction=first["introduction"],
             business_name=first["business_name"],
+            contact=first.get("contact"),
             items=items,
             cover_image=cover,
         ),
@@ -198,7 +212,7 @@ def candidate_fingerprint(candidate: PreviewCandidate) -> bytes:
 async def load_rows(connection: Connection, business_id: UUID) -> list[dict]:
     rows = await service.many(
         connection,
-        """SELECT d.id, d.slug, d.title, d.introduction, d.cover_image_id, d.revision,
+        """SELECT d.id, d.slug, d.title, d.introduction, d.contact, d.cover_image_id, d.revision,
                   d.created_at, d.updated_at, e.published_at, e.candidate_fingerprint,
                   e.approved_revision, e.approval_digest,
                   s.product_id AS selected_product, s.image_id AS selected_image,

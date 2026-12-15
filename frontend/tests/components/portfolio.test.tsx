@@ -7,7 +7,7 @@ import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
 import { PortfolioEditor } from "@/features/portfolio/portfolio-editor";
-import { inputSchema, previewSchema, type Portfolio, type PortfolioChoice } from "@/features/portfolio/portfolio-contract";
+import { contactSchema, inputSchema, previewSchema, type Portfolio, type PortfolioChoice } from "@/features/portfolio/portfolio-contract";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -32,6 +32,48 @@ function editor(draft: Portfolio | null, products = [one, two]) {
     <PortfolioEditor initial={draft} choices={choices} candidates={products} next={null} search="" />
   </NextIntlClientProvider>);
 }
+
+it("requests a controlled description after confirmation and keeps it out of the saved draft until the owner acts", async () => {
+  const t = translations.assistance;
+  const user = userEvent.setup();
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+    language: "ta", description: "பத்திக் துணிகள் தயாரிக்கிறோம்.",
+  }));
+  try {
+    editor(initial);
+    await user.click(screen.getByText(t.title, { exact: true }));
+    expect(screen.getByRole("button", { name: t.generate })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText(t.language), "ta");
+    await user.selectOptions(screen.getByLabelText(t.craft), "batik");
+    await user.click(screen.getByLabelText(t.confirm));
+    await user.click(screen.getByRole("button", { name: t.generate }));
+    expect(await screen.findByText("பத்திக் துணிகள் தயாரிக்கிறோம்.")).toHaveAttribute("lang", "ta");
+    expect(screen.getByLabelText(translations.introduction)).toHaveValue("");
+    expect(mock.mock.calls).toHaveLength(1);
+    expect(mock.mock.calls[0][0]).toBe("/api/portfolio/description");
+    await user.click(screen.getByRole("button", { name: t.use }));
+    expect(screen.getByLabelText(translations.introduction)).toHaveValue("பத்திக் துணிகள் தயாரிக்கிறோம்.");
+    expect(screen.getByRole("button", { name: translations.save })).toBeEnabled();
+    expect(mock.mock.calls).toHaveLength(1);
+  } finally { mock.mockRestore(); }
+});
+
+it("rejects unsafe or misleading contact links and clears the saved contact on explicit save", async () => {
+  expect(contactSchema.safeParse({ instagram: "https://instagram.com.example.test/fake" }).success).toBe(false);
+  expect(contactSchema.safeParse({ website: "https://secret@example.test" }).success).toBe(false);
+  expect(contactSchema.safeParse({ website: "javascript:alert(1)" }).success).toBe(false);
+  const draft = { ...initial, contact: { email: "studio@example.test", website: "https://example.test" } };
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ ...initial, revision: 2 }));
+  try {
+    const user = userEvent.setup();
+    editor(draft);
+    await user.clear(screen.getByLabelText(translations.contact.email));
+    await user.clear(screen.getByLabelText(translations.contact.website));
+    await user.click(screen.getByRole("button", { name: translations.save }));
+    expect(await screen.findByText(translations.saved)).toBeVisible();
+    expect(JSON.parse(String(mock.mock.calls[0][1]?.body)).portfolio.contact).toBeNull();
+  } finally { mock.mockRestore(); }
+});
 
 it("shows explicit initialization and a no-eligible picker", async () => {
   const view = editor(null);

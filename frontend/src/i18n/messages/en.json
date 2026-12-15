@@ -2000,6 +2000,12 @@
     }
   },
   "Showcase": {
+    "contact": {
+      "title": "Business contacts",
+      "website": "Website",
+      "facebook": "Facebook",
+      "instagram": "Instagram"
+    },
     "platform": "Ceylon Global AI",
     "attribution": "Presented with Ceylon Global AI",
     "collection": "The collection",
@@ -2011,6 +2017,39 @@
     "temporarilyUnavailable": "The showcase could not be loaded. Please refresh the page in a moment."
   },
   "Portfolio": {
+    "assistance": {
+      "title": "Draft with local AI",
+      "help": "Select facts about your work. You can review and edit the draft before saving.",
+      "facts": "Facts for the description",
+      "language": "Draft language",
+      "languages": {
+        "en": "English",
+        "si": "Sinhala",
+        "ta": "Tamil"
+      },
+      "craft": "Craft",
+      "chooseCraft": "Choose a craft",
+      "category": "Product category",
+      "material": "Material",
+      "omit": "Leave out",
+      "confirm": "I confirm these facts describe my work.",
+      "generate": "Generate description",
+      "regenerate": "Generate another draft",
+      "working": "Generating a local AI draft…",
+      "cancel": "Cancel generation",
+      "unavailable": "Local AI drafting is unavailable. You can still write and save your introduction.",
+      "draft": "AI draft for review",
+      "use": "Use draft in introduction"
+    },
+    "contact": {
+      "title": "Business contacts",
+      "help": "Enter only business details you want to share. Preview them before publishing. Removing a saved contact withdraws the current showcase.",
+      "email": "Business email",
+      "website": "Business website",
+      "facebook": "Facebook business page",
+      "instagram": "Instagram business profile",
+      "invalid": "Check the email and HTTPS links. Use direct Facebook or Instagram profile links without query strings."
+    },
     "privateDraft": "Private draft",
     "title": "Digital portfolio",
     "description": "Curate the products and photographs buyers will see in your collection.",

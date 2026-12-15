@@ -56,7 +56,15 @@ def ready():
 
 @pytest.mark.parametrize(
     "difference",
-    ["title", "description", "cover_image_id", "wrong_owner", "expiry", "token"],
+    [
+        "title",
+        "description",
+        "contact",
+        "cover_image_id",
+        "wrong_owner",
+        "expiry",
+        "token",
+    ],
 )
 def test_signed_preview_rejects_drift_and_wrong_scope(ready, difference):
     owner = uuid4()
@@ -73,11 +81,30 @@ def test_signed_preview_rejects_drift_and_wrong_scope(ready, difference):
         time += timedelta(minutes=15)
     elif difference == "token":
         token = ("A" if token[0] != "A" else "B") + token[1:]
+    elif difference == "contact":
+        ready[0]["contact"] = {"email": "different@example.test"}
     else:
         ready[0][difference] = uuid4() if difference == "cover_image_id" else "Changed"
     with pytest.raises(service.ProductError) as result:
         publication._verify(token, portfolio.project(ready), KEY, owner, draft, time)
     assert result.value.error[0] == "PREVIEW_STALE"
+
+
+def test_public_snapshot_uses_only_explicit_contact(ready):
+    ready[0].update(
+        {
+            "contact": {
+                "email": "studio@example.test",
+                "website": "https://example.test",
+            },
+            "auth_email": "private@example.test",
+            "consultation_history": "private consultation",
+        }
+    )
+    edition, _ = publication._snapshot(portfolio.project(ready).candidate, SLUG)
+    payload = edition.model_dump_json()
+    assert edition.contact.email == "studio@example.test"
+    assert "private" not in payload
 
 
 @pytest.mark.anyio

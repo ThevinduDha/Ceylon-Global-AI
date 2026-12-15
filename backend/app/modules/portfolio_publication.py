@@ -123,6 +123,7 @@ def _snapshot(
         title=candidate.title,
         introduction=candidate.introduction,
         business_name=candidate.business_name,
+        contact=candidate.contact,
         cover_image=assets[candidate.cover_image.image_id],
         items=items,
     ), {source: image.asset_id for source, image in assets.items()}

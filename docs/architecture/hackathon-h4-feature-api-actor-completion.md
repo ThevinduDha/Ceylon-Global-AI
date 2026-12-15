@@ -27,3 +27,35 @@ The owner also approved applying only the H4.1 migration to the existing loopbac
 ### Operating limits
 
 The 30-day delivery cutoff applies even if the operator has not run physical cleanup. Saves purge that owner's expired rows. Use the checked-in expiry SQL for inactive accounts, since this local database has no configured expiry scheduler. After verification the local history table contained zero rows. Redisplaying approved history needs the local restricted evidence reader. A reader outage or permissions failure withholds the answer while leaving metadata and deletion available. Broader regulatory guidance, production deployment and hosted inference require separate qualification.
+
+## H4.2 portfolio descriptions and business information
+
+The owner explicitly selects and confirms craft, and optionally a product category and material. The protected portfolio editor requests a local draft in English, Sinhala or Tamil, then lets the owner adopt it into the editable introduction. Saving and publishing remain separate actions. No business free text, contact data, user identity, regulatory material or product records enter the worker input. Core generation is controlled by `CEYLON_LOCAL_PORTFOLIO_DESCRIPTION_ENABLED=true`.
+
+The existing pinned **Qwen3.5-2B Q4_K_M** GGUF at revision `7d26695454df6de5fbcce2e58681e62dae06ce43` and **llama.cpp b13146** generated the following fictional runs offline. The server constrains each output to fact-specific phrasing and sentence ordering. It releases the native model output only after checking the language and complete wording. Manual introduction editing is available when the worker is unavailable. The existing 4 GiB admission threshold, deadline, worker cleanup and shared H2/H3 inference gates apply. [H3 runtime pins](hackathon-h3-ai-export-consultant.md#h32--local-inference-and-approved-article-1-scope)
+
+| Language | Genuine offline result | Wall time | Peak worker | RAM before request |
+| --- | --- | ---: | ---: | ---: |
+| English | Passed. Batik textiles, accessories and cotton | 7.26 s | 1,998 MiB | 4.51 GiB |
+| Sinhala | Passed. Same confirmed facts | 8.55 s | 2,000 MiB | 4.38 GiB |
+| Tamil | Passed. Same confirmed facts | 6.46 s | 2,000 MiB | 4.49 GiB |
+
+A portfolio owner may save a business email, website, Facebook page and Instagram profile. The contact fields remain private until the owner approves the preview. Contact removal or replacement revokes the published edition in the same transaction. The public serializer only reads the approved edition. Authentication email and consultation history stay outside the contact schema. [Portfolio API](../api/product-portfolio-contract.md#portfolio-descriptions-and-contact) · [Database policy](supabase.md#portfolio-contact-and-withdrawal)
+
+With owner approval, `20261215160000` was the only migration applied to the loopback database. Its isolated PostgreSQL and local rollback probes passed. The original unpublished or published data and the previously pending migrations were left as they were.
+
+### Controlled regressions
+
+The focused backend run passed 310 tests across portfolio drafting, publication, authentication, Consultant and Studio, and consultation history. The existing Starlette TestClient deprecation warning remains. Fifteen focused frontend tests passed. A controlled Chromium run through the real Next.js public route covered legacy editions, approved contact links, rejection of a spoofed social domain and withdrawal. It used a fixture upstream. The genuine inference measurements above came from the pinned local worker. Ruff lint and formatting, frontend lint, TypeScript and Git whitespace checks passed.
+
+### Live owner and publication checks
+
+A disposable two-artisan API check used the actual loopback Auth, PostgreSQL and Storage services. The first owner saved and edited the retained English draft, added public contact details, and explicitly approved publication. Unpublished fields stayed outside the projection. The approved snapshot contained the edited introduction and exact contact and social links. The second artisan's foreign approval returned 409, and the foreign product selection returned 404. Removal of contact fields withdrew the projection. The test image and disposable accounts were removed. The ignored evidence is `backend/test-results/h4/h42-owner.json`.
+
+**FULL PASS for the local H4.2 milestone.** The first live Chromium attempt reached the anonymous published showcase and checked the approved introduction and contact links. It stopped at the image probe with `apiRequestContext.get: Invalid URL`. The showcase correctly rendered a relative same-origin image URL. The standalone Playwright request client required an absolute URL. The ignored verifier now resolves the image URL against the showcase and uses the same URL for both publication and withdrawal checks. No application change was required.
+
+The corrected live run used two new ordinary artisan accounts, the running loopback backend and its restricted publication reader, actual Supabase services, and the local Next.js server. The backend returned 200 for health, 404 for an unknown valid public slug, and 401 for an anonymous private portfolio request. Chromium returned 404 before publication and after a private save. After explicit approval it returned 200 for the showcase and its WebP and verified the edited introduction, business email, website, Facebook and Instagram links. The account sign-in email stayed private, and the second artisan saw empty introduction and contact fields on their own draft. Removing the published email revoked the edition. Both the showcase and the previously published WebP returned 404. Browser exit was 0. The fixture image and both disposable accounts were removed. The ignored evidence is `backend/test-results/h4/h42-local.json`.
+
+The live publication run reused the retained genuine English draft and edited it in Chromium, with no new inference request. The genuine English, Sinhala and Tamil generation evidence comes from the offline runs above. Hosted deployment and production multilingual quality evaluation remain outside the verified local scope.
+
+For a live local showcase, start the established H1 publication backend with the existing reader credential and set `CEYLON_LOCAL_PORTFOLIO_DESCRIPTION_ENABLED=true` in that backend terminal. Keep the publication credential and signing key server-side. An unknown valid slug returning 404 verifies the reader can reach the publication store. Use a disposable owner and leave the vision worker idle if requesting a local description. [H1 loopback startup](hackathon-h1-environment-integration.md)

@@ -10,9 +10,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { productImageHref } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
 import {
-  chooseImage, inputSchema, moveItem, portfolioInput, portfolioLimit, removeItem,
-  type Portfolio, type PortfolioChoice, type PortfolioInput,
+  chooseImage, contactSchema, inputSchema, moveItem, portfolioInput, portfolioLimit, removeItem,
+  type Portfolio, type PortfolioChoice, type PortfolioContact, type PortfolioInput,
 } from "./portfolio-contract";
+import { DescriptionAssistant } from "./description-assistant";
 import { requestPortfolio } from "./portfolio-request";
 import { PublicationManagement } from "./publication-controls";
 
@@ -46,7 +47,11 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
   async function run(method: "GET" | "POST" | "PUT") {
     if (lock.current) return;
     const checked = method === "PUT" ? inputSchema.safeParse(draft) : undefined;
-    if (checked && !checked.success) { setError("VALIDATION_ERROR"); feedback.current?.focus(); return; }
+    if (checked && !checked.success) {
+      setError(draft.contact && !contactSchema.safeParse(draft.contact).success ? "CONTACT_INVALID" : "VALIDATION_ERROR");
+      feedback.current?.focus();
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError("");
@@ -76,6 +81,13 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
       setBusy(false);
       lock.current = false;
     }
+  }
+
+  function setContact(key: keyof PortfolioContact, value: string) {
+    setDraft((current) => {
+      const contact = { ...current.contact, [key]: value || null };
+      return { ...current, contact: Object.values(contact).some(Boolean) ? contact : null };
+    });
   }
 
   function acceptLatest(keep: boolean) {
@@ -112,7 +124,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
 
     <div ref={feedback} tabIndex={-1} className="space-y-3 focus-visible:outline-2 focus-visible:outline-ring empty:hidden">
       {error && <p role="alert" className="border-s-2 border-destructive bg-destructive-soft p-3 text-sm text-destructive">
-        {t.has("errors." + error) ? t("errors." + error) : t("errors.SERVICE_UNAVAILABLE")}
+        {error === "CONTACT_INVALID" ? t("contact.invalid") : t.has("errors." + error) ? t("errors." + error) : t("errors.SERVICE_UNAVAILABLE")}
       </p>}
       {busy && <p role="status" className="text-sm text-muted-foreground">{t("working")}</p>}
       {!busy && message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
@@ -140,13 +152,26 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section className="workspace-panel space-y-4 p-4 sm:p-5" aria-labelledby="portfolio-details">
           <h2 id="portfolio-details" className="atelier-display text-2xl">{t("details")}</h2>
-          <form id="portfolio-draft" className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!recover && dirty) void run("PUT"); }}>
+          <form id="portfolio-draft" noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!recover && dirty) void run("PUT"); }}>
             <label className="grid gap-1.5 text-sm font-medium">{t("titleField")}
               <input className={field} disabled={busy} value={draft.title ?? ""} onChange={(event) => setDraft({ ...draft, title: event.target.value || null })} />
             </label>
             <label className="grid gap-1.5 text-sm font-medium">{t("introduction")}
               <textarea className={field} rows={5} disabled={busy} value={draft.introduction ?? ""} onChange={(event) => setDraft({ ...draft, introduction: event.target.value || null })} />
             </label>
+            <DescriptionAssistant disabled={busy || recover} onUse={(introduction) => {
+              setDraft((current) => ({ ...current, introduction }));
+            }} />
+            <fieldset disabled={busy} className="space-y-3 border-t pt-3" aria-describedby="portfolio-contact-help">
+              <legend className="text-sm font-semibold">{t("contact.title")}</legend>
+              <p id="portfolio-contact-help" className="text-sm text-muted-foreground">{t("contact.help")}</p>
+              {(["email", "website", "facebook", "instagram"] as const).map((key) => (
+                <label key={key} className="grid gap-1 text-sm">{t("contact." + key)}
+                  <input type={key === "email" ? "email" : "url"} className={field} maxLength={key === "email" ? 254 : 400}
+                    autoComplete="off" value={draft.contact?.[key] ?? ""} onChange={(event) => setContact(key, event.target.value)} />
+                </label>
+              ))}
+            </fieldset>
           </form>
           {dirty && <p className="text-xs text-muted-foreground">{t("unsaved")}</p>}
           <Button className={action} form="portfolio-draft" type="submit" disabled={!dirty || busy || recover}>{t("save")}</Button>

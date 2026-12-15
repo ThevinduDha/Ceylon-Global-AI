@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { categories, crafts, productIdSchema } from "@/features/products/product-contract";
-import { revisionSchema } from "@/features/products/product-edit-contract";
+import { materials, revisionSchema } from "@/features/products/product-edit-contract";
+import { locales } from "@/i18n/locales";
 
 export const portfolioLimit = 12;
 const itemSchema = z.strictObject({ product_id: productIdSchema, image_id: productIdSchema.nullable() });
@@ -19,9 +20,48 @@ function copy(limit: number, multiline = false) {
   });
 }
 
+const hostname = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+const reserved = new Set(["local", "internal", "localhost", "onion"]);
+const nonProfile = new Set(["accounts", "direct", "explore", "help", "login", "p", "privacy",
+  "reel", "reels", "share", "sharer", "stories", "terms", "watch"]);
+const publicHost = (host: string) => host.length <= 253 && hostname.test(host) && !reserved.has(host.toLowerCase().split(".").at(-1) ?? "");
+
+const emailSchema = z.string().trim().max(254).refine((value) => {
+  const [local, domain, extra] = value.split("@");
+  return extra === undefined && !!domain && local.length <= 64 && /^[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*$/.test(local) && publicHost(domain);
+});
+
+function linkSchema(platform?: "facebook.com" | "instagram.com") {
+  return z.string().trim().max(400).refine((value) => {
+    const parts = /^https:\/\/([A-Za-z0-9.-]+)(\/[A-Za-z0-9._~/-]*)?$/i.exec(value);
+    if (!parts || !publicHost(parts[1])) return false;
+    if (!platform) return true;
+    const host = parts[1].toLowerCase();
+    const path = parts[2] ?? "";
+    return (host === platform || host === "www." + platform) &&
+      /^\/[A-Za-z0-9_][A-Za-z0-9._-]{0,79}\/?$/.test(path) &&
+      !nonProfile.has(path.slice(1).replace(/\/$/, "").toLowerCase());
+  });
+}
+
+export const contactSchema = z.strictObject({
+  email: emailSchema.nullish(), website: linkSchema().nullish(),
+  facebook: linkSchema("facebook.com").nullish(), instagram: linkSchema("instagram.com").nullish(),
+}).refine((contact) => Object.values(contact).some(Boolean));
+
+export const descriptionRequest = z.strictObject({
+  language: z.enum(locales), craft: z.enum(crafts), category: z.enum(categories).optional(),
+  material: z.enum(materials).optional(), confirmed: z.literal(true),
+});
+export const descriptionResponse = z.strictObject({
+  language: z.enum(locales),
+  description: z.string().refine((value) => Array.from(value).length >= 1 && Array.from(value).length <= 480),
+});
+
 export const inputSchema = z.strictObject({
   title: copy(120), introduction: copy(1500, true), cover_image_id: productIdSchema.nullable(),
   items: z.array(itemSchema).max(portfolioLimit),
+  contact: contactSchema.nullish(),
 }).refine(({ items, cover_image_id }) =>
   new Set(items.map(({ product_id }) => product_id)).size === items.length &&
   (cover_image_id === null || items.some(({ image_id }) => image_id === cover_image_id)));
@@ -47,6 +87,7 @@ export const previewSchema = z.strictObject({
   revision: revisionSchema,
   candidate: z.strictObject({
     title: z.string().nullable(), introduction: z.string().nullable(), business_name: z.string(),
+    contact: contactSchema.nullish(),
     cover_image: imageSchema.nullable(),
     items: z.array(z.strictObject({
       name: z.string(), description: z.string().nullable(), category: z.enum(categories),
@@ -76,6 +117,7 @@ const publicImageSchema = z.strictObject({
 export const publicPortfolioSchema = z.strictObject({
   slug: showcaseSlugSchema, title: boundedText(1, 120), introduction: boundedText(1, 1500),
   business_name: boundedText(1, 100), cover_image: publicImageSchema,
+  contact: contactSchema.nullish(),
   items: z.array(z.strictObject({
     name: boundedText(1, 120), description: boundedText(0, 2000).nullable(),
     category: z.enum(categories), craft_type: z.enum(crafts), image: publicImageSchema,
@@ -91,6 +133,7 @@ export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>;
 export type PublicImage = z.infer<typeof publicImageSchema>;
 export type Portfolio = z.infer<typeof portfolioSchema>;
 export type PortfolioInput = z.infer<typeof inputSchema>;
+export type PortfolioContact = z.infer<typeof contactSchema>;
 export type PortfolioPreview = z.infer<typeof previewSchema>;
 export type PortfolioImage = z.infer<typeof imageSchema>;
 export type PortfolioChoice = {
@@ -107,7 +150,8 @@ export function showcaseImageHref(slug: string, asset: string) {
 }
 
 export function portfolioInput(draft: Portfolio): PortfolioInput {
-  return { title: draft.title, introduction: draft.introduction, cover_image_id: draft.cover_image_id, items: draft.items };
+  return { title: draft.title, introduction: draft.introduction, cover_image_id: draft.cover_image_id, items: draft.items,
+    ...(draft.contact && { contact: draft.contact }) };
 }
 
 export function moveItem(input: PortfolioInput, from: number, to: number) {

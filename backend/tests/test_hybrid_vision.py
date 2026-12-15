@@ -98,7 +98,7 @@ def test_enabled_startup_uses_only_the_hybrid_provider(runtime, tmp_path, cpu):
         assert hasattr(client.app.state, "product_embedding_encoder") is not cpu
         assert client.app.state.product_analyzer.notice_version == "local-hybrid-v1"
         paths = client.get("/openapi.json").json()["paths"]
-        assert len(paths) == 30
+        assert len(paths) == 31
         assert set(paths["/me/export-consultant/query"]) == {"post"}
     artifact.write_bytes(b"invalid")
     with (

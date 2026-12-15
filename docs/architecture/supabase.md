@@ -30,6 +30,12 @@ The database sets a 720-hour expiry. All list and detail queries exclude expired
 
 History stores compact predefined display codes or a generated wording variant and its hash, with exact source version, chunk, edition, digest and grant references. It contains no raw questions, source excerpts, model output drafts, product snapshots or client-provided links. The application releases the reconstructed Article 1 answer only while its separate history grant and the source checks both pass. [Rollback-only RLS verification](../../supabase/verification/verify_consultation_history.sql)
 
+## Portfolio contact and withdrawal
+
+Migration `20261215160000_add_portfolio_contact.sql` adds nullable structured contact to the existing private portfolio table. The owner runtime can select and update this column under the existing portfolio RLS. The publication reader continues to read only the approved projection and asset mappings. New contact values are included in the preview approval fingerprint and appear publicly after explicit approval. Existing records and contact-free projections remain valid.
+
+Removing or replacing a saved contact value, or clearing a saved introduction, drops the current published edition inside the same revisioned transaction. Its public asset mappings cascade. The private draft and source images remain available to their owner. [Rollback-only policy check](../../supabase/verification/verify_portfolio_contact.sql)
+
 ## Mock data for UI development
 
 The frontend developer can leave Supabase values blank and build screens with synthetic fixtures and mocked service responses. Use realistic field shapes and loading, empty and error states. Request review of interface changes from the backend developer before using real data.
