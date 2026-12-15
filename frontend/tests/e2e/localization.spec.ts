@@ -91,8 +91,11 @@ test("localized routes fit every target width in both themes", async ({ page, co
           await expect(page.getByRole("button", { name: messages.Design.workspaceAction })).toHaveText(nativeScript);
           await expect(page.locator("#data h2")).toHaveText(nativeScript);
         }
-        for (const width of [320, 375, 768, 1024, 1152, 1440, 1920]) {
+        for (const width of [320, 375, 768, 1024, 1152, 1216, 1280, 1366, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
+          if (route === "/" && locale === "ta" && [1216, 1280, 1366].includes(width)) {
+            await expect(page.getByRole("button", { name: ta.Navigation.open })).toBeVisible();
+          }
           const overflow = await page.evaluate(async () => {
             await document.fonts.ready;
             if (document.documentElement.scrollWidth <= innerWidth

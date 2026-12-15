@@ -15,7 +15,7 @@ test("approved Lotus Bloom renders across public and account routes with loadabl
   await expect(home.locator(mark)).toHaveAttribute("aria-hidden", "true");
   await expect(home.locator(mark).locator("path")).toHaveCount(3);
   const dimensions = await home.boundingBox();
-  await expect(home.locator(mark)).toHaveCSS("color", "rgb(246, 241, 231)");
+  await expect(home.locator(mark)).toHaveCSS("color", "rgb(212, 175, 104)");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(home).toBeFocused();
@@ -27,7 +27,7 @@ test("approved Lotus Bloom renders across public and account routes with loadabl
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(home.locator(mark)).toHaveCSS("color", "rgb(16, 36, 59)");
+  await expect(home.locator(mark)).toHaveCSS("color", "rgb(212, 175, 104)");
   expect(await home.boundingBox()).toEqual(dimensions);
   await captureFinalPolish(page, "lotus-public-header-dark", header, "CEYLON_LOTUS_CAPTURE");
 

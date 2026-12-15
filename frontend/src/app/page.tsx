@@ -1,3 +1,4 @@
+import "@/features/landing/heritage.css";
 import { getTranslations } from "next-intl/server";
 import { localizedMetadata } from "@/i18n/metadata";
 
@@ -24,7 +25,7 @@ export default async function Home() {
         {t("skip")}
       </a>
       <LandingHeader />
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content" tabIndex={-1} className="heritage-landing">
         <HeroSection />
         <ProblemSection />
         <FeaturesSection />

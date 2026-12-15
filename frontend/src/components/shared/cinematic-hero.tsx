@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 import styles from "./cinematic-hero.module.css";
+import { LotusBloom } from "./lotus-bloom";
 
 export type HeroStudy = {
   id: string;
@@ -14,6 +15,7 @@ export type HeroStudy = {
   mobilePosition: string;
   title: string;
   description: string;
+  credit?: string;
 };
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -29,6 +31,7 @@ type CinematicHeroProps = {
   studyLabel: string;
   credit: string;
   header?: ReactNode;
+  editorial?: ReactNode;
   children: ReactNode;
 };
 
@@ -43,7 +46,7 @@ function subscribeVisibility(change: () => void) {
   return () => document.removeEventListener("visibilitychange", change);
 }
 
-export function CinematicHero({ id, headingId, slides, eyebrow, headline, description, studyLabel, credit, header, children }: CinematicHeroProps) {
+export function CinematicHero({ id, headingId, slides, eyebrow, headline, description, studyLabel, credit, header, editorial, children }: CinematicHeroProps) {
   const slideshow = useTranslations("Slideshow");
   const viewportId = useId();
   const reduced = useSyncExternalStore(subscribeMotion, () => matchMedia(reducedQuery).matches, () => true);
@@ -128,6 +131,7 @@ export function CinematicHero({ id, headingId, slides, eyebrow, headline, descri
         ))}
       </div>
       {header}
+      {editorial && <LotusBloom size={112} className={styles.cornerLotus} />}
       <div className={`${styles.frame} ${styles.heroContent}`}>
         <p className={styles.heroEyebrow}>{eyebrow}</p>
         <h1 id={headingId} className="type-display wrap-anywhere">
@@ -137,6 +141,7 @@ export function CinematicHero({ id, headingId, slides, eyebrow, headline, descri
         <p className={styles.heroIntro}>{description}</p>
         <div className="flex flex-wrap gap-3">{children}</div>
       </div>
+      {editorial && <div className={styles.campaign}>{editorial}</div>}
       <div role="group" aria-label={studyLabel} aria-roledescription={slideshow("carousel")}
         className={`${styles.frame} ${styles.filmstrip}`}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
@@ -157,7 +162,7 @@ export function CinematicHero({ id, headingId, slides, eyebrow, headline, descri
               ))}
             </span>
           </div>
-          <p>{credit}{failed.has(selected) && <> · {slideshow("unavailable")}</>}</p>
+          <p>{current.credit ?? credit}{failed.has(selected) && <> · {slideshow("unavailable")}</>}</p>
           <span className="sr-only">{slideshow("position", { index: selected + 1, count: slides.length })}. {current.description}</span>
         </div>
         <div className={styles.filmControls}>

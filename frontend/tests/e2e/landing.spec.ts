@@ -59,7 +59,7 @@ test("responsive navigation reaches internal sections with the keyboard", async 
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAccessibleName("Close navigation menu");
     await page.keyboard.press("Tab");
-    const platform = navigation.getByRole("link", { name: "Platform" });
+    const platform = navigation.getByRole("link", { name: en.Navigation.home, exact: true });
     await expect(platform).toBeFocused();
     await expect(platform).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Escape");
@@ -67,14 +67,14 @@ test("responsive navigation reaches internal sections with the keyboard", async 
     await expect(toggle).toBeFocused();
   }
 
-  for (const [label, id] of [["Platform", "features"], ["How it works", "how-it-works"], ["About", "about"]]) {
+  for (const [label, id] of [[en.Navigation.platform, "features"], [en.Navigation.studio, "ai-studio"], [en.Navigation.about, "about"]]) {
     if (compact) await toggle.press("Enter");
     const link = navigation.getByRole("link", { name: label });
     await expect(link).toHaveAttribute("href", `#${id}`);
     await link.press("Enter");
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator(`#${id}`)).toBeFocused();
-    await expect(page.locator(`#${id} h2`)).toBeInViewport();
+    await expect(page.locator(`#${id} :is(h2,h3)`).first()).toBeInViewport();
     if (compact) {
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await toggle.press("Enter");
@@ -85,15 +85,15 @@ test("responsive navigation reaches internal sections with the keyboard", async 
 
   await page.goBack();
   if (compact) await toggle.press("Enter");
-  await expect(navigation.locator('[aria-current="location"]')).toHaveText("How it works");
+  await expect(navigation.locator('[aria-current="location"]')).toHaveText(en.Navigation.studio);
   await header.getByRole("link", { name: en.Navigation.brandHome }).press("Enter");
   await expect(page).toHaveURL(/#home$/);
   await expect(page.locator("#home")).toBeFocused();
-  await expect(navigation.locator('[aria-current="location"]')).toHaveCount(0);
+  if (!compact) await expect(navigation.locator('[aria-current="location"]')).toHaveText(en.Navigation.home);
 });
 
 test("public header opens the existing account routes", async ({ page }) => {
-  for (const [label, route, heading] of [["Login", "login", en.Auth.login.title], ["Get Started", "register", en.Auth.register.title]]) {
+  for (const [label, route, heading] of [[en.Navigation.signIn, "login", en.Auth.login.title], ["Get Started", "register", en.Auth.register.title]]) {
     await page.goto("/");
     const header = page.getByRole("banner");
     const toggle = header.getByRole("button", { name: en.Navigation.open });
@@ -163,7 +163,7 @@ test("public navigation stays localized and preserves its URL and appearance", a
     await expect(page).toHaveURL(/\/\?from=review#features$/);
     await expect(page.locator("#features h2")).toHaveText(messages.Landing.features.title);
     await expect(page.locator("#features [data-tone]")).toHaveCount(4);
-    await expect(page.locator("#features figcaption")).toHaveText(messages.Landing.illustration);
+    await expect(page.locator("#features figcaption")).toHaveText([messages.Landing.features.preview, messages.Landing.illustration]);
     await expect(page.locator("#journey-heading")).toHaveText(messages.Landing.journey.title);
     await expect(page.getByRole("contentinfo").getByRole("navigation", { name: messages.Landing.footer.account })).toBeVisible();
 
@@ -172,7 +172,7 @@ test("public navigation stays localized and preserves its URL and appearance", a
     if (compact) await toggle.click();
     const navigation = header.getByRole("navigation", { name: compact ? messages.Navigation.mobile : messages.Navigation.primary });
     await expect(navigation.getByRole("link")).toHaveText([
-      messages.Navigation.platform, messages.Navigation.journey, messages.Navigation.about, messages.Navigation.directory,
+      messages.Navigation.home, messages.Navigation.directory, messages.Navigation.studio, messages.Navigation.platform, messages.Navigation.about,
     ]);
     await expect(navigation.getByRole("link", { name: messages.Navigation.directory, exact: true })).toHaveAttribute("href", "/artisans");
     await expect(navigation.locator('[aria-current="location"]')).toHaveText(messages.Navigation.platform);
@@ -194,16 +194,16 @@ test("editorial media stays lazy and the closing section and footer connect to a
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const images = page.locator("main img:not(#home img)");
-  await expect(images).toHaveCount(5);
+  await expect(images).toHaveCount(7);
   for (const image of await images.all()) {
     await expect(image).toHaveAttribute("loading", "lazy");
-    await expect(image).toHaveAttribute("alt", /\S/);
+    await expect(image).toHaveAttribute("alt", (await image.getAttribute("src"))?.includes("historic-global-trade") ? "" : /\S/);
     expect(await image.getAttribute("fetchpriority")).toBeNull();
   }
   await expect(page.locator("main .motion-reveal")).toHaveCSS("animation-name", "none");
   const features = page.locator("#features");
-  await expect(features.locator("[data-tone=navy]")).toHaveCSS("background-color", "rgb(16, 36, 59)");
-  await expect(features.locator("[data-tone=sapphire]")).toHaveCSS("background-color", "rgb(35, 78, 120)");
+  await expect(features.getByText(en.Landing.features.preview)).toBeVisible();
+  await expect(page.locator("#discover-artisans").getByRole("link", { name: en.Landing.hero.learn })).toHaveAttribute("href", "/artisans");
   await expect(page.locator("#how-it-works li")).toHaveCount(6);
   const marketLink = features.getByRole("link", { name: en.Landing.features.export.link });
   await marketLink.press("Enter");
@@ -215,7 +215,7 @@ test("editorial media stays lazy and the closing section and footer connect to a
   const footer = page.getByRole("contentinfo");
   await expect(closing.getByRole("link", { name: en.Navigation.login })).toHaveAttribute("href", "/login");
   await expect(footer.getByRole("link", { name: en.Navigation.getStarted })).toHaveAttribute("href", "/register");
-  const register = closing.getByRole("link", { name: en.Navigation.getStarted });
+  const register = closing.getByRole("link", { name: en.Landing.hero.explore });
   await register.focus();
   await expect(register).toHaveCSS("outline-style", "solid");
   await register.press("Enter");

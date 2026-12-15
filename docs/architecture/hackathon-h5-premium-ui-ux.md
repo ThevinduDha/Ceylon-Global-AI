@@ -246,3 +246,84 @@ The verification scope is local Chromium with synthetic protected sessions. Nati
 - Feature adoption covers `frontend/src/features/workspace/{workspace-shell,workspace-account-menu,workspace-mobile-navigation}.tsx` and `workspace.css`, `features/products/product-atelier.css`, `features/market-intelligence/workspace.tsx` and `features/export-consultant/result.tsx`. These changes apply the shared styles to the existing components and interactions.
 - The English, Sinhala and Tamil catalogs in `frontend/src/i18n/messages` supply preview copy. Regression changes cover `frontend/tests/e2e/{design-system,localization,theme-motion}.spec.ts`, `frontend/tests/workspace/{brand-foundation,shell}.spec.ts` and `frontend/tests/market/workspace.spec.ts`.
 - The design-system guide and this report record the implementation. The linked WebP comparisons are in `docs/architecture/assets/hackathon-h5-1`. The H5.0 WebPs were already present as untracked evidence at the start of this step.
+
+## H5.2 implementation and visual review
+
+H5.2 started from clean `feature/hackathon-premium-ui-ux` at `071d2f1`, synchronized with its remote-tracking branch. The original stash fingerprint was recorded. The approved reference determined the header, photography, composition and controls. The secondary craft reference informed the sequence of heritage storytelling and discovery. [The India Craft House](https://theindiacrafthouse.com/)
+
+### Reference comparison
+
+| Area | Rendered implementation and differences |
+| --- | --- |
+| Header | Deep Royal Navy `#081C2C`, a gold version of the permanent Lotus Bloom, serif Ceylon Global AI wordmark, Lotus Bloom subtitle, gold dividers and a champagne registration action. Home, Artisans, AI Studio, Solutions and About use the real public directory or section targets. Solutions is a direct link to the capability section. The compact menu keeps its keyboard behavior and focus restoration at the H4.4 breakpoints. The full tagline is limited to wide layouts and appears first in English at desktop widths to accommodate localized text. |
+| First hero | The exact approved photograph is shifted right on desktop. A masked edge and localized scrims protect the text zones while preserving the woman and the gold fabric. The left headline and right campaign heading are separate HTML elements. Georgia italic gives the campaign its emphasis. The reference's calligraphy has no approved font asset, and the Sinhala and Tamil campaigns use their existing Noto type. The mobile layout uses a different crop, places the campaign after the principal actions and moves the film controls into the content flow. |
+| Controls | The reference's edge arrows, gold active dot and separated playback control are live controls. This version has six indicators and a small localized caption/disclosure. The gold and outlined hero links go to `/register` and `/artisans`. The reference's corner ornament is represented by the existing Lotus geometry. |
+| Middle and closing | The original craft gallery study leads the heritage editorial. The capabilities use ruled rows, an approved fictional Atelier capture and retained pricing and portfolio content. Discovery uses the repository's disclosed craft imagery and links directly to the real directory. The lower CTA uses the retained Historic Global Trade study and leads into the navy footer with existing journeys and account links. |
+
+[Reference and rendered hero comparison](assets/hackathon-h5-2/reference-comparison.webp) · [Complete rendered desktop](assets/hackathon-h5-2/complete-desktop.webp)
+
+### Assets and motion
+
+The approved first image was copied byte for byte to [heritage-hero-01.webp](../../frontend/src/assets/cinematic/heritage-hero-01.webp). It is 262,228 bytes and has SHA-256 `6efb2f2457c647dc52ab6342ed01938116d5a7bcf85366042c1c057cf3724f43`. It is illustrative brand photography. It makes no claim about a registered artisan or published product. The visual blueprint appears in the comparison evidence only. The separate workspace image is a copy of H5.1's sanitized fictional Atelier capture, identified as such in all three languages.
+
+The six images are Heritage Hero 01, Ancient Royal Ceylon, Pearl of the Indian Ocean, Royal Craft Gallery, Historic Global Trade and Timeless Traditions, in that order. The shared carousel stages the next image after the current image decodes and keeps the previous decoded frame on a slow or failed response. The sole lead fetch priority is high. The flow preserves manual previous/next and direct selection, keyboard navigation, pause, touch swipes and timers that clean up on state changes. At each uninterrupted three-second boundary the ready successor starts its 850ms fade. A 3.2% scale over 3.9 seconds gives the image movement. Sparse entrance delays, gold rule expansion, hover feedback and progressive CSS reveals use the existing easing. Reduced motion disables autoplay and image movement and keeps every manual control and item of copy available.
+
+### Rendered screenshots
+
+| Evidence | Captures |
+| --- | --- |
+| Desktop first hero | [1440px light](assets/hackathon-h5-2/hero-1440-en-light.webp) · [1920px light](assets/hackathon-h5-2/hero-1920-en-light.webp) · [1440px dark](assets/hackathon-h5-2/hero-1440-en-dark.webp) |
+| Responsive and localized | [375px mobile](assets/hackathon-h5-2/complete-mobile.webp) · [375px first view](assets/hackathon-h5-2/hero-375-en-light.webp) · [768px dark](assets/hackathon-h5-2/hero-768-en-dark.webp) · [1024px Tamil dark](assets/hackathon-h5-2/hero-1024-ta-dark.webp) · [1152px Sinhala light](assets/hackathon-h5-2/hero-1152-si-light.webp) |
+| Middle sections | [Heritage](assets/hackathon-h5-2/heritage.webp) · [Business intelligence](assets/hackathon-h5-2/intelligence.webp) · [Artisan discovery](assets/hackathon-h5-2/discovery.webp) |
+| Closing | [Photographic CTA](assets/hackathon-h5-2/closing.webp) · [Footer](assets/hackathon-h5-2/footer.webp) |
+| Slideshow and comparison | [Transition sample](assets/hackathon-h5-2/crossfade.webp) · [Reference left, rendered website right](assets/hackathon-h5-2/reference-comparison.webp) |
+
+### Verification and verdict
+
+**H5.2 passed local implementation and verification. Visual approval is pending.** The final Chromium suite passed 116 cases with 31 intentional viewport skips and zero failures. The fake-clock regression checks the state at 2,999ms and 3,000ms for each of the six transitions, including the loop back to the saree. Other cases cover buttons, keyboard, pause/resume, swipe, incomplete and failed successor loads, no-JavaScript hero content and reduced motion. The navigation and auth regressions follow the existing routes, check focus restoration and cover the H4.4 navigation at 1024 and 1152px. The overflow matrix includes 320, 375, 768, 1024, 1152, 1440 and 1920px in EN/SI/TA and light/dark, plus representative 200% text layouts. Chromium reported the expected self-hosted Noto families for the native-script headings.
+
+The production build, TypeScript, ESLint, 296 Vitest tests in 31 files and Git whitespace validation passed. The CDP-backed tests check glyph fonts, and the production accessibility regressions cover semantic controls, keyboard focus and color token contrast. Native-speaker copy review, hands-on assistive technology and physical-device frame pacing remain open.
+
+Production Chromium at DPR 1, unthrottled on loopback, sampled seven fresh browser contexts. The capture probe observed LCP of 192–272ms and a maximum accumulated layout shift of 0.00245. All seven samples had zero horizontal overflow. Optimized lead response bodies ranged from 73,606 to 216,048 bytes across those responsive selections. These are local lab observations from the capture run, with reduced motion held for stable metrics. Below-fold image loading remains lazy and the main carousel serves only the lead initially. No field or Lighthouse performance score was measured.
+
+**H5.3 readiness** · The existing account routes passed their regressions. The branch is ready for the owner's visual decision on H5.2. H5.3 remains gated on that approval. The changes are uncommitted, and the original stash matches the opening fingerprint.
+
+### Changed files
+
+- Landing assembly uses `frontend/src/app/page.tsx`, `frontend/src/features/landing/heritage.css`, `landing-content.ts` and the header, hero, heritage lockup, problem, capabilities, discovery, market, closing and footer components.
+- The shared cinematic hero accepts optional campaign content and per-slide credits. Its existing development specimen keeps the original presentation. Local assets are `frontend/src/assets/cinematic/heritage-hero-01.webp` and `frontend/public/images/landing/atelier-preview.webp`.
+- The EN/SI/TA catalogs, landing component tests, production hero/navigation/brand/public-auth assertions, the design-system guide and this report record the changes. All retained comparison captures are in `docs/architecture/assets/hackathon-h5-2`.
+
+## H5.2.1 editorial refinement
+
+The owner approved the H5.2 first photograph, navy-and-gold identity and two-part hero. H5.2.1 began on `feature/hackathon-premium-ui-ux` at `071d2f1` with the approved H5.2 implementation and screenshots already present in the working tree. The refinement keeps the six-image sequence, existing CTA destinations, and the 3,000ms uninterrupted autoplay.
+
+The desktop hero reserves the header's height using a small-viewport minimum and a conventional viewport fallback. Its caption and controls have their own layout row. Content can grow for wrapped scripts and enlarged text. The arrows remain centered against the photograph. On narrower screens the responsive crop and natural-height layout preserve the subject and let the copy wrap.
+
+Great Vibes, Allura and the previous Georgia italic were rendered against the campaign palette. Great Vibes was selected for its looped capital and more legible connected strokes at the campaign size. The 5,764-byte WOFF2 subset is self-hosted and limited to the letters used in “Tradition”. Sinhala and Tamil retain their existing Noto fonts. The adjacent SIL Open Font License accompanies the font. [Great Vibes license and source](https://github.com/google/fonts/tree/main/ofl/greatvibes) · [Allura candidate](https://github.com/google/fonts/tree/main/ofl/allura)
+
+The middle sections give the existing gallery illustration and textile details more room. The existing Atelier screenshot now uses a replaceable product frame and preserves the full dashboard image. Six capabilities have shorter copy, the workflow retains all six steps, and the evidence section still distinguishes illustrative and observed marketplace data and refers visitors to the relevant authorities for current requirements. The discovery CTA retains the published artisan directory. The closing map artwork remains in place, and the footer uses shorter navigation columns on wide screens. The reference informs the sequence of craft, collection and maker story. [The India Craft House](https://theindiacrafthouse.com/)
+
+The Sinhala hero follows the supplied wording. EN/SI/TA edits cover heritage, capabilities, workflow, discovery, evidence, image disclosures and the closing CTA. The text distinguishes sample Atelier data, fictional illustrative scenes and publication that the artisan has approved. Native review remains open for the Sinhala trade terminology and the Tamil campaign and market language.
+
+Existing crossfade, image scale, entrance, gold-line and hover behavior remains in use. The closing copy joins the progressive scroll reveal with a short translation. Content stays visible throughout, and reduced motion keeps the composition static with manual slide navigation. The Great Vibes subset, navy Atelier preview frame, portrait discovery proportions and two-column desktop footer were implementation decisions made within the approved direction.
+
+### Rendered comparisons
+
+| View | Earlier H5.2 | H5.2.1 |
+| --- | --- | --- |
+| Approved reference and rendered hero | [Before](assets/hackathon-h5-2/reference-comparison.webp) | [After](assets/hackathon-h5-2-1/reference-comparison.webp) |
+| Desktop hero | [1440px](assets/hackathon-h5-2/hero-1440-en-light.webp) · [1920px](assets/hackathon-h5-2/hero-1920-en-light.webp) | [1366×768](assets/hackathon-h5-2-1/hero-1366-en-light.webp) · [1440×900](assets/hackathon-h5-2-1/hero-1440-en-light.webp) · [1920×1080](assets/hackathon-h5-2-1/hero-1920-en-light.webp) |
+| Full landing | [Desktop](assets/hackathon-h5-2/complete-desktop.webp) · [Mobile](assets/hackathon-h5-2/complete-mobile.webp) | [Desktop](assets/hackathon-h5-2-1/complete-desktop.webp) · [Mobile](assets/hackathon-h5-2-1/complete-mobile.webp) |
+| Localized hero | [Sinhala](assets/hackathon-h5-2/hero-1152-si-light.webp) · [Tamil](assets/hackathon-h5-2/hero-1024-ta-dark.webp) | [Sinhala desktop](assets/hackathon-h5-2-1/hero-1440-si-light.webp) · [Sinhala mobile](assets/hackathon-h5-2-1/hero-375-si-light.webp) · [Tamil desktop dark](assets/hackathon-h5-2-1/hero-1440-ta-dark.webp) · [Tamil at 1280px](assets/hackathon-h5-2-1/hero-1280-ta-dark.webp) · [Tamil mobile dark](assets/hackathon-h5-2-1/hero-375-ta-dark.webp) |
+| English responsive | [Mobile](assets/hackathon-h5-2/hero-375-en-light.webp) · [Tablet dark](assets/hackathon-h5-2/hero-768-en-dark.webp) | [Mobile](assets/hackathon-h5-2-1/hero-375-en-light.webp) · [Tablet dark](assets/hackathon-h5-2-1/hero-768-en-dark.webp) |
+| Editorial | [Heritage](assets/hackathon-h5-2/heritage.webp) · [Intelligence](assets/hackathon-h5-2/intelligence.webp) · [Discovery](assets/hackathon-h5-2/discovery.webp) | [Heritage](assets/hackathon-h5-2-1/heritage.webp) · [Intelligence](assets/hackathon-h5-2-1/intelligence.webp) · [Workflow](assets/hackathon-h5-2-1/workflow.webp) · [Discovery](assets/hackathon-h5-2-1/discovery.webp) · [Evidence](assets/hackathon-h5-2-1/trust.webp) |
+| Closing | [CTA](assets/hackathon-h5-2/closing.webp) · [Footer](assets/hackathon-h5-2/footer.webp) | [CTA](assets/hackathon-h5-2-1/closing.webp) · [Footer](assets/hackathon-h5-2-1/footer.webp) |
+
+### Verification
+
+The production Chromium suite passed 117 cases with 33 intentional viewport skips. The new desktop test checks that the hero ends at or above the fold, all nine controls are fully visible, and the credit remains visible at 1366×768, 1440×900 and 1920×1080. The Tamil header keeps its compact menu from 1216px up to 1408px, where the full labels need more room. The EN/SI/TA overflow matrix includes 1216, 1280 and 1366px. Existing tests cover all six slide transitions, manual selection and pause/play, keyboard focus, reduced motion, landing destinations and light/dark/system behavior. ESLint, TypeScript, the production build and Git whitespace validation passed. Vitest passed 296 tests in 31 files.
+
+Calculated solid-color contrast is 15.77:1 for Warm Ivory against Deep Royal Navy and at least 7.42:1 for the navy primary-action text across the hero's gold fill. In ten unthrottled loopback captures with reduced motion, Chromium recorded zero horizontal overflow, LCP of 176–320ms, and a maximum cumulative layout shift of 0.00178. A separate keyboard check confirmed the Tamil compact menu opens with Enter, gives access to the navigation by Tab and restores focus with Escape. The header switched to full navigation at 1408px without overflow. Native-speaker copy approval, physical-device testing and hands-on assistive-technology review remain open.
+
+The H5.2.1 changes cover landing components and styles, the EN/SI/TA catalogs, the English campaign font and its license, the hero and localization regressions, and the reports and screenshots. The exact saree file and original stash were verified against their existing fingerprints. H5.2.1 is ready for the owner's visual review. H5.3 remains gated on that decision.

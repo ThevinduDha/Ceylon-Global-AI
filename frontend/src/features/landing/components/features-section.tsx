@@ -1,17 +1,18 @@
-import { ArrowRight, ChartNoAxesCombined, ClipboardCheck, Compass, ScanLine } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
 import { Container } from "@/components/layout/container";
 import { EditorialSplit } from "@/components/layout/editorial-section";
-import styles from "@/components/shared/premium-features.module.css";
 import { EditorialPhoto } from "@/components/shared/visual-presentation";
+import dashboard from "../../../../public/images/landing/atelier-preview.webp";
 import productShowcase from "../../../../public/images/brand/royal-product-showcase.webp";
 
 const capabilities = [
-  { id: "product", tone: "navy", Icon: ScanLine },
-  { id: "market", tone: "sapphire", Icon: ChartNoAxesCombined },
-  { id: "consultant", tone: "soft", Icon: Compass },
-  { id: "export", tone: "soft", Icon: ClipboardCheck },
+  { id: "product", tone: "navy" },
+  { id: "market", tone: "sapphire" },
+  { id: "consultant", tone: "soft" },
+  { id: "export", tone: "soft" },
 ] as const;
 
 export async function FeaturesSection() {
@@ -24,13 +25,16 @@ export async function FeaturesSection() {
           <h2 id="features-heading" className="type-page">{t("features.title")}</h2>
           <p className="max-w-prose text-base/relaxed text-muted-foreground">{t("features.description")}</p>
         </div>
-        <ul className={styles.featureGrid}>
-          {capabilities.map(({ id, tone, Icon }) => (
-            <li key={id} className={styles.featureCard} data-tone={tone}>
-              <Icon className={styles.featureIcon} aria-hidden="true" strokeWidth={1.5} />
+        <figure className="atelier-landing-preview">
+          <Image src={dashboard} alt={t("features.previewAlt")} sizes="(min-width: 1440px) 1152px, 90vw" className="h-auto w-full" />
+          <figcaption className="mt-3 text-xs/relaxed">{t("features.preview")}</figcaption>
+        </figure>
+        <ul className="grid gap-x-10 border-t heritage-rule md:grid-cols-2">
+          {capabilities.map(({ id, tone }) => (
+            <li key={id} id={id === "product" ? "ai-studio" : undefined} tabIndex={id === "product" ? -1 : undefined} className="heritage-capability heritage-rule border-b px-1 py-6" data-tone={tone}>
               <div className="min-w-0 space-y-2">
-                <h3 className="text-xl/relaxed font-semibold wrap-anywhere sm:text-2xl/relaxed">{t(`features.${id}.title`)}</h3>
-                <p>{t(`features.${id}.description`)}</p>
+                <h3 className="type-section wrap-anywhere">{t(`features.${id}.title`)}</h3>
+                <p className="text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t(`features.${id}.description`)}</p>
                 {id === "export" && (
                   <a href="#global-markets" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
                     {t("features.export.link")} <ArrowRight aria-hidden="true" className="size-4 shrink-0" />

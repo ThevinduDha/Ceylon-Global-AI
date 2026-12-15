@@ -1268,12 +1268,13 @@
   },
   "Navigation": {
     "directory": "Artisans",
-    "platform": "Platform",
+    "platform": "Solutions",
     "journey": "How it works",
     "about": "About",
     "primary": "Primary navigation",
     "mobile": "Mobile navigation",
     "footer": "Footer navigation",
+    "signIn": "Sign in",
     "brandHome": "Ceylon Global AI home",
     "open": "Open navigation menu",
     "close": "Close navigation menu",
@@ -1281,7 +1282,11 @@
     "login": "Login",
     "backHome": "Back to home",
     "language": "Language",
-    "languageError": "Language could not be changed. Try again."
+    "languageError": "Language could not be changed. Try again.",
+    "home": "Home",
+    "studio": "AI Studio",
+    "lotus": "Lotus Bloom",
+    "heritageTagline": "Sri Lankan Craftsmanship · Global Intelligence"
   },
   "Appearance": {
     "label": "Appearance",
@@ -1640,56 +1645,68 @@
   },
   "Landing": {
     "hero": {
-      "eyebrow": "Sri Lankan heritage · Global enterprise",
+      "eyebrow": "Heritage Craftsmanship",
       "title": "Sri Lankan craft. <highlight>Global ambition.</highlight>",
-      "description": "A workspace for Sri Lankan makers to present their products, explore market evidence and prepare for export.",
-      "explore": "Create account",
-      "learn": "Explore the platform"
+      "description": "Empowering Sri Lankan artisans with artificial intelligence, market insights and global connections.",
+      "explore": "Start Your Journey",
+      "learn": "Explore Artisans",
+      "headlineStart": "Heritage Craft.",
+      "headlineEnd": "Global Opportunities.",
+      "campaignEyebrow": "SRI LANKAN CRAFTSMANSHIP",
+      "campaignStart": "Threads of",
+      "campaignEnd": "Tradition",
+      "campaignLine": "TIMELESS HERITAGE. GLOBAL POSSIBILITIES.",
+      "studyTitle": "Threads of Tradition",
+      "studyDescription": "A woman wears a navy saree with a gold border in a sunlit garden.",
+      "studyCredit": "Illustrative brand photography",
+      "studyDisclosure": "AI-generated illustration"
     },
     "illustration": "AI-generated brand illustration.",
     "problem": {
       "eyebrow": "Built for Sri Lankan makers",
-      "title": "Bring your craft to new markets",
-      "description": "The materials, techniques and choices behind your work belong in the story buyers see. Start with a product record you can build on as your business grows.",
-      "approach": "Organise your product details, explore a market and plan the next export step in one workspace.",
+      "title": "Rooted in Heritage. Inspired by Possibility.",
+      "description": "The value of a piece begins with the skill, materials and decisions behind it. Share that story with buyers beyond Sri Lanka.",
+      "approach": "Build on what you already make. Organise your catalogue, explore a market and decide what to prepare next.",
       "alt": "Textiles, ceramics and woven pieces displayed on walnut stands in an ivory gallery.",
       "imageDisclosure": "AI-generated illustration of a fictional craft exhibition."
     },
     "features": {
-      "title": "A workspace built around your products",
-      "description": "Build your catalogue, check the evidence for a market and decide what to do next.",
+      "title": "Intelligence meets craftsmanship",
+      "description": "A considered workspace for presenting your craft, comparing markets and preparing for export.",
       "product": {
         "title": "AI Product Studio",
-        "description": "Use photos and notes to describe your craft. When analysis is available, review and confirm the suggested details before adding them to your catalogue."
+        "description": "Turn photos and notes into a clearer product record. Review suggestions before you save."
       },
       "market": {
         "title": "Market Intelligence",
-        "description": "Review destination context and available comparable offers. Evidence gaps are shown when the data cannot support a comparison."
+        "description": "Compare available offers and see where market evidence is limited."
       },
       "pricing": {
         "title": "Pricing Intelligence",
-        "description": "Calculate your cost floor from your own inputs and review comparable asking prices when evidence is available.",
+        "description": "Work out your cost floor and compare available asking prices.",
         "boundary": "Asking prices are reference points. Actual sale prices may differ."
       },
       "portfolio": {
         "title": "Digital Product Portfolio",
-        "description": "Bring your photos, product details and maker story together. Preview the collection and choose what to publish for buyers.",
+        "description": "Bring together your photographs, product details and story. Publish the edition you approve.",
         "alt": "A woven bag, folded batik and handloom textiles, and two ceramic vessels against a royal navy backdrop."
       },
       "consultant": {
         "title": "Export Consultant",
-        "description": "Ask export preparation questions in English, Sinhala or Tamil. The pilot shows relevant sources when available and tells you when evidence falls short."
+        "description": "Ask about export preparation in English, Sinhala or Tamil. Review sources when available."
       },
       "export": {
         "title": "Export Readiness",
-        "description": "Review product and business preparation, see missing information and plan your next steps.",
+        "description": "See what is ready, what is missing and what to prepare next.",
         "link": "Read about evidence and readiness"
-      }
+      },
+      "preview": "Artisan Atelier with sample data.",
+      "previewAlt": "Illustrative Artisan Atelier dashboard showing a product catalogue and business overview."
     },
     "journey": {
       "title": "How it works",
-      "description": "Start with your business and work one product at a time.",
-      "availability": "You review suggestions and decide which details to publish.",
+      "description": "Follow one piece from your workshop to a collection you can share.",
+      "availability": "You review AI suggestions and choose what to publish.",
       "steps": {
         "profile": {
           "title": "Create your business profile",
@@ -1719,26 +1736,26 @@
     },
     "markets": {
       "eyebrow": "Trust and transparency",
-      "title": "See what the evidence supports",
-      "description": "Use market data and readiness feedback to decide what to investigate before committing to a new market.",
-      "discover": "Review the source and scope of the market data.",
-      "position": "Demonstration data is labelled so you can distinguish it from observed offers.",
-      "prepare": "Readiness feedback identifies preparation steps and information gaps.",
-      "boundary": "Confirm export requirements and eligibility with the relevant authorities.",
+      "title": "Build decisions on evidence",
+      "description": "See the sources and limitations behind the market and readiness information.",
+      "discover": "Check where the market data comes from and what it covers.",
+      "position": "Illustrative marketplace examples are labelled separately from observed offers.",
+      "prepare": "Readiness highlights preparation steps and missing information.",
+      "boundary": "Confirm current requirements and eligibility with the relevant authorities.",
       "alt": "Woven baskets, painted ceramics, and folded green and gold textiles arranged as a collection."
     },
     "craftsmanship": {
       "eyebrow": "Sri Lankan craftsmanship",
-      "title": "The maker knows the work best",
-      "description": "From batik to handloom, the choices behind each piece tell buyers what makes it distinctive. Record what you know about the materials, technique and finish in your own words.",
-      "agency": "You choose which details to share with buyers.",
+      "title": "Discover Sri Lankan Craftsmanship.",
+      "description": "Explore the work, materials and techniques makers have chosen to share, from batik to handloom.",
+      "agency": "Browse the artisan directory to see published collections.",
       "processAlt": "Hands guide a wax tool over gold floral lines on cream cloth.",
       "entrepreneurAlt": "An imagined artisan entrepreneur sits with a laptop among textiles in a bright studio.",
-      "illustration": "AI-generated brand illustrations. The people and scenes are fictional."
+      "illustration": "AI-generated illustrations of fictional scenes."
     },
     "cta": {
-      "title": "Start with your craft",
-      "description": "Create an account to build your business profile and add your first product."
+      "title": "Crafted in Sri Lanka. Connected to the World.",
+      "description": "Open a workspace for your craft and start with one product."
     },
     "footer": {
       "description": "A workspace for Sri Lankan artisans and small craft businesses exploring international markets.",

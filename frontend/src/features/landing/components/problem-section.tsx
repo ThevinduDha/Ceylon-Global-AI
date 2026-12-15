@@ -2,18 +2,18 @@ import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/layout/container";
 import { EditorialSplit } from "@/components/layout/editorial-section";
 import { EditorialPhoto } from "@/components/shared/visual-presentation";
-import craftExhibition from "../../../../public/images/brand/international-craft-exhibition.webp";
+import craftExhibition from "@/assets/cinematic/royal-craft-gallery.webp";
 
 export async function ProblemSection() {
-  const t = await getTranslations("Landing");
+  const [t, studies] = await Promise.all([getTranslations("Landing"), getTranslations("BrandFoundation")]);
 
   return (
-    <section id="about" aria-labelledby="about-heading" tabIndex={-1} className="scroll-mt-4 border-b bg-card py-14 sm:py-20 lg:py-24">
+    <section id="about" aria-labelledby="about-heading" tabIndex={-1} className="heritage-story heritage-rule scroll-mt-4 border-b py-14 sm:py-20 lg:py-24">
       <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
         <EditorialSplit mediaSide="start" media={
-          <EditorialPhoto image={craftExhibition} alt={t("problem.alt")} position="55% 50%"
+          <EditorialPhoto image={craftExhibition} alt={studies("scenes.gallery.description")} position="55% 50%"
             sizes="(min-width: 1440px) 760px, (min-width: 768px) 56vw, calc(100vw - 40px)"
-            caption={t("problem.imageDisclosure")} />
+            caption={t("hero.studyDisclosure")} />
         }>
           <p className="flex items-center gap-3 text-sm font-semibold text-primary">
             <span aria-hidden="true" className="h-px w-7 shrink-0 bg-accent" />{t("problem.eyebrow")}
