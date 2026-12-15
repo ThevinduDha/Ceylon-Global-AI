@@ -18,6 +18,7 @@ from app.core.profile_database import (
     open_local_profile_pool,
 )
 from app.modules.export_consultant import QueryQuota, RestrictedAssessment
+from app.modules.export_llama import LocalDraftProvider
 from app.modules.export_response import response_provider
 from app.modules.export_retrieval import VectorWorker
 from app.modules.export_rule_evidence import (
@@ -155,6 +156,14 @@ def create_app(
     )
     api.state.export_assessment = RestrictedAssessment(
         export_worker, password=config.retrieval_db_password
+    )
+    api.state.export_local_draft = (
+        LocalDraftProvider()
+        if config.local_consultant_article1_enabled
+        and config.local_auth
+        and config.environment == "development"
+        and config.export_response_provider == "deterministic"
+        else None
     )
     api.state.export_quota = QueryQuota()
     api.state.readiness_quota = QueryQuota()

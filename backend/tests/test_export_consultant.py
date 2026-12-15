@@ -23,6 +23,7 @@ from app.api.protected import admitted_identity
 from app.api.routes import export_consultant as route
 from app.core.config import Settings
 from app.main import create_app
+from app.modules import export_article1
 from app.modules import export_consultant as runtime
 from app.modules import export_delivery as delivery
 from app.modules.embedding_store import PINS
@@ -35,6 +36,7 @@ from app.modules.export_evidence import (
     ScopeAssessment,
     SelectedEvidence,
 )
+from app.modules.export_generation import GenerationRejected
 from app.modules.export_query import ExportQuery, plan_query
 from app.modules.export_response import (
     respond_to_evidence,
@@ -1001,3 +1003,95 @@ def test_exact_citation_cannot_override_missing_dependency(citation_case):
             request_id,
         )
     assert rejected.value.reason == "invalid_claim"
+
+
+@pytest.mark.parametrize("language", ["en", "si", "ta"])
+async def test_article1_release_requires_exact_supported_local_output(
+    citation_case, language, monkeypatch
+):
+    decision, request_id, _ = citation_case
+    text = "Synthetic verified subject-matter input."
+    monkeypatch.setattr(export_article1, "DIGEST", export_article1.sha(text.encode()))
+    source = replace(
+        decision.package.selected[0],
+        chunk_id=export_article1.CHUNK,
+        content_sha256=export_article1.DIGEST,
+    )
+    decision = replace(
+        decision,
+        package=replace(
+            decision.package, response_language=language, selected=(source,)
+        ),
+    )
+    assert export_article1.approved_parent(decision) == source
+    assert (
+        export_article1.approved_parent(
+            replace(
+                decision,
+                package=replace(
+                    decision.package,
+                    selected=(replace(source, content_sha256="0" * 64),),
+                ),
+            )
+        )
+        is None
+    )
+
+    def draft(prompt, **kwargs):
+        package = json.loads(prompt.data)
+        assert package["evidence"][0]["text"] == text
+        assert package["question"] != decision.package.original_question
+        assert prompt.output_tokens == 256
+        if language == "en":
+            assert kwargs["schema"]["properties"]["language"] == {"const": "en"}
+            assert kwargs["compact_choices"] == ()
+        else:
+            serialized = kwargs["compact_choices"]
+            assert all(r"\u" not in value for value in serialized)
+            choices = tuple(json.loads(value) for value in serialized)
+            assert (
+                tuple(item["claims"][0]["text"] for item in choices)
+                == (export_article1.CLAIMS[language])
+            )
+            for item in choices:
+                assert item["request_id"] == request_id.hex
+                assert item["language"] == language and item["limitations"] == []
+                assert item["claims"][0]["support"] == [
+                    {"evidence_id": package["evidence"][0]["id"], "role": "primary"}
+                ]
+        return json.dumps(
+            {
+                "version": "export-generation-draft-v1",
+                "request_id": request_id.hex,
+                "language": language,
+                "status": "answered",
+                "limitations": [],
+                "claims": [
+                    {
+                        "component": 1,
+                        "form": "article-1-subject",
+                        "text": claim,
+                        "support": [
+                            {
+                                "evidence_id": package["evidence"][0]["id"],
+                                "role": "primary",
+                            }
+                        ],
+                    }
+                ],
+            }
+        ).encode()
+
+    provider = SimpleNamespace(draft=AsyncMock(side_effect=draft))
+    claim = export_article1.CLAIMS[language][1]
+    result = await export_article1.generate(
+        provider, decision, source, text, request_id, perf_counter() + 1
+    )
+    assert result.claims[0].text == claim
+    assert result.citations[0].url == source.edition_url
+    assert result.citations[0].edition == export_article1.EDITION
+    claim = "Unsupported product certification."
+    with pytest.raises(GenerationRejected, match="support"):
+        await export_article1.generate(
+            provider, decision, source, text, request_id, perf_counter() + 1
+        )

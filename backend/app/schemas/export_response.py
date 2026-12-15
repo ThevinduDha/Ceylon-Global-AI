@@ -94,5 +94,35 @@ class ResponseProblem(ResponseModel):
     request_id: UUID
 
 
+class Article1Citation(ResponseModel):
+    id: Literal["E1"] = "E1"
+    title: str
+    edition: Literal["02011R1007-20180215"] = "02011R1007-20180215"
+    provision: Literal["Article 1"] = "Article 1"
+    url: Literal["https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng"]
+    attribution: Literal["European Union"] = "European Union"
+    license_url: Literal["https://creativecommons.org/licenses/by/4.0/"] = (
+        "https://creativecommons.org/licenses/by/4.0/"
+    )
+
+
+class Article1Claim(ResponseModel):
+    text: Annotated[str, Field(min_length=1, max_length=480)]
+    citation_ids: tuple[Literal["E1"]] = ("E1",)
+
+
+class Article1Response(ResponseModel):
+    request_id: UUID
+    mode: Literal["local_generation"] = "local_generation"
+    status: Literal["answered"] = "answered"
+    language: Language
+    target_jurisdiction: Literal["EU"] = "EU"
+    product_context: None = None
+    retrieval: ResponseRetrieval
+    claims: tuple[Article1Claim]
+    citations: tuple[Article1Citation]
+    model: Literal["Qwen3.5-2B-Q4_K_M"] = "Qwen3.5-2B-Q4_K_M"
+
+
 class ResponseErrorEnvelope(ResponseModel):
     error: ResponseProblem

@@ -647,12 +647,19 @@ async def test_provider_errors_return_only_safe_metadata():
     assert_withheld(await execution.run(provider=FailingProvider()), "provider")
 
 
-def test_application_has_only_predefined_contract_and_no_genuine_rules():
+def test_application_keeps_local_generation_opt_in_and_has_no_genuine_rules():
     for mode in ("fixture", "local", "hosted"):
         with pytest.raises(ValidationError):
             Settings(export_response_provider=mode)
     api = create_app(Settings(export_response_provider="deterministic"))
     assert api.state.export_response_provider.capabilities.generation_enabled is False
+    assert api.state.export_local_draft is None
+    assert (
+        create_app(
+            Settings(local_auth=True, local_consultant_article1_enabled=True)
+        ).state.export_local_draft
+        is not None
+    )
     assert api.state.export_rule_runtime is None
     assert RULE_RECORDS == CURRENT_REGISTRY.rules == ()
     schema = api.openapi()
@@ -662,4 +669,7 @@ def test_application_has_only_predefined_contract_and_no_genuine_rules():
     )
     assert schema["paths"][path]["post"]["responses"]["200"]["content"][
         "application/json"
-    ]["schema"] == {"$ref": "#/components/schemas/PredefinedResponse"}
+    ]["schema"]["anyOf"] == [
+        {"$ref": "#/components/schemas/PredefinedResponse"},
+        {"$ref": "#/components/schemas/Article1Response"},
+    ]

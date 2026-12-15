@@ -4,7 +4,7 @@ import asyncio
 from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Event, Lock
 from time import perf_counter
 from typing import get_args
@@ -17,13 +17,17 @@ from pydantic import SecretStr
 from app.core.admission import AdmissionError
 from app.core.profile_database import Connection, profile_transaction
 from app.modules.embedding_store import connect_reader
+from app.modules.export_article1 import approved_parent, generate
 from app.modules.export_delivery import DeliveryRejected, validate_predefined
 from app.modules.export_evidence import (
     ConfirmedProduct,
     EvidenceDecision,
     EvidenceRequest,
     ExportEvidenceDecider,
+    SelectedEvidence,
 )
+from app.modules.export_generation import GenerationRejected
+from app.modules.export_llama import LocalDraftProvider
 from app.modules.export_query import ExportQuery, plan_query
 from app.modules.export_response import (
     FailureKind,
@@ -42,7 +46,11 @@ from app.modules.export_retrieval import (
 from app.modules.ingestion import IngestionError
 from app.modules.products import service
 from app.schemas.export_consultant import ConsultantQuery, ProductContextRequest
-from app.schemas.export_response import PredefinedResponse, VerifiedProductContext
+from app.schemas.export_response import (
+    Article1Response,
+    PredefinedResponse,
+    VerifiedProductContext,
+)
 from app.schemas.product import Category, canonical_id
 
 OWNER_LIMIT = 6
@@ -139,6 +147,24 @@ class RestrictedAssessment:
                 query, product, deadline=deadline, cancelled=cancelled.is_set
             )
 
+    def article_text(
+        self, source: SelectedEvidence, deadline: float, cancelled: Event
+    ) -> str:
+        remaining(deadline, cancelled.is_set)
+        with (
+            closing(connect_reader(self._password)) as connection,
+            connection.transaction(),
+        ):
+            connection.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+            )
+            connection.execute("SET LOCAL transaction_timeout = '2s'")
+            parents = RetrievalStore(connection).parents(deadline, cancelled.is_set)
+            parent = parents.get((source.version_id, source.chunk_id))
+            if parent is None or parent.document_id != source.document_id:
+                raise GenerationRejected("withdrawn")
+            return parent.text_content
+
 
 @dataclass(frozen=True)
 class OwnerSnapshot:
@@ -187,7 +213,8 @@ async def consult(
     assessment: RestrictedAssessment,
     provider: ResponseProvider,
     recheck_identity: Callable[[], Awaitable[UUID]],
-) -> PredefinedResponse | ProviderFailure:
+    local_draft: LocalDraftProvider | None = None,
+) -> PredefinedResponse | Article1Response | ProviderFailure:
     evidence_request = query.evidence_request()
 
     def unavailable(kind: FailureKind) -> ProviderFailure:
@@ -206,19 +233,34 @@ async def consult(
             evidence_request, first.product, deadline, cancelled
         )
         remaining(deadline, cancelled.is_set)
-        rendered = respond_to_evidence(
-            decision,
-            provider,
-            request_id=request_id,
-            deadline=deadline,
-            cancelled=cancelled.is_set,
+        source = (
+            approved_parent(decision)
+            if local_draft is not None and query.product_context is None
+            else None
         )
-        if isinstance(rendered, ProviderFailure):
-            if rendered.kind != "generation_unavailable":
-                return rendered
-            validated = None
+        if source is not None and local_draft is not None:
+            text = await asyncio.to_thread(
+                assessment.article_text, source, deadline, cancelled
+            )
+            # Leave time for the independent owner and evidence rechecks.
+            rendered = await generate(
+                local_draft, decision, source, text, request_id, deadline - 3
+            )
+            validated = rendered
         else:
-            validated = validate_predefined(rendered, decision, request_id)
+            rendered = respond_to_evidence(
+                decision,
+                provider,
+                request_id=request_id,
+                deadline=deadline,
+                cancelled=cancelled.is_set,
+            )
+            if isinstance(rendered, ProviderFailure):
+                if rendered.kind != "generation_unavailable":
+                    return rendered
+                validated = None
+            else:
+                validated = validate_predefined(rendered, decision, request_id)
 
         remaining(deadline, cancelled.is_set)
         if await recheck_identity() != owner:
@@ -231,6 +273,16 @@ async def consult(
         remaining(deadline, cancelled.is_set)
         if validated is None:
             return rendered
+        if isinstance(validated, Article1Response) and source is not None:
+            fresh = approved_parent(
+                await assessment.assess(evidence_request, None, deadline, cancelled)
+            )
+            if fresh is None or replace(fresh, ranking=None) != replace(
+                source, ranking=None
+            ):
+                return unavailable("generation_unavailable")
+            remaining(deadline, cancelled.is_set)
+            return validated
         if current.product is not None:
             return validated.model_copy(
                 update={
@@ -253,3 +305,5 @@ async def consult(
         return unavailable("service_unavailable")
     except DeliveryRejected:
         return unavailable("invalid_decision")
+    except (GenerationRejected, TimeoutError):
+        return unavailable("generation_unavailable")
