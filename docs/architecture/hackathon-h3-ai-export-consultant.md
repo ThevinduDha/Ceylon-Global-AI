@@ -2,7 +2,7 @@
 
 15 December 2026, Asia/Colombo · Issue #40 · `feature/hackathon-ai-export-consultant` · baseline `7cda5ff`
 
-**FULL PASS for the approved H3.2 demo scope.** Genuine authenticated Qwen responses passed in English, Sinhala and Tamil with citations to the approved Article 1 consolidation. The access, clarification, insufficient-evidence, prompt-injection and unavailable-worker controls passed. API spend is USD 0.
+**Genuine H3.2 demo passed in the verified working tree.** The authenticated Qwen responses in English, Sinhala and Tamil cited the approved Article 1 consolidation. PR #41 merged the backend and documentation, leaving the frontend integration uncommitted. Commit `e75d6a1` therefore earned a partial pass for the integrated journey. The frontend correction and its controlled regression are recorded below. API spend is USD 0.
 
 ## Inference candidate
 
@@ -158,3 +158,13 @@ $env:H32_MULTILINGUAL_ONLY = '1'
 The recovery passed **177 focused backend tests**, Ruff lint and format checks for the four affected Python files, the local browser verifier's JavaScript syntax check and Git whitespace checks. The earlier Windows backend suite passed **1,581 tests** with the existing Starlette TestClient/httpx deprecation warning. The two prior focused Consultant Vitest suites passed **41 tests**. Prior ESLint, Next.js production build and TypeScript checks passed. The earlier 20-case lexical suite and H2 model runs were not repeated. The local GGUF, verification results and environment files are ignored by Git.
 
 The approved demo covers general Article 1 subject matter in one edition. Responses use reviewed unofficial adaptations under constrained decoding. Native-language review, wider evidence clearance, representative quality evaluation and production deployment remain open.
+
+### Frontend integration correction after PR #41
+
+The successful authenticated Chromium runs above launched Next.js from the original working tree. The verifier asserted the localized result, emitted claim and citation link using frontend changes that PR #41 omitted. At merge commit `e75d6a1`, FastAPI could return a valid HTTP 200 `local_generation` response, but the Next.js proxy accepted only the predefined schema and converted the generated response to HTTP 502 `MALFORMED_RESPONSE`. The browser client also accepted only predefined responses. Existing CI covered predefined outcomes and generation failure without exercising successful generation through the proxy.
+
+The correction adds the strict Article 1 response alongside the predefined response at both boundaries. It binds the response to the request and verifies the approved edition, citation URL, attribution and licence. The Consultant renders one claim with the supported-language heading, exact source, EU credit, CC BY 4.0 link and unofficial-summary notice. The existing proxy authentication, origin check, bounded request, private cache policy and error handling still apply.
+
+The controlled Chromium regression supplies fixture responses at the FastAPI boundary and runs the real Next.js proxy and workspace. It checks HTTP 200 `local_generation`, rendered text and language, the edition link, EU attribution, licence link and unofficial notice in English, Sinhala and Tamil. An unapproved citation URL returns HTTP 502 and is withheld from the page. The existing Chromium cases continue to cover predefined and generation-unavailable responses. This correction used controlled frontend tests. The earlier working-tree runs supply the genuine inference evidence.
+
+The correction passed 41 focused Consultant unit and component tests and all five tests in the controlled Consultant Chromium suite. Frontend ESLint, TypeScript and `git diff --check` passed. The correction continues to cover general informational Article 1 explanations in the single approved edition. Native-language review, wider evidence clearance, representative quality evaluation and production deployment remain open.

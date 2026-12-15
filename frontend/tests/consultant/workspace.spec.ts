@@ -1,7 +1,7 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
 
-import { consultantQuery, publicStatuses, type ConsultantError, type ConsultantQuery } from "../../src/features/export-consultant/contract";
+import { consultantQuery, publicStatuses, type Article1Response, type ConsultantError, type ConsultantQuery } from "../../src/features/export-consultant/contract";
 import en from "../../src/i18n/messages/en.json";
 import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
@@ -89,6 +89,72 @@ async function fits(page: Page, width: number, locale: "en" | "si" | "ta", filen
 function composer(page: Page) { return page.getByRole("textbox", { name: t.composer.label }); }
 function submit(page: Page) { return page.getByRole("button", { name: t.composer.submit }); }
 function resultHeading(page: Page, name: string) { return page.getByRole("heading", { name }); }
+
+test("renders controlled Article 1 responses through the protected proxy in all three languages", async ({ page, next }) => {
+  const { calls, state } = await controlledServices(page, next);
+  const edition = "02011R1007-20180215";
+  const articleUrl = "https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng";
+  const licenseUrl = "https://creativecommons.org/licenses/by/4.0/";
+  const examples = [
+    ["en", en, "Article 1 covers textile fibre names and fibre composition labelling."],
+    ["si", si, "1 වගන්තිය රෙදිපිළි තන්තු නාම සහ තන්තු සංයුතිය ලේබල් කිරීම ආවරණය කරයි."],
+    ["ta", ta, "பிரிவு 1 ஜவுளி நார்களின் பெயர்களையும் நார் கலவை லேபிள்களையும் உள்ளடக்குகிறது."],
+  ] as const;
+  const fixture = (language: Article1Response["language"], text: string): Article1Response => ({
+    request_id: requestId, mode: "local_generation", status: "answered", language,
+    target_jurisdiction: "EU", product_context: null, model: "Qwen3.5-2B-Q4_K_M",
+    retrieval: { mode: "lexical", policy_version: "export-retrieval-v2" },
+    claims: [{ text, citation_ids: ["E1"] }],
+    citations: [{
+      id: "E1", title: "Regulation (EU) No 1007/2011", edition, provision: "Article 1",
+      url: articleUrl, attribution: "European Union", license_url: licenseUrl,
+    }],
+  });
+  const send = async () => {
+    const reply = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === queryRoute && response.request().method() === "POST");
+    await submit(page).click();
+    return reply;
+  };
+
+  await page.goto(workspace);
+  await page.getByRole("combobox", { name: t.context.target }).selectOption("EU");
+  await composer(page).fill("What does Article 1 cover?");
+
+  for (const [language, dictionary, text] of examples) {
+    await test.step(language, async () => {
+      const answer = fixture(language, text);
+      state.reply = () => Response.json(answer);
+      await page.getByRole("combobox", { name: t.context.language }).selectOption(language);
+
+      const response = await send();
+      expect(response.status()).toBe(200);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+      expect(await response.json()).toEqual(answer);
+      const messages = dictionary.ExportConsultant.result;
+      const panel = page.getByRole("region", { name: messages.generated.title, exact: true });
+      const localized = panel.locator("[lang=" + language + "]");
+      await expect(localized.getByRole("heading", { name: messages.generated.title, exact: true })).toBeVisible();
+      await expect(localized.getByText(text, { exact: true })).toBeVisible();
+      await expect(localized.getByText(messages.generated.body, { exact: true })).toBeVisible();
+      await expect(localized.getByRole("link", { name: messages.article1Citation + " · " + edition, exact: true }))
+        .toHaveAttribute("href", articleUrl);
+      await expect(localized.getByText(messages.europeanUnion + " ·", { exact: false })).toBeVisible();
+      await expect(localized.getByRole("link", { name: "CC BY 4.0", exact: true })).toHaveAttribute("href", licenseUrl);
+    });
+  }
+
+  const answer = fixture("ta", examples[2][2]);
+  state.reply = () => Response.json({
+    ...answer, citations: [{ ...answer.citations[0], url: "https://example.test/unapproved" }],
+  });
+  const rejected = await send();
+  expect(rejected.status()).toBe(502);
+  expect(await rejected.json()).toEqual({ error: { code: "MALFORMED_RESPONSE" } });
+  await expect(resultHeading(page, t.result.malformed.title)).toBeVisible();
+  await expect(page.getByRole("link", { name: /02011R1007-20180215/ })).toHaveCount(0);
+  expect(calls.map((input) => input.response_language)).toEqual(["en", "si", "ta", "ta"]);
+});
 
 test("shows controlled predefined outcomes and generation unavailability in the protected workspace", async ({ page, next }) => {
   const { calls, state } = await controlledServices(page, next);
