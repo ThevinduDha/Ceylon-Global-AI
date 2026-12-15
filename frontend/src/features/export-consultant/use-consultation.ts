@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ConsultationFailure, submitConsultation } from "./client";
-import type { ConsultantError, ConsultantQuery, PredefinedResponse } from "./contract";
+import type { Article1Response, ConsultantError, ConsultantQuery, PredefinedResponse } from "./contract";
 
 export type ConsultationResult =
   | { kind: "initial" | "cancelled" }
   | { kind: "pending"; question: string }
   | { kind: "predefined"; question: string; response: PredefinedResponse }
+  | { kind: "generated"; question: string; response: Article1Response }
   | { kind: "error"; question: string; code: ConsultantError; language?: ConsultantQuery["response_language"] };
 
 export function useConsultation() {
@@ -38,7 +39,10 @@ export function useConsultation() {
     setResult({ kind: "pending", question: input.question });
     try {
       const response = await submitConsultation(input, controller.signal);
-      if (active.current === controller) setResult({ kind: "predefined", question: input.question, response });
+      if (active.current === controller) {
+        if (response.mode === "local_generation") setResult({ kind: "generated", question: input.question, response });
+        else setResult({ kind: "predefined", question: input.question, response });
+      }
     } catch (error) {
       if (active.current === controller) {
         const code = error instanceof ConsultationFailure ? error.code : "MALFORMED_RESPONSE";

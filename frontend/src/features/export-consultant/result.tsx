@@ -20,7 +20,8 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
   const t = useTranslations("ExportConsultant");
   const problem = result.kind === "error" ? problemPresentation(result.code) : null;
   const given = result.kind === "predefined" ? result.response : null;
-  const language = given?.language ?? (result.kind === "error" ? result.language : undefined);
+  const generated = result.kind === "generated" ? result.response : null;
+  const language = given?.language ?? generated?.language ?? (result.kind === "error" ? result.language : undefined);
   const localized = language ? createTranslator({ locale: language, messages: messages[language], namespace: "ExportConsultant" }) : t;
   const key = result.kind === "predefined" ? predefinedPresentation(result.response.message_code)
     : result.kind === "error" ? problem?.key ?? "malformed" : result.kind;
@@ -43,6 +44,16 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
         </h2>
         <p className="mt-1 max-w-prose text-sm/relaxed text-muted-foreground">{localized(`result.${key}.body`)}</p>
       </div>
+      {generated && <>
+        <p className="text-sm/relaxed wrap-anywhere">{generated.claims[0].text}</p>
+        <div className="space-y-1 border-y py-3 text-sm/relaxed">
+          <h3 className="font-semibold">{localized("result.sources")}</h3>
+          <a className="break-words text-primary underline" href={generated.citations[0].url}>
+            {localized("result.article1Citation")} · {generated.citations[0].edition}
+          </a>
+          <p className="text-muted-foreground">{localized("result.europeanUnion")} · <a className="underline" href={generated.citations[0].license_url}>CC BY 4.0</a></p>
+        </div>
+      </>}
       {!!given?.clarification.length && <ul className="list-disc space-y-1 ps-5 text-sm/relaxed marker:text-primary">
         {given.clarification.map((code) => <li key={code}>{localized(`clarifications.${code}`)}</li>)}
       </ul>}

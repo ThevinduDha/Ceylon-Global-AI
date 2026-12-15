@@ -68,6 +68,20 @@ export const predefinedResponse = z.strictObject({
   new Set(value.clarification).size === value.clarification.length &&
   new Set(value.limitations).size === value.limitations.length);
 
+export const article1Response = z.strictObject({
+  request_id: uuid, mode: z.literal("local_generation"), status: z.literal("answered"),
+  language: z.enum(locales), target_jurisdiction: z.literal("EU"), product_context: z.null(),
+  retrieval: z.strictObject({ mode: z.literal("lexical"), policy_version: z.literal("export-retrieval-v2") }),
+  claims: z.tuple([z.strictObject({ text: z.string().min(1).max(480), citation_ids: z.tuple([z.literal("E1")]) })]),
+  citations: z.tuple([z.strictObject({
+    id: z.literal("E1"), title: z.string().min(1).max(512), edition: z.literal("02011R1007-20180215"),
+    provision: z.literal("Article 1"), url: z.literal("https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng"),
+    attribution: z.literal("European Union"), license_url: z.literal("https://creativecommons.org/licenses/by/4.0/"),
+  })]),
+  model: z.literal("Qwen3.5-2B-Q4_K_M"),
+});
+export const consultationResponse = z.union([predefinedResponse, article1Response]);
+
 export const upstreamStatuses = {
   AUTH_REQUIRED: 401, FORBIDDEN: 403, RESOURCE_NOT_FOUND: 404, METHOD_NOT_ALLOWED: 405,
   PROFILE_REQUIRED: 409, ONBOARDING_REQUIRED: 409, PRODUCT_VERSION_CONFLICT: 409,
@@ -85,9 +99,10 @@ export const publicError = z.strictObject({ error: z.strictObject({
 
 export type ConsultantQuery = z.infer<typeof consultantQuery>;
 export type PredefinedResponse = z.infer<typeof predefinedResponse>;
+export type Article1Response = z.infer<typeof article1Response>;
 export type ConsultantError = keyof typeof publicStatuses;
 
-export function matchesQuery(result: PredefinedResponse, query: ConsultantQuery) {
+export function matchesQuery(result: PredefinedResponse | Article1Response, query: ConsultantQuery) {
   return (!query.response_language || result.language === query.response_language) &&
     (!query.target_jurisdiction || result.target_jurisdiction === query.target_jurisdiction) &&
     (query.product_context ? result.product_context?.product_id === query.product_context.product_id &&

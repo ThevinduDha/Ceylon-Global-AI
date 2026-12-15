@@ -1,4 +1,4 @@
-import { matchesQuery, predefinedResponse, publicError, publicStatuses, type ConsultantError, type ConsultantQuery } from "./contract";
+import { matchesQuery, consultationResponse, publicError, publicStatuses, type ConsultantError, type ConsultantQuery } from "./contract";
 
 export class ConsultationFailure extends Error {
   constructor(readonly code: ConsultantError) { super(code); }
@@ -24,7 +24,7 @@ export async function submitConsultation(input: ConsultantQuery, signal: AbortSi
     throw new ConsultationFailure("MALFORMED_RESPONSE");
   }
   if (response.status === 200) {
-    const result = predefinedResponse.safeParse(payload);
+    const result = consultationResponse.safeParse(payload);
     if (result.success && matchesQuery(result.data, input)) return result.data;
   } else {
     const problem = publicError.safeParse(payload);

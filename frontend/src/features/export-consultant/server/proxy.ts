@@ -4,7 +4,7 @@ import { accountSession } from "@/features/auth/server/account";
 import { boundedBody, InvalidRequest, privateProductHeaders, productMutationOrigin } from "@/features/products/server/product-mutate";
 import { localProductUrl } from "@/features/products/server/product-read";
 
-import { CONSULTANT_BODY_LIMIT, consultantQuery, matchesQuery, predefinedResponse, publicStatuses,
+import { CONSULTANT_BODY_LIMIT, consultantQuery, consultationResponse, matchesQuery, publicStatuses,
   questionIssue, upstreamError, upstreamStatuses, type ConsultantError } from "../contract";
 
 const mediaType = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i;
@@ -59,7 +59,7 @@ export async function proxyConsultation(request: Request) {
     const payload: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
       .decode(await boundedBody(response, CONSULTANT_BODY_LIMIT)));
     if (response.status === 200) {
-      const parsed = predefinedResponse.safeParse(payload);
+      const parsed = consultationResponse.safeParse(payload);
       if (parsed.success && matchesQuery(parsed.data, query.data)) {
         return Response.json(parsed.data, { headers: privateProductHeaders });
       }
