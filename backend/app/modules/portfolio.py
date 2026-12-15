@@ -34,6 +34,7 @@ async def read(connection: Connection, business_id: UUID) -> Portfolio:
         publication = PublicationStatus(
             slug=first["slug"],
             published_at=first["published_at"],
+            discoverable=first.get("discoverable", False),
             has_unpublished_changes=(
                 candidate_fingerprint(project(rows).candidate)
                 != first["candidate_fingerprint"]
@@ -214,7 +215,7 @@ async def load_rows(connection: Connection, business_id: UUID) -> list[dict]:
         connection,
         """SELECT d.id, d.slug, d.title, d.introduction, d.contact, d.cover_image_id, d.revision,
                   d.created_at, d.updated_at, e.published_at, e.candidate_fingerprint,
-                  e.approved_revision, e.approval_digest,
+                  e.approved_revision, e.approval_digest, e.discoverable,
                   s.product_id AS selected_product, s.image_id AS selected_image,
                   b.name AS business_name, p.id AS product_id, p.name, p.description,
                   p.category, p.craft_type, i.id AS image_id, i.width, i.height, i.alt_text,

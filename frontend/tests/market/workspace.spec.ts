@@ -179,6 +179,7 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("link", { name: t.title, exact: true }).click();
   await expect(page).toHaveURL(marketPath);
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
+  await expect(page.getByText(t.tradeContext.retained, { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: t.tradeContext.imports })).toContainText("1,234,000,000");
   await expect(page.getByRole("table", { name: t.tradeContext.openness }).getByRole("row").last()).toContainText(t.tradeContext.missing);
   expect(calls.map(({ scope }) => scope.evidence_mode)).toEqual(["observed"]);

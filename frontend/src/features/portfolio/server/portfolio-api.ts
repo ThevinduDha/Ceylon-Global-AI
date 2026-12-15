@@ -4,7 +4,7 @@ import { serverAuthFetch } from "@/lib/supabase/server";
 import { loadProduct, loadProductAccess, localProductUrl, readPrivateProductApi } from "@/features/products/server/product-read";
 import { productPageSchema, productQueryString, type ProductQuery } from "@/features/products/product-contract";
 import {
-  descriptionRequest, descriptionResponse, portfolioRevisionSchema, portfolioSchema, previewSchema, publishSchema, updateSchema, type PortfolioChoice,
+  descriptionRequest, descriptionResponse, discoverySchema, portfolioRevisionSchema, portfolioSchema, previewSchema, publishSchema, updateSchema, type PortfolioChoice,
 } from "../portfolio-contract";
 
 export function loadPortfolio(token: string) {
@@ -69,7 +69,7 @@ async function readRequest(request: Request, limit: number) {
   } finally { reader.releaseLock(); }
 }
 
-export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish" | "description") {
+export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish" | "description" | "discovery") {
   const method = request.method;
   if (operation && method !== "POST") return fail(405);
   if (method !== "GET" && request.headers.get("origin") !== "http://localhost:3000") return fail(403);
@@ -82,7 +82,8 @@ export async function portfolioHandler(request: Request, operation?: "publish" |
   if (new URL(request.url).search) return fail(422);
   let body: string | undefined;
   if (method !== "GET") {
-    const schema = operation === "description" ? descriptionRequest : operation === "publish" ? publishSchema : operation === "unpublish" ? portfolioRevisionSchema
+    const schema = operation === "description" ? descriptionRequest : operation === "publish" ? publishSchema
+      : operation === "discovery" ? discoverySchema : operation === "unpublish" ? portfolioRevisionSchema
       : method === "PUT" ? updateSchema : null;
     const content = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     const encoding = request.headers.get("content-encoding");

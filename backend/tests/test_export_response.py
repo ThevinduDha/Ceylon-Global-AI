@@ -555,9 +555,9 @@ def test_backend_startup_and_openapi_remain_inference_disabled(monkeypatch):
     with TestClient(app) as client:
         assert client.get("/health").json()["status"] == "ok"
         spec = client.get("/openapi.json").json()
-        assert len(spec["paths"]) == 31
+        assert len(spec["paths"]) == 33
         methods = {"get", "post", "put", "patch", "delete", "options", "head", "trace"}
-        assert sum(len(methods & path.keys()) for path in spec["paths"].values()) == 41
+        assert sum(len(methods & path.keys()) for path in spec["paths"].values()) == 43
         assert set(spec["paths"]["/me/portfolio/description"]) == {"post"}
         history = "/me/export-consultant/history"
         assert set(spec["paths"][history]) == {"get"}

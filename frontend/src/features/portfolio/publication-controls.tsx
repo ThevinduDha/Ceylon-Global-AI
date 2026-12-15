@@ -9,11 +9,9 @@ import { useRef, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ProductConfirm } from "@/features/products/product-confirm";
 import { showcaseHref, type Portfolio } from "./portfolio-contract";
-import { requestPortfolio } from "./portfolio-request";
+import { requestPortfolio, type PublicationOperation } from "./portfolio-request";
 
 const action = "min-h-11 max-w-full whitespace-normal wrap-anywhere text-center";
-
-type Operation = "publish" | "unpublish";
 
 function usePublicationAction(onUpdate?: (draft: Portfolio) => void) {
   const router = useRouter();
@@ -24,7 +22,7 @@ function usePublicationAction(onUpdate?: (draft: Portfolio) => void) {
   const [message, setMessage] = useState("");
   const [needsRead, setNeedsRead] = useState(false);
 
-  async function run(operation?: Operation, body?: object) {
+  async function run(operation?: PublicationOperation, body?: object) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -35,7 +33,8 @@ function usePublicationAction(onUpdate?: (draft: Portfolio) => void) {
       if ("draft" in result) {
         onUpdate?.(result.draft);
         setNeedsRead(false);
-        setMessage(t(operation === "publish" ? "publishedNow" : operation === "unpublish" ? "unpublishedNow" : "statusChecked"));
+        setMessage(t(operation === "publish" ? "publishedNow" : operation === "unpublish" ? "unpublishedNow"
+          : operation === "discovery" ? nextDiscoveryMessage(result.draft) : "statusChecked"));
         if (operation === "publish" || (!operation && !onUpdate)) router.replace("/portfolio");
         else router.refresh();
         return;
@@ -58,6 +57,10 @@ function usePublicationAction(onUpdate?: (draft: Portfolio) => void) {
   return { run, busy, error, message, needsRead };
 }
 
+function nextDiscoveryMessage(draft: Portfolio) {
+  return draft.publication?.discoverable ? "discoveryEnabled" : "discoveryDisabled";
+}
+
 function Feedback({ state }: { state: ReturnType<typeof usePublicationAction> }) {
   const t = useTranslations("Publication");
   return <>
@@ -73,6 +76,7 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
 }) {
   const t = useTranslations("Publication");
   const [confirm, setConfirm] = useState(false);
+  const [confirmDiscovery, setConfirmDiscovery] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const [copyFallback, setCopyFallback] = useState("");
   const [withdrawn, setWithdrawn] = useState(false);
@@ -108,6 +112,7 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
         {published?.has_unpublished_changes && <span className="block font-medium text-warning">{t("changes")}</span>}
       </p>
       <p className="text-sm/relaxed text-muted-foreground">{t(dirty ? "saveFirst" : published ? "publishedHelp" : "privateHelp")}</p>
+      {published && <p className="text-sm text-muted-foreground">{t(nextDiscoveryMessage(saved))}</p>}
       <Feedback state={state} />
       <p role="status" className="text-sm text-muted-foreground empty:hidden">{copyStatus}</p>
       {href && copyFallback && <input aria-label={t("publicLink")} readOnly value={copyFallback} onFocus={(event) => event.currentTarget.select()}
@@ -119,6 +124,12 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
           <Eye aria-hidden="true" />{t(published ? "reviewUpdate" : "review")}
         </Link>}
       {href && !state.needsRead && !state.busy && <>
+        <Button type="button" variant="outline" className={action} disabled={blocked}
+          onClick={() => published?.discoverable
+            ? void state.run("discovery", { expected_revision: saved.revision, discoverable: false })
+            : setConfirmDiscovery(true)}>
+          {t(published?.discoverable ? "stopDiscovery" : "startDiscovery")}
+        </Button>
         <a href={href} className={buttonVariants({ variant: "outline", className: action })}>
           <ExternalLink aria-hidden="true" />{t("view")}
         </a>
@@ -135,6 +146,9 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
     <ProductConfirm open={confirm} onClose={() => setConfirm(false)} destructive
       title={t("unpublish")} description={t("unpublishConfirm")} label={t("unpublish")}
       onConfirm={() => { if (!blocked) void state.run("unpublish", { expected_revision: saved.revision }); }} />
+    <ProductConfirm open={confirmDiscovery} onClose={() => setConfirmDiscovery(false)}
+      title={t("startDiscovery")} description={t("discoveryConfirm")} label={t("startDiscovery")}
+      onConfirm={() => { if (!blocked) void state.run("discovery", { expected_revision: saved.revision, discoverable: true }); }} />
   </section>;
 }
 

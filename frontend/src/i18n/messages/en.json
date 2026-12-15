@@ -438,6 +438,8 @@
   "MarketIntelligence": {
     "costCurrencyHelp": "Changing the cost currency clears entered amounts. Enter costs in the selected currency.",
     "tradeContext": {
+      "retained": "Retained World Bank data",
+      "retrievedExplanation": "The table uses retained World Development Indicators. The retrieval date is shown for each available record.",
       "title": "Trade context for {destination}",
       "limit": "Country-level trade totals cover many industries and do not measure demand for individual products.",
       "imports": "Merchandise imports",
@@ -1245,7 +1247,27 @@
       "unavailable": "Unavailable"
     }
   },
+  "Directory": {
+    "title": "Artisan directory",
+    "home": "Home",
+    "search": "Search by business name, craft or product category",
+    "category": "Product category",
+    "craft": "Craft",
+    "allCategories": "All categories",
+    "allCrafts": "All crafts",
+    "apply": "Search",
+    "reset": "Reset filters",
+    "invalid": "Check the search and filter values and try again.",
+    "unavailable": "The artisan directory is temporarily unavailable.",
+    "empty": "No artisans match these filters.",
+    "products": "Published products",
+    "pagination": "Directory pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "loading": "Loading artisans…"
+  },
   "Navigation": {
+    "directory": "Artisans",
     "platform": "Platform",
     "journey": "How it works",
     "about": "About",
@@ -1964,6 +1986,11 @@
     "reset": "Reset password"
   },
   "Publication": {
+    "discoveryEnabled": "Listed in the artisan directory.",
+    "discoveryDisabled": "Direct link only. Directory participation is off.",
+    "startDiscovery": "List in artisan directory",
+    "stopDiscovery": "Remove from artisan directory",
+    "discoveryConfirm": "Allow visitors to find this published showcase by business name, craft and product category. Your already approved public contact details remain on the showcase.",
     "status": "Showcase publication",
     "private": "Private draft",
     "published": "Published",

@@ -16,6 +16,7 @@ from app.modules import portfolio
 from app.modules.products import service
 from app.schemas.portfolio import (
     Portfolio,
+    PortfolioDiscovery,
     PortfolioPreview,
     PortfolioPublish,
     PreviewCandidate,
@@ -236,6 +237,23 @@ async def unpublish(
     if current["published_at"] is None:
         return await portfolio.read(connection, business_id)
     await _delete_edition(connection, business_id, current["id"])
+    return await _advance(connection, business_id, current["id"])
+
+
+async def change_discovery(
+    connection: Connection, business_id: UUID, request: PortfolioDiscovery
+) -> Portfolio:
+    current = (await portfolio.load_rows(connection, business_id))[0]
+    _check_revision(current, request.expected_revision)
+    if current["published_at"] is None:
+        raise service.conflict("PORTFOLIO_NOT_READY", "Publish a showcase first.")
+    if current["discoverable"] == request.discoverable:
+        return await portfolio.read(connection, business_id)
+    await connection.execute(
+        """UPDATE public.portfolio_publications SET discoverable = %s
+           WHERE business_id = %s AND portfolio_id = %s""",
+        (request.discoverable, business_id, current["id"]),
+    )
     return await _advance(connection, business_id, current["id"])
 
 

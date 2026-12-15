@@ -71,11 +71,13 @@ export const showcaseSlugSchema = z.string().length(24).regex(/^artisan-[0-9a-f]
 export const approvalTokenSchema = z.string().length(75).regex(/^[A-Za-z0-9_-]{75}$/);
 export const portfolioRevisionSchema = z.strictObject({ expected_revision: revisionSchema });
 export const publishSchema = portfolioRevisionSchema.extend({ approval_token: approvalTokenSchema });
+export const discoverySchema = portfolioRevisionSchema.extend({ discoverable: z.boolean() });
 export const portfolioSchema = inputSchema.safeExtend({
   id: productIdSchema, revision: revisionSchema, created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
   publication: z.strictObject({
     slug: showcaseSlugSchema, published_at: z.iso.datetime({ offset: true }), has_unpublished_changes: z.boolean(),
+    discoverable: z.boolean().optional(),
   }).nullable(),
 });
 
@@ -127,6 +129,17 @@ export const publicPortfolioSchema = z.strictObject({
   const cover = images.get(cover_image.asset_id);
   return images.size === items.length && cover && cover.width === cover_image.width &&
     cover.height === cover_image.height && cover.alt_text === cover_image.alt_text;
+});
+
+export const directorySchema = z.strictObject({
+  items: z.array(z.strictObject({
+    slug: showcaseSlugSchema, business_name: boundedText(1, 100), introduction: boundedText(1, 240),
+    cover_image: publicImageSchema,
+    products: z.array(z.strictObject({ name: boundedText(1, 120), category: z.enum(categories) })).min(1).max(3),
+    categories: z.array(z.enum(categories)).min(1).max(12),
+    crafts: z.array(z.enum(crafts)).min(1).max(12),
+  })).max(12),
+  next_page: z.number().int().min(2).max(50).nullable(),
 });
 
 export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>;

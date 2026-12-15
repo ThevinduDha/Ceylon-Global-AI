@@ -59,3 +59,58 @@ The corrected live run used two new ordinary artisan accounts, the running loopb
 The live publication run reused the retained genuine English draft and edited it in Chromium, with no new inference request. The genuine English, Sinhala and Tamil generation evidence comes from the offline runs above. Hosted deployment and production multilingual quality evaluation remain outside the verified local scope.
 
 For a live local showcase, start the established H1 publication backend with the existing reader credential and set `CEYLON_LOCAL_PORTFOLIO_DESCRIPTION_ENABLED=true` in that backend terminal. Keep the publication credential and signing key server-side. An unknown valid slug returning 404 verifies the reader can reach the publication store. Use a disposable owner and leave the vision worker idle if requesting a local description. [H1 loopback startup](hackathon-h1-environment-integration.md)
+## H4.3 public artisan discovery and source verification
+
+**FULL PASS for the local H4.3 milestone.**
+
+The landing navigation leads anonymous visitors to `/artisans`. Cards use the approved business name, bounded introduction, current cover image, craft labels and up to three approved product names. Search matches the published name or existing taxonomy. Category and craft filters use the existing English, Sinhala and Tamil labels. Pages contain at most 12 businesses, sorted by case-insensitive name and slug. Detail links open the existing showcase, where publication-approved contact and social links remain available. [Discovery API](../api/product-portfolio-contract.md#public-artisan-discovery)
+
+After publishing, an owner can explicitly list that edition. Direct-link publication remains available with the directory turned off. Each replacement edition starts opted out. Consent affects only the current edition and uses the same owner, transaction lock and revision as publication. Withdrawing an edition or revoking it because a published source was removed also removes the directory card and its authorized image delivery. The directory never projects contact fields or private owner records.
+
+The forward migration `20261215180000_add_portfolio_discovery.sql` defaulted existing editions to directory opt-out. The isolated PostgreSQL schema-clone probe covered required grants, foreign-owner RLS, explicit opt-in and withdrawal. The H4.2 contact-withdrawal SQL also passed there. With separate owner approval, only this migration was applied to the loopback database, increasing the ledger from 16 to 17 entries. The local rollback-only discovery probe passed. Hosted deployment and native-language review remain pending.
+
+### Source and integration status
+
+| Source | Classification and observed status |
+| --- | --- |
+| World Bank World Development Indicators | Authorized external API ingestion exists. H4.3 used retained real-world data. Capture on 8 December 2026 reports provider update 11 November 2026. Three indicators, six economies and five reporting years produced 90 rows. All 90 matched the hash-verified Bronze and Silver artifacts and the local persisted records, including provenance and one null value. |
+| Fictional textile cohort | Synthetic dataset. Local PostgreSQL contained 300 listings and 900 synthetic observations, with zero observed commercial rows. The market UI labels the fictional demonstration and keeps it separate from observed trade and commercial scopes. Pricing calculations retain their existing illustrative or estimated basis. |
+| EUR-Lex | Downloaded regulatory corpus, with two retained document versions in the local registry. H3 and H4.1 permissions still govern the narrow reviewed Article 1 paths. The directory does not access this corpus. |
+| Access2Markets, Sri Lanka Customs, EDB and Department of Commerce | Official link-only resources. Existing document review gates remain in effect. |
+| Etsy and eBay | Inactive commercial integrations. Both restricted operator checks denied collection. |
+| UN Comtrade and CBSL | Deferred. No new integration or approval was introduced. |
+| Supabase | Local persistence and Auth, Storage, provenance and restricted read roles. H4.3 introduced no hosted access or dataset refresh. |
+
+The market trade panel identifies retained World Bank data and shows retrieval dates and missing values. It keeps its existing product-specific and availability limitations. The retained data check made zero external API requests and did not write evidence rows. The hosted OpenAI and Gemini adapters remained inactive. [Existing source assessment](phase-07-source-assessment.md) · [Market contract](../api/market-intelligence-contract.md)
+
+### Operator demonstration
+
+Run from `backend/` with the existing restricted operator configuration. These commands inspect the registry, preview capture scope without HTTP, and validate the retained bundle without writing data. The marketplace commands should exit 3 with an authorization denial.
+
+```powershell
+.\.venv314\Scripts\python.exe -B -m scripts.ingest_evidence source world-bank-wdi
+.\.venv314\Scripts\python.exe -B -m scripts.ingest_evidence world-bank --dry-run
+.\.venv314\Scripts\python.exe -B -m scripts.etl_evidence quality b7113e24-025c-438f-af36-3ed996f2dead
+.\.venv314\Scripts\python.exe -B -m scripts.ingest_evidence synthetic --dry-run
+.\.venv314\Scripts\python.exe -B -m scripts.ingest_evidence marketplace etsy
+.\.venv314\Scripts\python.exe -B -m scripts.ingest_evidence marketplace ebay
+```
+
+The quality, ingestion and market regression tests exercise validation, rejected or quarantined input, duplicate/replay prevention, failure handling and observed versus synthetic separation. The retained local verification compared the payloads, transformation and persisted data without refreshing the datasets.
+
+### Verification
+
+- 360 focused backend tests and 19 frontend unit/component tests passed. Ruff lint and format, frontend lint, TypeScript and the production build passed.
+- Six controlled Chromium tests passed. They covered English discovery, Sinhala and Tamil labels on a mobile viewport, search, pagination, filters, malformed payloads, approved and withdrawn showcase contact, and retained trade provenance with a missing observation.
+- Local verification confirmed that the exact application query executes under the restricted publication reader. The first live attempt used the authenticated-response helper, which requires `private, no-store`, for an anonymous directory response. The live directory delivered the documented `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, and `X-Content-Type-Options: nosniff`. The verifier now requires all three public headers and continues to use the existing private helper for protected responses. The focused directory and publication run passed 23 tests.
+- The retained Chromium verifier scopes the Artisans link to primary navigation and waits for a successful owner withdrawal with a null publication before checking anonymous delivery. These are verifier changes.
+- The live two-artisan Chromium run exited 0 using local Auth, PostgreSQL, Storage and the restricted publication reader. Private and direct-link-only editions were absent from discovery. Owner opt-in and category and craft filters exposed the approved card. The anonymous showcase and approved WebP returned 200, and the approved contacts rendered while the sign-in email stayed private. The second artisan had an independent draft. Anonymous discovery writes returned 401, a supplied foreign portfolio identifier was rejected with 422, and foreign product selection returned 404.
+- Opt-out removed the card and left the direct showcase and WebP available. After re-enabling discovery, explicit withdrawal removed the card and returned 404 for both the showcase and the previously public image. The fixture image and both disposable accounts were removed. The sanitized live evidence is `backend/test-results/h4/h43-local.json`. This run made zero inference and paid API requests.
+
+Start the backend using the H1 hidden-prompt procedure. Leave port 3000 free for the retained verifier, then run it from `backend/`. It writes sanitized results to the ignored `backend/test-results/h4/h43-local.json`.
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
+Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
+.\.venv314\Scripts\python.exe -B -c "import runpy; runpy.run_path('test-results/h4/verify-h43-local.py', run_name='__main__')"
+```

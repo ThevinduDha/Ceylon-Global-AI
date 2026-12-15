@@ -26,6 +26,7 @@ from app.schemas.portfolio import (
     Portfolio,
     PortfolioDescriptionDraft,
     PortfolioDescriptionRequest,
+    PortfolioDiscovery,
     PortfolioPreview,
     PortfolioPublish,
     PortfolioRevision,
@@ -180,5 +181,20 @@ async def unpublish_portfolio(request: Request):
     async with scoped(request, lock=True) as (connection, business_id):
         updated = await portfolio_publication.unpublish(
             connection, business_id, change.expected_revision
+        )
+    return response(updated)
+
+
+@router.post(
+    "/discovery",
+    response_model=Portfolio,
+    openapi_extra=json_schema(PortfolioDiscovery),
+)
+async def set_portfolio_discovery(request: Request):
+    single_query(request, set())
+    change = await json_input(request, PortfolioDiscovery)
+    async with scoped(request, lock=True) as (connection, business_id):
+        updated = await portfolio_publication.change_discovery(
+            connection, business_id, change
         )
     return response(updated)

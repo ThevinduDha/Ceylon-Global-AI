@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -99,6 +99,31 @@ it("announces initialization in progress until the authorized draft arrives", as
   } finally { mock.mockRestore(); }
 });
 
+it("requires explicit consent for the published edition and preserves its direct link on opt-out", async () => {
+  const t = en.Publication;
+  const publication = { slug: "artisan-1234567890abcdef", published_at: initial.created_at,
+    has_unpublished_changes: false, discoverable: false };
+  const mock = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ ...initial, revision: 3, publication: { ...publication, discoverable: true } }))
+    .mockResolvedValueOnce(Response.json({ ...initial, revision: 4, publication }));
+  try {
+    const user = userEvent.setup();
+    editor({ ...initial, revision: 2, publication });
+    await user.click(screen.getByRole("button", { name: t.startDiscovery }));
+    expect(mock).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(t.discoveryConfirm);
+    await user.click(within(dialog).getByRole("button", { name: t.startDiscovery }));
+    await user.click(await screen.findByRole("button", { name: t.stopDiscovery }));
+    await screen.findByRole("button", { name: t.startDiscovery });
+    expect(mock.mock.calls.map(([url, request]) => [url, JSON.parse(String(request?.body))])).toEqual([
+      ["/api/portfolio/discovery", { expected_revision: 2, discoverable: true }],
+      ["/api/portfolio/discovery", { expected_revision: 3, discoverable: false }],
+    ]);
+    expect(screen.getByRole("link", { name: t.view })).toHaveAttribute("href", "/showcase/" + publication.slug);
+  } finally { mock.mockRestore(); }
+});
+
 it("adds, orders, chooses a photo and cover, and clears the cover on removal", async () => {
   editor(initial);
   const user = userEvent.setup();
@@ -142,6 +167,10 @@ it("matches message keys and substitutions and rejects unapproved preview fields
   }
   expect(shape(si.Portfolio)).toEqual(shape(en.Portfolio));
   expect(shape(ta.Portfolio)).toEqual(shape(en.Portfolio));
+  expect(shape(si.Directory)).toEqual(shape(en.Directory));
+  expect(shape(ta.Directory)).toEqual(shape(en.Directory));
+  expect(shape(si.Publication)).toEqual(shape(en.Publication));
+  expect(shape(ta.Publication)).toEqual(shape(en.Publication));
   expect(inputSchema.safeParse({ title: null, introduction: null, cover_image_id: image, items: [] }).success).toBe(false);
   const preview = { revision: 1, candidate: { title: null, introduction: null, business_name: "Atelier", cover_image: null, items: [] },
     issues: [{ code: "TITLE_REQUIRED" }], approval_token: null, expires_at: null };

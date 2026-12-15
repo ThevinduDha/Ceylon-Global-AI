@@ -191,10 +191,15 @@ class PortfolioPublish(PortfolioRevision):
     approval_token: ApprovalToken
 
 
+class PortfolioDiscovery(PortfolioRevision):
+    discoverable: bool
+
+
 class PublicationStatus(StrictModel):
     slug: Slug
     published_at: datetime
     has_unpublished_changes: bool
+    discoverable: bool = False
 
 
 class Portfolio(PortfolioInput):
@@ -289,3 +294,23 @@ class PublicPortfolio(StrictModel):
         ):
             raise ValueError("Invalid published image selection.")
         return self
+
+
+class DirectoryProduct(StrictModel):
+    name: str = Field(min_length=1, max_length=120)
+    category: Category
+
+
+class DirectoryItem(StrictModel):
+    slug: Slug
+    business_name: str = Field(min_length=1, max_length=100)
+    introduction: str = Field(min_length=1, max_length=240)
+    cover_image: PublicImage
+    products: list[DirectoryProduct] = Field(min_length=1, max_length=3)
+    categories: list[Category] = Field(min_length=1, max_length=12)
+    crafts: list[Craft] = Field(min_length=1, max_length=12)
+
+
+class DirectoryPage(StrictModel):
+    items: list[DirectoryItem] = Field(max_length=12)
+    next_page: int | None = Field(ge=2, le=50)

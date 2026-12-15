@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { verifiedWebp } from "@/features/products/server/product-read";
-import { publicPortfolioSchema, showcaseSlugSchema } from "../portfolio-contract";
+import { directorySchema, publicPortfolioSchema, showcaseSlugSchema } from "../portfolio-contract";
 import { z } from "zod";
 
 export const showcaseHeaders = {
@@ -11,20 +11,36 @@ export const showcaseHeaders = {
   "X-Content-Type-Options": "nosniff",
 };
 
-function readShowcase(path: string) {
+function readPublic(path: string) {
   const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
   if (origin !== "http://127.0.0.1:8000" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") {
     throw new Error("Local showcase API is unavailable.");
   }
-  return fetch(origin + "/public/portfolios/" + path, {
+  return fetch(origin + "/public/" + path, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6_000),
   });
+}
+
+export async function loadDirectory(query: URLSearchParams, page: number) {
+  try {
+    const response = await readPublic("artisans?" + query);
+    const size = Number(response.headers.get("content-length"));
+    if (response.ok && Number.isInteger(size) && size > 0 && size <= 64 * 1024) {
+      const checked = directorySchema.safeParse(await response.json());
+      if (checked.success && (checked.data.next_page === null || checked.data.next_page === page + 1)) {
+        return checked.data;
+      }
+    }
+  } catch {
+    // Public delivery reports a localized unavailable state.
+  }
+  return null;
 }
 
 export const loadShowcase = cache(async (slug: string) => {
   if (!showcaseSlugSchema.safeParse(slug).success) return { kind: "missing" } as const;
   try {
-    const response = await readShowcase(slug);
+    const response = await readPublic("portfolios/" + slug);
     if (response.status === 404) return { kind: "missing" } as const;
     if (response.ok) {
       const size = Number(response.headers.get("content-length"));
@@ -45,7 +61,7 @@ export async function showcaseImage(request: Request, slug: string, asset: strin
     return missing();
   }
   try {
-    const response = await readShowcase(slug + "/images/" + asset);
+    const response = await readPublic("portfolios/" + slug + "/images/" + asset);
     if (response.status === 404) return missing();
     if (response.ok) {
       const bytes = await verifiedWebp(response);
