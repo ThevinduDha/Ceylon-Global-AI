@@ -161,7 +161,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       {views.map(({ id, icon: Icon }, index) => <button key={id} ref={(node) => { tabRefs.current[index] = node; }}
         type="button" role="tab" id={"market-tab-" + id} aria-selected={id === view} aria-controls={"market-panel-" + id}
         tabIndex={id === view ? 0 : -1} onClick={() => setView(id)} onKeyDown={(event) => navigateTab(event, index)}
-        className="motion-control flex min-h-11 min-w-0 items-center gap-2 rounded-sm border-b-2 border-transparent px-2 py-2 text-start text-sm/relaxed font-medium wrap-anywhere text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:bg-secondary aria-selected:text-secondary-foreground sm:px-3">
+        className="tab-control px-2 sm:px-3">
         <Icon aria-hidden="true" className="size-4 shrink-0" />{t("tabs." + id)}
       </button>)}
     </div>

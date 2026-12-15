@@ -43,13 +43,13 @@
   object-position: var(--photo-position);
   opacity: 0;
   /* Keep the outgoing study underneath until the new image covers it. */
-  transition: opacity 0s linear 650ms;
+  transition: opacity 0s linear var(--motion-hero);
 }
 
 .heroPhoto[data-current="true"] {
   z-index: 1;
   opacity: 1;
-  transition: opacity 650ms var(--ease-out-refined);
+  transition: opacity var(--motion-hero) var(--ease-out-refined);
 }
 
 .heroContent, .filmstrip { --ring: var(--palette-gold); }

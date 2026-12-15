@@ -444,7 +444,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   const band = main.locator(".workspace-band");
   await expect(band).toHaveCSS("background-color", "rgb(16, 36, 59)");
   await expect(band).toHaveCSS("color", "rgb(248, 243, 231)");
-  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(246, 241, 231)");
+  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(242, 245, 248)");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: en.Accessibility.skip })).toBeFocused();
   await page.keyboard.press("Enter");

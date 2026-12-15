@@ -38,7 +38,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
           <Menu.Positioner align="end" sideOffset={8} collisionPadding={12} className="z-50">
             <Menu.Popup
               aria-label={t("label")}
-              className="min-w-36 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-overlay motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-[0.98] motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-[0.98] motion-safe:data-ending-style:opacity-0"
+              className="min-w-36 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-overlay motion-menu"
             >
               <Menu.RadioGroup value={selected?.value} onValueChange={setTheme}>
                 {options.map(({ value, Icon }) => (
@@ -68,7 +68,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
       <legend className="mb-2 text-sm font-medium text-foreground">{t("label")}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(({ value, Icon }) => (
-          <label key={value} className="relative cursor-pointer">
+          <label key={value} className="relative min-w-0 max-w-full cursor-pointer">
             <input
               className="peer sr-only"
               type="radio"
@@ -77,7 +77,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
               checked={ready && theme === value}
               onChange={() => setTheme(value)}
             />
-            <span className="motion-control flex min-h-11 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-card-foreground peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+            <span className="motion-control flex min-h-11 items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm text-card-foreground wrap-anywhere type-control peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               {t(value)}
             </span>

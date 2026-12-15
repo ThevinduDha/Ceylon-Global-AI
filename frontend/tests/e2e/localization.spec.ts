@@ -83,6 +83,14 @@ test("localized routes fit every target width in both themes", async ({ page, co
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await expect(page.getByRole("button", { name: messages.Navigation.language })).toBeVisible();
+        if (route === "/design-system" && locale !== "en") {
+          const nativeScript = locale === "si" ? /\p{Script=Sinhala}/u : /\p{Script=Tamil}/u;
+          const editorial = page.locator("#foundations .type-section");
+          await expect(editorial).toHaveText(nativeScript);
+          await expect(editorial).toHaveCSS("font-family", locale === "si" ? /Noto Sans Sinhala/ : /Noto Sans Tamil/);
+          await expect(page.getByRole("button", { name: messages.Design.workspaceAction })).toHaveText(nativeScript);
+          await expect(page.locator("#data h2")).toHaveText(nativeScript);
+        }
         for (const width of [320, 375, 768, 1024, 1152, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           const overflow = await page.evaluate(async () => {

@@ -171,6 +171,78 @@ Estimated effort is 7–11 solo engineering days after approval, including focus
 - Use fixture-based browser regressions for repeatable UI states. Verify preserved permission and status behavior against H4's owner, second owner and anonymous actor matrix when running approved local integration. Keep credentials, private account data and traces with private fixtures out of the deliverables.
 - Obtain native Sinhala and Tamil wording review when available and record its status. Preserve the documented release gates for production mail and hosted sessions, hosted roles and Storage, commercial source rights, wider regulatory clearance, model quality and embedding compatibility.
 
-## Approval requested
+## H5.0 approval
 
-Approve the two-experience direction and the step order, including the scoped cool workspace canvas and Sapphire primary action, a slower 6.5-second cinematic dwell, and reuse of the current study photography through the hackathon. The report and baselines are the H5.0 review material.
+The owner approved the two-experience direction, the scoped cool workspace canvas and Sapphire primary action, the proposed cinematic dwell, and reuse of the existing study photography. The implementation approval covers H5.1.
+
+## H5.1 implementation evidence
+
+The shared foundation builds on `8aac1f1` and the H4 baseline at `8177a54`. The public site keeps Royal Ivory, editorial type, the Lotus Bloom identity and the five-image cinematic slideshow. Atelier keeps its navy brand band, rail, navigation and product workflows. The new workspace canvas and Sapphire action styling extend through the same shell and its portaled controls. H1–H4 behavior continues to use the existing routes, English/Sinhala/Tamil messages, theme provider, APIs, authorization and data paths.
+
+### Tokens and typography
+
+| Role | Highlighted before → after values |
+| --- | --- |
+| Public and workspace surfaces | Public canvas retains `#F6F1E7` / `#101820`. Atelier previously inherited those values. New `--workspace-canvas` resolves to `#F2F5F8` / `#101820`. Card, field, popover, rail and photo surfaces retain the H5.0 pairs. |
+| Primary action | Atelier uses `--workspace-action` `#10243B` → `#234E78` in light mode and retains `#ABCAF1` in dark. Its hover changes `#234E78` → `#1B3E60` in light and retains `#C7DDF7` in dark. Button ink stays `#FFFDF7` / `#15283F`. Public fallback is the existing `--primary` pair and its hover. Shared Button and Progress resolve the scoped action. |
+| Rules, text and role colors | The optional public editorial rule resolves to `#D9CEBA` / `#465463`. It is shown in the preview. Existing text, focus, border, input, secondary, fixed brand, feedback and five-series chart color values listed above remain the design-system values. |
+| Type | English `type-page` changes from 30–48px at 1.12 line height to 32–64px at 1.1, and `type-section` from 26–36px to 26–40px. Sinhala and Tamil page and section headings now have independent 28–48px and 22–32px scales, normal tracking and 1.38/1.4 line heights. Atelier titles retain 24–34px at weight 650 with 1.2 English and 1.5 native-script leading. Controls use 1.4 / 1.55 leading. Typeface stacks use the existing local Geist, Noto Sans and Georgia/Times faces. |
+| Geometry and elevation | Keep the 4px spacing unit, 8px base radius and existing panel/overlay shadow recipes in both themes. Shared Card moves from a 12px corner and ring to an 8px corner and a 1px border, with 16px/12px standard and compact spacing. Inputs and text areas move from 10px to 12px horizontal padding. Main button padding moves from 12px to 14px with a 44px minimum height retained. Badges, progress ends and skeleton corners use 4px. Dialog corners use 12px. Table cells use 8–12px horizontal padding with 12px vertical padding and tabular numbers. |
+
+[Token implementation](../../frontend/src/app/globals.css) · [Updated design system](design-system.md)
+
+### Shared components and motion
+
+| Surface | H5.1 implementation |
+| --- | --- |
+| Actions and forms | Primary, secondary, outline, ghost, destructive, icon and link styles keep their existing contracts. Buttons wrap long labels and use a clear 2px focus outline. Inputs, selects and text areas align on the same field spacing and line height. Select rows retain Base UI selection and improve the focus highlight. Checkbox footprint is 18px with an expanded pointer target. Appearance radios keep their native controls and readable wrapped labels. |
+| Cards, tables and feedback | Cards use quieter borders and adaptable headers and footers. Badges wrap when needed, and information and warning alerts adopt the status edge treatment used by success and error. The shared tab style supports both Base UI tabs and the existing Market Intelligence keyboard implementation. Tables retain semantic row and column headers. Loading, empty and error states reuse the existing status and retry behaviors, with static skeletons and clearer wrapping. |
+| Overlays | Language, appearance and workspace account menus use the same animation and shadow tokens. Anchored select alignment, Base UI focus management, drawer scroll lock and dialog actions use the existing mechanisms. The preview tooltip uses the existing Base UI primitive with a keyboard-focus trigger, a named description and Escape dismissal. |
+| Motion | Keep the 150ms press, 180ms hover/underline and optional 2px card lift, 220ms dialog and drawer, 400ms progressive scroll reveal and 650ms hero crossfade. `--motion-menu` resolves to 180ms with opacity and 0.98 scale. Add 220ms for the preview page entrance, 200ms for the preview chart mark opacity and 240ms for editorial and catalogue image hover at 1.02 scale. The shared spinner has a 1,000ms linear cycle. Focus and theme changes are immediate. Motion uses the existing `cubic-bezier(0.2, 0.7, 0.25, 1)` for easing where applicable. Cinematic playback continues at the existing 3-second cadence in this step. |
+| Reduced motion | Under reduced motion menus, charts and the preview entrance settle with the existing content visible, and image lift, zoom, reveal and spinner animations are disabled. Hero slide selection remains available and automatic rotation follows the existing reduced-motion behavior. |
+
+The existing `/design-system` route shows semantic colors, both action surfaces, editorial and workspace type, all three scripts, interactive controls, five chart colors with a data table, loading, empty and error states, and motion examples. It retains its existing robots metadata. The dedicated Brand and Workspace specimens remain development previews. [Preview implementation](../../frontend/src/app/design-system/page.tsx) · [Interactive specimens](../../frontend/src/app/design-system/examples.tsx)
+
+### Visual comparison
+
+The views below use UI specimens or fictional workspace data. The public and application captures from H5.0 remain available above.
+
+| View | Before | After |
+| --- | --- | --- |
+| Foundations · 1440px · English light | [Before](assets/hackathon-h5-1/before-desktop-en-light-foundations.webp) | [After](assets/hackathon-h5-1/after-desktop-en-light-foundations.webp) |
+| Controls · 1440px · English light | [Before](assets/hackathon-h5-1/before-desktop-en-light-controls.webp) | [After](assets/hackathon-h5-1/after-desktop-en-light-controls.webp) |
+| Application states · 1440px · English light | [Before](assets/hackathon-h5-1/before-desktop-en-light-application-states.webp) | [After](assets/hackathon-h5-1/after-desktop-en-light-application-states.webp) |
+| Foundations · 768px · Sinhala dark | [Before](assets/hackathon-h5-1/before-tablet-si-dark-foundations.webp) | [After](assets/hackathon-h5-1/after-tablet-si-dark-foundations.webp) |
+| Controls · 375px · Tamil dark | [Before](assets/hackathon-h5-1/before-mobile-ta-dark-controls.webp) | [After](assets/hackathon-h5-1/after-mobile-ta-dark-controls.webp) |
+| Chart and table specimen · 1440px · English light | Introduced in H5.1 | [Chart](assets/hackathon-h5-1/after-desktop-en-light-data.webp) · [Table](assets/hackathon-h5-1/after-desktop-en-light-table.webp) |
+| Atelier dashboard · 1440px · English light | [H5.0 baseline](assets/hackathon-h5-baseline/01-dashboard-light.webp) | [After](assets/hackathon-h5-1/after-workspace-en-light.webp) |
+| Atelier dashboard · 1440px · English dark | [H5.0 baseline](assets/hackathon-h5-baseline/02-dashboard-dark.webp) | [After](assets/hackathon-h5-1/after-workspace-en-dark.webp) |
+
+The light dashboard comparison shows the cooler canvas while the navy band, photograph, panel positions and navigation stay recognizable. In dark mode the canvas, rail and cards retain their existing separation. The preview captures expose the typography, controls, status edges and chart labels independently of the workspace screens.
+
+### Verification and verdict
+
+**H5.1 passed for local review.** Production Chromium exercised the public site, auth preview, hero, shared controls and existing route guards. The locale matrix covered English, Sinhala and Tamil in light and dark at 320, 375, 768, 1024, 1152, 1440 and 1920px. It included enlarged text and the H4.4 header breakpoint and focus checks. The localized preview asserts native script text in the new specimens and the Noto heading stacks. The appearance tests cover saved light and dark selections and system updates.
+
+Keyboard checks covered visible focus, skip links, form validation, checkbox, radio, select, chart/table tabs, the tooltip description, modal focus, and menu/drawer Escape and focus restoration. The light palette reached a minimum sampled text contrast of 5.79:1 and control contrast of 3.74:1. The corresponding dark minimums were 6.76:1 and 5.29:1. The preview's local layout-shift sample was zero in each Chromium project. Normal-motion checks covered the new menu, chart and spinner durations. Reduced-motion checks exercised the same visible contents, controls and carousel fallback. The fixture-based market suite exercised the H4 workspace handoffs and linked states.
+
+| Check | Result |
+| --- | --- |
+| ESLint, TypeScript and Next.js production build | Passed |
+| Full frontend Vitest | 296 passed in 31 files |
+| Production Playwright | 116 passed, 31 configured viewport skips |
+| Development Brand and Workspace Playwright | 17 passed |
+| Controlled Atelier and Market Playwright | 5 passed using fictional upstream responses |
+| Git and visual assets | Whitespace checks and screenshot link validation passed. Branch `feature/hackathon-premium-ui-ux` remains at `8aac1f1`. The original stash matches its starting fingerprint. |
+
+The verification scope is local Chromium with synthetic protected sessions. Native-speaker copy review, hands-on screen-reader testing and animation measurements on a physical low-powered device remain open. This step uses the existing source permissions and H1–H4 integration evidence. It adds frontend presentation, specimens, tests and documentation.
+
+**H5.2 readiness** · The shared foundation and the visual comparisons are ready for review. H5.2 awaits owner approval. Its proposed cinematic pacing and landing composition are recorded in the implementation plan above.
+
+### Changed files
+
+- Foundation and previews in `frontend/src/app` use `globals.css`, `design-system/page.tsx`, `design-system/examples.tsx` and `design-system/brand/pricing-specimen.tsx`.
+- Shared UI updates cover `frontend/src/components/ui/{alert,badge,button,card,checkbox,dialog,input,progress,select,skeleton,textarea}.tsx`, `frontend/src/components/shared/{empty-state,error-state,loading-state,page-header,section-heading,visual-presentation}.tsx` and `frontend/src/components/shared/cinematic-hero.module.css`. The language and theme switchers adopt the same popup styles under `frontend/src/components/theme`.
+- Feature adoption covers `frontend/src/features/workspace/{workspace-shell,workspace-account-menu,workspace-mobile-navigation}.tsx` and `workspace.css`, `features/products/product-atelier.css`, `features/market-intelligence/workspace.tsx` and `features/export-consultant/result.tsx`. These changes apply the shared styles to the existing components and interactions.
+- The English, Sinhala and Tamil catalogs in `frontend/src/i18n/messages` supply preview copy. Regression changes cover `frontend/tests/e2e/{design-system,localization,theme-motion}.spec.ts`, `frontend/tests/workspace/{brand-foundation,shell}.spec.ts` and `frontend/tests/market/workspace.spec.ts`.
+- The design-system guide and this report record the implementation. The linked WebP comparisons are in `docs/architecture/assets/hackathon-h5-1`. The H5.0 WebPs were already present as untracked evidence at the start of this step.

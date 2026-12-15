@@ -24,6 +24,7 @@ test("desktop navigation exposes real preview destinations and passive upcoming 
 
 test("account menu selects a sample profile and restores keyboard focus on Escape", async ({ page }) => {
   await page.goto(preview);
+  await expect(page.getByRole("button", { name: /Appearance/ })).toBeEnabled();
   const button = page.getByRole("button", { name: en.Workspace.accountMenu });
   await button.press("Enter");
   const item = page.getByRole("menuitem", { name: en.Workspace.account, exact: true });

@@ -60,7 +60,7 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const t = useTranslations("Workspace");
   const { active, links, preview, accountName, accountAction } = props;
   return (
-    <div className="application-workspace min-h-dvh bg-background lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="application-workspace min-h-dvh bg-workspace-canvas lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>

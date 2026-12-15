@@ -17,10 +17,10 @@ export function ErrorState({
 }: ErrorStateProps) {
   const t = useTranslations("Common");
   return (
-    <div className="flex grow flex-col items-start justify-center gap-3 rounded-lg border border-destructive/30 bg-destructive-soft p-5 text-destructive">
+    <div className="flex grow flex-col items-start justify-center gap-3 rounded-lg border border-s-2 border-destructive/30 border-s-destructive bg-destructive-soft p-5 text-destructive">
       <div role="alert" className="flex items-start gap-3">
         <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1 wrap-anywhere">
           <h3 className="font-semibold">{title ?? t("error")}</h3>
           <p className="text-sm/relaxed">{description ?? t("tryAgain")}</p>
         </div>

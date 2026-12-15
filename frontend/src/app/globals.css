@@ -47,6 +47,10 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-strong: var(--primary-strong);
+  --color-action: var(--action, var(--primary));
+  --color-action-hover: var(--action-hover, var(--primary-strong));
+  --color-workspace-canvas: var(--workspace-canvas);
+  --color-public-rule: var(--public-rule);
   --color-brand-band: var(--brand-band);
   --color-brand-band-foreground: var(--brand-band-foreground);
   --color-secondary: var(--secondary);
@@ -94,6 +98,13 @@
   --motion-press: 150ms;
   --motion-hover: 180ms;
   --motion-overlay: 220ms;
+  --motion-menu: var(--motion-hover);
+  --motion-drawer: var(--motion-overlay);
+  --motion-page: 220ms;
+  --motion-chart: 200ms;
+  --motion-image: 240ms;
+  --motion-hero: 650ms;
+  --motion-spinner: 1000ms;
   --motion-reveal: 400ms;
   --ease-out-refined: cubic-bezier(0.2, 0.7, 0.25, 1);
   --panel-shadow: 0 1px 2px rgb(16 24 32 / 0.08);
@@ -135,6 +146,7 @@
   --information: #305471;
   --information-soft: #e9eff2;
   --border: #d4d7d9;
+  --public-rule: #d9ceba;
   --input: #697e91;
   --field: #fffdf8;
   --ring: var(--palette-sapphire);
@@ -145,6 +157,9 @@
   --chart-5: #5f6181;
   --atelier-rail: #edf1f4;
   --atelier-photo: #e5eaf0;
+  --workspace-canvas: #f2f5f8;
+  --workspace-action: var(--palette-sapphire);
+  --workspace-action-hover: #1b3e60;
   --feature-navy: var(--palette-navy);
   --feature-sapphire: var(--palette-sapphire);
   --feature-soft: var(--palette-soft-blue);
@@ -182,6 +197,7 @@
   --information: #a7cbff;
   --information-soft: #202f42;
   --border: #3a4a5b;
+  --public-rule: #465463;
   --input: #8299af;
   --field: #131f2b;
   --ring: #abcaf1;
@@ -194,6 +210,9 @@
   --overlay-shadow: 0 16px 48px rgb(0 0 0 / 0.42);
   --atelier-rail: #14212e;
   --atelier-photo: #1b2d3e;
+  --workspace-canvas: var(--background);
+  --workspace-action: var(--primary);
+  --workspace-action-hover: var(--primary-strong);
   --feature-navy: #162d46;
   --feature-sapphire: #234e78;
   --feature-soft: var(--secondary);
@@ -201,11 +220,19 @@
   --feature-soft-support: #bdcddd;
 }
 
+/* The workspace also owns actions rendered in a portal under body. */
+body:has(.application-workspace), [data-surface="workspace"] {
+  --action: var(--workspace-action);
+  --action-hover: var(--workspace-action-hover);
+}
+
 :root, :lang(en), :lang(si) {
   --type-sans: "Geist Variable", "Noto Sans Sinhala Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
   --type-display: Georgia, "Times New Roman", var(--type-sans);
   --display-tracking: -0.045em;
   --heading-tracking: -0.028em;
+  --control-leading: 1.4;
+  --workspace-leading: 1.2;
 }
 
 :lang(ta) {
@@ -216,6 +243,8 @@
   --type-display: var(--type-sans);
   --display-tracking: 0em;
   --heading-tracking: 0em;
+  --control-leading: 1.55;
+  --workspace-leading: 1.5;
 }
 
 @layer utilities {
@@ -269,9 +298,107 @@
 }
 
 @utility motion-control {
-  transition-property: background-color, border-color, color, translate;
+  transition-property: background-color, border-color, color, text-decoration-color, translate;
   transition-duration: var(--motion-hover);
   transition-timing-function: var(--ease-out-refined);
+}
+
+@utility motion-navigation {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--motion-hover) var(--ease-out-refined);
+
+  &:hover, &:focus-visible, &[aria-current] {
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility motion-menu {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--motion-menu) var(--ease-out-refined), scale var(--motion-menu) var(--ease-out-refined);
+
+    &[data-starting-style], &[data-ending-style] {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+}
+
+@utility motion-elevation {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: translate var(--motion-hover) var(--ease-out-refined);
+
+    &:hover {
+      translate: 0 -2px;
+    }
+  }
+}
+
+@utility motion-image-zoom {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: scale var(--motion-image) var(--ease-out-refined);
+
+    .group:hover & {
+      scale: 1.02;
+    }
+  }
+}
+
+@utility motion-spinner {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: control-spin var(--motion-spinner) linear infinite;
+  }
+}
+
+@utility motion-page-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: craft-reveal var(--motion-page) var(--ease-out-refined) both;
+
+    &:focus-within {
+      animation: none;
+    }
+  }
+}
+
+@utility motion-chart-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chart-opacity var(--motion-chart) var(--ease-out-refined) both;
+  }
+}
+
+@utility type-control {
+  --tw-leading: var(--control-leading);
+  line-height: var(--control-leading);
+}
+
+@utility field-control {
+  --tw-leading: var(--control-leading);
+  line-height: var(--control-leading);
+
+  &:hover:where(:not(:disabled, :focus-visible, [aria-invalid="true"], [data-disabled])) {
+    border-color: var(--muted-foreground);
+  }
+}
+
+@utility tab-control {
+  @apply motion-control flex min-h-11 min-w-0 items-center gap-2 rounded-sm border-b-2 border-transparent px-3 py-2 text-start text-sm font-medium wrap-anywhere text-muted-foreground;
+  --tw-leading: var(--control-leading);
+  line-height: var(--control-leading);
+
+  &:hover {
+    background: var(--muted);
+  }
+
+  &[aria-selected="true"], &[data-active] {
+    border-block-end-color: var(--primary);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 @utility type-display {
@@ -285,8 +412,8 @@
 
 @utility type-page {
   font-family: var(--type-display);
-  font-size: clamp(1.875rem, 1.5rem + 1.3vw, 3rem);
-  line-height: 1.12;
+  font-size: clamp(2rem, 1.5rem + 2.25vw, 4rem);
+  line-height: 1.1;
   font-weight: 400;
   letter-spacing: var(--heading-tracking);
   text-wrap: balance;
@@ -294,10 +421,22 @@
 
 @utility type-section {
   font-family: var(--type-display);
-  font-size: clamp(1.625rem, 1.4rem + 0.75vw, 2.25rem);
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.5rem);
   line-height: 1.16;
   font-weight: 400;
   letter-spacing: var(--heading-tracking);
+}
+
+.type-workspace {
+  font-family: var(--type-sans);
+}
+
+.type-workspace, .workspace-title {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  font-weight: 650;
+  line-height: var(--workspace-leading);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 @layer utilities {
@@ -316,6 +455,16 @@
     font-size: clamp(2rem, 1.5rem + 2.4vw, 4rem);
   }
 
+  .type-page:is(:lang(si), :lang(ta)) {
+    font-size: clamp(1.75rem, 1.45rem + 1.6vw, 3rem);
+    line-height: 1.38;
+  }
+
+  .type-section:is(:lang(si), :lang(ta)) {
+    font-size: clamp(1.375rem, 1.2rem + 1vw, 2rem);
+    line-height: 1.4;
+  }
+
   .data-table {
     width: 100%;
     border-collapse: collapse;
@@ -324,13 +473,14 @@
   }
 
   .data-table :is(th, td) {
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem clamp(0.5rem, 0.9vw, 0.75rem);
     border-block-end: 1px solid var(--border);
+    overflow-wrap: anywhere;
   }
 
   .data-table thead th {
     font-weight: 600;
-    color: var(--muted-foreground);
+    color: var(--secondary-text);
   }
 }
 
@@ -341,6 +491,15 @@
 @keyframes craft-reveal {
   from { translate: 0 0.375rem; }
   to { translate: 0 0; }
+}
+
+@keyframes chart-opacity {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
+}
+
+@keyframes control-spin {
+  to { rotate: 1turn; }
 }
 
 @supports (animation-timeline: view()) {

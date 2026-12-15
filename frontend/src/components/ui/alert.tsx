@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full min-w-0 gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm/relaxed wrap-anywhere has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_minmax(0,1fr)] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full min-w-0 gap-0.5 rounded-lg border px-3 py-2.5 text-start text-sm/relaxed wrap-anywhere has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_minmax(0,1fr)] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -13,9 +13,9 @@ const alertVariants = cva(
         success:
           "border-success/30 border-s-2 border-s-success bg-success-soft text-success *:data-[slot=alert-description]:text-success",
         warning:
-          "border-warning/30 bg-warning-soft text-warning *:data-[slot=alert-description]:text-warning",
+          "border-warning/30 border-s-2 border-s-warning bg-warning-soft text-warning *:data-[slot=alert-description]:text-warning",
         information:
-          "border-information/30 bg-information-soft text-information *:data-[slot=alert-description]:text-information",
+          "border-information/30 border-s-2 border-s-information bg-information-soft text-information *:data-[slot=alert-description]:text-information",
       },
     },
     defaultVariants: {

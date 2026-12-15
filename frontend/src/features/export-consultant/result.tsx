@@ -29,7 +29,7 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
   const needsDestination = given?.clarification.some((code) => code === "TARGET_JURISDICTION_REQUIRED" || code === "CONFIRM_TARGET_JURISDICTION");
   return <section aria-labelledby="consultation-result" className="workspace-panel">
     <div className="flex items-center gap-2 rounded-t-md border-b bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground sm:px-5">
-      <Icon aria-hidden="true" className={result.kind === "pending" ? "size-4 shrink-0 motion-safe:animate-spin" : "size-4 shrink-0"} />
+      <Icon aria-hidden="true" className={result.kind === "pending" ? "size-4 shrink-0 motion-spinner" : "size-4 shrink-0"} />
       {t("result.label")}
     </div>
     {"question" in result && <div className="ms-auto mt-4 me-4 w-fit max-w-[calc(100%-2rem)] rounded-md bg-secondary px-4 py-3 text-secondary-foreground sm:me-5">
