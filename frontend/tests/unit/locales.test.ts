@@ -20,6 +20,13 @@ function flatten(node: Record<string, unknown>, prefix = ""): [string, string][]
 const placeholders = (message: string) =>
   Array.from(message.matchAll(/\{\s*(\w+)[^}]*\}|<(\w+)>/g), (match) => match[1] ?? match[2]).sort();
 
+const sharedLiterals = new Map([
+  ["Showcase.platform", "Ceylon Global AI"],
+  ["Showcase.contact.facebook", "Facebook"],
+  ["Showcase.contact.instagram", "Instagram"],
+  ["ExportConsultant.history.item", "{date} · {language}"],
+]);
+
 describe("locale contract", () => {
   it.each(locales)("accepts %s", (locale) => expect(resolveLocale(locale)).toBe(locale));
   it.each([undefined, null, "", "fr", "SI", "ta-LK", "../en", 1])("falls back for %s", (value) => {
@@ -33,9 +40,10 @@ describe("locale contract", () => {
       expect(message.trim(), key).not.toBe("");
       const expected = reference.get(key)!;
       expect(placeholders(message), key).toEqual(placeholders(expected));
-      if (key === "Showcase.platform") {
-        expect(expected, key).toBe("Ceylon Global AI");
-        expect(message, key).toBe(expected);
+      const shared = sharedLiterals.get(key);
+      if (shared !== undefined) {
+        expect(expected, key).toBe(shared);
+        expect(message, key).toBe(shared);
       } else if (key !== "Metadata.root.title" && key !== "Landing.footer.copyright") {
         expect(message, key).not.toBe(expected);
       }

@@ -20,7 +20,7 @@ describe("login form", () => {
     render(<LoginForm onSubmit={onSubmit} />);
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(screen.getByLabelText("Email address")).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText("Email address")).toHaveFocus());
     expect(screen.getByLabelText("Email address")).toHaveAccessibleDescription(
       "Enter your email address.",
     );
