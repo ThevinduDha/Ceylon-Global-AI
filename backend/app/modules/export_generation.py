@@ -53,6 +53,7 @@ Failure = Literal[
     "context",
     "permission",
     "budget",
+    "resource",
     "timeout",
     "provider",
     "structure",

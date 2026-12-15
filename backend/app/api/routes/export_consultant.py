@@ -31,7 +31,7 @@ from app.schemas.export_consultant import (
     ConsultantProblem,
     ConsultantQuery,
 )
-from app.schemas.export_response import PredefinedResponse
+from app.schemas.export_response import Article1Response, PredefinedResponse
 
 QUERY_PATH = "/me/export-consultant/query"
 BODY_LIMIT = 16 * 1024
@@ -137,6 +137,7 @@ async def admitted_query(
                 get_pool=state.get_profile_pool,
                 assessment=state.export_assessment,
                 provider=state.export_response_provider,
+                local_draft=state.export_local_draft,
                 recheck_identity=lambda: admitted_identity(request),
             )
         )
@@ -165,7 +166,7 @@ async def admitted_query(
 
 @router.post(
     QUERY_PATH,
-    response_model=PredefinedResponse,
+    response_model=PredefinedResponse | Article1Response,
     responses={
         status: {"model": ConsultantError}
         for status in (401, 403, 404, 405, 409, 413, 415, 422, 429, 503)

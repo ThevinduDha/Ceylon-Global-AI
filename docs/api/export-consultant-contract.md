@@ -29,7 +29,7 @@ Absent product context permits general questions in the pilot scope. Uploaded me
 
 ## Successful response
 
-The full success contract below describes the planned substantive modes. The current release surface is limited to the predefined branch described under [Implemented API surface](#implemented-api-surface).
+The full success contract below describes the planned substantive modes. The [implemented API surface](#implemented-api-surface) covers predefined outcomes and the opt-in H3.2 Article 1 response.
 
 HTTP `200` represents a completed assessment, including a determination that there is insufficient evidence. The response is a strict object with all fields below present. Empty arrays and nulls have explicit meanings.
 
@@ -95,9 +95,11 @@ The initial synchronous deadline is 30 seconds end to end. Cancel on disconnect,
 
 ## Implemented API surface
 
-FastAPI returns `200` only for predefined clarification, insufficient evidence and out-of-scope outcomes. All three have empty `claims`, `citations` and `next_steps` and a null `model`. Internal answered and partial decisions map to `503 GENERATION_UNAVAILABLE`. The browser proxy retains the approved error code and status while keeping the FastAPI message and request identifier on the server. The workspace uses the effective locale for predefined results. For generation unavailability it uses the explicitly requested language, or the workspace locale when the request used automatic detection. [Final verification](../architecture/phase-10-final-verification.md)
+Predefined clarification, insufficient evidence and out-of-scope outcomes return `200`. All three have empty `claims`, `citations` and `next_steps` and a null `model`. Other answered or partial decisions map to `503 GENERATION_UNAVAILABLE` unless the exact local Article 1 scope below is eligible. The browser proxy retains the approved error code and status while keeping the FastAPI message and request identifier on the server. The workspace uses the effective locale for predefined results. For generation unavailability it uses the explicitly requested language, or the workspace locale when the request used automatic detection. [Final verification](../architecture/phase-10-final-verification.md)
 
-R9 Phase 1 uses `export-generation-draft-v1` in a private fixture replay. Its draft and fixture result are outside the HTTP response schema. FastAPI OpenAPI and the browser decoder accept the implemented predefined surface. The same localized limitation and error codes support clarification, abstention, cancellation and deliberate retry. [Private contract and delivery checks](../architecture/functional-recovery-r9-consultant-generation.md#private-contract-and-delivery)
+The opt-in development response is `200` with `mode: local_generation`, `status: answered`, `target_jurisdiction: EU`, `product_context: null` and `model: Qwen3.5-2B-Q4_K_M`. It carries one validated claim with `citation_ids: [E1]` and one server-generated `E1` citation for Article 1 of `02011R1007-20180215`. The citation includes the edition URL, European Union attribution and CC BY 4.0 link. The response language is English, Sinhala or Tamil. The browser marks the result as an unofficial informational adaptation. The route admits ordinary sessions and applies the exact approved source and scope, lexical retrieval and final source and owner checks. [H3.2 evidence](../architecture/hackathon-h3-ai-export-consultant.md#h32--local-inference-and-approved-article-1-scope)
+
+The private `export-generation-draft-v1` and fixture release are outside the HTTP response schema. FastAPI OpenAPI and the browser decoder accept the predefined branch and the narrow local branch. The same localized limitation and error codes support clarification, abstention, cancellation and deliberate retry. [Private contract and delivery checks](../architecture/functional-recovery-r9-consultant-generation.md#private-contract-and-delivery)
 
 ## Illustrative examples
 
