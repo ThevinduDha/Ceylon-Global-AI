@@ -22,6 +22,14 @@ Supabase PostgreSQL will hold application data. Auth, Storage and pgvector are p
 3. Keep development seed data in `supabase/seed/` and use fictional records only. Design repeatable seeds for a local or disposable development database.
 4. Use GitHub pull requests for database changes. Review privileges, ownership, migration order, and destructive operations. Rehearse on a local or staging database, verify the intended target and recovery plan, and apply only after review. Track schema and policy updates in migrations even when a dashboard offers the same change.
 
+## Private consultation history
+
+Migration `20261215140000_create_consultation_history.sql` adds one owner-scoped table. The server reuses the restricted transaction-local profile identity, with SELECT, DELETE and column-scoped INSERT. No route or runtime UPDATE is granted. Data API and publication roles cannot access the table. The owner and date index supports keyset pagination. The owner and submission-key constraint prevents duplicate rows while an entry exists.
+
+The database sets a 720-hour expiry. All list and detail queries exclude expired entries, and a save purges that owner's expired entries. The local database operator can run [the expiry cleanup SQL](../../supabase/maintenance/purge_consultation_history.sql) for inactive owners. Schedule this maintenance for continued operation. There is no background purge service in the hackathon MVP, so expired rows may remain physically present until a save or maintenance pass. Owner deletion removes the row immediately and profile deletion cascades.
+
+History stores compact predefined display codes or a generated wording variant and its hash, with exact source version, chunk, edition, digest and grant references. It contains no raw questions, source excerpts, model output drafts, product snapshots or client-provided links. The application releases the reconstructed Article 1 answer only while its separate history grant and the source checks both pass. [Rollback-only RLS verification](../../supabase/verification/verify_consultation_history.sql)
+
 ## Mock data for UI development
 
 The frontend developer can leave Supabase values blank and build screens with synthetic fixtures and mocked service responses. Use realistic field shapes and loading, empty and error states. Request review of interface changes from the backend developer before using real data.

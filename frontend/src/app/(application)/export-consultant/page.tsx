@@ -4,24 +4,15 @@ import { redirect } from "next/navigation";
 
 import { consultationDestination } from "@/features/export-consultant/handoff";
 import type { ProductContextResult } from "@/features/export-consultant/product-context";
-import type { ResultMessages } from "@/features/export-consultant/result";
+import { resultMessages } from "@/features/export-consultant/result-copy";
 import { readConsultationProduct } from "@/features/export-consultant/server/products";
 import { ExportConsultantWorkspace } from "@/features/export-consultant/workspace";
 import type { ProductSearchParams } from "@/features/products/product-contract";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProductAccess } from "@/features/products/server/product-read";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
-import en from "@/i18n/messages/en.json";
-import si from "@/i18n/messages/si.json";
-import ta from "@/i18n/messages/ta.json";
 
 export const dynamic = "force-dynamic";
-
-function responseCopy({ ExportConsultant: { result, clarifications } }: ResultMessages["en"]) {
-  return { ExportConsultant: { result, clarifications } };
-}
-
-const messages: ResultMessages = { en: responseCopy(en), si: responseCopy(si), ta: responseCopy(ta) };
 
 export async function generateMetadata() {
   const t = await getTranslations("ExportConsultant");
@@ -47,7 +38,7 @@ export default async function ExportConsultantPage({ searchParams }: { searchPar
   return <ProductWorkspace active="consultant" name={access.name}>
     <NextIntlClientProvider messages={{ ExportConsultant, Products: { categories: Products.categories } }}>
       <ExportConsultantWorkspace key={context.kind === "ready" ? `${context.product.id}:${context.product.revision}:${suggestedTarget}` : `${context.kind}:${suggestedTarget}`}
-        initialContext={context} suggestedTarget={suggestedTarget} messages={messages} />
+        initialContext={context} suggestedTarget={suggestedTarget} messages={resultMessages} />
     </NextIntlClientProvider>
   </ProductWorkspace>;
 }

@@ -10,7 +10,7 @@ Technically approved by Step 10.1. Steps 10.5 and 10.6 implement the protected F
 | Same-origin Next.js handler | `POST /api/export-consultant/query` | Exact configured-origin check, bounded JSON forwarding and sanitized responses. No generic backend forwarding or browser-visible provider bearer. |
 | FastAPI | `POST /me/export-consultant/query` | Independent ordinary-session admission, owner context, retrieval, evidence checks and predefined response validation. |
 
-Use the existing verified password-origin session and current provider lookup. Require an owned display profile and completed business. Apply the existing restricted profile transaction for owner context. Neither this operation nor the workspace visit creates conversations, writes products or updates the knowledge corpus. The existing platform health endpoint remains independent of the consultant. This pilot uses no separate availability, streaming or job-status operation. [Authentication contract](authentication-contract.md) · [Product access conventions](product-portfolio-contract.md)
+Use the existing verified password-origin session and current provider lookup. Require an owned display profile and completed business for a query. Apply the existing restricted profile transaction for owner context. A query without a history opt-in and a workspace visit perform no history writes. The existing platform health endpoint remains independent of the Consultant. [Authentication contract](authentication-contract.md) · [Product access conventions](product-portfolio-contract.md)
 
 Return `Cache-Control: private, no-store` for successes and errors, with no shared framework cache or caching of answer bodies. The backend derives owner identity from admission. The browser uses the existing session transport through the same-origin handler.
 
@@ -24,6 +24,7 @@ Require `Content-Type: application/json` with UTF-8, an uncompressed body of at 
 | `response_language` | Optional `en`, `si` or `ta`. A supplied value wins. Otherwise use Sinhala or Tamil when that script is unambiguous, English for clear Latin-script English, and English for unresolved mixtures or transliteration. The workspace defaults to API detection and lets the owner select a response language. The choice controls answer language and leaves retrieval language and source identity intact. |
 | `target_jurisdiction` | Optional `EU` or ISO 3166-1 alpha-2 country code in uppercase. Pilot coverage is EU-level only. A recognized other destination yields `out_of_scope` for its rules. An omitted destination can resolve to EU from explicit language such as an unambiguous EU act reference. An absent, conflicting or ambiguous destination prompts clarification when needed. The server never silently substitutes EU for a national or other jurisdiction. |
 | `product_context` | Optional strict object with exactly `product_id` and `expected_revision`. Require a canonical nonzero UUID and an integer from 1 to 2,147,483,647. Resolve an eligible owned draft or active product and its current revision. Use only relevant confirmed facts. Archived, missing and cross-owner products share `404`. A stale revision on an otherwise accessible product returns `409`. Recheck access and revision before release. |
+| `history_save_id` | Optional canonical lowercase UUID v4. Its presence explicitly opts in for this submission. Use the same key for a retry of that submission. The server binds deduplication to the session owner. Omit it to leave history unchanged. |
 
 Absent product context permits general questions in the pilot scope. Uploaded media, free-form catalogue data, prior chat turns, untrusted links, user-supplied evidence, prompts, retrieval limits and model settings are outside the request schema. A question can contain an official link as text, and the system treats it as a reference rather than fetching it.
 
@@ -100,6 +101,20 @@ Predefined clarification, insufficient evidence and out-of-scope outcomes return
 The opt-in development response is `200` with `mode: local_generation`, `status: answered`, `target_jurisdiction: EU`, `product_context: null` and `model: Qwen3.5-2B-Q4_K_M`. It carries one validated claim with `citation_ids: [E1]` and one server-generated `E1` citation for Article 1 of `02011R1007-20180215`. The citation includes the edition URL, European Union attribution and CC BY 4.0 link. The response language is English, Sinhala or Tamil. The browser marks the result as an unofficial informational adaptation. The route admits ordinary sessions and applies the exact approved source and scope, lexical retrieval and final source and owner checks. [H3.2 evidence](../architecture/hackathon-h3-ai-export-consultant.md#h32--local-inference-and-approved-article-1-scope)
 
 The private `export-generation-draft-v1` and fixture release are outside the HTTP response schema. FastAPI OpenAPI and the browser decoder accept the predefined branch and the narrow local branch. The same localized limitation and error codes support clarification, abstention, cancellation and deliberate retry. [Private contract and delivery checks](../architecture/functional-recovery-r9-consultant-generation.md#private-contract-and-delivery)
+
+## Private consultation history
+
+Successful queries retain the existing response body. For opt-in queries, `X-Consultation-History` reports `saved`, `not_eligible` or `unavailable`. A valid answer can still be displayed when the save is ineligible or cannot be confirmed. A retry with the same key does not add another live row for that owner. The server only persists its own validated response projection.
+
+| FastAPI path | Next.js path | Operation |
+| --- | --- | --- |
+| `/me/export-consultant/history` | `/api/export-consultant/history` | `GET` returns up to 20 items and a nullable `next_cursor`. Send the cursor as `before` for older entries. The order is creation time descending, then ID descending. |
+| `/me/export-consultant/history/{id}` | `/api/export-consultant/history/{id}` | `GET` returns `{item, response}`. An unavailable Article 1 answer uses `response: null`, so the item can still be deleted. |
+| `/me/export-consultant/history/{id}` | `/api/export-consultant/history/{id}` | `DELETE` takes no body and returns `204`. The browser proxy requires the configured same origin. |
+
+Each item has `id`, `language`, `status`, `created_at` and `expires_at`. Lists carry neither answer bodies nor citations. Details use the original validated Consultant response shape with no product context. Anonymous requests return `401`. Missing or foreign detail and delete IDs return `404`. Expired detail also returns `404`. All operations use ordinary-session admission and private, no-store responses.
+
+Predefined history stores the display codes and retrieval metadata. The distinct local-only Article 1 grant applies only to the same owner, the approved EN/SI/TA wording and citation, and a 30-day window. The server rebuilds the citation after checking its current source identity, exact edition, digest and permissions. Disable `CEYLON_LOCAL_CONSULTANT_ARTICLE1_HISTORY_ENABLED` and restart to withdraw that purpose from reads and writes. [Database policy and expiry](../architecture/supabase.md#private-consultation-history)
 
 ## Illustrative examples
 

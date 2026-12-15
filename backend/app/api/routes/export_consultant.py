@@ -1,4 +1,4 @@
-"""Protected, read-only Export Consultant HTTP integration."""
+"""Protected Export Consultant HTTP integration."""
 
 import asyncio
 import json
@@ -22,6 +22,7 @@ from app.api.protected import (
 from app.api.routes import products
 from app.core.admission import AdmissionError
 from app.core.profile_database import ProfileDatabaseError
+from app.modules import consultation_history
 from app.modules.export_consultant import consult
 from app.modules.export_evidence import END_TO_END_SECONDS
 from app.modules.export_response import ProviderFailure
@@ -155,7 +156,26 @@ async def admitted_query(
                     return CancelledResponse()
                 envelope = result.envelope(request_id)
                 return reply(envelope.model_dump(mode="json"), result.http_status)
-            return reply(result.model_dump(mode="json"), 200)
+            response = reply(result.model_dump(mode="json"), 200)
+            if query.history_save_id is not None:
+                outcome = "unavailable"
+                budget = min(5, deadline - perf_counter() - 0.1)
+                if budget > 0:
+                    try:
+                        async with asyncio.timeout(budget):
+                            outcome = await consultation_history.save(
+                                state.get_profile_pool,
+                                owner,
+                                UUID(query.history_save_id),
+                                result,
+                                assessment=state.export_assessment,
+                                article1_enabled=state.settings.local_consultant_article1_history_enabled,
+                                deadline=perf_counter() + budget,
+                            )
+                    except TimeoutError:
+                        pass
+                response.headers["X-Consultation-History"] = outcome
+            return response
         finally:
             cancelled.set()
             for task in (worker, disconnect):

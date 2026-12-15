@@ -15,7 +15,7 @@ export type ResultMessages = Record<Locale, { ExportConsultant: Pick<typeof impo
 
 export function ConsultationResultPanel({ result, messages, heading, review, reviewDestination, retry }: {
   result: ConsultationResult; messages: ResultMessages; heading: RefObject<HTMLHeadingElement | null>;
-  review: () => void; reviewDestination?: () => void; retry: () => void;
+  review?: () => void; reviewDestination?: () => void; retry?: () => void;
 }) {
   const t = useTranslations("ExportConsultant");
   const problem = result.kind === "error" ? problemPresentation(result.code) : null;
@@ -62,8 +62,8 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
         <div><dt className="font-semibold">{localized("result.sources")}</dt><dd className="text-muted-foreground">{localized("result.referencesWithheld")}</dd></div>
       </dl>}
       {needsDestination && reviewDestination && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={reviewDestination}>{localized("result.chooseDestination")}</Button>}
-      {(key === "clarification" || key === "insufficient") && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={review}>{localized("result.revise")}</Button>}
-      {problem && "retry" in problem && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={retry}>{t("result.retry")}</Button>}
+      {review && (key === "clarification" || key === "insufficient") && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={review}>{localized("result.revise")}</Button>}
+      {retry && problem && "retry" in problem && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={retry}>{t("result.retry")}</Button>}
       {problem && "href" in problem && <Link href={problem.href} className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>
         {t("result.continue")} <ArrowUpRight aria-hidden="true" />
       </Link>}

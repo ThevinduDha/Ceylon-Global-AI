@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes.business import router as business_router
+from app.api.routes.consultation_history import router as consultation_history_router
 from app.api.routes.export_assessment import router as export_assessment_router
 from app.api.routes.export_consultant import router as export_consultant_router
 from app.api.routes.health import router as health_router
@@ -23,4 +24,5 @@ api_router.include_router(market_router)
 api_router.include_router(portfolio_router)
 api_router.include_router(public_portfolios_router)
 api_router.include_router(export_consultant_router)
+api_router.include_router(consultation_history_router)
 api_router.include_router(export_assessment_router)

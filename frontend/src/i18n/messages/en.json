@@ -328,6 +328,35 @@
     }
   },
   "ExportConsultant": {
+    "history": {
+      "title": "Consultation history",
+      "back": "Back to the Consultant",
+      "save": "Save this consultation",
+      "saveHint": "Eligible results stay private and are available for 30 days. Your question is never saved.",
+      "saved": "Consultation saved.",
+      "not_eligible": "This result could not be saved under its current evidence permissions.",
+      "unavailable": "The answer is available, but history did not confirm the save.",
+      "recent": "Recent consultations",
+      "loading": "Loading consultation history…",
+      "error": "Consultation history is unavailable. Try again or sign in again.",
+      "empty": "No saved consultations.",
+      "item": "{date} · {language}",
+      "latest": "Newest results",
+      "older": "Older results",
+      "expired": "This consultation has expired or is no longer available.",
+      "evidenceUnavailable": "The evidence for this answer is no longer available for display. You can still delete the consultation.",
+      "delete": "Delete consultation",
+      "confirmTitle": "Delete this consultation?",
+      "confirmBody": "This permanently removes the saved result from your history.",
+      "deleted": "Consultation deleted.",
+      "deleteError": "The consultation could not be deleted. Try again.",
+      "outcomes": {
+        "answered": "Article 1 summary",
+        "clarification_required": "Clarification requested",
+        "insufficient_evidence": "Insufficient evidence",
+        "out_of_scope": "Outside supported scope"
+      }
+    },
     "title": "Export Consultant",
     "productEntry": "Consult about this product",
     "scope": "European Union pilot",

@@ -35,6 +35,7 @@ export const consultantQuery = z.strictObject({
   response_language: z.enum(locales).optional(),
   target_jurisdiction: jurisdiction.optional(),
   product_context: z.strictObject({ product_id: productIdSchema, expected_revision: revisionSchema }).optional(),
+  history_save_id: uuid.pipe(z.uuidv4()).optional(),
 });
 
 export const clarificationCodes = [
