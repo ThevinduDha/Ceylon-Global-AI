@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
 import { PageShell } from "@/components/layout/page-shell";
-import { BrandLogo } from "@/components/shared/brand-logo";
+import { LotusBloom } from "@/components/shared/lotus-bloom";
 import { PageHeader } from "@/components/shared/page-header";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
@@ -25,10 +25,17 @@ type WorkspaceShellProps = {
 };
 
 function WorkspaceSidebarContent({ active, links, workspaceName, preview }: Omit<WorkspaceShellProps, "children">) {
+  const t = useTranslations("Navigation");
   return (
-    <div className="space-y-5">
-      <div className="border-b px-3 pb-5">
-        <BrandLogo editorial />
+    <div className="relative space-y-6">
+      <div className="workspace-lockup">
+        <div className="workspace-wordmark">
+          <LotusBloom size={36} />
+          <div className="min-w-0">
+            <strong lang="en">Ceylon Global AI</strong>
+            <small>{t("lotus")}</small>
+          </div>
+        </div>
         {workspaceName && <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere" dir="auto">
           {workspaceName}
         </p>}
@@ -43,7 +50,7 @@ export function WorkspaceToolbar({ children, accountName, accountHref, accountAc
 }) {
   const t = useTranslations("Workspace");
   return (
-    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-3 py-2 sm:px-6 lg:px-8">
+    <header className="workspace-toolbar flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2 sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">{children}</div>
       <div className="ms-auto flex max-w-full flex-wrap items-center gap-0.5 sm:gap-1">
         <LanguageSwitcher />
@@ -64,7 +71,7 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>
-      <aside id="workspace-sidebar" className="workspace-rail sticky top-0 hidden max-h-dvh flex-col overflow-y-auto overscroll-contain border-e px-3 py-5 lg:flex">
+      <aside id="workspace-sidebar" className="workspace-rail sticky top-0 hidden h-dvh flex-col overflow-y-auto overscroll-contain border-e px-3 py-5 lg:flex">
         <WorkspaceSidebarContent {...props} />
         {preview && <p className="mt-5 border-t px-3 pt-4 text-xs text-muted-foreground">{t("previewLabel")}</p>}
       </aside>
@@ -76,7 +83,7 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
           <p className="flex min-w-0 items-center gap-2 text-sm/relaxed font-semibold wrap-anywhere">
             <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")}</span>
             <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-            <span className="min-w-0">{t(active)}</span>
+            <span className="min-w-0 text-primary">{t(active)}</span>
           </p>
         </WorkspaceToolbar>
         {preview && <p className="px-4 pt-2 text-xs text-muted-foreground lg:hidden">{t("previewLabel")}</p>}

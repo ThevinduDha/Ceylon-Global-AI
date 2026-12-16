@@ -31,7 +31,7 @@ export function WorkspaceMobileNavigation({ title, children }: { title: string; 
   return (
     <div className="lg:hidden">
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="ghost" size="icon" />} aria-label={t("open")}>
+        <DialogTrigger render={<Button variant="outline" size="icon" />} aria-label={t("open")}>
           <Menu aria-hidden="true" />
         </DialogTrigger>
         <DialogPortal>

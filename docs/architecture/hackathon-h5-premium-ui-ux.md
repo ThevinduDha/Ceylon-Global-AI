@@ -327,3 +327,89 @@ The production Chromium suite passed 117 cases with 33 intentional viewport skip
 Calculated solid-color contrast is 15.77:1 for Warm Ivory against Deep Royal Navy and at least 7.42:1 for the navy primary-action text across the hero's gold fill. In ten unthrottled loopback captures with reduced motion, Chromium recorded zero horizontal overflow, LCP of 176–320ms, and a maximum cumulative layout shift of 0.00178. A separate keyboard check confirmed the Tamil compact menu opens with Enter, gives access to the navigation by Tab and restores focus with Escape. The header switched to full navigation at 1408px without overflow. Native-speaker copy approval, physical-device testing and hands-on assistive-technology review remain open.
 
 The H5.2.1 changes cover landing components and styles, the EN/SI/TA catalogs, the English campaign font and its license, the hero and localization regressions, and the reports and screenshots. The exact saree file and original stash were verified against their existing fingerprints. H5.2.1 is ready for the owner's visual review. H5.3 remains gated on that decision.
+
+## H5.3 Artisan Atelier
+
+**PASS · Ready for visual approval.**
+
+The owner approved the landing page and assigned H5.3 to the overview, shared workspace shell and product catalogue, detail and management surfaces. This assignment supersedes the H5.3 scope in the original planning table. The clean starting branch `feature/hackathon-premium-ui-ux` matched GitHub at `098bf00`. The original H3 stash resolved to `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. The Great Vibes license edit removes trailing spaces, and Git's end-of-line whitespace comparison reports identical wording.
+
+The navy welcome band shows the business name and confirmed profile state. The catalogue summary distinguishes a first-page count, an empty catalogue and an unavailable response. A selected product has a larger contained private image, status badge and relevant links. The next-step panel lists missing fields derived from the stored product, with a separate path into the existing tools before a product is selected. Saved profile facts, sales channels and objectives use structured groups. Profile-incomplete users keep their existing onboarding redirect.
+
+The sidebar draws a fine gold accent from the existing palette and places the original Lotus Bloom mark in a navy lockup. The active route, breadcrumb, account access and keyboard drawer stay in the same shared shell. The dashboard uses white light-mode panels on the cool workspace canvas, existing dark-mode surfaces and Sapphire for primary actions. The catalogue keeps the actual 4:3 image frames and full-image containment. Visible filter labels, a clearer card reading order and rectangular status labels improve scanning. The editor uses native-script line heights, stronger field error cues and the shared confirmation dialog with a fine gold rule. The catalogue loading frame reserves the same image proportions as the cards. The dashboard moves only its two content groups by 4px over 220ms with a 45ms stagger on the second group. Hover uses the existing control and image tokens. Reduced motion removes the entrance and hover movement.
+
+The Sinhala dashboard and navigation use shorter wording for catalogue actions, next steps, saved product details and market tools. Tamil copy aligns the product-selection instructions and AI Product Studio label. The product forms, lifecycle actions and validation retain localized catalogs. The review captures used synthetic names, products, goals and imagery. The production builds for screenshots mounted the actual components on a temporary fixture page because the current production account gate intentionally disables local authentication. The fixture page and image interception existed only during capture. Controlled tests exercise the regular routes with synthetic upstream responses.
+
+### Before and after
+
+| View | Before | After |
+| --- | --- | --- |
+| English light dashboard, 1440px | [Before](assets/hackathon-h5-3/before-dashboard-1440-en-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-1440-en-light.webp) |
+| English light dashboard, 1920px | [Before](assets/hackathon-h5-3/before-dashboard-1920-en-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-1920-en-light.webp) |
+| English light dashboard, 1366px | [Before](assets/hackathon-h5-3/before-dashboard-1366-en-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-1366-en-light.webp) |
+| English light dashboard, 768px | [Before](assets/hackathon-h5-3/before-dashboard-768-en-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-768-en-light.webp) |
+| English light dashboard, 375px | [Before](assets/hackathon-h5-3/before-dashboard-375-en-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-375-en-light.webp) |
+| English dark dashboard | [Before](assets/hackathon-h5-3/before-dashboard-1440-en-dark.webp) | [After](assets/hackathon-h5-3/after-dashboard-1440-en-dark.webp) |
+| Sinhala light dashboard | [Before](assets/hackathon-h5-3/before-dashboard-1440-si-light.webp) | [After](assets/hackathon-h5-3/after-dashboard-1440-si-light.webp) |
+| Tamil dark mobile dashboard | [Before](assets/hackathon-h5-3/before-dashboard-375-ta-dark.webp) | [After](assets/hackathon-h5-3/after-dashboard-375-ta-dark.webp) |
+| Product catalogue | [Before](assets/hackathon-h5-3/before-catalogue.webp) | [After](assets/hackathon-h5-3/after-catalogue.webp) |
+| Product editor | [Before](assets/hackathon-h5-3/before-editor.webp) | [After](assets/hackathon-h5-3/after-editor.webp) |
+| Sinhala mobile create form | [Before](assets/hackathon-h5-3/before-create.webp) | [After](assets/hackathon-h5-3/after-create.webp) |
+| Empty workspace | [Before](assets/hackathon-h5-3/before-empty.webp) | [After](assets/hackathon-h5-3/after-empty.webp) |
+| Mobile navigation | [Before](assets/hackathon-h5-3/before-navigation.webp) | [After](assets/hackathon-h5-3/after-navigation.webp) |
+| Reduced motion | [Before](assets/hackathon-h5-3/before-reduced-motion.webp) | [After](assets/hackathon-h5-3/after-reduced-motion.webp) |
+
+### Verification
+
+ESLint, TypeScript, the production build and Git's whitespace checks passed, including the 28 new WebP files. Vitest passed 296 tests in 31 files. Production Chromium recorded 116 passes and 33 intentional viewport skips in the full run. The remaining localization matrix exceeded its 90-second test limit during concurrent runs and passed in an isolated rerun in 24.7 seconds. The controlled Atelier and market suite passed five cases on its first run, including create, edit, archive, restore, form validation, locale persistence and protected route handoffs. Its outage-recovery case passed in isolation after a first-run heading assertion timed out.
+
+The workspace suite passed all 17 cases, including keyboard focus, touch, drawer scroll lock, dark and system preferences, reduced motion and 200% text reflow. The H5.3 change is uncommitted and the original stash fingerprint matches preflight. H5.4 awaits owner approval.
+
+The 14 paired Chromium captures used fresh contexts, DPR 1 and unthrottled loopback. All had zero document overflow. Dashboard LCP ranged from 112–348ms before and 88–344ms after. The 1440px light dashboard measured 348ms before and 268ms after. The maximum dashboard CLS moved from 0.01360 to 0.01752, both in the 375px Tamil dark case. The maximum across all captured surfaces was unchanged at 0.03020 on the Sinhala mobile create form. These are single lab samples per configuration. The reduced-motion sample showed zero active animations. The open drawer showed three active transitions immediately after opening in normal motion.
+
+Calculated contrast was 14.18:1 for the light-mode navy brand band and its ink, 8.49:1 for the Sapphire primary action and 8.85:1 for the dark primary action. Supporting ink on the new light panel measured 6.60:1 and on the existing dark panel measured 8.38:1. The visual review sampled desktop, mobile and the drawer, and the fixture matrix covered EN/SI/TA, light and dark. Native-speaker review remains open for Sinhala catalogue and trade terms and Tamil product terminology. Physical devices, hands-on screen-reader use and field performance remain open.
+
+The approved 1366×768 landing capture matched all 3,147,264 decoded RGB channel values in a separately rendered production capture. The landing components and campaign font matched `098bf00`, and the saree SHA-256 matched the previously approved file. The final production build returned 404 for the temporary fixture URL. Workspace tests used controlled upstream responses and provide frontend evidence. Live backend, owner isolation against a live database and AI execution were outside this verification. Next.js emitted a development LCP warning for a lazy image on the Studio route during the broader walkthrough.
+
+### Changed files
+
+- Dashboard composition and unavailable state in `frontend/src/features/dashboard/business-overview.tsx` and `frontend/src/app/(application)/dashboard/page.tsx`.
+- Workspace frame, navigation and shared styling in `frontend/src/features/workspace/`, and catalogue, product status, editor feedback and confirmation in `frontend/src/features/products/`.
+- The EN/SI/TA catalogs, the license whitespace cleanup, and regressions in `frontend/tests/components/business-overview.test.tsx` and `frontend/tests/market/workspace.spec.ts`.
+- The design-system guide, this report and the 28 linked captures in `docs/architecture/assets/hackathon-h5-3/`.
+
+## H5.3.1 Atelier visual refinement
+
+**PASS · Ready for visual approval.**
+
+The refinement began at `098bf00` on `feature/hackathon-premium-ui-ux` with the H5.3 work already in the working tree. The original H3 stash fingerprint remains `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`.
+
+The desktop rail and mobile drawer share the landing page’s midnight navy and use the existing Lotus Bloom geometry, gold accent and a compact serif wordmark. A sapphire-tinted active row and gold keyboard focus work in either theme. The welcome band repeats the Lotus mark at low opacity. The dashboard shows current, active and draft counts from the existing catalogue response. Current products are the sum of active and draft products. A pagination notice labels counts from the first page. If the catalogue is unavailable, the numeric cards are omitted. The portfolio card displays the existing publication state. The selected product shows its status and a direct Sapphire edit action, with the detail link and intelligence destinations close by.
+
+Catalogue images use a consistent 8:5 frame with a warm neutral or navy image canvas. Removing the inner padding gives the full image more space while retaining containment. Search, status and sort have visible labels. Applying filters uses a secondary action, and the existing authorized Add product link has more emphasis. Form sections use stronger legends and tighter field spacing. A collapsible section index on compact layouts jumps to the original fields, then closes and moves focus to the chosen section. The desktop index, order of fields, validation, draft behavior and submission rules are preserved.
+
+Sinhala edits simplify form instructions about required information, units and saving, and use consistent terms for portfolios and products. Tamil edits align the catalogue, selected product and form navigation wording. Native-speaker review of the revised trade and product terminology remains open.
+
+### Rendered evidence
+
+The comparison places the retained H5.3 screen on the left and H5.3.1 on the right. The screenshots use fictional data and the actual UI components in a temporary local production fixture. Controlled Chromium tests exercise the application routes separately.
+
+| View | Evidence |
+| --- | --- |
+| Dashboard before and after | [Side-by-side comparison](assets/hackathon-h5-3-1/dashboard-comparison.webp) |
+| Dashboard | [Desktop](assets/hackathon-h5-3-1/dashboard-desktop.webp) · [Mobile](assets/hackathon-h5-3-1/dashboard-mobile.webp) · [Dark](assets/hackathon-h5-3-1/dashboard-dark.webp) |
+| Localized dashboard | [Sinhala desktop](assets/hackathon-h5-3-1/dashboard-sinhala.webp) · [Tamil mobile](assets/hackathon-h5-3-1/dashboard-tamil.webp) · [Tamil tablet](assets/hackathon-h5-3-1/dashboard-tablet.webp) |
+| Catalogue and creation | [Catalogue](assets/hackathon-h5-3-1/catalogue.webp) · [Desktop form](assets/hackathon-h5-3-1/create-desktop.webp) · [Sinhala mobile form](assets/hackathon-h5-3-1/create-mobile.webp) |
+| Workspace states | [Empty dashboard](assets/hackathon-h5-3-1/dashboard-empty.webp) · [Mobile navigation](assets/hackathon-h5-3-1/navigation.webp) |
+
+### Verification
+
+The production fixture ran 90 combinations across dashboard, catalogue and create, five viewport widths from 320px to 1440px, EN/SI/TA and light/dark. Chromium measured zero horizontal overflow. The 12 exported captures include the H5.3 comparison. Keyboard verification covered opening and closing the drawer and focus restoration. Calculated rail contrast was 15.77:1 for ivory, 10.04:1 for muted navigation ink and 10.43:1 for gold on midnight navy. Active-row ivory and gold measured 10.76:1 and 7.18:1 on the sapphire-tinted fill.
+
+ESLint, TypeScript, the production build and Git whitespace checks passed. Vitest passed 296 tests in 31 files. The targeted production Chromium run passed 55 cases with 20 intentional viewport skips. It covered landing navigation, image treatment and slideshow timing, locale persistence, color themes and reduced motion.
+
+The workspace Chromium suite passed all 17 cases, including keyboard and touch navigation, focus restoration, system appearance and 200% text reflow. The controlled Atelier suite passed five cases on its first run. Its catalogue walkthrough initially expected a shortened filter URL. The revised assertion checks the submitted search and status parameters independently of the form's default sort and empty fields. The focused walkthrough passed after correction. The controlled cases cover pagination and filters, protected image display, the mobile section jump, create/edit, archive/restore and the existing tool handoffs. Next.js logged a development LCP warning for lazy private images during the catalogue and Studio walkthrough.
+
+The approved 1366×768 landing capture matched all 3,147,264 decoded RGB channels on the final production build. The approved saree hash and landing code, copy and campaign font matched the previous version. The temporary fixture URL returned 404 from the final build. Browser verification used synthetic upstream data. Live database authorization and genuine AI inference were outside this task, and physical-device and screen-reader review remain open.
+
+Changes are in the Atelier workspace shell, dashboard, catalogue, editor and affected EN/SI/TA catalogs, with focused component and browser regressions. The report and design-system guide house the decisions and captures. H5.3 and H5.3.1 remain in the working tree, and H5.4 awaits visual approval.

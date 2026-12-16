@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -168,26 +169,38 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
     ["product-production", products("production")], ["product-form-actions", t("actions")],
     ...(current ? [["product-images", t("images")]] : []),
   ];
+  const sectionLinks = <ul>
+    {editorSections.map(([id, label]) => <li key={id}>
+      <a href={"#" + id} aria-current={activeSection === id ? "location" : undefined}
+        onClick={(event) => {
+          const jumpMenu = event.currentTarget.closest("details");
+          if (jumpMenu) jumpMenu.open = false;
+          setActiveSection(id);
+          document.getElementById(id)?.focus({ preventScroll: true });
+        }}
+        className="block min-h-11 rounded-e-sm border-s-2 border-transparent py-2.5 ps-3 pe-2 text-sm/relaxed font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:border-primary aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground">{label}</a>
+    </li>)}
+  </ul>;
   return <div className="@container min-w-0 max-w-6xl">
-    <div className="grid min-w-0 items-start gap-x-9 @4xl:grid-cols-[10.5rem_minmax(0,1fr)]">
-    <nav aria-label={t("sections")} className="workspace-panel sticky top-6 hidden p-1 @4xl:block">
-      <ul>
-        {editorSections.map(([id, label]) => <li key={id}>
-          <a href={"#" + id} aria-current={activeSection === id ? "location" : undefined}
-            onClick={() => { setActiveSection(id); document.getElementById(id)?.focus({ preventScroll: true }); }}
-            className="block min-h-11 rounded-e-sm border-s-2 border-transparent py-2.5 ps-3 pe-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:border-primary aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground">{label}</a>
-        </li>)}
-      </ul>
+    <div className="grid min-w-0 items-start gap-3 @4xl:grid-cols-[11.25rem_minmax(0,1fr)] @4xl:gap-x-6">
+    <details className="atelier-editor-jump workspace-panel atelier-editor-panel group @4xl:hidden">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+        {t("sections")}<ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+      </summary>
+      <nav aria-label={t("sections")} className="border-t p-1.5">{sectionLinks}</nav>
+    </details>
+    <nav aria-label={t("sections")} className="workspace-panel atelier-editor-panel sticky top-6 hidden p-1.5 @4xl:block">
+      {sectionLinks}
     </nav>
     <div className="min-w-0 space-y-8">
     <FormProvider {...form}>
-      <form noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)} className="workspace-panel space-y-5 p-4 sm:p-6" aria-busy={busy}>
+      <form noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)} className="workspace-panel atelier-editor-panel space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <fieldset disabled={busy || Boolean(pending) || imagesBusy || imagesPending || leavingCreatedDraft || current?.status === "archived"} className="min-w-0">
           <ProductFormFields />
         </fieldset>
-        <div ref={feedback} tabIndex={-1} className="space-y-3 empty:hidden">
-        {error && <p role="alert" className="border-s-2 border-destructive bg-destructive-soft p-3 text-sm text-destructive">{t("errors." + error)}</p>}
-        {saved && <p role="status" className="text-sm text-muted-foreground">{t("saved")}</p>}
+        <div ref={feedback} tabIndex={-1} className="atelier-editor-feedback space-y-3 empty:hidden">
+        {error && <p role="alert" className="rounded-e-md border-s-2 border-destructive bg-destructive-soft p-3 text-sm/relaxed text-destructive">{t("errors." + error)}</p>}
+        {saved && <p role="status" className="rounded-e-md border-s-2 border-success bg-success-soft p-3 text-sm/relaxed text-success">{t("saved")}</p>}
         {busy && <p role="status" className="text-sm text-muted-foreground">{t("pending")}</p>}
         {pending && <div className="space-y-3 border-s-2 border-accent bg-card p-4">
           <p className="text-sm">{t(current ? "uncertainEdit" : "uncertainCreate")}</p>
