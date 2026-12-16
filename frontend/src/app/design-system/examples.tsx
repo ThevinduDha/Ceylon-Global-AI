@@ -1,12 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
-import { CircleCheck } from "lucide-react";
+import { Tabs } from "@base-ui/react/tabs";
+import { Tooltip } from "@base-ui/react/tooltip";
+import { useFormatter, useTranslations } from "next-intl";
+import { useId, useState, type FormEvent } from "react";
+import { CircleCheck, Info } from "lucide-react";
 
 import { ErrorState } from "@/components/shared/error-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -14,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 export function DialogExample() {
   const t = useTranslations("Design");
@@ -21,7 +24,7 @@ export function DialogExample() {
     <Dialog>
       <DialogTrigger render={<Button type="button" variant="outline" />}>{t("dialog.open")}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader className="pr-10">
+        <DialogHeader>
           <DialogTitle>{t("dialog.title")}</DialogTitle>
           <DialogDescription>
             {t("dialog.description")}
@@ -31,6 +34,87 @@ export function DialogExample() {
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function TooltipExample() {
+  const t = useTranslations("Design.tooltip");
+  const descriptionId = useId();
+  return (
+    <Tooltip.Provider delay={350}>
+      <Tooltip.Root>
+        <Tooltip.Trigger type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }))}
+          aria-label={t("label")} aria-describedby={descriptionId}>
+          <Info aria-hidden="true" />
+        </Tooltip.Trigger>
+        <Tooltip.Portal keepMounted>
+          <Tooltip.Positioner sideOffset={8} collisionPadding={12} className="z-50">
+            <Tooltip.Popup id={descriptionId} role="tooltip" className="max-w-[min(18rem,calc(100vw-1.5rem))] origin-(--transform-origin) rounded-lg border bg-popover px-3 py-2 text-sm/relaxed text-popover-foreground shadow-overlay motion-menu">
+              {t("detail")}
+            </Tooltip.Popup>
+          </Tooltip.Positioner>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
+  );
+}
+
+const sampleSeries = [
+  { key: "batik", value: 80 },
+  { key: "handloom", value: 64 },
+  { key: "weaving", value: 52 },
+  { key: "ceramics", value: 36 },
+  { key: "woodwork", value: 24 },
+] as const;
+
+export function DataExample() {
+  const t = useTranslations("Design.data");
+  const format = useFormatter();
+
+  return (
+    <Card data-surface="workspace" className="bg-workspace-canvas">
+      <CardContent>
+        <Tabs.Root defaultValue="chart">
+          <Tabs.List aria-label={t("title")} className="flex flex-wrap gap-1 border-b">
+            <Tabs.Tab value="chart" className="tab-control">{t("chart")}</Tabs.Tab>
+            <Tabs.Tab value="table" className="tab-control">{t("table")}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="chart" className="py-4">
+            <figure aria-labelledby="sample-chart-title">
+              <figcaption id="sample-chart-title" className="mb-3 text-sm font-semibold">{t("count")}</figcaption>
+              <ul className="grid gap-3">
+                {sampleSeries.map(({ key, value }, index) => (
+                  <li key={key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm leading-relaxed">
+                    <span className="wrap-anywhere">{t(`series.${key}`)}</span>
+                    <span className="font-medium tabular-nums">{format.number(value)}</span>
+                    <span aria-hidden="true" className="col-span-2 block h-2 rounded-sm bg-muted">
+                      <span
+                        className="motion-chart-enter block h-full rounded-sm"
+                        style={{ backgroundColor: `var(--chart-${index + 1})`, inlineSize: `${value}%` }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </figure>
+          </Tabs.Panel>
+          <Tabs.Panel value="table" className="py-4">
+            <table className="data-table">
+              <caption className="sr-only">{t("count")}</caption>
+              <thead><tr><th scope="col" className="text-start">{t("craft")}</th><th scope="col" className="text-end">{t("count")}</th></tr></thead>
+              <tbody>
+                {sampleSeries.map(({ key, value }) => (
+                  <tr key={key}>
+                    <th scope="row" className="text-start font-medium">{t(`series.${key}`)}</th>
+                    <td className="text-end">{format.number(value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Tabs.Panel>
+        </Tabs.Root>
+      </CardContent>
+    </Card>
   );
 }
 

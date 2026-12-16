@@ -1,3 +1,12 @@
+@font-face {
+  font-family: "Great Vibes Campaign";
+  src: url("../../assets/fonts/great-vibes-tradition.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+  unicode-range: U+0054,U+0061,U+0064,U+0069,U+006E,U+006F,U+0072,U+0074;
+}
+
 .frame {
   width: min(100%, 90rem);
   margin-inline: auto;
@@ -43,13 +52,13 @@
   object-position: var(--photo-position);
   opacity: 0;
   /* Keep the outgoing study underneath until the new image covers it. */
-  transition: opacity 0s linear 650ms;
+  transition: opacity 0s linear var(--motion-hero);
 }
 
 .heroPhoto[data-current="true"] {
   z-index: 1;
   opacity: 1;
-  transition: opacity 650ms var(--ease-out-refined);
+  transition: opacity var(--motion-hero) var(--ease-out-refined);
 }
 
 .heroContent, .filmstrip { --ring: var(--palette-gold); }
@@ -187,3 +196,190 @@
 @media (prefers-reduced-motion: reduce) {
   .heroPhoto, .heroPhoto[data-current="true"], .heroAction, .filmButton, .filmIndicator { transition: none; }
 }
+
+/* Public campaign. The development brand specimen retains its original treatment. */
+.hero[data-presentation="landing"] {
+  --motion-hero: 850ms;
+  --campaign-gold: #d4af68;
+  --campaign-champagne: #f2d49b;
+  --campaign-ivory: #f8f4eb;
+  grid-template-rows: 1fr auto auto;
+  min-height: max(35rem, 45.4vw);
+  color: var(--campaign-ivory);
+  background: #081c2c;
+}
+[data-presentation="landing"] .heroContent,
+[data-presentation="landing"] .filmstrip { --ring: var(--campaign-champagne); }
+[data-presentation="landing"] .heroEyebrow {
+  display: block;
+  width: fit-content;
+  color: var(--campaign-champagne);
+  margin-bottom: 0.8rem;
+}
+[data-presentation="landing"] .heroEyebrow::before { content: none; }
+[data-presentation="landing"] .heroEyebrow::after,
+.campaign > p:first-child::after {
+  display: block;
+  content: "";
+  height: 1px;
+  margin-top: .75rem;
+  background: linear-gradient(90deg, transparent, var(--campaign-champagne), transparent);
+}
+[data-presentation="landing"] .heroContent h1 {
+  font-size: clamp(2rem, 2.9vw, 3.65rem);
+  line-height: 1.1;
+  max-width: none;
+  letter-spacing: -.035em;
+}
+[data-presentation="landing"] .heroContent h1:is(:lang(si), :lang(ta)) {
+  font-size: clamp(1.7rem, 2.25vw, 2.85rem);
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+[data-presentation="landing"] .heroIntro {
+  margin-block: .9rem 1.75rem;
+  max-width: 41ch;
+  color: var(--campaign-ivory);
+  font-size: clamp(1rem, 1.12vw, 1.23rem);
+  line-height: 1.45;
+}
+[data-presentation="landing"] :is(.heroIntro, .heroAction):lang(en) { font-family: Georgia, serif; }
+[data-presentation="landing"] .heroAction {
+  min-height: 3.15rem;
+  border-color: var(--campaign-ivory);
+  border-radius: .5rem;
+  background: rgb(8 28 44 / .45);
+  padding-inline: clamp(.8rem, 1.35vw, 1.6rem);
+  font-size: 1rem;
+  transition: background-color var(--motion-hover) var(--ease-out-refined), translate var(--motion-press) var(--ease-out-refined);
+}
+[data-presentation="landing"] .heroAction:hover { background: #243b4d; }
+[data-presentation="landing"] .heroPrimary {
+  background: linear-gradient(180deg, var(--campaign-champagne), #d4a14d);
+  border-color: var(--campaign-gold);
+  color: #081c2c;
+}
+[data-presentation="landing"] .heroPrimary:hover { background: var(--campaign-champagne); }
+.campaign {
+  text-align: center;
+  color: var(--campaign-ivory);
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+}
+.campaign > p { font-size: .78rem; line-height: 1.55; }
+.campaign > p:lang(en) { letter-spacing: .23em; }
+.campaign > p:first-child::after { max-width: 12rem; margin-inline: auto; }
+.campaign h2 { font-family: var(--type-display); font-size: clamp(2rem, 4.5vw, 5.6rem); line-height: .98; margin-block: .3em; }
+.campaign h2 span, .campaign h2 em { display: block; }
+.campaign h2 em { color: var(--campaign-champagne); font-size: 1.44em; font-weight: 400; }
+.campaign h2 em:lang(en) {
+  font-family: "Great Vibes Campaign", Georgia, serif;
+  font-style: normal;
+  font-size: 1.62em;
+  line-height: 1.05;
+}
+.campaign h2:is(:lang(si), :lang(ta)) { font-size: clamp(1.4rem, 3vw, 3.75rem); line-height: 1.35; }
+.campaign h2:is(:lang(si), :lang(ta)) em { font-size: 1.15em; font-style: normal; }
+.campaign svg { margin: .75rem auto 0; color: var(--campaign-gold); }
+.cornerLotus { display: none; }
+[data-presentation="landing"] .filmControls { border: 0; background: transparent; padding: 0; }
+[data-presentation="landing"] .filmButton { border: 1px solid var(--campaign-ivory); border-radius: 50%; background: rgb(8 28 44 / .62); }
+[data-presentation="landing"] .filmIndicator { width: 2rem; }
+[data-presentation="landing"] .filmIndicator span {
+  height: .6rem;
+  width: .6rem;
+  border-radius: 50%;
+  background: var(--campaign-ivory);
+  transition: scale var(--motion-hover) var(--ease-out-refined), background-color var(--motion-hover) var(--ease-out-refined);
+}
+[data-presentation="landing"] .filmIndicator[aria-current="true"] span { scale: 1.27; background: var(--campaign-gold); }
+[data-presentation="landing"] .filmIndex { color: var(--campaign-champagne); }
+
+@media (width >= 64rem) {
+  .hero[data-presentation="landing"] { grid-template-rows: minmax(min-content, 1fr) auto; }
+  [data-presentation="landing"] .heroPhoto[data-study="heritage"] {
+    left: auto !important;
+    width: 89% !important;
+    mask-image: linear-gradient(90deg, transparent, black 17%);
+  }
+  [data-presentation="landing"] .heroMedia::after {
+    background:
+      linear-gradient(0deg, rgb(5 16 22 / .92), transparent 24%),
+      linear-gradient(90deg, #101b1b 0%, rgb(12 18 17 / .75) 9%, rgb(14 20 17 / .62) 24%, transparent 37%, transparent 52%, rgb(9 17 17 / .5) 68%, rgb(9 17 17 / .45));
+  }
+  [data-presentation="landing"] .heroContent {
+    align-self: center;
+    margin: 0;
+    padding: clamp(2rem, 6vh, 5rem) 0 1.75rem;
+    width: min(32%, 38rem);
+    margin-inline-start: 6.6%;
+  }
+  [data-presentation="landing"] .heroContent h1 span { display: inline-block; }
+  [data-presentation="landing"] .campaign {
+    position: absolute;
+    inset-inline: 59% 7%;
+    top: 14%;
+  }
+  .cornerLotus {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    color: var(--campaign-gold);
+    opacity: .38;
+    translate: -22% -18%;
+  }
+  .cornerLotus g { fill: none; stroke: currentColor; stroke-width: .55; }
+  [data-presentation="landing"] .filmstrip { width: 100%; max-width: none; }
+  [data-presentation="landing"] .filmControls > div { position: absolute; left: 50%; bottom: 1.5rem; translate: -50%; }
+  [data-presentation="landing"] .filmControls > button:first-child,
+  [data-presentation="landing"] .filmControls > button:nth-of-type(2) { position: absolute; top: 50%; translate: 0 -50%; }
+  [data-presentation="landing"] .filmControls > button:first-child { inset-inline-start: 1.65%; }
+  [data-presentation="landing"] .filmControls > button:nth-of-type(2) { inset-inline-end: 1.65%; }
+}
+@media (width >= 76rem) {
+  .hero[data-presentation="landing"] {
+    min-height: calc(100vh - 4.8125rem);
+    min-height: calc(100svh - 4.8125rem);
+  }
+}
+@media (width < 64rem) {
+  [data-presentation="landing"] .heroMedia::after {
+    background: linear-gradient(180deg, rgb(8 28 44 / .04) 20%, rgb(8 23 31 / .72) 49%, #081c2c 88%);
+  }
+  .hero[data-presentation="landing"] .heroContent {
+    margin-top: clamp(14rem, 39vw, 24rem);
+    padding-block: 0 1.65rem;
+    max-width: 44rem;
+  }
+  [data-presentation="landing"] .heroContent::before { display: none; }
+  .campaign { grid-row: 3; padding-block: .9rem 1.25rem; border-top: 1px solid rgb(212 175 104 / .4); }
+  .campaign h2 span, .campaign h2 em { display: inline; }
+  .campaign h2:lang(en) span, .campaign h2:lang(en) em { display: block; }
+  .campaign svg { display: none; }
+  [data-presentation="landing"] .filmstrip { justify-content: center; }
+  [data-presentation="landing"] .filmCaption { width: 100%; }
+  [data-presentation="landing"] .filmControls { gap: 0; }
+}
+@media (width < 25rem) {
+  [data-presentation="landing"] .filmIndicator { width: 1.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-presentation="landing"] .heroPhoto {
+    animation: campaign-photo 3900ms linear both;
+    animation-play-state: paused;
+  }
+  [data-presentation="landing"] .heroPhoto[data-current="true"] { animation-play-state: running; }
+  [data-presentation="landing"] .heroContent > * {
+    animation: campaign-copy 480ms var(--ease-out-refined) both;
+  }
+  [data-presentation="landing"] .heroContent h1 { animation-delay: 45ms; }
+  [data-presentation="landing"] .heroContent > div { animation-delay: 95ms; }
+  [data-presentation="landing"] .heroEyebrow::after, .campaign > p:first-child::after {
+    animation: campaign-rule 560ms var(--ease-out-refined) both;
+  }
+  [data-presentation="landing"] .heroAction:active { translate: 0 1px; }
+}
+@keyframes campaign-photo { from { scale: 1; } to { scale: 1.032; } }
+@keyframes campaign-copy { from { opacity: .85; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+@keyframes campaign-rule { from { scale: .35 1; } to { scale: 1 1; } }

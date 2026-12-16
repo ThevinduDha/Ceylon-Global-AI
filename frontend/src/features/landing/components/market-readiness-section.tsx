@@ -8,7 +8,7 @@ export async function MarketReadinessSection() {
   const t = await getTranslations("Landing");
 
   return (
-    <section id="global-markets" aria-labelledby="markets-heading" tabIndex={-1} className="scroll-mt-4 bg-brand-band py-14 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] sm:py-20 lg:py-24">
+    <section id="global-markets" aria-labelledby="markets-heading" tabIndex={-1} className="heritage-band scroll-mt-4 py-14 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] sm:py-20 lg:py-24">
       <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
         <EditorialSplit mediaSide="start" media={
           <EditorialPhoto image={collection} alt={t("markets.alt")} position="58% 52%"

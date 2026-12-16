@@ -55,7 +55,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-overlay outline-none sm:max-w-sm motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-[0.985] motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-[0.985] motion-safe:data-ending-style:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-overlay outline-none sm:max-w-sm motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-[0.985] motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-[0.985] motion-safe:data-ending-style:opacity-0",
           showCloseButton && "[&>[data-slot=dialog-header]]:pe-11",
           className
         )}
@@ -106,7 +106,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/35 p-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}

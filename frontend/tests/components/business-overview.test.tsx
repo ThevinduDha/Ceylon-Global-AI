@@ -39,9 +39,10 @@ function show(locale: string, messages: typeof en, changes: Partial<Business> = 
 it.each([["en", en], ["si", si], ["ta", ta]] as const)("renders saved localized details and long Unicode names in %s", (locale, messages) => {
   show(locale, messages, { sales_channels: ["direct_in_person"], market_experience: "both" });
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(messages.Dashboard.welcome.replace("{name}", name));
+  expect(screen.getByText(baseline.name, { exact: true })).toBeVisible();
   const overview = within(screen.getByRole("region", { name: messages.Dashboard.business }));
   for (const value of [
-    baseline.name, messages.Onboarding.districts.galle, messages.Onboarding.provinces.southern,
+    messages.Onboarding.districts.galle, messages.Onboarding.provinces.southern,
     ...(["small_business", "selling", "batik", "direct_in_person", "both"] as const).map((key) => messages.Onboarding.options[key]),
   ]) expect(overview.getByText(value, { exact: true })).toBeVisible();
   expect(overview.queryByText(baseline.id)).not.toBeInTheDocument();
@@ -69,7 +70,9 @@ it("labels paginated counts, selected catalogue gaps and the published portfolio
   const selected = { ...product, status: "active" as const, description: null, materials: [] };
   show("en", en, {}, { catalogue: { items: [selected], next_cursor: "more" }, portfolio: "published", selected, destination: "GBR" });
   const guidance = within(screen.getByRole("region", { name: en.Dashboard.next }));
-  expect(guidance.getByText("1 active · 0 draft on the first catalogue page")).toBeVisible();
+  expect(guidance.getByText(en.Dashboard.firstPageSummary)).toBeVisible();
+  expect(guidance.getByText(en.Dashboard.activeProducts).closest("div")).toHaveTextContent("1");
+  expect(guidance.getByText(en.Dashboard.draftProducts).closest("div")).toHaveTextContent("0");
   expect(guidance.getByText(en.Dashboard.portfolio.published)).toBeVisible();
   expect(guidance.getByText(en.Dashboard.fields.materials)).toBeVisible();
   expect(guidance.getByRole("link", { name: en.Workspace.readiness })).toHaveAttribute("href", `/products/${selected.id}/export-readiness?destination=GB`);

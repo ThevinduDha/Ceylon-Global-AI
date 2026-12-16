@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { categories, crafts } from "@/features/products/product-contract";
@@ -67,8 +68,11 @@ export function DescriptionAssistant({ disabled, onUse }: { disabled: boolean; o
     }
   }
 
-  return <details className="rounded-md border px-3 py-2">
-    <summary className="cursor-pointer py-2 text-sm font-semibold">{t("title")}</summary>
+  return <details className="group rounded-md border bg-muted/35 px-3 open:pb-3">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      {t("title")}
+      <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+    </summary>
     <p className="mb-3 text-sm text-muted-foreground">{t("help")}</p>
     <fieldset disabled={disabled || busy} className="space-y-3">
       <legend className="sr-only">{t("facts")}</legend>

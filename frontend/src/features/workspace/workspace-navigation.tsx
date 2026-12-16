@@ -36,7 +36,7 @@ export function WorkspaceNavigation({ active, links, preview }: { active: Worksp
     <nav aria-label={t("navigation")} className="space-y-5">
       {navigation.map(({ label, items }) => (
         <div key={label}>
-          <p className="mb-1 px-3 text-xs/relaxed font-medium text-muted-foreground">
+          <p className="workspace-nav-group mb-1.5 px-3 text-xs/relaxed font-semibold text-muted-foreground">
             {t(label)}
           </p>
           <ul className="space-y-0.5" aria-label={t(label)}>
@@ -54,10 +54,10 @@ export function WorkspaceNavigation({ active, links, preview }: { active: Worksp
                       href={href}
                       prefetch={false}
                       aria-current={id === active ? "page" : undefined}
-                      className={cn("motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 px-2.5 py-1.5 text-sm/relaxed font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-10",
+                      className={cn("workspace-nav-link motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 px-2.5 py-1.5 text-sm/relaxed font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-10",
                         id === active
-                          ? "border-accent bg-brand-band text-brand-band-foreground focus-visible:outline-accent"
-                          : "border-transparent text-foreground hover:bg-card focus-visible:outline-ring")}
+                          ? "border-accent text-brand-band-foreground focus-visible:outline-accent"
+                          : "border-transparent text-foreground focus-visible:outline-ring")}
                     >
                       {content}
                     </Link>

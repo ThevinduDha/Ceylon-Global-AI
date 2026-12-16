@@ -31,7 +31,7 @@ export function WorkspaceAccountMenu({ name, label, accountLabel, accountHref, a
         <Menu.Positioner align="end" sideOffset={8} collisionPadding={12} className="z-50">
           <Menu.Popup
             aria-label={label}
-            className="w-[min(16rem,calc(100vw-1.5rem))] origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-md motion-safe:transition-[opacity,scale] motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:scale-95 motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-ending-style:opacity-0"
+            className="w-[min(16rem,calc(100vw-1.5rem))] origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-overlay motion-menu"
           >
             <p className="border-b px-3 py-2 text-sm font-semibold wrap-anywhere">{name}</p>
             {accountHref && <Menu.LinkItem

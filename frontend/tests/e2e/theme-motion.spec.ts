@@ -114,12 +114,17 @@ test("semantic pairs meet contrast targets in both resolved themes", async ({ pa
     ["popover-foreground", "popover"], ["muted-foreground", "background"],
     ["muted-foreground", "card"], ["primary", "card"],
     ["primary-foreground", "primary"], ["primary-foreground", "primary-strong"],
+    ["foreground", "workspace-canvas"], ["muted-foreground", "workspace-canvas"],
+    ["primary-foreground", "workspace-action"], ["primary-foreground", "workspace-action-hover"],
     ["brand-band-foreground", "brand-band"], ["accent", "brand-band"],
     ["accent-foreground", "accent"], ["secondary-foreground", "secondary"],
     ["success", "success-soft"], ["warning", "warning-soft"],
     ["destructive", "destructive-soft"], ["information", "information-soft"],
   ];
-  const controlPairs = [["input", "background"], ["input", "card"], ["ring", "background"], ["ring", "card"]];
+  const controlPairs = [
+    ["input", "background"], ["input", "card"], ["input", "workspace-canvas"],
+    ["ring", "background"], ["ring", "card"], ["ring", "workspace-canvas"],
+  ];
   for (const theme of ["Light", "Dark"]) {
     const radio = page.getByRole("radio", { name: theme });
     await radio.focus();

@@ -6,6 +6,7 @@ import "./showcase.css";
 
 type Photo = Omit<PublicImage, "asset_id"> & { src: string };
 type CollectionItem = Omit<PublicPortfolio["items"][number], "image"> & { image: Photo | null };
+const contactLink = "showcase-link inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 wrap-anywhere";
 
 function CollectionPhoto({ image, alt, eager }: { image: Photo; alt: string; eager?: boolean }) {
   return <Image unoptimized src={image.src} width={image.width} height={image.height}
@@ -32,9 +33,9 @@ export async function CollectionEditorial({ collection }: {
     {contact && <section className="showcase-selection space-y-3" aria-labelledby="showcase-contact">
       <h2 className="atelier-display" id="showcase-contact">{t("contact.title")}</h2>
       <ul className="flex flex-wrap gap-x-5 gap-y-2">
-        {contact.email && <li><a className="inline-flex min-h-11 items-center break-all underline" href={"mailto:" + contact.email}>{contact.email}</a></li>}
+        {contact.email && <li><a className={contactLink} href={"mailto:" + contact.email}>{contact.email}</a></li>}
         {(["website", "facebook", "instagram"] as const).map((platform) => contact[platform] &&
-          <li key={platform}><a className="inline-flex min-h-11 items-center underline" href={contact[platform]} rel="noreferrer noopener">{t("contact." + platform)}</a></li>)}
+          <li key={platform}><a className={contactLink} href={contact[platform]} rel="noreferrer noopener">{t("contact." + platform)}</a></li>)}
       </ul>
     </section>}
     <section className="showcase-selection" aria-labelledby="showcase-collection">

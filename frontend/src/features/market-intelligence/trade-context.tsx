@@ -1,17 +1,20 @@
 "use client";
 
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { type Market, type Output, tradeIndicators } from "./contract";
 import { heading, panel, useMarketLabels } from "./presentation";
 
 const years = [2021, 2022, 2023, 2024, 2025];
 
-export function TradeContext({ destination, observations }: {
+export function TradeContext({ destination, observations, showChart }: {
   destination: Market; observations: NonNullable<Output<"availability">["trade_context"]>["observations"] | undefined;
+  showChart: boolean;
 }) {
   const { t, locale, formatDate } = useMarketLabels();
   const year = new Intl.NumberFormat(locale, { useGrouping: false });
   const volume = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const share = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
 
   return <section className={panel + " space-y-4"}>
     <div>
@@ -23,13 +26,38 @@ export function TradeContext({ destination, observations }: {
         <p className="text-sm font-medium">{t("tradeContext.retained")}</p>
         <p className="text-sm text-muted-foreground">{t("tradeContext.retrievedExplanation")}</p>
       </div>
-      <div className="grid gap-x-6 gap-y-5 xl:grid-cols-3">
+      <div className="grid gap-4 min-[1180px]:grid-cols-3">
         {tradeIndicators.map((indicator, index) => {
           const isShare = indicator === "NE.TRD.GNFS.ZS";
           const rows = new Map(observations.filter((row) => row.indicator_code === indicator)
             .map((row) => [row.reporting_year, row]));
           const label = t("tradeContext." + (["imports", "exports", "openness"] as const)[index]);
-          return <table className="data-table table-fixed text-start" key={indicator}>
+          const unit = t(isShare ? "tradeContext.percent" : "tradeContext.usd");
+          const trend = years.map((value) => ({
+            year: year.format(value),
+            amount: rows.get(value)?.observed_value == null ? null : Number(rows.get(value)?.observed_value),
+          }));
+          const canPlot = showChart && trend.filter((point) => point.amount !== null).length > 1;
+          return <div key={indicator} className="min-w-0 rounded-md border p-3">
+            {canPlot && <figure className="mb-3 space-y-2" aria-label={label + " · " + unit}>
+              <figcaption className="text-xs font-semibold text-muted-foreground">{label} · {unit}</figcaption>
+              <div className="h-36 min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <LineChart data={trend} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                    <CartesianGrid stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="year" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickLine={false} axisLine={false} />
+                    <YAxis width={47} domain={[0, "auto"]} tickCount={4} tickFormatter={(value: number) => isShare ? share.format(value) + "%" : compact.format(value)}
+                      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickLine={false} axisLine={false} />
+                    <Tooltip formatter={(value) => typeof value === "number" ? [(isShare ? share : volume).format(value), unit] : [t("tradeContext.missing"), unit]}
+                      contentStyle={{ background: "var(--popover)", color: "var(--popover-foreground)", borderColor: "var(--border)", borderRadius: "6px" }}
+                      itemStyle={{ color: "var(--popover-foreground)" }} isAnimationActive={false} />
+                    <Line dataKey="amount" name={label} type="linear" stroke="var(--chart-1)" strokeWidth={2}
+                      connectNulls={false} dot={{ r: 3, fill: "var(--chart-1)" }} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </figure>}
+            <table className="data-table table-fixed text-start">
             <caption className="pb-2 text-start font-semibold">
               <a className="text-primary underline underline-offset-4" href={"https://data.worldbank.org/indicator/" + indicator}>{label}</a>
             </caption>
@@ -52,7 +80,8 @@ export function TradeContext({ destination, observations }: {
                 </tr>;
               })}
             </tbody>
-          </table>;
+            </table>
+          </div>;
         })}
       </div>
       <p className="text-xs text-muted-foreground">

@@ -7,7 +7,7 @@ export async function HowItWorksSection() {
   const t = await getTranslations("Landing.journey");
 
   return (
-    <section id="how-it-works" aria-labelledby="journey-heading" tabIndex={-1} className="@container scroll-mt-4 border-y bg-secondary py-14 text-secondary-foreground sm:py-20 lg:py-24">
+    <section id="how-it-works" aria-labelledby="journey-heading" tabIndex={-1} className="heritage-process @container scroll-mt-4 border-y bg-secondary py-14 text-secondary-foreground sm:py-20 lg:py-24">
       <Container className="grid max-w-[90rem] items-start gap-8 px-5 lg:gap-16 lg:px-12 xl:px-16 @5xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="max-w-lg space-y-4">
           <h2 id="journey-heading" className="type-page">{t("title")}</h2>

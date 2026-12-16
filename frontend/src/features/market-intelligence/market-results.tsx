@@ -27,11 +27,11 @@ export function Overview({ data, editHref, studioHref, selectDemo, go }: {
   const noObserved = data.evidence_mode === "observed" && data.reasons.some((reason) => reason.code === "no_authorized_evidence");
   const countLabel = (value: number) => (data.coverage.complete ? "" : "≥ ") + number.format(value);
   return <div className="space-y-5">
-    <dl className="workspace-panel grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <dl className="grid gap-3 sm:grid-cols-3">
       {[[t("eligible"), countLabel(data.coverage.eligible_listing_count)],
         [t("priceComparable"), countLabel(data.coverage.priced_comparable_count)],
         [t("latestObservation"), formatDate(data.coverage.last_observed_at)]].map(([label, value]) =>
-        <div key={label} className="min-w-0 p-4 sm:p-5">
+        <div key={label} className="intelligence-metric min-w-0">
           <dt className="text-sm text-muted-foreground">{label}</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</dd>
         </div>)}

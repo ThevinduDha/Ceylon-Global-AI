@@ -33,15 +33,15 @@ test("desktop public redesign and authentication renders in both appearances", a
   await page.goto("/");
   await page.locator("#home img").evaluate((image: HTMLImageElement) => image.decode());
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 241, 231)");
-  await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(255, 252, 246)");
+  await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(8, 28, 44)");
   await expect(page.locator("#how-it-works")).toHaveCSS("background-color", "rgb(232, 239, 245)");
-  await expect(page.locator("#features [data-tone=sapphire]")).toHaveCSS("background-color", "rgb(35, 78, 120)");
+  await expect(page.getByText(en.Landing.features.preview)).toBeVisible();
   const feature = page.locator("#features [data-tone=sapphire]");
   await feature.hover();
-  await expect(feature).toHaveCSS("translate", "none");
+  await expect(feature).toHaveCSS("transform", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(feature).toHaveCSS("translate", "0px -2px");
-  await expect(feature).toHaveCSS("transition-duration", "0.18s, 0.18s");
+  await expect(feature).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -2)");
+  await expect(feature).toHaveCSS("transition-duration", "0.18s");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => window.scrollTo(0, 0));
   await captureFinalPolish(page, "02-public-landing-desktop");
@@ -57,7 +57,7 @@ test("desktop public redesign and authentication renders in both appearances", a
     await page.getByRole("menuitemradio", { name, exact: true }).click();
   };
   await selectTheme(en.Appearance.dark);
-  await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(24, 37, 49)");
+  await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(8, 28, 44)");
   await expect(page.locator("#how-it-works")).toHaveCSS("background-color", "rgb(34, 58, 82)");
   await capture(page, "desktop-dark-landing-1440", { fullPage: true });
   await page.goto("/login");
@@ -83,10 +83,10 @@ test("desktop public redesign and authentication renders in both appearances", a
     await context.addCookies([{ name: "ceylon-locale", value: locale, url: baseURL! }]);
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(messages.BrandFoundation.headlineStart);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(messages.Landing.hero.headlineStart);
     await page.evaluate(async ({ family, text }) => {
       await document.fonts.load(`600 36px "${family}"`, text);
-    }, { family: locale === "si" ? "Landing Sinhala" : "Landing Tamil", text: messages.BrandFoundation.headlineStart });
+    }, { family: locale === "si" ? "Landing Sinhala" : "Landing Tamil", text: messages.Landing.hero.headlineStart });
     await page.reload();
     await page.evaluate(() => document.fonts.ready);
     const session = await context.newCDPSession(page);

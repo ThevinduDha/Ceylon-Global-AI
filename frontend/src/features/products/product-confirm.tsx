@@ -12,7 +12,7 @@ export function ProductConfirm({ open, onClose, onConfirm, title, description, l
   const cancel = useRef<HTMLButtonElement>(null);
   const actionClass = "min-h-11 max-w-full whitespace-normal wrap-anywhere text-center";
   return <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
-    <DialogContent initialFocus={cancel} showCloseButton={false} className="atelier-overlay max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg p-5 wrap-anywhere sm:max-w-md">
+    <DialogContent initialFocus={cancel} showCloseButton={false} className="atelier-overlay max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border-t-2 border-t-accent p-5 wrap-anywhere sm:max-w-md">
       <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
       <DialogFooter className="-mx-5 -mb-5 rounded-b-lg bg-card">
         <DialogClose render={<Button ref={cancel} type="button" variant="outline" className={actionClass} />}>{t("cancel")}</DialogClose>

@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
 import { Container } from "@/components/layout/container";
-import { BrandLogo } from "@/components/shared/brand-logo";
+import { HeritageLockup } from "./heritage-lockup";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
@@ -45,20 +45,20 @@ function SectionLinks({ fragment, compact = false, onClick }: {
   );
 }
 
-function AccountLinks({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+function AccountLinks({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations("Navigation");
 
   return (
     <>
-      <PlatformAccessDialog action="login" label={t("login")} variant={compact ? "outline" : "ghost"} onNavigate={onNavigate} />
-      <PlatformAccessDialog action="register" label={t("getStarted")} showArrow className="px-4 font-semibold" onNavigate={onNavigate} />
+      <PlatformAccessDialog action="login" label={t("signIn")} variant="outline" className="heritage-outline" onNavigate={onNavigate} />
+      <PlatformAccessDialog action="register" label={t("getStarted")} className="heritage-gold px-4 font-semibold" onNavigate={onNavigate} />
     </>
   );
 }
 
 export function LandingHeader() {
   const t = useTranslations("Navigation");
-  const fragment = useSyncExternalStore(subscribeToFragment, () => window.location.hash, () => "");
+  const fragment = useSyncExternalStore(subscribeToFragment, () => window.location.hash || "#home", () => "#home");
   const [menuOpen, setMenuOpen] = useState(false);
   const brandLink = useRef<HTMLAnchorElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -123,21 +123,22 @@ export function LandingHeader() {
   }
 
   return (
-    <header className="landing-first-paint @container/landing-header relative z-10 border-b bg-card text-card-foreground" onKeyDown={dismissOnEscape}>
-      <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
-        <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @6xl/landing-header:grid @6xl/landing-header:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+    <header className="landing-first-paint @container/landing-header heritage-header relative z-10 border-b" onKeyDown={dismissOnEscape}>
+      <Container className="max-w-[120rem] px-4 sm:px-7 2xl:px-12">
+        <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @min-[76rem]/landing-header:flex-nowrap">
           <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>
-            <BrandLogo editorial />
+            <HeritageLockup />
           </a>
 
-          <nav ref={desktopNavigation} aria-label={t("primary")} className="hidden @6xl/landing-header:block">
+          <p className="heritage-tagline">{t("heritageTagline")}</p>
+          <nav ref={desktopNavigation} aria-label={t("primary")} className="heritage-desktop-nav hidden @min-[76rem]/landing-header:block">
             <SectionLinks fragment={fragment} />
           </nav>
 
-          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-0.5 @6xl/landing-header:flex-nowrap">
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-0.5 @min-[76rem]/landing-header:flex-nowrap">
             <LanguageSwitcher />
             <ThemeSwitcher compact />
-            <div ref={desktopAccount} className="ml-2 hidden items-center gap-1 border-s ps-2 @6xl/landing-header:flex @7xl/landing-header:ml-3 @7xl/landing-header:gap-2 @7xl/landing-header:ps-3">
+            <div ref={desktopAccount} className="heritage-desktop-account ml-2 hidden items-center gap-1 border-s ps-2 @min-[76rem]/landing-header:flex @7xl/landing-header:ml-3 @7xl/landing-header:gap-2 @7xl/landing-header:ps-3">
               <AccountLinks />
             </div>
             <Button
@@ -145,7 +146,7 @@ export function LandingHeader() {
               type="button"
               size="icon"
               variant="outline"
-              className="ms-1.5 rounded-sm @6xl/landing-header:hidden"
+              className="ms-1.5 rounded-sm @min-[76rem]/landing-header:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? t("close") : t("open")}
@@ -160,15 +161,15 @@ export function LandingHeader() {
           ref={mobilePanel}
           id="mobile-navigation"
           className={cn(
-            "border-t border-t-accent pt-2 pb-4 @6xl/landing-header:hidden",
-            menuOpen ? "motion-safe:animate-in motion-safe:slide-in-from-top-1 motion-safe:duration-[var(--motion-overlay)]" : "hidden",
+            "border-t border-t-accent pt-2 pb-4 @min-[76rem]/landing-header:hidden",
+            menuOpen ? "motion-safe:animate-in motion-safe:slide-in-from-top-1 motion-safe:duration-300" : "hidden",
           )}
         >
           <nav aria-label={t("mobile")}>
             <SectionLinks fragment={fragment} compact onClick={followSection} />
           </nav>
           <div className="mt-2 grid gap-2 border-t pt-3 @min-[26rem]/landing-header:grid-cols-2">
-            <AccountLinks compact onNavigate={closeMenu} />
+            <AccountLinks onNavigate={closeMenu} />
           </div>
         </div>
       </Container>

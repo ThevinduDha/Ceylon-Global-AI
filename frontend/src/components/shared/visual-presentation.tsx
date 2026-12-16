@@ -18,7 +18,7 @@ export function EditorialPhoto({
           alt={alt}
           fill
           sizes={sizes}
-          className="object-cover motion-safe:transition-transform motion-safe:duration-(--motion-reveal) motion-safe:ease-(--ease-out-refined) motion-safe:group-hover:scale-[1.025]"
+          className="object-cover motion-image-zoom"
           style={{ objectPosition: position }}
         />
       </div>

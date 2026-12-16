@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
@@ -11,8 +10,8 @@ import { ShowcaseShell } from "@/features/portfolio/showcase-shell";
 export const metadata = { robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-const field = "min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
-const link = "text-primary underline underline-offset-4";
+const field = "atelier-field min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm";
+const link = "showcase-link text-primary underline underline-offset-4";
 
 export default async function ArtisanDirectory({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -39,51 +38,52 @@ export default async function ArtisanDirectory({ searchParams }: {
     return "/artisans" + (next.size ? "?" + next : "");
   };
   const results = invalid ? null : await loadDirectory(new URL(pageHref(page), "http://localhost").searchParams, page);
-  return <ShowcaseShell>
-    <div className="min-h-[55svh] space-y-6 py-8 sm:py-12">
-      <Link href="/" className={link}>{t("home")}</Link>
-      <h1 className="atelier-display text-4xl sm:text-5xl">{t("title")}</h1>
-      <form action="/artisans" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto]">
-        <label className="grid gap-1 text-sm font-medium">{t("search")}
+  return <ShowcaseShell directory>
+    <div className="min-h-[55svh] space-y-6 py-8 sm:space-y-8 sm:py-12">
+      <h1 className="atelier-display directory-heading wrap-anywhere">{t("title")}</h1>
+      <form action="/artisans" className="directory-filters grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">{t("search")}
           <input type="search" name="q" maxLength={80} defaultValue={invalid ? "" : q} className={field} />
         </label>
-        <div className="grid gap-1 text-sm font-medium">
+        <div className="grid min-w-0 gap-1.5 text-sm font-medium">
           <label htmlFor="directory-category">{t("category")}</label>
           <select id="directory-category" name="category" defaultValue={category ?? ""} className={field}>
             <option value="">{t("allCategories")}</option>
             {categories.map((entry) => <option key={entry} value={entry}>{taxonomy("categories." + entry)}</option>)}
           </select>
         </div>
-        <div className="grid gap-1 text-sm font-medium">
+        <div className="grid min-w-0 gap-1.5 text-sm font-medium">
           <label htmlFor="directory-craft">{t("craft")}</label>
           <select id="directory-craft" name="craft" defaultValue={craft ?? ""} className={field}>
             <option value="">{t("allCrafts")}</option>
             {crafts.map((entry) => <option key={entry} value={entry}>{taxonomy("crafts." + entry)}</option>)}
           </select>
         </div>
-        <Button type="submit" className="min-h-11">{t("apply")}</Button>
-        <a href="/artisans" className={link + " flex min-h-11 items-center"}>{t("reset")}</a>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Button type="submit" className="min-h-11 whitespace-normal">{t("apply")}</Button>
+          <a href="/artisans" className={link + " inline-flex min-h-11 items-center text-sm"}>{t("reset")}</a>
+        </div>
       </form>
-      {!results ? <p role="status">{t(invalid ? "invalid" : "unavailable")}</p>
-        : results.items.length === 0 ? <p role="status">{t("empty")}</p>
-        : <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {results.items.map((item) => <li key={item.slug} className="min-w-0 overflow-hidden rounded-lg border bg-card">
+      {!results ? <p role="status" className="directory-status">{t(invalid ? "invalid" : "unavailable")}</p>
+        : results.items.length === 0 ? <p role="status" className="directory-status">{t("empty")}</p>
+        : <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-7">
+          {results.items.map((item) => <li key={item.slug} className="directory-card min-w-0 overflow-hidden rounded-lg border bg-card">
             <Image unoptimized loading="lazy" width={item.cover_image.width} height={item.cover_image.height}
               src={showcaseImageHref(item.slug, item.cover_image.asset_id)} alt={item.cover_image.alt_text ?? ""}
-              className="aspect-[4/3] w-full object-cover" />
-            <div className="space-y-3 p-4 wrap-anywhere">
-              <h2 className="atelier-display text-2xl"><a href={showcaseHref(item.slug)} className={link}>{item.business_name}</a></h2>
-              <p className="text-sm text-muted-foreground">{item.crafts.map((entry) => taxonomy("crafts." + entry)).join(" · ")}</p>
-              <p>{item.introduction}</p>
-              <ul aria-label={t("products")} className="list-disc space-y-1 ps-5 text-sm">
+              className="directory-photo aspect-[4/3] w-full object-contain" />
+            <div className="space-y-3 p-4 wrap-anywhere sm:p-5">
+              <h2 className="atelier-display text-2xl/tight"><a href={showcaseHref(item.slug)} className={link}>{item.business_name}</a></h2>
+              <p className="text-sm font-semibold text-primary">{item.crafts.map((entry) => taxonomy("crafts." + entry)).join(" · ")}</p>
+              <p className="text-sm/relaxed text-muted-foreground">{item.introduction}</p>
+              <ul aria-label={t("products")} className="list-disc space-y-1 border-t pt-3 ps-5 text-sm">
                 {item.products.map((product, index) => <li key={index}>{product.name} · {taxonomy("categories." + product.category)}</li>)}
               </ul>
             </div>
           </li>)}
         </ul>}
-      {results && (page > 1 || results.next_page) && <nav aria-label={t("pagination")} className="flex gap-5">
-        {page > 1 && <a className={link} href={pageHref(page - 1)}>{t("previous")}</a>}
-        {results.next_page && <a className={link} href={pageHref(results.next_page)}>{t("next")}</a>}
+      {results && (page > 1 || results.next_page) && <nav aria-label={t("pagination")} className="flex flex-wrap gap-x-5 border-t pt-2">
+        {page > 1 && <a className={link + " inline-flex min-h-11 items-center"} href={pageHref(page - 1)}>{t("previous")}</a>}
+        {results.next_page && <a className={link + " inline-flex min-h-11 items-center"} href={pageHref(results.next_page)}>{t("next")}</a>}
       </nav>}
     </div>
   </ShowcaseShell>;

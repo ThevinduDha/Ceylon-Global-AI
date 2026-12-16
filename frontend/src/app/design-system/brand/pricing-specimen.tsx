@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const amounts = { production: 1400, packaging: 250, shipping: 550 } as const;
-const tab = "motion-control min-h-11 max-w-full border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:text-primary hover:bg-secondary focus-visible:-outline-offset-2";
 
 export function PricingSpecimen({ locale }: { locale: string }) {
   const t = useTranslations("BrandFoundation");
@@ -25,8 +24,8 @@ export function PricingSpecimen({ locale }: { locale: string }) {
       </div>
       <Tabs.Root defaultValue="costs">
         <Tabs.List className="flex flex-wrap gap-x-3 border-b" aria-label={t("pricing")}>
-          <Tabs.Tab value="costs" className={tab}>{t("costs")}</Tabs.Tab>
-          <Tabs.Tab value="evidence" className={tab}>{t("evidence")}</Tabs.Tab>
+          <Tabs.Tab value="costs" className="tab-control">{t("costs")}</Tabs.Tab>
+          <Tabs.Tab value="evidence" className="tab-control">{t("evidence")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="costs" className="space-y-4 pt-4">
           <figure aria-labelledby="specimen-chart-label" className="min-w-0">

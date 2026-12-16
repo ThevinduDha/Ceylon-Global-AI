@@ -41,9 +41,10 @@ test("production responses set browser safety headers and protect account pages 
 
 test("home presents the public platform story", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  const { BrandFoundation: brand, Landing: landing } = en;
-  await expect(page.getByRole("heading", { level: 1, name: `${brand.headlineStart} ${brand.headlineEnd}` })).toBeVisible();
+  const { Landing: landing } = en;
+  await expect(page.getByRole("heading", { level: 1, name: `${landing.hero.headlineStart} ${landing.hero.headlineEnd}` })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    `${landing.hero.campaignStart} ${landing.hero.campaignEnd}`,
     landing.problem.title,
     landing.features.title,
     landing.journey.title,

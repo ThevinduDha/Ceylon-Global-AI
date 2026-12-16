@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, RotateCcw } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
@@ -63,14 +63,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <WorkspaceShell active="overview" links={workspaceLinks}>
       <WorkspacePageHeading title={workspace("overview")} />
       <section aria-labelledby="dashboard-unavailable" className="max-w-xl space-y-4">
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive-soft p-4 text-destructive sm:p-5">
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-s-2 border-destructive/30 border-s-destructive bg-destructive-soft p-4 text-destructive sm:p-5">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           <div className="min-w-0 space-y-1">
             <h2 id="dashboard-unavailable" className="font-semibold">{t("unavailable")}</h2>
             <p className="text-sm/relaxed">{t("retryDescription")}</p>
           </div>
         </div>
-        <a href="/dashboard" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>{common("retry")}</a>
+        <a href="/dashboard" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+          <RotateCcw aria-hidden="true" />{common("retry")}
+        </a>
       </section>
     </WorkspaceShell>
   );

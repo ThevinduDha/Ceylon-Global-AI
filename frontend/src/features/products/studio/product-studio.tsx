@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, CircleAlert, ScanLine } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Images, ScanLine } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import type { Analysis, EmbeddingStatus, StudioError } from "./studio-contract";
 import { ConfirmationSummary, QualityFeedback, ReviewFields } from "./studio-review";
 import { isCurrentReview, studioErrorMessage } from "./studio-workflow";
 import { useProductStudio, type StudioState } from "./use-product-studio";
+import "@/features/workspace/intelligence.css";
 
 const action = "h-auto min-h-11 max-w-full whitespace-normal wrap-anywhere text-center";
 const link = "inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
@@ -52,7 +53,7 @@ function JobStatus({ studio }: { studio: StudioState }) {
 function Intelligence({ studio }: { studio: StudioState }) {
   const t = useTranslations("ProductStudio");
   const status = studio.pending === "embed" ? "generating" : studio.maskedStatus ? "unavailable" : studio.embeddings?.status ?? "unavailable";
-  return <section aria-labelledby="studio-intelligence" className="workspace-panel space-y-4 p-4 sm:p-5">
+  return <section aria-labelledby="studio-intelligence" className="workspace-panel intelligence-panel space-y-4 p-4 sm:p-5">
     <div className="space-y-1.5">
       <h2 id="studio-intelligence" className="atelier-display text-2xl/tight font-semibold">{t("intelligenceTitle")}</h2>
       <p className="text-sm/relaxed text-muted-foreground">{t("intelligenceHelp")}</p>
@@ -100,23 +101,26 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
   const manageImages = journey.editor + "#product-images";
 
   return <>
-    <header className="workspace-heading space-y-2">
+    <header className="workspace-heading intelligence-heading space-y-2">
       <Link href={journey.detail} prefetch={false} className={link}>
         <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />{t("backToProduct")}
       </Link>
       {readinessLabel && detail.status !== "archived" && <Link href={journey.readiness} prefetch={false} className={`${link} ms-4`}>{readinessLabel}</Link>}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-medium text-foreground">{detail.name}</span>
+          <span className="font-medium" dir="auto">{detail.name}</span>
           <ProductStatus status={detail.status} />
           <span className="text-muted-foreground">{t("revision", { revision: number.format(detail.revision) })}</span>
         </div>
-        <h1 className="workspace-title">{t("title")}</h1>
+        <div className="flex items-center gap-3">
+          <span className="intelligence-heading-icon"><ScanLine size={19} aria-hidden="true" /></span>
+          <h1 className="workspace-title min-w-0">{t("title")}</h1>
+        </div>
       </div>
     </header>
     <div className="@container">
       <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,9fr)_minmax(0,13fr)] @3xl:gap-6">
-        <section aria-labelledby="studio-photo" className="workspace-panel space-y-4 p-4 @3xl:sticky @3xl:top-4 sm:p-5">
+        <section aria-labelledby="studio-photo" className="workspace-panel intelligence-panel intelligence-context space-y-4 p-4 @3xl:sticky @3xl:top-4 sm:p-5">
           <div className="space-y-1.5">
             <h2 id="studio-photo" className="atelier-display text-2xl/tight font-semibold">{t("photoTitle")}</h2>
             <p className="text-sm/relaxed text-muted-foreground">{t(studio.selected ? "photoHelp" : "photoEmptyHelp")}</p>
@@ -132,13 +136,13 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
               disabled: locked || needsStatus, unavailable: studio.photoUnavailable }}
             footer={<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {detail.images.length === 1 && <p className="text-xs text-muted-foreground">{t("selectedPhoto", { number: 1, total: 1 })}</p>}
-              {detail.status !== "archived" && <Link href={manageImages} className={buttonVariants({ variant: "ghost", className: action + " px-2 text-primary" })}>
-                {editor("manageImages")}
+              {detail.status !== "archived" && <Link href={manageImages} className={buttonVariants({ variant: "outline", className: action })}>
+                <Images aria-hidden="true" />{editor("manageImages")}
               </Link>}
             </div>} />
         </section>
         <div className="min-w-0 space-y-5">
-          <section aria-labelledby="studio-analysis" className="workspace-panel space-y-4 p-4 sm:p-5">
+          <section aria-labelledby="studio-analysis" className="workspace-panel intelligence-panel space-y-4 p-4 sm:p-5">
             <div className="space-y-2 border-s-2 border-accent ps-4">
               <h2 id="studio-analysis" className="atelier-display text-2xl/tight font-semibold">{t("analysisTitle")}</h2>
               <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("disclosure")}</p>
@@ -171,7 +175,7 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
                 </Link>}
             </div>
           </section>
-          {result?.suggestions && <section aria-labelledby="studio-review" className="space-y-4 border-t pt-6">
+          {result?.suggestions && <section aria-labelledby="studio-review" className="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
             <div className="space-y-1.5">
               <h2 id="studio-review" className="atelier-display text-2xl/tight font-semibold">{t("reviewTitle")}</h2>
               <p className="text-sm/relaxed text-muted-foreground">{t(result.confirmed_at ? "confirmedReview" : "reviewHelp")}</p>

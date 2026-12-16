@@ -12,6 +12,7 @@ import type { Target } from "./handoff";
 import type { ProductContextResult } from "./product-context";
 import { ConsultationResultPanel, type ResultMessages } from "./result";
 import { useConsultation } from "./use-consultation";
+import "@/features/workspace/intelligence.css";
 
 export function ExportConsultantWorkspace({ initialContext, suggestedTarget = "", messages }: {
   initialContext: ProductContextResult; suggestedTarget?: Target; messages: ResultMessages;
@@ -83,11 +84,14 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
   }
 
   return <div className="space-y-5 sm:space-y-6">
-    <header className="workspace-heading space-y-2">
-      <h1 className="workspace-title">{t("title")}</h1>
+    <header className="workspace-heading intelligence-heading space-y-2">
+      <div className="flex items-center gap-3">
+        <span className="intelligence-heading-icon"><Earth size={20} aria-hidden="true" /></span>
+        <h1 className="workspace-title min-w-0">{t("title")}</h1>
+      </div>
       <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("intro")}</p>
       <p className="flex items-center gap-2 text-xs/relaxed font-medium text-primary"><Earth aria-hidden="true" className="size-4 shrink-0" />{t("scope")}</p>
-      <Link prefetch={false} href="/export-consultant/history" className={buttonVariants({ variant: "outline", className: "min-h-11 whitespace-normal" })}>
+      <Link prefetch={false} href="/export-consultant/history" className={buttonVariants({ variant: "outline", className: "intelligence-header-action min-h-11 whitespace-normal" })}>
         {t("history.title")}
       </Link>
     </header>
@@ -96,7 +100,7 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
     </div>
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
-        <section ref={controls} className="workspace-panel p-4 sm:p-5" aria-labelledby="consultation-composer">
+        <section ref={controls} className="workspace-panel intelligence-panel p-4 sm:p-5" aria-labelledby="consultation-composer">
           <h2 id="consultation-composer" className="text-lg/snug font-semibold">{t("composer.title")}</h2>
           <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
             <label htmlFor="consultation-question" className="block text-sm font-semibold">{t("composer.label")}</label>
@@ -112,10 +116,10 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
             </div>
             {visibleIssue && <p id="consultation-validation" role="alert" className="text-sm font-medium text-destructive">{t(`composer.${issue}`)}</p>}
             {contextInvalid && <a href="#consultation-context" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{t("context.chooseMode")}</a>}
-            <div className="space-y-1">
+            <div className="rounded-md border bg-muted/35 px-3 pb-3">
               <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" checked={save} disabled={pending} aria-describedby="consultation-save-hint"
-                  onChange={(event) => setSave(event.target.checked)} className="size-4 accent-primary" />
+                  onChange={(event) => setSave(event.target.checked)} className="size-4 shrink-0 accent-primary" />
                 {t("history.save")}
               </label>
               <p id="consultation-save-hint" className="text-xs text-muted-foreground">{t("history.saveHint")}</p>

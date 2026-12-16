@@ -344,6 +344,7 @@
       "latest": "Newest results",
       "older": "Older results",
       "expired": "This consultation has expired or is no longer available.",
+      "expiresOn": "Available in history until {date}",
       "evidenceUnavailable": "The evidence for this answer is no longer available for display. You can still delete the consultation.",
       "delete": "Delete consultation",
       "confirmTitle": "Delete this consultation?",
@@ -361,7 +362,7 @@
     "productEntry": "Consult about this product",
     "scope": "European Union pilot",
     "intro": "Frame a question about EU textile labelling or general product safety. Add a catalogue product if it helps describe what you plan to export.",
-    "capability": "This pilot can ask for clarification and identify gaps in coverage or evidence. Substantive regulatory answers are currently unavailable.",
+    "capability": "The pilot can ask for clarification or identify evidence gaps. Where available, local generation covers general questions about Article 1 of the EU textile labelling regulation.",
     "composer": {
       "title": "Ask a question", "label": "Your export question", "placeholder": "What would you like to check about exporting your product?",
       "hint": "Include the destination, product type or intended use if known.", "count": "{count, number} / {limit, number}",
@@ -397,6 +398,8 @@
       "chooseDestination": "Review destination",
       "evidence": "Evidence search",
       "sources": "Source references",
+      "localMode": "Generated locally",
+      "predefinedMode": "Predefined response",
       "referencesWithheld": "The pilot currently keeps edition-level citations internal.",
       "article1Citation": "Regulation (EU) No 1007/2011, Article 1",
       "europeanUnion": "European Union",
@@ -439,7 +442,7 @@
     "costCurrencyHelp": "Changing the cost currency clears entered amounts. Enter costs in the selected currency.",
     "tradeContext": {
       "retained": "Retained World Bank data",
-      "retrievedExplanation": "The table uses retained World Development Indicators. The retrieval date is shown for each available record.",
+      "retrievedExplanation": "Charts and tables use retained World Development Indicators. Gaps mark missing observations. Tables show the retrieval date for each available record.",
       "title": "Trade context for {destination}",
       "limit": "Country-level trade totals cover many industries and do not measure demand for individual products.",
       "imports": "Merchandise imports",
@@ -532,6 +535,8 @@
     "noTarget": "Break-even only",
     "targetRate": "Target rate",
     "targetHelp": "Margin and proportional fee rates must add up to less than 1.",
+    "targetDefinitions": "Markup adds a percentage of cost. Margin targets profit as a percentage of the selling price. The proportional fee applies to the pre-tax item price. Enter fixed fees as a cost per item.",
+    "costBreakdown": "Entered costs per item",
     "invalidCosts": "Check the decimal amounts and rates. Each known cost must have an amount.",
     "calculate": "Calculate from my costs",
     "costTotal": "Declared cost total",
@@ -1268,12 +1273,13 @@
   },
   "Navigation": {
     "directory": "Artisans",
-    "platform": "Platform",
+    "platform": "Solutions",
     "journey": "How it works",
     "about": "About",
     "primary": "Primary navigation",
     "mobile": "Mobile navigation",
     "footer": "Footer navigation",
+    "signIn": "Sign in",
     "brandHome": "Ceylon Global AI home",
     "open": "Open navigation menu",
     "close": "Close navigation menu",
@@ -1281,7 +1287,11 @@
     "login": "Login",
     "backHome": "Back to home",
     "language": "Language",
-    "languageError": "Language could not be changed. Try again."
+    "languageError": "Language could not be changed. Try again.",
+    "home": "Home",
+    "studio": "AI Studio",
+    "lotus": "Lotus Bloom",
+    "heritageTagline": "Sri Lankan Craftsmanship · Global Intelligence"
   },
   "Appearance": {
     "label": "Appearance",
@@ -1459,10 +1469,13 @@
     "emptyCatalogue": "You have no current products.",
     "createProduct": "Create a product",
     "openCatalogue": "Open catalogue",
-    "counts": "{active, number} active · {draft, number} draft",
-    "pageCounts": "{active, number} active · {draft, number} draft on the first catalogue page",
+    "currentProducts": "Current products",
+    "activeProducts": "Active products",
+    "draftProducts": "Draft products",
+    "firstPageSummary": "Product counts cover the first catalogue page.",
     "selectedProduct": "Selected product",
     "selectProduct": "Choose a product to review its catalogue details and continue.",
+    "noProductToSelect": "Add your first product to open its details and use product-specific tools.",
     "selectionMissing": "This product is no longer available in your current catalogue.",
     "selectionUnavailable": "The selected product could not be loaded. Try opening it again.",
     "missingFields": "Still to record",
@@ -1487,7 +1500,7 @@
     "capabilities": {
       "products": "Product management",
       "portfolio": "Digital portfolio",
-      "productUnderstanding": "AI product understanding",
+      "productUnderstanding": "AI Product Studio",
       "marketMatching": "Global market matching",
       "pricing": "Pricing guidance",
       "consultant": "AI business consultant",
@@ -1640,56 +1653,68 @@
   },
   "Landing": {
     "hero": {
-      "eyebrow": "Sri Lankan heritage · Global enterprise",
+      "eyebrow": "Heritage Craftsmanship",
       "title": "Sri Lankan craft. <highlight>Global ambition.</highlight>",
-      "description": "A workspace for Sri Lankan makers to present their products, explore market evidence and prepare for export.",
-      "explore": "Create account",
-      "learn": "Explore the platform"
+      "description": "Empowering Sri Lankan artisans with artificial intelligence, market insights and global connections.",
+      "explore": "Start Your Journey",
+      "learn": "Explore Artisans",
+      "headlineStart": "Heritage Craft.",
+      "headlineEnd": "Global Opportunities.",
+      "campaignEyebrow": "SRI LANKAN CRAFTSMANSHIP",
+      "campaignStart": "Threads of",
+      "campaignEnd": "Tradition",
+      "campaignLine": "TIMELESS HERITAGE. GLOBAL POSSIBILITIES.",
+      "studyTitle": "Threads of Tradition",
+      "studyDescription": "A woman wears a navy saree with a gold border in a sunlit garden.",
+      "studyCredit": "Illustrative brand photography",
+      "studyDisclosure": "AI-generated illustration"
     },
     "illustration": "AI-generated brand illustration.",
     "problem": {
       "eyebrow": "Built for Sri Lankan makers",
-      "title": "Bring your craft to new markets",
-      "description": "The materials, techniques and choices behind your work belong in the story buyers see. Start with a product record you can build on as your business grows.",
-      "approach": "Organise your product details, explore a market and plan the next export step in one workspace.",
+      "title": "Rooted in Heritage. Inspired by Possibility.",
+      "description": "The value of a piece begins with the skill, materials and decisions behind it. Share that story with buyers beyond Sri Lanka.",
+      "approach": "Build on what you already make. Organise your catalogue, explore a market and decide what to prepare next.",
       "alt": "Textiles, ceramics and woven pieces displayed on walnut stands in an ivory gallery.",
       "imageDisclosure": "AI-generated illustration of a fictional craft exhibition."
     },
     "features": {
-      "title": "A workspace built around your products",
-      "description": "Build your catalogue, check the evidence for a market and decide what to do next.",
+      "title": "Intelligence meets craftsmanship",
+      "description": "A considered workspace for presenting your craft, comparing markets and preparing for export.",
       "product": {
         "title": "AI Product Studio",
-        "description": "Use photos and notes to describe your craft. When analysis is available, review and confirm the suggested details before adding them to your catalogue."
+        "description": "Turn photos and notes into a clearer product record. Review suggestions before you save."
       },
       "market": {
         "title": "Market Intelligence",
-        "description": "Review destination context and available comparable offers. Evidence gaps are shown when the data cannot support a comparison."
+        "description": "Compare available offers and see where market evidence is limited."
       },
       "pricing": {
         "title": "Pricing Intelligence",
-        "description": "Calculate your cost floor from your own inputs and review comparable asking prices when evidence is available.",
+        "description": "Work out your cost floor and compare available asking prices.",
         "boundary": "Asking prices are reference points. Actual sale prices may differ."
       },
       "portfolio": {
         "title": "Digital Product Portfolio",
-        "description": "Bring your photos, product details and maker story together. Preview the collection and choose what to publish for buyers.",
+        "description": "Bring together your photographs, product details and story. Publish the edition you approve.",
         "alt": "A woven bag, folded batik and handloom textiles, and two ceramic vessels against a royal navy backdrop."
       },
       "consultant": {
         "title": "Export Consultant",
-        "description": "Ask export preparation questions in English, Sinhala or Tamil. The pilot shows relevant sources when available and tells you when evidence falls short."
+        "description": "Ask about export preparation in English, Sinhala or Tamil. Review sources when available."
       },
       "export": {
         "title": "Export Readiness",
-        "description": "Review product and business preparation, see missing information and plan your next steps.",
+        "description": "See what is ready, what is missing and what to prepare next.",
         "link": "Read about evidence and readiness"
-      }
+      },
+      "preview": "Artisan Atelier with sample data.",
+      "previewAlt": "Illustrative Artisan Atelier dashboard showing a product catalogue and business overview."
     },
     "journey": {
       "title": "How it works",
-      "description": "Start with your business and work one product at a time.",
-      "availability": "You review suggestions and decide which details to publish.",
+      "description": "Follow one piece from your workshop to a collection you can share.",
+      "availability": "You review AI suggestions and choose what to publish.",
       "steps": {
         "profile": {
           "title": "Create your business profile",
@@ -1719,26 +1744,26 @@
     },
     "markets": {
       "eyebrow": "Trust and transparency",
-      "title": "See what the evidence supports",
-      "description": "Use market data and readiness feedback to decide what to investigate before committing to a new market.",
-      "discover": "Review the source and scope of the market data.",
-      "position": "Demonstration data is labelled so you can distinguish it from observed offers.",
-      "prepare": "Readiness feedback identifies preparation steps and information gaps.",
-      "boundary": "Confirm export requirements and eligibility with the relevant authorities.",
+      "title": "Build decisions on evidence",
+      "description": "See the sources and limitations behind the market and readiness information.",
+      "discover": "Check where the market data comes from and what it covers.",
+      "position": "Illustrative marketplace examples are labelled separately from observed offers.",
+      "prepare": "Readiness highlights preparation steps and missing information.",
+      "boundary": "Confirm current requirements and eligibility with the relevant authorities.",
       "alt": "Woven baskets, painted ceramics, and folded green and gold textiles arranged as a collection."
     },
     "craftsmanship": {
       "eyebrow": "Sri Lankan craftsmanship",
-      "title": "The maker knows the work best",
-      "description": "From batik to handloom, the choices behind each piece tell buyers what makes it distinctive. Record what you know about the materials, technique and finish in your own words.",
-      "agency": "You choose which details to share with buyers.",
+      "title": "Discover Sri Lankan Craftsmanship.",
+      "description": "Explore the work, materials and techniques makers have chosen to share, from batik to handloom.",
+      "agency": "Browse the artisan directory to see published collections.",
       "processAlt": "Hands guide a wax tool over gold floral lines on cream cloth.",
       "entrepreneurAlt": "An imagined artisan entrepreneur sits with a laptop among textiles in a bright studio.",
-      "illustration": "AI-generated brand illustrations. The people and scenes are fictional."
+      "illustration": "AI-generated illustrations of fictional scenes."
     },
     "cta": {
-      "title": "Start with your craft",
-      "description": "Create an account to build your business profile and add your first product."
+      "title": "Crafted in Sri Lanka. Connected to the World.",
+      "description": "Open a workspace for your craft and start with one product."
     },
     "footer": {
       "description": "A workspace for Sri Lankan artisans and small craft businesses exploring international markets.",
@@ -1755,7 +1780,7 @@
     "description": "Shared foundations and interface components for Ceylon Global AI.",
     "onPage": "On this page",
     "foundations": "Foundations",
-    "foundationsDetail": "Jade, craft gold, and quiet neutrals take their cues from Sri Lankan handwoven textiles.",
+    "foundationsDetail": "Royal Navy and Sapphire Blue anchor the identity. Ivory and Antique Gold bring warmth to the public site.",
     "controls": "Controls",
     "controlsDetail": "Buttons and labeled fields for actions, selection, and validation.",
     "feedback": "Feedback",
@@ -1766,24 +1791,25 @@
     "statesDetail": "These fictional examples stack on phones and sit side by side on larger screens.",
     "paletteTitle": "Semantic palette",
     "palette": {
-      "primary": "Primary action",
+      "primary": "Public primary action",
+      "workspace-action": "Workspace primary action",
+      "secondary": "Secondary surface",
+      "accent": "Antique Gold",
+      "background": "Public canvas",
+      "workspace-canvas": "Workspace canvas",
+      "card": "Panel surface",
       "brand-band": "Brand surface",
-      "accent": "Craft gold",
-      "background": "Canvas",
-      "card": "Surface",
       "foreground": "Body text",
       "muted-foreground": "Supporting text",
       "input": "Control boundary",
+      "ring": "Keyboard focus",
       "success": "Success",
       "warning": "Warning",
       "destructive": "Error",
       "information": "Information"
     },
     "typography": "Typography",
-    "pageTitle": "Page title",
     "outlook": "Market outlook",
-    "sectionTitle": "Section title",
-    "opportunities": "Export opportunities",
     "bodyLabel": "Body and supporting text",
     "compare": "Compare markets for handmade goods.",
     "currency": "Currency and lead time are shown per market.",
@@ -1856,7 +1882,31 @@
     "previewError": "Preview unavailable",
     "previewLoad": "The sample summary could not load.",
     "previewRestored": "Preview restored",
-    "previewRetry": "The simulated retry succeeded."
+    "previewRetry": "The simulated retry succeeded.",
+    "editorialTitle": "Public editorial title",
+    "editorialSample": "Textiles shaped by hand",
+    "workspaceTitle": "Workspace page title",
+    "workspaceAction": "Workspace action",
+    "browseData": "Browse chart and table examples",
+    "tooltip": {
+      "label": "About action styles",
+      "detail": "Royal Navy identifies primary public actions. Sapphire Blue identifies primary workspace actions."
+    },
+    "data": {
+      "title": "Charts and tables",
+      "intro": "The chart and table show the same fictional counts. Each series has a label and a value.",
+      "chart": "Chart",
+      "table": "Table",
+      "craft": "Craft",
+      "count": "Sample listings",
+      "series": {
+        "batik": "Batik",
+        "handloom": "Handloom",
+        "weaving": "Basket weaving",
+        "ceramics": "Ceramics",
+        "woodwork": "Woodwork"
+      }
+    }
   },
   "Slideshow": {
     "carousel": "slideshow",

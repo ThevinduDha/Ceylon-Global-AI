@@ -16,11 +16,50 @@
   padding-inline: clamp(1rem, 4.5vw, 5.5rem);
 }
 
-.showcase-brand {
+.showcase-header {
+  border-block-end: 1px solid var(--border);
+  background: var(--card);
+}
+
+.showcase-link {
+  border-radius: var(--radius-sm);
+  text-decoration-thickness: 1px;
+}
+
+.showcase-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.showcase-link:focus-visible,
+.directory-filters :is(input, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.directory-heading {
+  max-inline-size: 22ch;
   border-inline-start: 2px solid var(--accent);
-  padding-inline-start: 0.7rem;
-  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.55rem);
-  line-height: 1.35;
+  padding-inline-start: clamp(0.8rem, 2vw, 1.5rem);
+  font-size: clamp(2rem, 1.55rem + 2.5vw, 4.25rem);
+  line-height: 1.16;
+}
+
+.directory-filters,
+.directory-status {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.directory-card:focus-within {
+  border-color: var(--ring);
+}
+
+.directory-photo {
+  border-block-end: 1px solid var(--border);
+  background: var(--atelier-photo);
 }
 
 .showcase-collection {

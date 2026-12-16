@@ -37,7 +37,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <ProductWorkspace name={access.kind === "ready" ? access.name : undefined}>
       <WorkspacePageHeading title={t("title")} description={t("description")} actions={
-        access.kind === "ready" && <Link href="/products/new" className={buttonVariants({ className: "min-h-11 max-w-full whitespace-normal" })}>
+        access.kind === "ready" && <Link href="/products/new" className={buttonVariants({ className: "min-h-11 max-w-full px-5 whitespace-normal" })}>
           <Plus aria-hidden="true" />{editor("add")}
         </Link>} />
       {access.kind === "ready" ? (

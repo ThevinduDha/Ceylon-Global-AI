@@ -128,7 +128,8 @@ test("desktop brand, keyboard controls, sample chart and persistent appearances"
   await page.getByRole("checkbox", { name: t.includeDetails }).focus();
   await page.keyboard.press("Tab");
   await expect(review).toBeFocused();
-  await expect(review).toHaveCSS("box-shadow", /rgb\(35, 78, 120\)/);
+  await expect(review).toHaveCSS("outline-width", "2px");
+  await expect(review).toHaveCSS("outline-color", "rgb(35, 78, 120)");
   await review.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Fictional textile record" });
   await expect(dialog.getByText(t.silk)).toBeVisible();

@@ -4,7 +4,7 @@ import { localizedMetadata } from "@/i18n/metadata";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import Link from "next/link";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, CircleCheck, CircleX, Globe, Info,
+  ArrowDown, ArrowLeft, ArrowRight, CircleCheck, CircleX, Globe, Info, Search,
   Layers3, Package, TriangleAlert,
 } from "lucide-react";
 
@@ -23,7 +23,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { DialogExample, ErrorExample, FormExample } from "./examples";
+import { cn } from "@/lib/utils";
+import { DataExample, DialogExample, ErrorExample, FormExample, TooltipExample } from "./examples";
 import { VisualExamples } from "./visual-examples";
 
 export async function generateMetadata() {
@@ -31,16 +32,17 @@ export async function generateMetadata() {
 }
 
 const palette = [
-  "primary", "brand-band", "accent",
-  "background", "card", "foreground",
-  "muted-foreground", "input", "success",
-  "warning", "destructive", "information",
+  "primary", "workspace-action", "secondary", "accent",
+  "background", "workspace-canvas", "card", "brand-band",
+  "foreground", "muted-foreground", "input", "ring",
+  "success", "warning", "destructive", "information",
 ] as const;
 
 const sections = [
   "foundations",
   "controls",
   "feedback",
+  "data",
   "visuals",
   "motion",
   "states",
@@ -60,7 +62,7 @@ export default async function DesignSystemPage() {
   const brand = await getTranslations("BrandFoundation");
   const a11y = await getTranslations("Accessibility");
   const { Design, Appearance, Accessibility, Common } = await getMessages();
-  const { dialog, form, previewError, previewLoad, previewRestored, previewRetry } = Design;
+  const { data, dialog, form, tooltip, previewError, previewLoad, previewRestored, previewRetry } = Design;
   const format = await getFormatter();
   return (
     <>
@@ -70,8 +72,8 @@ export default async function DesignSystemPage() {
       <header className="border-b bg-card">
         <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
           <BrandLogo />
-          <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline">
-            <ArrowLeft aria-hidden="true" className="size-4" />
+          <Link href="/" className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 text-sm font-medium text-primary motion-navigation">
+            <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
             <span>{nav("backHome")}</span>
           </Link>
           <LanguageSwitcher />
@@ -86,9 +88,9 @@ export default async function DesignSystemPage() {
         </Container>
       </header>
 
-      <NextIntlClientProvider messages={{ Appearance, Accessibility, Common, Design: { dialog, form, previewError, previewLoad, previewRestored, previewRetry } }}>
+      <NextIntlClientProvider messages={{ Appearance, Accessibility, Common, Design: { data, dialog, form, tooltip, previewError, previewLoad, previewRestored, previewRetry } }}>
       <PageShell id="design-system-content" tabIndex={-1}>
-        <div className="grid gap-8 border-t-2 border-accent bg-brand-band p-6 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] md:p-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end lg:p-12">
+        <div className="motion-page-enter grid gap-8 border-t-2 border-accent bg-brand-band p-6 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] md:p-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end lg:p-12">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-accent uppercase">
               <span className="h-px w-6 bg-accent" aria-hidden="true" /> {t("reference")}
@@ -102,9 +104,9 @@ export default async function DesignSystemPage() {
             {sections.map((key) => {
               const id = key === "states" ? "application-states" : key;
               return (
-              <a key={id} href={`#${id}`} className="group flex min-h-10 items-center justify-between gap-3 rounded-sm py-2 text-sm font-medium hover:text-accent">
-                {t(key)}
-                <ArrowDown aria-hidden="true" className="size-3.5 text-accent" />
+              <a key={id} href={`#${id}`} className="flex min-h-11 items-center justify-between gap-3 rounded-sm py-2 text-sm font-medium motion-navigation">
+                {key === "data" ? t("data.title") : t(key)}
+                <ArrowDown aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
               </a>
             );
             })}
@@ -121,24 +123,24 @@ export default async function DesignSystemPage() {
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                   {palette.map((token) => (
                     <li key={token} className="min-w-0 space-y-1.5">
-                      <span aria-hidden="true" className="block h-12 rounded-md border" style={{ backgroundColor: `var(--${token})` }} />
+                      <span aria-hidden="true" className="block h-12 rounded-sm border" style={{ backgroundColor: `var(--${token})` }} />
                       <span className="block text-xs font-medium sm:text-sm">{t(`palette.${token}`)}</span>
                     </li>
                   ))}
                 </ul>
               </CardContent>
             </Card>
-            <Card className="shadow-panel">
+            <Card>
               <CardHeader><h3 className="font-semibold">{t("typography")}</h3></CardHeader>
               <CardContent className="space-y-3">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">{t("pageTitle")}</p>
-                  <p className="text-3xl/tight font-semibold tracking-tight">{t("outlook")}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{t("editorialTitle")}</p>
+                  <p className="type-section">{t("editorialSample")}</p>
                 </div>
                 <Separator />
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">{t("sectionTitle")}</p>
-                  <p className="text-xl/tight font-semibold">{t("opportunities")}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{t("workspaceTitle")}</p>
+                  <p className="type-workspace">{t("outlook")}</p>
                 </div>
                 <Separator />
                 <div>
@@ -148,6 +150,7 @@ export default async function DesignSystemPage() {
                 </div>
                 <Separator />
                 <div className="grid gap-2 text-base font-medium">
+                  <p lang="en">Sri Lankan craftsmanship</p>
                   <p lang="si">ශ්‍රී ලාංකික අත්කම්</p>
                   <p lang="ta">இலங்கைக் கைவினைகள்</p>
                 </div>
@@ -176,7 +179,16 @@ export default async function DesignSystemPage() {
                   <Button type="button" loading>{t("saving")}</Button>
                 </div>
                 <Separator />
-                <DialogExample />
+                <div data-surface="workspace" className="flex flex-wrap items-center gap-3 rounded-lg border bg-workspace-canvas p-3">
+                  <Button type="button">{t("workspaceAction")}</Button>
+                  <a href="#data" aria-label={t("browseData")} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                    <Search aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogExample />
+                  <TooltipExample />
+                </div>
               </CardContent>
             </Card>
             <FormExample />
@@ -213,16 +225,25 @@ export default async function DesignSystemPage() {
           </div>
         </section>
 
+        <section id="data" aria-labelledby="data-heading" className="scroll-mt-6 space-y-6">
+          <SectionHeading id="data-heading" title={t("data.title")} description={t("data.intro")} />
+          <DataExample />
+        </section>
+
         <VisualExamples />
 
         <section id="motion" aria-labelledby="motion-heading" className="scroll-mt-6 space-y-6">
           <SectionHeading id="motion-heading" title={t("motion")} description={t("motionDetail")} />
-          <div className="motion-reveal border-y border-border py-5 sm:py-8">
+          <div className="motion-reveal border-y border-public-rule py-5 sm:py-8">
             <h3 className="font-semibold">{t("reveal")}</h3>
             <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
               {t("revealDetail")}
             </p>
           </div>
+          <a href="#controls" className="motion-elevation flex min-h-11 max-w-md items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-medium text-primary shadow-panel underline-offset-4 hover:underline focus-visible:underline">
+            {t("exploreControls")}
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          </a>
         </section>
 
         <section id="application-states" aria-labelledby="states-heading" className="scroll-mt-6 space-y-6">

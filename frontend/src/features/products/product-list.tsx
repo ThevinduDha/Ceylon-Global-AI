@@ -15,7 +15,7 @@ import { ProductPhoto } from "./product-media";
 export function ProductStatus({ status }: { status: ProductSummary["status"] }) {
   const t = useTranslations("Products");
   const tone = { active: "bg-success-soft text-success", draft: "bg-warning-soft text-warning", archived: "bg-muted text-muted-foreground" };
-  return <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs/relaxed font-medium ${tone[status]}`}>
+  return <span className={`inline-flex max-w-full items-center gap-1.5 rounded-sm px-2 py-1 text-xs/relaxed font-semibold wrap-anywhere ${tone[status]}`}>
     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
     {t(`status.${status}`)}
   </span>;
@@ -34,22 +34,24 @@ export function ProductFilters({ query }: { query: ProductQuery }) {
   ];
   return (
     <form key={productQueryString(query)} action="/products" method="get" aria-label={t("filters")}
-      className="workspace-panel @container space-y-2.5 p-3 sm:p-4">
-      <div className="grid min-w-0 items-start gap-2.5 @xs:grid-cols-2 @3xl:grid-cols-[minmax(7rem,1fr)_minmax(0,10rem)_minmax(0,11rem)_auto_auto]">
-        <div className="relative min-w-0 @xs:col-span-2 @3xl:col-span-1">
-          <Label htmlFor="product-search" className="sr-only">{t("search")}</Label>
-          <Search className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" name="q" id="product-search" defaultValue={query.q} maxLength={200}
-            placeholder={t("searchPlaceholder")} className="min-h-11 min-w-0 rounded-md bg-card ps-9 dark:bg-card" />
+      className="workspace-panel atelier-filter-panel @container space-y-3 p-3 sm:p-4">
+      <div className="grid min-w-0 items-end gap-2.5 @xs:grid-cols-2 @3xl:grid-cols-[minmax(7rem,1fr)_minmax(0,10rem)_minmax(0,11rem)_auto_auto]">
+        <div className="min-w-0 @xs:col-span-2 @3xl:col-span-1">
+          <Label htmlFor="product-search" className="mb-1.5 text-xs/relaxed text-muted-foreground">{t("search")}</Label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input type="search" name="q" id="product-search" defaultValue={query.q} maxLength={200}
+              placeholder={t("searchPlaceholder")} className="min-h-11 min-w-0 rounded-md bg-card ps-9 dark:bg-card" />
+          </div>
         </div>
         <div className="min-w-0">
-          <Label htmlFor="product-status" className="sr-only">{t("lifecycle")}</Label>
+          <Label htmlFor="product-status" className="mb-1.5 text-xs/relaxed text-muted-foreground">{t("lifecycle")}</Label>
           <select className={selectClass} id="product-status" name="status" defaultValue={query.status}>
             {statusFilters.map((value) => <option key={value} value={value}>{t(`status.${value}`)}</option>)}
           </select>
         </div>
         <div className="min-w-0">
-          <Label htmlFor="product-sort" className="sr-only">{t("sortLabel")}</Label>
+          <Label htmlFor="product-sort" className="mb-1.5 text-xs/relaxed text-muted-foreground">{t("sortLabel")}</Label>
           <select className={selectClass} id="product-sort" name="sort" defaultValue={query.sort}>
             {sorts.map((value) => <option key={value} value={value}>{t(`sorts.${value}`)}</option>)}
           </select>
@@ -76,7 +78,7 @@ export function ProductFilters({ query }: { query: ProductQuery }) {
         </div>
         </div>
       </details>
-        <Button type="submit" variant="outline" className={actionClass + " bg-card border-input"}>{t("apply")}</Button>
+        <Button type="submit" variant="secondary" className={actionClass}>{t("apply")}</Button>
       </div>
       {(applied.some(Boolean) || query.sort !== "recently_updated" || query.cursor) &&
         <div className="flex min-w-0 flex-wrap items-start gap-1.5" role="group" aria-label={t("appliedFilters")}>
@@ -96,20 +98,20 @@ export function ProductCard({ product, search }: { product: ProductSummary; sear
   const t = useTranslations("Products");
   const image = product.primary_image;
   return (
-    <article className="workspace-panel atelier-card group relative flex h-full flex-col p-2 motion-safe:transition-colors motion-safe:duration-150 hover:border-primary">
+    <article className="workspace-panel atelier-card group relative flex h-full flex-col overflow-hidden">
       <ProductPhoto key={image?.id} src={image ? productImageHref(product.id, image.id) : undefined}
         alt="" unavailable={t("imageUnavailable")} fit="contain"
         sizes="(min-width: 1600px) 21vw, (min-width: 1024px) 27vw, (min-width: 640px) 44vw, 100vw"
-        className="atelier-card-photo aspect-4/3 rounded-md ring-1 ring-inset ring-border" />
-      <div className="flex flex-1 flex-col items-start gap-2 px-2 pt-3 pb-2">
+        className="atelier-card-photo border-b" />
+      <div className="flex flex-1 flex-col items-start gap-1.5 p-3.5">
         <p className="text-xs/relaxed font-medium text-muted-foreground">{t(`categories.${product.category}`)}</p>
-        <h3 className="text-lg/snug font-semibold wrap-anywhere">
+        <h3 className="text-lg/relaxed font-semibold wrap-anywhere">
           <Link prefetch={false} href={"/products/" + product.id + search}
             className="rounded-sm underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             <span dir="auto">{product.name}</span>
           </Link>
         </h3>
-        <div className="mt-auto flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-1.5">
+        <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t pt-2.5">
           <p className="text-sm text-muted-foreground">{t(`crafts.${product.craft_type}`)}</p>
           <ProductStatus status={product.status} />
         </div>
@@ -157,10 +159,12 @@ export function ProductCatalogueSkeleton() {
   return <section role="status" className="space-y-4">
     <p className="text-sm text-muted-foreground">{t("loading")}</p>
     <div aria-hidden="true" className="atelier-grid grid gap-x-5 gap-y-7">
-      {[0, 1, 2].map((slot) => <div key={slot} className="space-y-3 border-b pb-4">
-        <div className="atelier-photo aspect-4/3 rounded-md" />
-        <div className="h-4 w-2/3 bg-muted" />
-        <div className="h-3 w-1/3 bg-muted" />
+      {[0, 1, 2].map((slot) => <div key={slot} className="workspace-panel overflow-hidden">
+        <div className="atelier-photo atelier-card-photo border-b" />
+        <div className="space-y-3 p-3.5">
+          <div className="h-4 w-2/3 rounded-sm bg-muted" />
+          <div className="h-3 w-1/3 rounded-sm bg-muted" />
+        </div>
       </div>)}
     </div>
   </section>;

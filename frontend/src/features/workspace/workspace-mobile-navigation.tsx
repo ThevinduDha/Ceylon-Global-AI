@@ -31,16 +31,16 @@ export function WorkspaceMobileNavigation({ title, children }: { title: string; 
   return (
     <div className="lg:hidden">
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="ghost" size="icon" />} aria-label={t("open")}>
+        <DialogTrigger render={<Button variant="outline" size="icon" />} aria-label={t("open")}>
           <Menu aria-hidden="true" />
         </DialogTrigger>
         <DialogPortal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45 motion-safe:transition-opacity motion-safe:duration-(--motion-overlay) motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:opacity-0" />
+          <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45 motion-safe:transition-opacity motion-safe:duration-(--motion-drawer) motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:opacity-0" />
           <DialogPrimitive.Popup
             finalFocus={() => window.matchMedia(desktop).matches
               ? document.querySelector<HTMLElement>("#workspace-sidebar [aria-current=page]") ?? document.getElementById("workspace-content")
               : true}
-            className="workspace-rail fixed inset-y-0 start-0 z-50 flex w-[min(calc(100%-1.5rem),20rem)] flex-col border-e text-foreground outline-none motion-safe:transition-transform motion-safe:duration-(--motion-overlay) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:-translate-x-full motion-safe:data-ending-style:-translate-x-full"
+            className="workspace-rail fixed inset-y-0 start-0 z-50 flex w-[min(calc(100%-1.5rem),20rem)] flex-col border-e text-foreground outline-none motion-safe:transition-transform motion-safe:duration-(--motion-drawer) motion-safe:ease-(--ease-out-refined) motion-safe:data-starting-style:-translate-x-full motion-safe:data-ending-style:-translate-x-full"
           >
             <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
               <DialogTitle className="min-w-0 wrap-anywhere">{title}</DialogTitle>

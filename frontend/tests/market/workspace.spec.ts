@@ -8,6 +8,8 @@ import ta from "../../src/i18n/messages/ta.json";
 import { operations, type Input, type Operation, type Scope } from "../../src/features/market-intelligence/contract";
 import type { ConsultantQuery } from "../../src/features/export-consultant/contract";
 import type { AssessmentInput } from "../../src/features/export-readiness/contract";
+import { productChangeSchema, productInputSchema, replacementSchema, statusChangeSchema } from "../../src/features/products/product-edit-contract";
+import type { ProductDetail } from "../../src/features/products/product-contract";
 import { consultation } from "../fixtures/export-consultant";
 import { assessment, availability as readinessAvailability } from "../fixtures/export-readiness";
 import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
@@ -51,7 +53,8 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
   };
   const cover = { product_id: productId, image_id: photo.id, width: photo.width, height: photo.height, alt_text: photo.alt_text };
   const calls: { name: Operation; scope: Scope }[] = [];
-  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; onboarding: boolean; waitForMatch?: Promise<void>; waitForPortfolio?: Promise<void> } = {
+  const state: { revision: number; conflict: boolean; outage: boolean; archived: boolean; onboarding: boolean; waitForMatch?: Promise<void>; waitForPortfolio?: Promise<void>;
+    catalogue?: "empty" | "unavailable"; atelierDraft?: ProductDetail; paginateCatalogue?: boolean } = {
     revision: product.revision, conflict: false, outage: false, archived: false, onboarding: false,
   };
 
@@ -65,6 +68,25 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
     if (url.port !== "8000") return undefined;
     if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
     if (url.pathname === "/me") return Response.json(state.onboarding ? { ...account, onboarding_status: "not_started", business: null } : account);
+    if (url.pathname === "/me/products" && request.method === "POST" && state.catalogue === "empty") {
+      expect(request.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
+      state.atelierDraft = { ...fixtureProduct, ...productInputSchema.parse(await request.json()), revision: 1, status: "draft" };
+      return Response.json(state.atelierDraft, { status: 201 });
+    }
+    if (url.pathname === "/me" + productPath && state.atelierDraft) {
+      if (request.method === "PUT") {
+        const replacement = replacementSchema.parse(await request.json());
+        expect(replacement.expected_revision).toBe(state.atelierDraft.revision);
+        state.atelierDraft = { ...state.atelierDraft, ...replacement.product, revision: state.atelierDraft.revision + 1 };
+      }
+      return Response.json(state.atelierDraft);
+    }
+    if (url.pathname === "/me" + productPath + "/status" && request.method === "PUT" && state.atelierDraft) {
+      const change = statusChangeSchema.parse(await request.json());
+      expect(change.expected_revision).toBe(state.atelierDraft.revision);
+      state.atelierDraft = { ...state.atelierDraft, status: change.status, revision: state.atelierDraft.revision + 1 };
+      return Response.json(productChangeSchema.parse({ product: state.atelierDraft, portfolio_unpublished: false }));
+    }
     if (url.pathname === "/me/portfolio" && request.method === "GET") {
       await state.waitForPortfolio;
       return capture ? Response.json(portfolio)
@@ -102,12 +124,18 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
       currency: "LKR", selling_price: "5400.00", production_cost: "3100.00", minimum_order_quantity: 1 } : {}),
       revision: state.revision, status: state.archived ? "archived" : capture ? "active" : fixtureProduct.status };
     if (url.pathname === "/me/products") {
+      if (state.catalogue === "unavailable") return new Response(null, { status: 503 });
+      if (state.catalogue === "empty") return Response.json({ items: [], next_cursor: null });
       const query = url.searchParams.get("q")?.toLocaleLowerCase();
       const status = capture ? url.searchParams.get("status") : null;
       const items = [current, alternate].filter((row) => (status && status !== "current" ? row.status === status : row.status !== "archived") &&
         (!query || row.name.toLocaleLowerCase().includes(query)))
         .map(({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }) =>
           ({ id, name, category, craft_type, status, revision, created_at, updated_at, primary_image }));
+      if (state.paginateCatalogue && !query && !status) {
+        const nextPage = url.searchParams.get("cursor") === "fixture-page-2";
+        return Response.json({ items: nextPage ? items.slice(1) : items.slice(0, 1), next_cursor: nextPage ? null : "fixture-page-2" });
+      }
       return Response.json({ items, next_cursor: null });
     }
     if (url.pathname === "/me" + productPath) return Response.json(current);
@@ -141,6 +169,8 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
       const metadata = { economy_code: input.target_market, reporting_year: 2025, retrieved_at: date,
         source_revision: "fixture", attribution: "Fixture attribution" };
       return Response.json({ ...availability(input, id), trade_context: { kind: "aggregate_trade", observations: [
+        { ...metadata, reporting_year: 2022, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: "1120000000", observation_status: "observed" },
+        { ...metadata, reporting_year: 2023, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: null, observation_status: "missing" },
         { ...metadata, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: "1234000000", observation_status: "observed" },
         { ...metadata, indicator_code: "NE.TRD.GNFS.ZS", unit: "percent_of_gdp", observed_value: null, observation_status: "missing" },
       ] } });
@@ -181,6 +211,8 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
   await expect(page.getByText(t.tradeContext.retained, { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: t.tradeContext.imports })).toContainText("1,234,000,000");
+  await expect(page.getByRole("table", { name: t.tradeContext.imports }).getByRole("row", { name: /^2023/ })).toContainText(t.tradeContext.missing);
+  await expect(page.getByRole("figure", { name: t.tradeContext.imports + " · " + t.tradeContext.usd }).locator(".recharts-line")).toBeVisible();
   await expect(page.getByRole("table", { name: t.tradeContext.openness }).getByRole("row").last()).toContainText(t.tradeContext.missing);
   expect(calls.map(({ scope }) => scope.evidence_mode)).toEqual(["observed"]);
   expect(await page.evaluate(() => document.cookie)).not.toContain("sb-127-auth-token");
@@ -217,6 +249,7 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("textbox", { name: t.fee }).fill("0");
   await page.getByRole("button", { name: t.calculate }).click();
   await expect(page.getByText(t.breakEven, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t.costBreakdown })).toBeVisible();
   expect(calls.at(-1)?.scope).toMatchObject({ costs: { production: { state: "known", amount: "100.00" },
     seller_shipping: { state: "not_applicable" }, currency: "LKR", percentage_fee_rate: "0" } });
   const pricingPanel = page.getByRole("tabpanel", { name: t.tabs.pricing });
@@ -273,7 +306,71 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: "Fictional woven scarf", includeHidden: true })).toHaveCount(0);
   await page.getByRole("tab", { name: local.tabs.overview }).click();
   await expect(page.getByRole("heading", { name: local.emptyObservedTitle })).toBeVisible();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await fits(page, 1920, "ta", "07-workspace-wide-ta-system");
   expect(errors).toEqual([]);
+});
+
+test("controlled Atelier covers empty and unavailable workspaces, localized forms and revisioned lifecycle actions", async ({ page, next }) => {
+  const { state } = await controlledServices(page, next);
+  const editor = en.ProductEditor;
+  const main = page.getByRole("main");
+  state.catalogue = "unavailable";
+  await page.goto("/dashboard");
+  await expect(main.getByText(en.Dashboard.catalogueUnavailable)).toBeVisible();
+  await expect(main.getByText(en.Dashboard.emptyCatalogue)).toHaveCount(0);
+  await expect(main.getByText(en.Dashboard.currentProducts)).toHaveCount(0);
+  state.catalogue = "empty";
+  await page.reload();
+  await expect(main.getByText(en.Dashboard.emptyCatalogue)).toBeVisible();
+  await main.getByRole("link", { name: en.Dashboard.createProduct }).click();
+  await expect(page).toHaveURL("/products/new");
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  const jumpMenu = main.locator("details").filter({ hasText: editor.sections });
+  await jumpMenu.locator("summary").press("Enter");
+  await main.getByRole("navigation", { name: editor.sections }).getByRole("link", { name: en.Products.measurements }).press("Enter");
+  await expect(main.locator("#product-measurements")).toBeFocused();
+  await expect(jumpMenu).not.toHaveAttribute("open", "");
+  await main.getByRole("button", { name: editor.saveDraft }).press("Enter");
+  const name = main.getByLabel(editor.name, { exact: false });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription(/.+/);
+  const draftName = "Fictional coastal wrap";
+  await name.fill(draftName);
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "සිංහල" }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(si.ProductEditor.add);
+  await expect(main.getByLabel(si.ProductEditor.name, { exact: false })).toHaveValue(draftName);
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: si.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await main.locator('[name="category"]').selectOption("accessory");
+  await main.locator('[name="craft_type"]').selectOption("batik");
+  await main.getByRole("button", { name: editor.saveDraft }).click();
+  await expect(page).toHaveURL(productPath + "/edit#product-images");
+  await expect(name).toHaveValue(draftName);
+  await name.fill(draftName + " II");
+  await main.getByRole("button", { name: editor.save, exact: true }).click();
+  await expect(main.getByText(editor.saved, { exact: true })).toBeVisible();
+  await page.goto(productPath);
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(draftName + " II");
+  const archive = main.getByRole("button", { name: editor.lifecycle.archived });
+  await archive.press("Enter");
+  const dialog = page.getByRole("dialog", { name: editor.lifecycle.archived });
+  await expect(dialog.getByRole("button", { name: editor.cancel, exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(archive).toBeFocused();
+  await archive.click();
+  await dialog.getByRole("button", { name: editor.lifecycle.archived }).click();
+  await expect(main.getByText(en.Products.status.archived, { exact: true })).toBeVisible();
+  await main.getByRole("button", { name: editor.lifecycle.draft }).click();
+  await page.getByRole("dialog", { name: editor.lifecycle.draft }).getByRole("button", { name: editor.lifecycle.draft }).click();
+  await expect(main.getByText(en.Products.status.draft, { exact: true })).toBeVisible();
+  expect(state.atelierDraft?.revision).toBe(4);
 });
 
 test("connects the dashboard, product, pricing, consultation and readiness action return", async ({ page, next }) => {
@@ -444,7 +541,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   const band = main.locator(".workspace-band");
   await expect(band).toHaveCSS("background-color", "rgb(16, 36, 59)");
   await expect(band).toHaveCSS("color", "rgb(248, 243, 231)");
-  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(246, 241, 231)");
+  await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(242, 245, 248)");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: en.Accessibility.skip })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -453,7 +550,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   await capture("01-dashboard-light");
   const desktopLotus = page.locator("#workspace-sidebar [data-brand-mark=lotus-bloom]");
   await expect(desktopLotus).toBeVisible();
-  await expect(desktopLotus).toHaveCSS("width", "30px");
+  await expect(desktopLotus).toHaveCSS("width", "36px");
   await captureFinalPolish(page, "lotus-dashboard-light", undefined, "CEYLON_LOTUS_CAPTURE");
   await captureFinalPolish(page, "08-dashboard-light");
 
@@ -461,7 +558,7 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(band).toHaveCSS("background-color", "rgb(20, 42, 65)");
   await expect(page.locator(".application-workspace")).toHaveCSS("background-color", "rgb(16, 24, 32)");
   await capture("02-dashboard-dark");
-  await expect(desktopLotus).toHaveCSS("color", "rgb(16, 36, 59)");
+  await expect(desktopLotus).toHaveCSS("color", "rgb(228, 197, 137)");
   await captureFinalPolish(page, "lotus-dashboard-dark", undefined, "CEYLON_LOTUS_CAPTURE");
   await captureFinalPolish(page, "09-dashboard-dark");
 
@@ -480,8 +577,22 @@ test("verifies the redesigned application workspaces with fictional data", async
   await expect(menu).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
 
+  state.paginateCatalogue = true;
   await page.getByRole("navigation", { name: en.Workspace.navigation }).getByRole("link", { name: en.Workspace.products }).click();
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(en.Products.title);
+  await main.getByRole("link", { name: en.Products.nextPage }).click();
+  await expect(page).toHaveURL("/products?cursor=fixture-page-2");
+  await expect(main.getByRole("link", { name: alternate.name })).toBeVisible();
+  await main.getByRole("link", { name: en.Products.firstPage }).click();
+  await main.getByRole("searchbox", { name: en.Products.search }).fill("textile");
+  await main.getByRole("combobox", { name: en.Products.lifecycle }).selectOption("active");
+  await main.getByRole("button", { name: en.Products.apply }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/products"
+    && url.searchParams.get("q") === "textile" && url.searchParams.get("status") === "active");
+  await expect(main.getByRole("link", { name: alternate.name })).toHaveCount(0);
+  state.paginateCatalogue = false;
+  await main.getByRole("link", { name: en.Products.clear }).click();
+  await expect(page).toHaveURL("/products");
   await expect(main.getByRole("link", { name: product.name })).toBeVisible();
   await expect.poll(() => main.locator("img").first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await capture("04-product-catalogue");
@@ -507,7 +618,39 @@ test("verifies the redesigned application workspaces with fictional data", async
   }
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Fictional textile collection");
   await expect(main.getByRole("heading", { name: en.Publication.status })).toBeVisible();
+  const description = main.locator("summary").filter({ hasText: en.Portfolio.assistance.title });
+  const introduction = main.getByRole("region", { name: en.Portfolio.details }).locator("textarea");
+  await expect(introduction).toBeVisible();
+  await introduction.focus();
+  await page.keyboard.press("Tab");
+  await expect(description).toBeFocused();
+  await expect(description).toHaveCSS("outline-style", "solid");
+  await description.press("Enter");
+  await expect(main.getByLabel(en.Portfolio.assistance.language)).toBeVisible();
+  await description.press("Enter");
+  await expect(main.getByLabel(en.Portfolio.assistance.language)).toBeHidden();
   await capture("07-digital-portfolio");
+  if (process.env.CEYLON_H55_CAPTURE === "1") {
+    await page.screenshot({ path: "playwright-report/h55-portfolio-en-1440-light.png", animations: "disabled", fullPage: true,
+      style: "nextjs-portal { visibility: hidden; }" });
+  }
+  await fits(page, 1920, "en", "portfolio-wide");
+  await fits(page, 768, "en", "portfolio-tablet");
+  await appearance(page, "dark");
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
+  await fits(page, 375, "ta", "portfolio-mobile-tamil-dark");
+  await expect(main.getByRole("region", { name: ta.Portfolio.details })).toBeVisible();
+  if (process.env.CEYLON_H55_CAPTURE === "1") {
+    await capture("portfolio-mobile-tamil-dark");
+    await page.screenshot({ path: "playwright-report/h55-portfolio-ta-375-dark.png", animations: "disabled", fullPage: true,
+      style: "nextjs-portal { visibility: hidden; }" });
+  }
+  await page.getByRole("button", { name: ta.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await appearance(page, "light");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await main.getByRole("link", { name: en.Publication.review }).click();
   await expect(page).toHaveURL("/portfolio/preview");
   await page.emulateMedia({ reducedMotion: "no-preference" });

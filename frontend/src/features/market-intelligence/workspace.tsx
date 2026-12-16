@@ -76,24 +76,27 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
   }
 
   return <div className="space-y-5 sm:space-y-6">
-    <header className="workspace-heading space-y-1">
+    <header className="workspace-heading intelligence-heading space-y-1">
       <nav aria-label={t("breadcrumb")} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("catalogue")}</Link>
         <span aria-hidden="true">/</span>
         <Link href={productPath + destinationQuery(destinationChosen ? target : undefined)} prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{product.name}</Link>
       </nav>
       <div className="space-y-2">
-        <h1 className="workspace-title">{t("title")}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="intelligence-heading-icon"><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
+          <h1 className="workspace-title">{t("title")}</h1>
+        </div>
         <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
         <div className="flex flex-wrap gap-2">
           <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
-            className={buttonVariants({ variant: "outline", className: actionStyle })}>{consultantLabel}</Link>
+            className={buttonVariants({ variant: "outline", className: actionStyle + " intelligence-header-action" })}>{consultantLabel}</Link>
           <Link href={journey.readiness} prefetch={false}
-            className={buttonVariants({ variant: "outline", className: actionStyle })}>{readinessLabel}</Link>
+            className={buttonVariants({ variant: "outline", className: actionStyle + " intelligence-header-action" })}>{readinessLabel}</Link>
         </div>
       </div>
     </header>
-    <section aria-label={t("context")} className="workspace-panel grid items-start gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section aria-label={t("context")} className="workspace-panel intelligence-panel intelligence-context grid items-start gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-md bg-secondary p-3 text-secondary-foreground sm:grid-cols-[5rem_minmax(0,1fr)]">
         <ProductPhoto key={product.primary_image?.id} decorative={!product.primary_image}
           src={product.primary_image ? productImageHref(product.id, product.primary_image.id) : undefined}
@@ -128,7 +131,7 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
         }}>
           {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></Field>
-        <Field label={t("marketLabel")}><select className={control} value={target} onChange={(event) => {
+        <Field label={t("marketLabel")}><select className={control + " bg-secondary font-semibold text-secondary-foreground"} value={target} onChange={(event) => {
           const selected = market.parse(event.target.value);
           setTarget(selected);
           setUnit(nativeCurrency[selected]);
@@ -157,11 +160,11 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
     </section>
     {selectingProduct && <p role="status" className="text-sm text-muted-foreground">{t("loadingProduct")}</p>}
     {mode === "synthetic_demo" && <p role="status" className="rounded-sm border-s-2 border-accent bg-secondary px-3 py-2 text-sm text-secondary-foreground">{t("fictionalNotice")}</p>}
-    <div role="tablist" aria-label={t("analyticalViews")} className="workspace-panel grid grid-cols-2 gap-1 p-1 sm:flex sm:flex-wrap">
+    <div role="tablist" aria-label={t("analyticalViews")} className="workspace-panel intelligence-panel grid grid-cols-2 gap-1 p-1 sm:flex sm:flex-wrap">
       {views.map(({ id, icon: Icon }, index) => <button key={id} ref={(node) => { tabRefs.current[index] = node; }}
         type="button" role="tab" id={"market-tab-" + id} aria-selected={id === view} aria-controls={"market-panel-" + id}
         tabIndex={id === view ? 0 : -1} onClick={() => setView(id)} onKeyDown={(event) => navigateTab(event, index)}
-        className="motion-control flex min-h-11 min-w-0 items-center gap-2 rounded-sm border-b-2 border-transparent px-2 py-2 text-start text-sm/relaxed font-medium wrap-anywhere text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:bg-secondary aria-selected:text-secondary-foreground sm:px-3">
+        className="tab-control px-2 sm:px-3">
         <Icon aria-hidden="true" className="size-4 shrink-0" />{t("tabs." + id)}
       </button>)}
     </div>
@@ -198,26 +201,26 @@ function MarketAnalyses({ scope, product, view, editHref, studioHref, stale, sel
       <AnalysisStatus {...availability} result={Boolean(availability.data)} retry={() => availability.run(scope)} />
       {availability.data && <Overview data={availability.data} editHref={editHref} studioHref={studioHref} selectDemo={selectDemo} go={go} />}
       {availability.data && scope.evidence_mode === "observed" &&
-        <TradeContext destination={scope.target_market} observations={availability.data.trade_context?.observations} />}
+        <TradeContext destination={scope.target_market} observations={availability.data.trade_context?.observations} showChart={view === "overview"} />}
     </ViewPanel>
     <ViewPanel id="matches" view={view}>
       <div className="max-w-52"><MatchLimit limit={limit} onChange={setLimit} /></div>
       <MatchAnalysis key={limit} productId={product.id} scope={scope} limit={limit} stale={stale} />
     </ViewPanel>
     <ViewPanel id="pricing" view={view}>
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <CostAnalysis product={product} scope={scope} stale={stale} />
+      <CostAnalysis product={product} scope={scope} stale={stale} comparison={
         <section className={panel + " space-y-4"}>
           <div><h3 className={heading}>{t("askingTitle")}</h3><p className="mt-1 text-sm text-muted-foreground">{t("askingHelp")}</p></div>
           <AskingPriceForm product={product} value={position.price} compareNew={position.newCondition} scope={scope}
             apply={(price, newCondition) => setPosition({ price, newCondition })} />
           <AskingAnalysis key={JSON.stringify(optional)} productId={product.id} scope={scope} optional={optional} stale={stale} />
         </section>
-      </div>
+      } />
     </ViewPanel>
     <ViewPanel id="insights" view={view}>
-      <p className="text-sm text-muted-foreground">{t("insightsHelp")}</p>
-      <div className="max-w-sm"><Field label={t("comparisonMarket")}><select className={control} value={comparison}
+      <div className={panel + " intelligence-context grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"}>
+      <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("insightsHelp")}</p>
+      <Field label={t("comparisonMarket")}><select className={control} value={comparison}
         onChange={(event) => setComparison(market.safeParse(event.target.value).data ?? "")}>
         <option value="">{t("noComparison")}</option>
         {markets.filter((value) => value !== scope.target_market).map((value) =>
@@ -250,10 +253,10 @@ function MatchAnalysis({ productId, scope, limit, stale }: { productId: string; 
   </>;
 }
 
-function CostAnalysis({ product, scope, stale }: { product: ProductDetail; scope: Scope; stale: () => void }) {
+function CostAnalysis({ product, scope, stale, comparison }: { product: ProductDetail; scope: Scope; stale: () => void; comparison: React.ReactNode }) {
   const analysis = useAnalysis(product.id, "pricing", stale);
   const previous = useRef<Costs | undefined>(undefined);
-  return <CostForm product={product} calculation={analysis} calculate={(costs) => {
+  return <CostForm product={product} calculation={analysis} comparison={comparison} calculate={(costs) => {
     previous.current = costs;
     void analysis.run({ ...scope, costs });
   }} retry={() => { if (previous.current) void analysis.run({ ...scope, costs: previous.current }); }} />;

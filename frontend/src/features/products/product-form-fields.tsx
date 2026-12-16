@@ -8,7 +8,7 @@ import { availability, colours, currencies, dimensionUnits, materials, technique
 
 type Field = keyof ProductFormValues;
 type TextField = Exclude<Field, "materials" | "colours">;
-export const productFieldClass = "atelier-field w-full min-h-11 min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive";
+export const productFieldClass = "atelier-field type-control w-full min-h-11 min-w-0 rounded-md border border-input bg-field px-3 py-2 text-sm motion-safe:transition-colors motion-safe:duration-150 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive";
 const swatches: Record<(typeof colours)[number], string> = {
   black: "#202020", white: "#fff", grey: "#929391", brown: "#795641",
   red: "#b34342", orange: "#ce763c", yellow: "#e5ba47", green: "#508262",
@@ -30,9 +30,9 @@ export function ProductChoice({ label, colour, ...input }: ComponentProps<"input
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return <fieldset id={id} tabIndex={-1} className="atelier-form-section relative min-w-0 scroll-mt-6 pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-    <legend className="max-w-full bg-card pe-4 text-lg/snug font-semibold">{title}</legend>
-    <p className="mb-4 max-w-prose text-sm/relaxed text-muted-foreground">{description}</p>
-    <div className="grid min-w-0 gap-4 @lg:grid-cols-2">{children}</div>
+    <legend className="max-w-full border-s-2 border-accent ps-2.5 pe-4 text-lg/relaxed font-semibold">{title}</legend>
+    <p className="mb-3 max-w-prose text-sm/relaxed text-muted-foreground sm:mb-4">{description}</p>
+    <div className="grid min-w-0 gap-x-5 gap-y-3 @lg:grid-cols-2">{children}</div>
   </fieldset>;
 }
 
@@ -40,7 +40,7 @@ function FieldError({ name }: { name: Field }) {
   const t = useTranslations("ProductEditor");
   const { formState: { errors } } = useFormContext<ProductFormValues>();
   const message = errors[name]?.message;
-  return message && <p id={"error-" + name} className="text-sm text-destructive">{t.has("validation." + message) ? t("validation." + message) : t("errors.VALIDATION_ERROR")}</p>;
+  return message && <p id={"error-" + name} className="border-s-2 border-destructive ps-2 text-sm/relaxed font-medium text-destructive">{t.has("validation." + message) ? t("validation." + message) : t("errors.VALIDATION_ERROR")}</p>;
 }
 
 function Input({ name, label, required, options, inputMode, multiline, hint }: {
@@ -64,7 +64,7 @@ function Input({ name, label, required, options, inputMode, multiline, hint }: {
       <option value="">{required ? t("choose") : t("notSpecified")}</option>
       {options.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
     </select> : multiline ? <textarea {...properties} rows={4} /> : <input {...properties} inputMode={inputMode} />}
-    {hint && <p id={"hint-" + name} className="text-xs text-muted-foreground">{hint}</p>}
+    {hint && <p id={"hint-" + name} className="text-xs/relaxed text-muted-foreground">{hint}</p>}
     <FieldError name={name} />
   </div>;
 }
@@ -90,7 +90,7 @@ export function ProductFormFields() {
   const products = useTranslations("Products");
   const options = (values: readonly string[], group: string) => values.map((value) => ({ value, label: products(group + "." + value) }));
   const units = (values: readonly string[]) => values.map((value) => ({ value, label: t("units." + value) }));
-  return <div className="@container space-y-7">
+  return <div className="@container">
     <Section id="product-essentials" title={t("essentials")} description={t("essentialsHelp")}>
       <Input name="name" label={t("name")} required hint={t("nameHelp")} />
       <Input name="category" label={t("category")} required options={options(categories, "categories")} />
