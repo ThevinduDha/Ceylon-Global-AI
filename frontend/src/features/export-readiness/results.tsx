@@ -36,8 +36,8 @@ function Metric({ kind, measure }: { kind: "score" | "coverage"; measure: Measur
   const value = kind === "score" ? measure.score_bp : measure.coverage_bp;
   const isScore = kind === "score";
   const formatted = value === null ? t(`readinessStatus.${measure.status}`) : percent(value);
-  return <div className={(isScore ? "workspace-band" : "workspace-panel") + " min-w-0 p-4 sm:p-5"}>
-    <dt className="text-sm font-semibold">{t(kind)}</dt>
+  return <div className="intelligence-metric min-w-0" data-emphasis={isScore || undefined}>
+    <dt className="text-sm font-semibold text-muted-foreground">{t(kind)}</dt>
     <dd className="mt-1">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className={`${value === null ? "text-xl" : "text-3xl"} font-semibold tabular-nums`}>{formatted}</span>
@@ -52,13 +52,15 @@ function Metric({ kind, measure }: { kind: "score" | "coverage"; measure: Measur
 function CriterionDetail({ row }: { row: Criterion }) {
   const t = useTranslations("ExportReadiness");
   const { percent } = useReadinessFormat();
+  const tone = row.state === "met" ? "bg-success-soft text-success" : row.state === "not_applicable"
+    ? "bg-secondary text-secondary-foreground" : "bg-warning-soft text-warning";
   return <li id={`criterion-${row.id}`} className="grid min-w-0 gap-2 border-t px-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)] sm:gap-4">
     <div>
       <h4 className="font-semibold">{t(`criteria.${row.id}`)}</h4>
       {row.reasons.map((reason) => <p key={reason} className="mt-1 leading-relaxed text-muted-foreground">{t(`reason.${reason}`)}</p>)}
     </div>
     <div className="sm:text-end">
-      <p className="font-medium">{t(`criterionState.${row.state}`)} · {percent(row.weight * 100)}</p>
+      <p className={"inline-block rounded-sm px-2 py-1 text-xs font-medium " + tone}>{t(`criterionState.${row.state}`)} · {percent(row.weight * 100)}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(`evidence.${row.evidence}`)}</p>
     </div>
   </li>;
@@ -69,9 +71,12 @@ function Breakdown({ assessment }: { assessment: Assessment }) {
   const { percent } = useReadinessFormat();
   return <section aria-labelledby="readiness-breakdown" className="space-y-3">
     <h2 id="readiness-breakdown" className="atelier-display flex items-center gap-2 text-xl"><Layers className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("breakdown")}</h2>
-    <div className="divide-y overflow-hidden rounded-lg border bg-card">
-      {assessment.readiness.dimensions.map((dimension) => <details className="group p-1" key={dimension.id}>
-        <summary className={disclosure}><span className="min-w-0">{t(`dimensions.${dimension.id}`)}</span>
+    <div className="grid gap-2.5">
+      {assessment.readiness.dimensions.map((dimension) => <details className="workspace-panel intelligence-panel group p-1" key={dimension.id}>
+        <summary className={disclosure}>
+          <span className="min-w-0">{t(`dimensions.${dimension.id}`)}
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">{t("dimensionCoverage", { value: percent(dimension.measure.coverage_bp) })}</span>
+          </span>
           <span className="flex max-w-[55%] flex-wrap items-center justify-end gap-x-2 gap-y-1 text-end text-xs font-medium text-muted-foreground">
             {t("dimensionWeight", { value: percent(dimensionWeights[dimension.id] * 100) })}
             <span>{dimension.measure.status === "withheld" ? t("withheldShort") : dimension.measure.score_bp === null
@@ -79,7 +84,6 @@ function Breakdown({ assessment }: { assessment: Assessment }) {
             <ChevronDown className={disclosureChevron} aria-hidden="true" />
           </span>
         </summary>
-        <p className="px-3 pb-2 text-xs text-muted-foreground">{t("dimensionCoverage", { value: percent(dimension.measure.coverage_bp) })}</p>
         <ul>{assessment.readiness.criteria.filter((row) => row.dimension === dimension.id).map((row) => <CriterionDetail key={row.id} row={row} />)}</ul>
       </details>)}
     </div>
@@ -156,11 +160,11 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
   return <section aria-labelledby="readiness-actions" className="space-y-3">
     <h2 id="readiness-actions" className="atelier-display flex items-center gap-2 text-xl"><ListChecks className="size-4 shrink-0 text-primary" aria-hidden="true" />{t("actionHeading")}</h2>
     {assessment.actions.length === 0 ? <p className="text-sm text-muted-foreground">{t("noActions")}</p> :
-      <ol className="divide-y rounded-lg border bg-card">
+      <ol className="grid gap-3">
         {assessment.actions.map((row) => {
           const criterion = row.source.kind === "criterion" ? row.source.id : undefined;
           const activation = criterion === "PRD_ACTIVE";
-          return <li key={row.id} id={row.id} tabIndex={-1} className="space-y-2 p-4 focus-visible:outline-2 focus-visible:outline-ring">
+          return <li key={row.id} id={row.id} tabIndex={-1} className="workspace-panel intelligence-panel space-y-2 p-4 focus-visible:outline-2 focus-visible:outline-ring">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
               <span className="rounded-sm bg-secondary px-2 py-1 text-secondary-foreground">{t(`priorities.${row.priority}`)}</span>
               <span className="text-muted-foreground">{t(`actionKind.${row.kind}`)}</span>

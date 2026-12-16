@@ -100,8 +100,8 @@ function ReviewRow({ field, product, analysis, decision, change, editable }: {
   const existing = currentValue(product, field);
   const confirmed = analysis.confirmed_values?.[field];
   const selected = decision?.action ?? "unconfirmed";
-  return <fieldset className="min-w-0 space-y-3 rounded-md border bg-card px-3.5 pb-4 pt-2 sm:px-5">
-    <legend className="max-w-full px-1 font-medium">{label(field)}</legend>
+  return <fieldset className="intelligence-panel min-w-0 space-y-3 rounded-md border px-3.5 pb-4 pt-2 sm:px-5">
+    <legend className="max-w-full border-s-2 border-accent bg-card ps-2 pe-2 font-semibold">{label(field)}</legend>
     <dl className="grid gap-3 text-sm [grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
       <div className="min-w-0 rounded-sm bg-secondary p-2.5 text-secondary-foreground">
         <dt className="mb-1 text-xs font-semibold">{t("suggestion")}</dt>
@@ -112,12 +112,12 @@ function ReviewRow({ field, product, analysis, decision, change, editable }: {
           </p>
         </dd>
       </div>
-      {field in catalogueFields && <div className="min-w-0">
+      {field in catalogueFields && <div className="min-w-0 rounded-sm border p-2.5">
         <dt className="mb-1 text-xs font-medium text-muted-foreground">{t("catalogueValue")}</dt>
         <dd className="whitespace-pre-wrap"><Value field={field} value={existing} /></dd>
       </div>}
     </dl>
-    {confirmed ? <p className="flex items-start gap-2 text-sm text-success"><Check aria-hidden="true" className="size-4 shrink-0" />
+    {confirmed ? <p className="flex items-start gap-2 rounded-sm bg-success-soft p-2.5 text-sm text-success"><Check aria-hidden="true" className="size-4 shrink-0" />
       <span>{t(confirmed.source === "user_provided" ? "yourCorrection" : "confirmedValue")} <Value field={field} value={confirmed.value} /></span>
     </p> : !editable ? <p className="text-sm text-muted-foreground">{t("decisions." + selected)}
       {decision?.action === "correct" && <> · <Value field={field} value={decision.value} /></>}

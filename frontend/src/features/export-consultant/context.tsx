@@ -91,7 +91,7 @@ export function ConsultationContext({ context, attached, blocked, change, locale
     }
   }
 
-  return <section className="min-w-0 rounded-lg border bg-card p-5" aria-labelledby="consultation-context">
+  return <section className="workspace-panel intelligence-panel intelligence-context min-w-0 p-4 sm:p-5" aria-labelledby="consultation-context">
     <h2 id="consultation-context" tabIndex={-1} className="atelier-display text-xl/snug focus-visible:outline-2 focus-visible:outline-ring">{t("context.title")}</h2>
     <p className="mt-1 text-sm/relaxed text-muted-foreground">{t("context.description")}</p>
     <div className="mt-4 space-y-3 border-y border-border py-4">

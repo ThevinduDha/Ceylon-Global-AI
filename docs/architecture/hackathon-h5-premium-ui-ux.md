@@ -413,3 +413,49 @@ The workspace Chromium suite passed all 17 cases, including keyboard and touch n
 The approved 1366×768 landing capture matched all 3,147,264 decoded RGB channels on the final production build. The approved saree hash and landing code, copy and campaign font matched the previous version. The temporary fixture URL returned 404 from the final build. Browser verification used synthetic upstream data. Live database authorization and genuine AI inference were outside this task, and physical-device and screen-reader review remain open.
 
 Changes are in the Atelier workspace shell, dashboard, catalogue, editor and affected EN/SI/TA catalogs, with focused component and browser regressions. The report and design-system guide house the decisions and captures. H5.3 and H5.3.1 remain in the working tree, and H5.4 awaits visual approval.
+
+## H5.4 AI and analytics interfaces
+
+**PASS · Ready for visual approval.**
+
+H5.4 started on the clean `feature/hackathon-premium-ui-ux` branch at `7c49dd0`. The implementation uses the approved Lotus Bloom workspace, midnight navy headings, fine gold rules and existing semantic tokens. The new shared styles apply to the intelligence modules. The public landing page, Atelier dashboard and catalogue use their approved styles.
+
+| Module | Changes and retained behavior |
+| --- | --- |
+| AI Product Studio | The private photo gallery and existing Manage photos action have a clearer entry. Review tiles separate model suggestions, saved catalogue values and confirmed values. Source basis and image-quality feedback remain visible. The explicit save-review and confirm steps, stale reads, recovery, retry, unknowns and manual editing continue through the existing workflow. |
+| Market Intelligence | Scoped product and destination controls lead into separate data cards for eligible listings, comparable prices and latest observation. Retained country-level trade series use the installed Recharts library and retain a table with retrieval dates, exact displayed values, attribution and missing states. Missing years break the line. Series with fewer than two observations show the table. The fictional commercial comparison stays in its labeled evidence mode. |
+| Pricing Guidance | The input form groups the five existing cost components. Break-even, target and cost total appear together beside the form on large screens and below it on mobile. The expense bars describe the known amounts from the submitted calculation, and the backend still supplies every calculated price. The fee and pricing target explanation distinguishes markup on cost from margin on selling price. The existing asking-price summaries and compatibility limits stay in their separate outcome panel. |
+| AI Export Consultant | Clearer composer, context and private-save controls frame the same consultation flow. Results identify local generation or predefined wording in the response language. The Article 1 answer and verified citation retain their existing provenance. Clarification, unavailable results, retry and cancellation use the original request and safeguards. |
+| Consultation history | The selected entry uses a visible focus and selection treatment. The result keeps its original language and the entry displays the expiry returned by the existing service next to the delete action. Opt-in saving, supported retention, evidence withholding, paging and confirmation before deletion retain their existing contracts. |
+| Export Readiness | The score and evidence coverage are independent measures. Category cards show coverage before opening criterion details, and text labels distinguish met criteria, incomplete information and inapplicable evidence. Action cards retain dependencies, evidence and links to the next task. The separate market section retains the regulatory limitations and frozen scoring version. |
+
+### Rendered evidence
+
+The production captures mount the repository components with controlled fictional data and local image bytes on a temporary fixture route. This includes the values in the trade charts and the Article 1 text. The badge on each capture identifies the fixture. Browser regression suites exercise the actual protected routes separately using controlled upstream responses.
+
+| Module | Before | After |
+| --- | --- | --- |
+| AI Product Studio | [Baseline](assets/hackathon-h5-4/before-studio-1440-en-light-result.webp) | [Desktop](assets/hackathon-h5-4/after-studio-1440-en-light-result.webp) · [Sinhala mobile dark](assets/hackathon-h5-4/after-studio-375-si-dark-result.webp) · [Empty](assets/hackathon-h5-4/after-studio-375-en-light-empty.webp) · [Tamil tablet recovery](assets/hackathon-h5-4/after-studio-768-ta-light-loading.webp) |
+| Market Intelligence | [Baseline](assets/hackathon-h5-4/before-market-1440-en-light-result.webp) | [Desktop with trade charts](assets/hackathon-h5-4/after-market-1440-en-light-result.webp) · [Tamil tablet dark](assets/hackathon-h5-4/after-market-768-ta-dark-result.webp) · [Mobile loading](assets/hackathon-h5-4/after-market-375-en-dark-loading.webp) |
+| Pricing Guidance | [Baseline](assets/hackathon-h5-4/before-pricing-1440-en-light-result.webp) | [Desktop](assets/hackathon-h5-4/after-pricing-1440-en-light-result.webp) · [1366px dark](assets/hackathon-h5-4/after-pricing-1366-en-dark-result.webp) · [Fictional comparisons](assets/hackathon-h5-4/after-pricing-1440-en-light-fictional.webp) |
+| AI Export Consultant | [Baseline](assets/hackathon-h5-4/before-consultant-1440-en-light-result.webp) | [Desktop answer fixture](assets/hackathon-h5-4/after-consultant-1440-en-light-result.webp) · [Tamil mobile dark](assets/hackathon-h5-4/after-consultant-375-ta-dark-result.webp) · [Sinhala unavailable](assets/hackathon-h5-4/after-consultant-768-si-light-unavailable.webp) · [Clarification](assets/hackathon-h5-4/after-consultant-1440-en-dark-clarification.webp) |
+| Consultation history | [Baseline](assets/hackathon-h5-4/before-history-1440-en-light-result.webp) | [Tamil answer in English history](assets/hackathon-h5-4/after-history-1440-en-light-result.webp) · [Sinhala tablet dark](assets/hackathon-h5-4/after-history-768-si-dark-result.webp) · [Tamil empty history](assets/hackathon-h5-4/after-history-375-ta-light-empty.webp) |
+| Export Readiness | [Baseline](assets/hackathon-h5-4/before-readiness-1440-en-light-result.webp) | [Desktop result](assets/hackathon-h5-4/after-readiness-1440-en-light-result.webp) · [1920px Sinhala dark](assets/hackathon-h5-4/after-readiness-1920-si-dark-result.webp) · [Tamil mobile withheld score](assets/hackathon-h5-4/after-readiness-375-ta-light-withheld.webp) |
+
+### Changes and boundaries
+
+Presentation changes are in `frontend/src/features/products/studio/`, `frontend/src/features/market-intelligence/`, `frontend/src/features/export-consultant/` and `frontend/src/features/export-readiness/`, with shared styles in `frontend/src/features/workspace/intelligence.css`. The English, Sinhala and Tamil catalogs gained labels for pricing inputs, answer mode and history expiry. The controlled market test now checks missing data, chart rendering and the cost breakdown. This report, the roadmap and 26 WebP captures document the milestone.
+
+Owner admission, privacy, calculation formulas, source permissions, retrieval and inference safeguards, confirmation rules and database migrations remain under their existing implementations. The work incurred USD 0 in additional API spend. The original H3 stash remains at `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`.
+
+### Verification
+
+ESLint, TypeScript, the production build and Git whitespace checks passed. Vitest passed 296 cases in 31 files. The production fixture captured six baseline and 20 updated views. Chromium recorded zero document overflow across the capture set, with representative 375px, 768px, 1366px, 1440px and 1920px layouts, English, Sinhala and Tamil, and both themes. The published captures cover successful, loading, empty, clarification, unavailable and withheld outcomes. Automated checks exercise keyboard navigation, focus restoration, accessible evidence tables, reduced motion and status announcements. Native-speaker, physical-device, screen-reader and field-performance reviews remain open.
+
+The targeted production Chromium run passed 55 cases with 20 intentional viewport skips. Calculated heading contrast was 14.18:1 in light mode and 13.20:1 in dark mode. Supporting text measured 11.80:1 and 10.98:1. The gold focus color measured 9.46:1 and 8.80:1 against the two heading backgrounds.
+
+Saved Chromium reports confirm six Market and Atelier cases, six Consultant and history cases, four Readiness cases and 17 workspace cases passed. The five browser runs total 88 passes, 20 intentional project skips, zero failures and zero flaky cases. The interrupted session's browser processes had finished successfully, so the original results were retained without rerunning them.
+
+The approved 1366×768 landing capture matched all 3,147,264 decoded RGB values. The approved Atelier shell, dashboard and catalogue source files, landing components, campaign asset and unrelated locale groups match the starting branch. The final production build returned 404 for both temporary capture routes. Captures and protected-flow tests used fixtures and made no genuine inference or external data requests.
+
+H5.4 remains in the working tree for owner review. H5.5 awaits visual approval.

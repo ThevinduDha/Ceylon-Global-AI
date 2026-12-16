@@ -169,6 +169,8 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
       const metadata = { economy_code: input.target_market, reporting_year: 2025, retrieved_at: date,
         source_revision: "fixture", attribution: "Fixture attribution" };
       return Response.json({ ...availability(input, id), trade_context: { kind: "aggregate_trade", observations: [
+        { ...metadata, reporting_year: 2022, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: "1120000000", observation_status: "observed" },
+        { ...metadata, reporting_year: 2023, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: null, observation_status: "missing" },
         { ...metadata, indicator_code: "BM.GSR.MRCH.CD", unit: "current_usd", observed_value: "1234000000", observation_status: "observed" },
         { ...metadata, indicator_code: "NE.TRD.GNFS.ZS", unit: "percent_of_gdp", observed_value: null, observation_status: "missing" },
       ] } });
@@ -209,6 +211,8 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
   await expect(page.getByText(t.tradeContext.retained, { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: t.tradeContext.imports })).toContainText("1,234,000,000");
+  await expect(page.getByRole("table", { name: t.tradeContext.imports }).getByRole("row", { name: /^2023/ })).toContainText(t.tradeContext.missing);
+  await expect(page.getByRole("figure", { name: t.tradeContext.imports + " · " + t.tradeContext.usd }).locator(".recharts-line")).toBeVisible();
   await expect(page.getByRole("table", { name: t.tradeContext.openness }).getByRole("row").last()).toContainText(t.tradeContext.missing);
   expect(calls.map(({ scope }) => scope.evidence_mode)).toEqual(["observed"]);
   expect(await page.evaluate(() => document.cookie)).not.toContain("sb-127-auth-token");
@@ -245,6 +249,7 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await page.getByRole("textbox", { name: t.fee }).fill("0");
   await page.getByRole("button", { name: t.calculate }).click();
   await expect(page.getByText(t.breakEven, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t.costBreakdown })).toBeVisible();
   expect(calls.at(-1)?.scope).toMatchObject({ costs: { production: { state: "known", amount: "100.00" },
     seller_shipping: { state: "not_applicable" }, currency: "LKR", percentage_fee_rate: "0" } });
   const pricingPanel = page.getByRole("tabpanel", { name: t.tabs.pricing });

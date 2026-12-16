@@ -11,6 +11,7 @@ import { searchConsultantProducts } from "@/features/export-consultant/server/pr
 import type { ReadinessError } from "./contract";
 import { disclosure, ReadinessResults, useReadinessFormat } from "./results";
 import { useReadiness } from "./use-readiness";
+import "@/features/workspace/intelligence.css";
 
 const field = "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -86,8 +87,8 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
   }
 
   return <>
-    <header className="workspace-heading flex items-start gap-3 sm:gap-4">
-      <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-md border border-accent/50 bg-muted text-primary">
+    <header className="workspace-heading intelligence-heading flex items-start gap-3 sm:gap-4">
+      <div className="intelligence-heading-icon">
         <ClipboardCheck className="size-5" aria-hidden="true" />
       </div>
       <div className="min-w-0">
@@ -96,7 +97,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
       </div>
     </header>
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] xl:gap-8">
-      <section className="workspace-panel space-y-4 p-4 sm:p-5" aria-labelledby="readiness-context">
+      <section className="workspace-panel intelligence-panel intelligence-context space-y-4 p-4 sm:p-5" aria-labelledby="readiness-context">
         <h2 id="readiness-context" className="atelier-display text-xl">{t("context")}</h2>
         {entryError && <Issue code={entryError} />}
         <form className="space-y-4" onSubmit={start}>
@@ -166,11 +167,12 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
       </section>
       <div className="min-w-0">
         {result.kind === "ready" ? <><p className="sr-only" role="status">{t("ready")}</p><ReadinessResults assessment={result.data} /></>
-          : <section className="workspace-panel space-y-3 p-4 sm:p-5" aria-labelledby="readiness-result-state">
+          : <section className="workspace-panel intelligence-panel space-y-3 p-4 sm:p-5" aria-labelledby="readiness-result-state">
             <h2 id="readiness-result-state" className="atelier-display text-xl">{t("summary")}</h2>
             {result.kind === "error" ? <Issue code={result.code} /> : <p role="status" className="max-w-prose text-sm leading-relaxed text-muted-foreground">
               {t(result.kind === "pending" ? "assessing" : result.kind === "cancelled" ? "cancelled" : "awaiting")}
             </p>}
+            {result.kind === "pending" && <div className="h-2 max-w-sm rounded-sm bg-secondary motion-safe:animate-pulse" aria-hidden="true" />}
           </section>}
       </div>
     </div>

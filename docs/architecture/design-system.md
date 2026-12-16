@@ -244,6 +244,8 @@ Follow the Products reference for compact filters with visible search, status an
 
 The H5.3.1 rail and mobile drawer use Midnight Navy `#081C2C` and gold `#E4C589` in both themes. The workspace retains Sapphire for primary actions. The dashboard omits counts when the catalogue response is unavailable. Compact editor layouts use a collapsed section index with keyboard focus transferred to the target fieldset. [H5.3.1 review](hackathon-h5-premium-ui-ux.md#h531-atelier-visual-refinement)
 
+Use the intelligence heading and panel styles on Studio, Market, Pricing, Consultant and Readiness surfaces. Pair charts with exact values and source labels. Trade trends break at missing observations and retain a readable data table. Cost bars show explicitly entered amounts, and readiness meters use the score and coverage returned by the service. Keep the state or evidence mode visible alongside the color treatment. [H5.4 verification and captures](hackathon-h5-premium-ui-ux.md#h54-ai-and-analytics-interfaces)
+
 ## Showcase and collaboration
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system/brand` for the foundation preview. It is development-only. `/design-system` and `/auth-preview` remain existing review routes using fictional examples and synthetic callbacks. Their production exposure is tracked separately.
