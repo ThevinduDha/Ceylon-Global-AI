@@ -104,13 +104,15 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
   }
 
   return <section aria-labelledby="publication-title" aria-busy={state.busy}
-    className="workspace-panel grid gap-4 border-s-[3px] border-s-accent p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    className="workspace-panel grid gap-4 border-s-[3px] border-s-accent p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-center">
     <div className="min-w-0 space-y-1">
       <h2 id="publication-title" className="atelier-display text-2xl">{t("status")}</h2>
-      <p className="text-sm font-semibold text-primary">
-        {t(published ? "published" : withdrawn ? "unpublished" : "private")}
+      <div className="text-sm">
+        <p className="mb-1 inline-block rounded-md border bg-muted px-2.5 py-1 font-semibold text-foreground">
+          {t(published ? "published" : withdrawn ? "unpublished" : "private")}
+        </p>
         {published?.has_unpublished_changes && <span className="block font-medium text-warning">{t("changes")}</span>}
-      </p>
+      </div>
       <p className="text-sm/relaxed text-muted-foreground">{t(dirty ? "saveFirst" : published ? "publishedHelp" : "privateHelp")}</p>
       {published && <p className="text-sm text-muted-foreground">{t(nextDiscoveryMessage(saved))}</p>}
       <Feedback state={state} />
@@ -118,9 +120,9 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
       {href && copyFallback && <input aria-label={t("publicLink")} readOnly value={copyFallback} onFocus={(event) => event.currentTarget.select()}
         className="min-h-11 w-full rounded-md border border-input bg-background p-2 text-sm" />}
     </div>
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 xl:justify-end [&>*]:max-w-full [&>*]:whitespace-normal">
       {!state.needsRead && !state.busy && !blocked && (!published || published.has_unpublished_changes) &&
-        <Link href="/portfolio/preview" prefetch={false} className={buttonVariants({ variant: "outline", className: action })}>
+        <Link href="/portfolio/preview" prefetch={false} className={buttonVariants({ className: action })}>
           <Eye aria-hidden="true" />{t(published ? "reviewUpdate" : "review")}
         </Link>}
       {href && !state.needsRead && !state.busy && <>

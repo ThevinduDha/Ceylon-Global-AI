@@ -246,6 +246,12 @@ The H5.3.1 rail and mobile drawer use Midnight Navy `#081C2C` and gold `#E4C589`
 
 Use the intelligence heading and panel styles on Studio, Market, Pricing, Consultant and Readiness surfaces. Pair charts with exact values and source labels. Trade trends break at missing observations and retain a readable data table. Cost bars show explicitly entered amounts, and readiness meters use the score and coverage returned by the service. Keep the state or evidence mode visible alongside the color treatment. [H5.4 verification and captures](hackathon-h5-premium-ui-ux.md#h54-ai-and-analytics-interfaces)
 
+On the private portfolio, group publication status, help and existing actions in the same panel. The primary review action opens the private preview. Approval and discovery consent each retain their own confirmation. Put contact help with the contact fields, keep the description assistant keyboard-operable as a native disclosure, and keep draft save controls with the form.
+
+## Public artisan discovery
+
+Use the editorial Lotus Bloom lockup for the public directory and editions. The mark links home, and showcase pages link back to the directory. Keep the maker identified next to the collection title. Group public search and filters on one semantic surface with visible labels and wrapping actions. Fit directory photographs inside the 4:3 frame on the existing photo canvas so an approved image remains visible in full. Preserve the orientation-aware showcase cover and the public contact links from the approved edition. [H5.5 verification and captures](hackathon-h5-premium-ui-ux.md#h55-final-premium-polish)
+
 ## Showcase and collaboration
 
 Start the frontend with `npm.cmd run dev` from `frontend/` and open `/design-system/brand` for the foundation preview. It is development-only. `/design-system` and `/auth-preview` remain existing review routes using fictional examples and synthetic callbacks. Their production exposure is tracked separately.

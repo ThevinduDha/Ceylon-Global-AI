@@ -306,6 +306,9 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("heading", { name: "Fictional woven scarf", includeHidden: true })).toHaveCount(0);
   await page.getByRole("tab", { name: local.tabs.overview }).click();
   await expect(page.getByRole("heading", { name: local.emptyObservedTitle })).toBeVisible();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await fits(page, 1920, "ta", "07-workspace-wide-ta-system");
   expect(errors).toEqual([]);
 });
 
@@ -615,7 +618,39 @@ test("verifies the redesigned application workspaces with fictional data", async
   }
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Fictional textile collection");
   await expect(main.getByRole("heading", { name: en.Publication.status })).toBeVisible();
+  const description = main.locator("summary").filter({ hasText: en.Portfolio.assistance.title });
+  const introduction = main.getByRole("region", { name: en.Portfolio.details }).locator("textarea");
+  await expect(introduction).toBeVisible();
+  await introduction.focus();
+  await page.keyboard.press("Tab");
+  await expect(description).toBeFocused();
+  await expect(description).toHaveCSS("outline-style", "solid");
+  await description.press("Enter");
+  await expect(main.getByLabel(en.Portfolio.assistance.language)).toBeVisible();
+  await description.press("Enter");
+  await expect(main.getByLabel(en.Portfolio.assistance.language)).toBeHidden();
   await capture("07-digital-portfolio");
+  if (process.env.CEYLON_H55_CAPTURE === "1") {
+    await page.screenshot({ path: "playwright-report/h55-portfolio-en-1440-light.png", animations: "disabled", fullPage: true,
+      style: "nextjs-portal { visibility: hidden; }" });
+  }
+  await fits(page, 1920, "en", "portfolio-wide");
+  await fits(page, 768, "en", "portfolio-tablet");
+  await appearance(page, "dark");
+  await page.getByRole("button", { name: en.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "தமிழ்" }).click();
+  await fits(page, 375, "ta", "portfolio-mobile-tamil-dark");
+  await expect(main.getByRole("region", { name: ta.Portfolio.details })).toBeVisible();
+  if (process.env.CEYLON_H55_CAPTURE === "1") {
+    await capture("portfolio-mobile-tamil-dark");
+    await page.screenshot({ path: "playwright-report/h55-portfolio-ta-375-dark.png", animations: "disabled", fullPage: true,
+      style: "nextjs-portal { visibility: hidden; }" });
+  }
+  await page.getByRole("button", { name: ta.Navigation.language }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await appearance(page, "light");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await main.getByRole("link", { name: en.Publication.review }).click();
   await expect(page).toHaveURL("/portfolio/preview");
   await page.emulateMedia({ reducedMotion: "no-preference" });

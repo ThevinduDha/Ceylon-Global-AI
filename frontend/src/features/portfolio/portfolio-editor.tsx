@@ -162,19 +162,23 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
             <DescriptionAssistant disabled={busy || recover} onUse={(introduction) => {
               setDraft((current) => ({ ...current, introduction }));
             }} />
-            <fieldset disabled={busy} className="space-y-3 border-t pt-3" aria-describedby="portfolio-contact-help">
-              <legend className="text-sm font-semibold">{t("contact.title")}</legend>
-              <p id="portfolio-contact-help" className="text-sm text-muted-foreground">{t("contact.help")}</p>
-              {(["email", "website", "facebook", "instagram"] as const).map((key) => (
-                <label key={key} className="grid gap-1 text-sm">{t("contact." + key)}
-                  <input type={key === "email" ? "email" : "url"} className={field} maxLength={key === "email" ? 254 : 400}
-                    autoComplete="off" value={draft.contact?.[key] ?? ""} onChange={(event) => setContact(key, event.target.value)} />
-                </label>
-              ))}
+            <fieldset disabled={busy} className="min-w-0 space-y-3 rounded-md border px-3 pb-4 sm:px-4" aria-describedby="portfolio-contact-help">
+              <legend className="px-1 text-sm font-semibold">{t("contact.title")}</legend>
+              <p id="portfolio-contact-help" className="text-sm/relaxed text-muted-foreground">{t("contact.help")}</p>
+              <div className="grid gap-3 xl:grid-cols-2">
+                {(["email", "website", "facebook", "instagram"] as const).map((key) => (
+                  <label key={key} className="grid min-w-0 gap-1.5 text-sm font-medium">{t("contact." + key)}
+                    <input type={key === "email" ? "email" : "url"} className={field} maxLength={key === "email" ? 254 : 400}
+                      autoComplete="off" value={draft.contact?.[key] ?? ""} onChange={(event) => setContact(key, event.target.value)} />
+                  </label>
+                ))}
+              </div>
             </fieldset>
           </form>
-          {dirty && <p className="text-xs text-muted-foreground">{t("unsaved")}</p>}
-          <Button className={action} form="portfolio-draft" type="submit" disabled={!dirty || busy || recover}>{t("save")}</Button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">
+            <Button className={action} form="portfolio-draft" type="submit" disabled={!dirty || busy || recover}>{t("save")}</Button>
+            {dirty && <p className="text-sm text-muted-foreground">{t("unsaved")}</p>}
+          </div>
         </section>
         <section className="workspace-panel space-y-3 p-4 sm:p-5" aria-labelledby="portfolio-cover">
           <h2 id="portfolio-cover" className="atelier-display text-2xl">{t("cover")}</h2>

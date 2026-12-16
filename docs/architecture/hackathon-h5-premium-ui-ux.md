@@ -151,6 +151,8 @@ Review the existing App Router and FastAPI contracts, operation names, inputs an
 
 ## H5.1–H5.7 implementation plan
 
+This table records the original H5.0 proposal. The approved sequence delivered the intelligence work in H5.4 and grouped the portfolio, public discovery and final verification work in H5.5. The roadmap records the adopted milestone sequence.
+
 Estimated effort is 7–11 solo engineering days after approval, including focused regressions and review. The order starts with the small set of shared decisions needed for visible public and workspace improvements. Prioritize the landing, dashboard-to-product journey, evidence result hierarchy and public edition for the demonstration.
 
 | Step and effort | Target routes and components | Preserve and improve | Motion | Acceptance and regressions | Dependencies |
@@ -458,4 +460,56 @@ Saved Chromium reports confirm six Market and Atelier cases, six Consultant and 
 
 The approved 1366×768 landing capture matched all 3,147,264 decoded RGB values. The approved Atelier shell, dashboard and catalogue source files, landing components, campaign asset and unrelated locale groups match the starting branch. The final production build returned 404 for both temporary capture routes. Captures and protected-flow tests used fixtures and made no genuine inference or external data requests.
 
-H5.4 remains in the working tree for owner review. H5.5 awaits visual approval.
+H5.4 was subsequently approved and integrated at `2de47ed`, the starting commit for H5.5.
+
+## H5.5 final premium polish
+
+**H5.5 FULL PASS. Overall H5 is complete for the local hackathon MVP and ready for visual approval before H6.**
+
+H5.5 started from the clean, remote-synchronized `feature/hackathon-premium-ui-ux` branch at `2de47ed`. It finishes the public discovery and private portfolio presentation while carrying forward the approved H5.2.1 landing, H5.3.1 Atelier and H5.4 intelligence interfaces.
+
+| Journey | Review and refinement |
+| --- | --- |
+| Landing, authentication and onboarding | The approved hero, carousel, brand, editorial and authentication components remain at their approved revisions. The review covers landing discovery links, keyboard menus, appearance and locale persistence, responsive auth forms, onboarding access and unavailable states. |
+| Dashboard, catalogue, Studio and account | The Atelier rail, drawer, dashboard, catalogue, create/edit layouts and Studio review keep their established visual system. The review covers catalogue filters and lifecycle, private image display through fixtures, mobile navigation, the existing Studio review/confirmation controls and the settings and business routes. |
+| Market, pricing, Consultant and Readiness | Retained layouts keep filters, evidence modes, exact amounts and attribution with the results. The review covers fictional comparables, retained observation tables, trade series gaps, pricing results, provisional readiness and evidence coverage, consultant citations and unavailable responses. History keeps a saved answer's own language when the surrounding locale changes. |
+| Private portfolio and publication | The existing review action has primary emphasis and still opens the private preview. The publication state has a text badge. Contact fields group their existing guidance and fit one or two columns. Draft save and unsaved feedback sit together, and the AI description disclosure provides a named keyboard target and visible focus. Separate owner approval, discovery consent, dirty-draft blocking and withdrawal remain in the existing flows. |
+| Directory and public showcase | The public pages share the landing's Lotus Bloom lockup, a keyboard skip link and a localized route back to discovery from editions and unavailable states. The maker leads the collection story. Directory search and filters sit together above editorial cards with uncut 4:3 photographs, and result and paging states share the same visual rhythm. Public contact links use visible focus and continue to come from approved editions. |
+
+The changes reuse the palette, type system and translations already in the repository. Existing fixtures supply clearly fictional businesses and product data. The cropped and contained image treatments remain tied to their existing editorial or owner-product roles.
+
+### Visual evidence
+
+| View | Evidence |
+| --- | --- |
+| Public directory | [English · 1440px · light](assets/hackathon-h5-5/directory-en-1440-light.webp) |
+| Public showcase | [Sinhala · 768px · light](assets/hackathon-h5-5/showcase-si-768-light.webp) · [Tamil · 375px · dark](assets/hackathon-h5-5/showcase-ta-375-dark.webp) |
+| Private portfolio | [English · 1440px · light](assets/hackathon-h5-5/portfolio-en-1440-light.webp) · [Tamil · 375px · dark](assets/hackathon-h5-5/portfolio-ta-375-dark.webp) |
+| Retained visual evidence | [Landing and auth](#h521-editorial-refinement) · [Artisan Atelier](#h531-atelier-visual-refinement) · [AI and analytics](#h54-ai-and-analytics-interfaces) |
+
+The new views come from controlled local Chromium sessions on the actual frontend routes. Names, contacts, catalogue details and descriptions are fictional. The image shown on the fixture showcase is an existing illustrative brand study. The production browsing path continues to request approved images by public edition and asset identifiers.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| ESLint, TypeScript, Next.js production build and Git whitespace | Passed |
+| Vitest | 296 passed across 31 files |
+| Production Chromium | 117 passed, 33 configured viewport skips |
+| Workspace and brand Chromium | 17 passed |
+| Controlled Atelier and Market Chromium | 6 passed, including one focused rerun |
+| Controlled Consultant and history Chromium | 6 passed |
+| Controlled Readiness Chromium | 4 passed |
+| Controlled directory and showcase Chromium | 6 passed |
+
+The completed Chromium results account for 156 passing cases and 33 configured skips, with no unresolved failures. Local JSON reports are in `frontend/playwright-report/` under the `h55-` prefix. H5.5 preserves the connected H1–H4 actor evidence for live authorization and genuine model outcomes.
+
+The production Chromium run included the landing and auth locale matrix. The directory and showcase cases covered EN, SI and TA at 375, 768, 1440 and 1920 CSS px in both themes. Chromium detected no document overflow in those 48 route, locale, viewport and theme combinations. The directory grid resolved to one, two or three columns at the intended widths. The protected Market case reached 1920px in Tamil dark mode as well as the existing mobile, tablet and desktop checks. The portfolio reflowed at all four widths, including Tamil dark at 375px. Its walkthrough verified keyboard focus and activation on the description disclosure, entry to private preview, and dismissal and focus restoration on the approval dialog.
+
+Controlled checks exercised search, filters, pagination, approved-contact links, invalid inputs and withdrawn editions. The relevant suite also exercised observed and fictional evidence distinctions, confirmed AI review and safe fallback behavior, original-language history, consent, deletions, deterministic pricing result display and provisional readiness coverage. The initial English directory case found multiple exact or partial text matches. The portfolio keyboard case needed an actual Tab gesture and a field selector scoped to the details panel. Both passed after the assertions were corrected.
+
+### Scope and deferred checks
+
+The diff is confined to directory and portfolio presentation, focused Chromium assertions, visual evidence and documentation. The approved landing code and assets, Artisan Atelier shell and dashboard, localization catalogs, backend contracts, route handlers, package manifests and migration history match `2de47ed`. The original H3 stash still points to `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. H5.5 incurred USD 0 in API spend and used fixture responses in place of AI inference.
+
+Owner isolation, private image delivery, publication revocation and public discovery controls retain the H4 two-artisan and anonymous actor evidence. H5.5 exercises production fail-closed paths and controlled browser and component cases. The H6 cold-start rehearsal, live service timing, physical-device and screen-reader checks and native-speaker review remain open. Hosted activation, wider retrieval and model qualification, physical expiry scheduling and account-recovery follow-up remain under their existing roadmap gates. Next.js development diagnostics can flag lazy catalogue and directory images as LCP candidates. Timing under real traffic remains unmeasured. [H4 actor evidence](hackathon-h4-feature-api-actor-completion.md#h44-final-functional-and-actor-verification) · [Production recovery gates](development-roadmap.md#functional-recovery-before-production)

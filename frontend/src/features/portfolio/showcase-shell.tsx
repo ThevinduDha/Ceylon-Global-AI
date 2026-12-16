@@ -1,21 +1,35 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import "@/features/products/product-atelier.css";
 import "./showcase.css";
 
-export async function ShowcaseShell({ business, children }: { business?: string; children: ReactNode }) {
-  const t = await getTranslations("Showcase");
+export async function ShowcaseShell({ business, directory = false, children }: {
+  business?: string; directory?: boolean; children: ReactNode;
+}) {
+  const [t, navigation, accessibility, directoryMessages] = await Promise.all([
+    getTranslations("Showcase"), getTranslations("Navigation"), getTranslations("Accessibility"), getTranslations("Directory"),
+  ]);
   return <div className="product-atelier showcase-shell">
-    <header className="border-b">
-      <div className="showcase-container flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 sm:py-5">
-        <p className="atelier-display showcase-brand min-w-0 wrap-anywhere">{business ?? t("platform")}</p>
-        <div className="flex shrink-0 gap-1"><LanguageSwitcher /><ThemeSwitcher compact /></div>
+    <a href="#public-content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-3">{accessibility("skip")}</a>
+    <header className="showcase-header">
+      <div className="showcase-container flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 sm:py-4">
+        <Link href="/" prefetch={false} aria-label={navigation("brandHome")} className="showcase-link inline-flex min-h-11 items-center">
+          <BrandLogo editorial />
+        </Link>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {!directory && <a href="/artisans" className="showcase-link inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+            {directoryMessages("title")}
+          </a>}
+          <div className="flex gap-1"><LanguageSwitcher /><ThemeSwitcher compact /></div>
+        </div>
       </div>
     </header>
-    <main className="showcase-container">{children}</main>
+    <main id="public-content" tabIndex={-1} className="showcase-container">{children}</main>
     <footer className="border-t">
       <div className="showcase-container flex flex-wrap items-baseline justify-between gap-3 py-6 text-sm text-muted-foreground">
         {business && <p className="font-medium text-foreground wrap-anywhere">{business}</p>}
