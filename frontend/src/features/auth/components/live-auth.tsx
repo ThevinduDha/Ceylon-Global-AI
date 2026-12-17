@@ -54,17 +54,18 @@ const callbacks: AuthUiCallbacks = {
   onResetPassword: (values) => submit("reset_password", values),
 };
 
-export function LiveAuth({ screen, portal }: {
+export function LiveAuth({ screen, portal, showMailpit }: {
   screen: "login" | "register" | "verify" | "forgot" | "reset";
   portal?: Portal;
+  showMailpit?: boolean;
 }) {
   switch (screen) {
     case "login": return <LoginForm portal={portal} onSubmit={(values) => signIn(values, portal)} />;
-    case "register": return <RegistrationFlow {...callbacks} loginHref={portal ? `/login/${portal}` : "/login"} onRegister={portal === "artisan" || portal === "buyer"
+    case "register": return <RegistrationFlow {...callbacks} showMailpit={showMailpit} loginHref={portal ? `/login/${portal}` : "/login"} onRegister={portal === "artisan" || portal === "buyer"
       ? (values) => submit("register", { ...values, portal }) : callbacks.onRegister} />;
-    case "verify": return <VerifyEmailForm onSubmit={callbacks.onVerifyEmail} onResend={callbacks.onResendVerification} />;
-    case "forgot": return <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} onReset={callbacks.onResetPassword} />;
-    case "reset": return <ResetPasswordForm onSubmit={callbacks.onResetPassword} />;
+    case "verify": return <VerifyEmailForm showMailpit={showMailpit} onSubmit={callbacks.onVerifyEmail} onResend={callbacks.onResendVerification} />;
+    case "forgot": return <ForgotPasswordForm showMailpit={showMailpit} onSubmit={callbacks.onForgotPassword} onReset={callbacks.onResetPassword} />;
+    case "reset": return <ResetPasswordForm showMailpit={showMailpit} onSubmit={callbacks.onResetPassword} />;
   }
 }
 

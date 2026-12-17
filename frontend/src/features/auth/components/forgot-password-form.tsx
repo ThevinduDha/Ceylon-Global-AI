@@ -24,9 +24,10 @@ import { ResetPasswordForm } from "./reset-password-form";
 export type ForgotPasswordFormProps = {
   onSubmit: Submit<ForgotPasswordValues, RecoveryRequested>;
   onReset: Submit<ResetPasswordValues, PasswordReset>;
+  showMailpit?: boolean;
 };
 
-export function ForgotPasswordForm({ onSubmit, onReset }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm({ onSubmit, onReset, showMailpit }: ForgotPasswordFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [requestedEmail, setRequestedEmail] = useState<string>();
@@ -54,7 +55,7 @@ export function ForgotPasswordForm({ onSubmit, onReset }: ForgotPasswordFormProp
 
   if (requestedEmail) {
     return (
-      <ResetPasswordForm initialEmail={requestedEmail} onSubmit={onReset}
+      <ResetPasswordForm initialEmail={requestedEmail} onSubmit={onReset} showMailpit={showMailpit}
         notice={<SuccessPanel title={t("checkEmail")} focusOnMount>
           {t("recoveryRequested")}
         </SuccessPanel>} />

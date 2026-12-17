@@ -1728,6 +1728,12 @@
     "invalidField": "Check this field and try again."
   },
   "Auth": {
+    "localInbox": {
+      "verification": "Your verification email is available in the local Mailpit inbox. Open your inbox, find your email and copy the verification code.",
+      "recovery": "Your password recovery email is available in the local Mailpit inbox. Find the email for your address and copy the recovery code.",
+      "open": "Open Mailpit inbox",
+      "newTab": "(opens in a new tab)"
+    },
     "login": {
       "eyebrow": "Account access",
       "title": "Sign in",

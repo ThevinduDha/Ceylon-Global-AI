@@ -14,7 +14,10 @@ vi.mock("@/lib/supabase/server", () => ({
   authCookieOptions: () => ({ name: "fixture-session", path: "/" }),
   serverAuthFetch: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ getAll: () => [], set: vi.fn() }),
+  headers: async () => new Headers({ host: "localhost:3000" }),
+}));
 vi.mock("@/features/auth/server/admission", () => ({ checkAdmission: vi.fn() }));
 vi.mock("@/features/auth/server/account", () => ({ accountApi: vi.fn(), accountSession: vi.fn(), accountSnapshot: vi.fn() }));
 import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
@@ -22,6 +25,7 @@ import { checkAdmission } from "@/features/auth/server/admission";
 import { serverAuthFetch } from "@/lib/supabase/server";
 import type { AccountSnapshot } from "@/features/business/onboarding-contract";
 import { POST } from "@/app/auth/callback/route";
+import { LiveCodeAuth } from "@/features/auth/components/live-code-auth";
 
 function submit(fields: object, origin = "http://localhost:3000") {
   return POST(new Request("http://localhost:3000/auth/callback", {
@@ -188,6 +192,15 @@ describe("authoritative workspace handoff", () => {
         role, account_state: "active", destination: role === "artisan" ? "/dashboard" : "/buyer/dashboard",
       }));
     }
+
+    it("enables the code-screen inbox only for the explicitly enabled local demo", async () => {
+      expect((await LiveCodeAuth({ screen: "verify" })).props.showMailpit).toBe(true);
+      vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "false");
+      expect((await LiveCodeAuth({ screen: "verify" })).props.showMailpit).toBe(false);
+      vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "true");
+      vi.stubEnv("NODE_ENV", "production");
+      expect((await LiveCodeAuth({ screen: "reset" })).props.showMailpit).toBe(false);
+    });
 
     it("returns unavailable while disabled, before touching the session", async () => {
       vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "false");

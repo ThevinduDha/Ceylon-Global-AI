@@ -22,7 +22,11 @@ describe("email verification", () => {
   it("requires a code and preserves leading zeros for the callback", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(verifySuccess);
-    render(<VerifyEmailForm onSubmit={onSubmit} onResend={resendSuccess} />);
+    render(<VerifyEmailForm showMailpit onSubmit={onSubmit} onResend={resendSuccess} />);
+    const inbox = screen.getByRole("link", { name: /open mailpit inbox/i });
+    expect(inbox).toHaveAttribute("href", "http://127.0.0.1:54324");
+    expect(inbox).toHaveAttribute("target", "_blank");
+    expect(inbox).toHaveAttribute("rel", "noopener noreferrer");
 
     await user.type(screen.getByLabelText("Email address"), "maker@example.com");
     await user.click(screen.getByRole("button", { name: "Verify email" }));
@@ -44,6 +48,7 @@ describe("email verification", () => {
       }),
     );
     expect(screen.getByText("Email verified")).toBeVisible();
+    expect(inbox).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveFocus();
   });
 
@@ -74,6 +79,7 @@ describe("email verification", () => {
     const user = userEvent.setup();
     const onResend = vi.fn(resendSuccess);
     render(<VerifyEmailForm onSubmit={verifySuccess} onResend={onResend} />);
+    expect(screen.queryByRole("link", { name: /open mailpit inbox/i })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Email address"), "maker@example.com");
     await user.click(screen.getByRole("button", { name: "Resend code" }));
@@ -98,7 +104,8 @@ describe("password recovery", () => {
       result: { kind: "recovery_requested", destination: "/reset-password" },
     }));
     const onReset = vi.fn<AuthUiCallbacks["onResetPassword"]>();
-    render(<ForgotPasswordForm onSubmit={onSubmit} onReset={onReset} />);
+    render(<ForgotPasswordForm showMailpit onSubmit={onSubmit} onReset={onReset} />);
+    expect(screen.queryByRole("link", { name: /open mailpit inbox/i })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Email address"), "unknown@example.com");
     await user.click(screen.getByRole("button", { name: "Send recovery code" }));
@@ -109,6 +116,7 @@ describe("password recovery", () => {
     expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.getByLabelText("Email address")).toHaveValue("unknown@example.com");
     expect(screen.getByLabelText("Recovery code")).toBeVisible();
+    expect(screen.getByRole("link", { name: /open mailpit inbox/i })).toBeVisible();
     expect(onReset).not.toHaveBeenCalled();
   });
 
@@ -119,6 +127,7 @@ describe("password recovery", () => {
       result: { kind: "password_reset", destination: "/login" },
     }));
     render(<ResetPasswordForm onSubmit={onSubmit} />);
+    expect(screen.queryByRole("link", { name: /open mailpit inbox/i })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Email address"), "maker@example.com");
     await user.type(screen.getByLabelText("Recovery code"), "000091");

@@ -16,14 +16,16 @@ import type {
 import { AuthFormFooter, PasswordField, TextField } from "./form-controls";
 import { FormErrorAlert, SuccessPanel } from "./form-feedback";
 import { applyFieldErrors, normalizeEmail } from "./form-utils";
+import { LocalEmailGuidance } from "./local-email-guidance";
 
 export type ResetPasswordFormProps = {
   onSubmit: Submit<ResetPasswordValues, PasswordReset>;
   initialEmail?: string;
   notice?: ReactNode;
+  showMailpit?: boolean;
 };
 
-export function ResetPasswordForm({ onSubmit, initialEmail = "", notice }: ResetPasswordFormProps) {
+export function ResetPasswordForm({ onSubmit, initialEmail = "", notice, showMailpit }: ResetPasswordFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [resetComplete, setResetComplete] = useState(false);
@@ -83,6 +85,7 @@ export function ResetPasswordForm({ onSubmit, initialEmail = "", notice }: Reset
   return (
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
       {notice}
+      {showMailpit && <LocalEmailGuidance recovery />}
       {formError && <FormErrorAlert error={formError} />}
       <TextField
         label={t("email")}

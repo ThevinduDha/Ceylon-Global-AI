@@ -84,7 +84,7 @@ try {
 
 Run `Set-Clipboard -Value ''` immediately after pasting into the password field.
 
-To test Artisan or Buyer registration, use a fresh fictional address and keep the registration tab open. In Mailpit, match the recipient to that address. Enter the six-digit code in the registration tab, then perform a fresh password sign-in. Password recovery lets you request and enter the code in one screen. Registration keeps the same generic response for duplicate addresses to protect account privacy. [H7.1 rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#conditional-acceptance-and-final-h7-rehearsal)
+To test Artisan or Buyer registration, use a fresh fictional address. Once the code form appears, choose **Open Mailpit inbox**. Mailpit opens at `http://127.0.0.1:54324` in a separate tab. Find the message addressed to your fictional account, copy its six-digit code, and return to the original form to verify. Then perform a fresh password sign-in. The recovery code form offers the same link. The button appears only on the canonical loopback app with demo access enabled. Registration keeps the generic response for duplicate addresses to protect account privacy. [H7.1 rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#conditional-acceptance-and-final-h7-rehearsal)
 
 ## Check the running stack
 

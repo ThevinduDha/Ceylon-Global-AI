@@ -98,6 +98,17 @@ test("public previews omit direct demo entry and operator registration", async (
   expect(response.status()).toBe(actorPresentation ? 404 : 503);
 });
 
+test("verification and recovery omit Mailpit outside the local demo", async ({ page }) => {
+  for (const [route, title] of [
+    ["/verify-email", en.Auth.verify.title],
+    ["/reset-password", en.Auth.reset.title],
+  ]) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.locator('a[href="http://127.0.0.1:54324"]')).toHaveCount(0);
+  }
+});
+
 test("portal and login headings remain readable in Sinhala and Tamil", async ({ page, context, baseURL }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   for (const [locale, messages] of [["si", si], ["ta", ta]] as const) {

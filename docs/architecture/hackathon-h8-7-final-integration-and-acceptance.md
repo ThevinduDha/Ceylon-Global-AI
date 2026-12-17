@@ -87,3 +87,37 @@ The prepared legacy input file, `backend/test-results/h7-1b/legacy-check.dpapi.j
 [Anonymous directory](../../backend/test-results/h8-7-1/screenshots/public-directory-desktop.png) · [Seeded showcase](../../backend/test-results/h8-7-1/screenshots/seeded-showcase-desktop.png) · [Buyer mobile photo](../../backend/test-results/h8-7-1/screenshots/buyer-gallery-mobile.png) · [Directory filters](../../backend/test-results/h8-7-1/screenshots/directory-search-and-filter-desktop.png) · [Direct showcase after opt-out](../../backend/test-results/h8-7-1/screenshots/direct-showcase-after-opt-out.png) · [Withdrawn showcase](../../backend/test-results/h8-7-1/screenshots/withdrawn-showcase-desktop.png)
 
 Tracked H8.7.1 changes cover this report, the development roadmap, the startup runbook and the presentation walkthrough. The browser script and seven screenshots live in the ignored [H8.7.1 evidence directory](../../backend/test-results/h8-7-1/).
+
+## H8.7.2 · Multilingual hero and local email guidance
+
+**Verdict: PASS for the scoped local changes.** The final Sinhala wording uses the owner-approved campaign and supporting headlines below. Sinhala and Tamil use their existing locally bundled Noto Sans variable fonts under the SIL Open Font License 1.1. The hero gives native-script headings and captions more breathing room with tuned weights, line height, natural letter spacing and balanced line breaks. The existing English desktop hero matched pixel-for-pixel in the controlled before-and-after comparison. All six original image files, the carousel runtime and the scene order matched the Git baseline. The changes are scoped to localized hero styles and copy.
+
+| Sinhala text block | Approved copy |
+| --- | --- |
+| Centered campaign eyebrow | ශ්‍රී ලාංකේය ශිල්ප කෞශල්‍යය |
+| Campaign heading, white line | අපේ උරුමය |
+| Campaign heading, gold line | ලෝකයට |
+| Campaign description | දේශීය ශිල්පීන්ට ගෝලීය වෙළෙඳපොළේ නව අවස්ථා. |
+| Supporting headline, first line | දේශීය නිර්මාණ. |
+| Supporting headline, second line | ගෝලීය වෙළෙඳපොළට. |
+
+The owner-copy follow-up was limited to the Sinhala catalog. Chromium checked the exact text, centered white-and-gold treatment, and four single-line headings at 390px, 768px and 1440px. All six slides decoded and both arrows worked at each width, with no measured clipping, overlap or horizontal overflow. The earlier H8.7.2 authentication and carousel regression results cover the shared implementation. [Final Sinhala mobile hero](../../backend/test-results/h8-7-2/screenshots/approved-si-mobile-heritage.png) · [Tablet](../../backend/test-results/h8-7-2/screenshots/approved-si-tablet-heritage.png) · [Desktop](../../backend/test-results/h8-7-2/screenshots/approved-si-desktop-heritage.png)
+
+In the explicitly enabled loopback demo, Artisan and Buyer registration show a localized Mailpit instruction once the code form appears. The inbox opens at `http://127.0.0.1:54324` in a new tab, while the original email and code form stay in place. Standalone verification and both the inline and standalone recovery forms use the same guidance. The server gates it through the existing local demo access check, which requires development mode, the explicit demo flag and the canonical loopback configuration. The sign-in screens retain their existing layout.
+
+| Check | Result |
+| --- | --- |
+| Localized hero | All six images decoded and rendered in Sinhala and Tamil at 390px, 768px and 1440px. Checked for horizontal overflow and hero content outside its bounds. Reviewed the captures against the existing heritage treatment. The test covers the localized headline, campaign copy, captions and controls. |
+| Genuine verification and recovery | Registered one fictional Artisan in Sinhala and one fictional Buyer in Tamil. In both cases the inbox opened in a separate tab, the original email persisted, and the genuine six-digit code verified. A fictional Artisan recovery request reached the inline code form with the same guidance. The standalone reset form also displayed it. The recovery rehearsal stopped before changing the password. |
+| Availability gate and regressions | English standalone verification showed the button on the canonical demo host. The alternate hostname and production browser cases omitted it. The focused tests cover explicit flag-off, production, invalid/expired code feedback and resend. **31 Vitest tests and 43 Chromium cases passed**, with 14 skips scoped by viewport. ESLint, TypeScript and the production build passed. |
+
+The browser rehearsal reused the running local app and Mailpit. It searched only for messages addressed to the fictional accounts it created. The H8.7.1 publication PASS and the outstanding approved legacy Artisan gate remain in effect. A final developer check still observed public discovery HTTP 200.
+
+[Sinhala desktop hero](../../backend/test-results/h8-7-2/screenshots/after-si-desktop-heritage.png) · [Sinhala mobile hero](../../backend/test-results/h8-7-2/screenshots/after-si-mobile-heritage.png) · [Tamil tablet hero](../../backend/test-results/h8-7-2/screenshots/after-ta-tablet-heritage.png) · [Sinhala verification](../../backend/test-results/h8-7-2/screenshots/verification-artisan-si.png) · [Tamil verification](../../backend/test-results/h8-7-2/screenshots/verification-buyer-ta.png) · [Sinhala recovery](../../backend/test-results/h8-7-2/screenshots/recovery-si.png)
+
+| Changed area | Files |
+| --- | --- |
+| Hero and messages | `frontend/src/components/shared/cinematic-hero.module.css`, `frontend/src/i18n/messages/{en,si,ta}.json` |
+| Auth entry points | `frontend/src/app/{forgot-password,register,reset-password,verify-email}/page.tsx` |
+| Auth guidance | `frontend/src/features/auth/components/{actor-pages,forgot-password-form,live-auth,live-code-auth,local-email-guidance,registration-flow,reset-password-form,verify-email-form}.tsx` |
+| Tests and handoff | `frontend/tests/components/auth-verification-recovery.test.tsx`, `frontend/tests/e2e/actor-portals.spec.ts`, `frontend/tests/unit/auth-callback.test.ts`, this report and the demo runbook |

@@ -26,10 +26,12 @@ import {
   SuccessPanel,
 } from "./form-feedback";
 import { applyFieldErrors, normalizeEmail } from "./form-utils";
+import { LocalEmailGuidance } from "./local-email-guidance";
 
 export type VerifyEmailFormProps = {
   initialEmail?: string;
   initialResendCooldownSeconds?: number;
+  showMailpit?: boolean;
   onSubmit: Submit<VerifyEmailValues, EmailVerified>;
   onResend: Submit<ForgotPasswordValues, VerificationPending>;
 };
@@ -37,6 +39,7 @@ export type VerifyEmailFormProps = {
 export function VerifyEmailForm({
   initialEmail = "",
   initialResendCooldownSeconds = 0,
+  showMailpit,
   onSubmit,
   onResend,
 }: VerifyEmailFormProps) {
@@ -110,6 +113,7 @@ export function VerifyEmailForm({
 
   return (
     <form className="grid gap-5" aria-busy={isSubmitting || isResending} onSubmit={submit} noValidate>
+      {showMailpit && !verified && <LocalEmailGuidance />}
       {formError && <FormErrorAlert error={formError} />}
       {resendNotice && (
         <InformationPanel>
