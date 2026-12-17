@@ -73,7 +73,7 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const { actor = "artisan", active, links, preview, accountName, accountAction } = props;
   const activeLabel = active === "discover" || active === "saved" || active === "evidence" ? a(active) : t(active);
   return (
-    <div data-workspace-actor={actor} className="application-workspace min-h-dvh bg-workspace-canvas lg:grid">
+    <div data-workspace-actor={actor} className="application-workspace premium-surface min-h-dvh bg-workspace-canvas lg:grid">
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>

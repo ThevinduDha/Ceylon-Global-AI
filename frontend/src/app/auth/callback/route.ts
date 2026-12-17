@@ -24,6 +24,7 @@ const input = z.discriminatedUnion("intent", [
   resetPasswordSchema.safeExtend({ intent: z.literal("reset_password") }).strict(),
   z.strictObject({ intent: z.literal("logout") }),
   z.strictObject({ intent: z.literal("switch_demo_actor"), portal: actors }),
+  z.strictObject({ intent: z.literal("login_demo_actor"), portal: actors }),
   z.strictObject({ intent: z.literal("profile"), fullName: fullNameSchema }),
 ]);
 
@@ -143,9 +144,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return failure("invalid_input", 422);
 
   const fields = parsed.data;
-  if (fields.intent === "switch_demo_actor" &&
+  if ((fields.intent === "switch_demo_actor" || fields.intent === "login_demo_actor") &&
       (!demoSwitchEnabled() || request.headers.get("host") !== "localhost:3000")) return json({}, 404);
-  if (["register", "resend", "forgot_password", "verify_email", "reset_password", "login", "switch_demo_actor"].includes(fields.intent) && !allowAuthSubmission()) {
+  if (["register", "resend", "forgot_password", "verify_email", "reset_password", "login", "switch_demo_actor", "login_demo_actor"].includes(fields.intent) && !allowAuthSubmission()) {
     return failure("rate_limited", 429);
   }
   const email = "email" in fields ? fields.email.trim() : "";
@@ -237,6 +238,14 @@ export async function POST(request: Request) {
         } finally {
           switching.delete(current.id);
         }
+      }
+      case "login_demo_actor": {
+        const current = await accountSession();
+        if (current.status === 200) return failure("invalid_input", 409, "activeSession");
+        if (current.status !== 401) return current.status === 503 ? unavailable() : credentials(403);
+        const password = demoPassword(fields.portal);
+        if (!password) return unavailable();
+        return await passwordLogin(auth, url, `${fields.portal}@demo.example`, password, fields.portal, true);
       }
       case "logout": {
         let acknowledged = false;

@@ -1,26 +1,3 @@
-.application-workspace[data-workspace-actor="buyer"] {
-  --workspace-canvas: light-dark(#f5f2e7, #13261f);
-  --card: light-dark(#fffdf4, #1c3028);
-  --primary: light-dark(#245d44, #b2dfbf);
-  --primary-foreground: light-dark(#fffef6, #112e24);
-  --action: var(--primary);
-  --action-hover: light-dark(#194a34, #c0e8cc);
-  --ring: light-dark(#2d684d, #b1dbc1);
-  --actor-banner: light-dark(#e5eddf, #1e3c30);
-  --actor-banner-text: light-dark(#163f2e, #e7f3e9);
-}
-
-.application-workspace[data-workspace-actor="operator"] {
-  --workspace-canvas: light-dark(#edf1f6, #101c2d);
-  --card: light-dark(#f9fbfe, #17283e);
-  --primary: light-dark(#2b4d75, #accfee);
-  --primary-foreground: light-dark(#fff, #101e30);
-  --ring: light-dark(#315a83, #b1d6ff);
-  --chart-1: light-dark(#32638f, #95c3ee);
-  --actor-banner: #14253b;
-  --actor-banner-text: #edf4fc;
-}
-
 .actor-dashboard-banner {
   display: flex;
   flex-wrap: wrap;
@@ -28,10 +5,10 @@
   align-items: end;
   justify-content: space-between;
   border: 1px solid var(--border);
-  border-inline-start: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--actor-accent);
   border-radius: var(--radius);
-  background: var(--actor-banner, var(--brand-band));
-  color: var(--actor-banner-text, var(--brand-band-foreground));
+  background: linear-gradient(110deg, var(--card), color-mix(in srgb, var(--actor-accent) 10%, var(--card)));
+  color: var(--foreground);
   padding: clamp(1.2rem, 3.5vw, 3rem);
 }
 

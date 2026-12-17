@@ -2,29 +2,34 @@
 
 import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { forgotPasswordSchema } from "@/features/auth/schemas/auth-schemas";
 import type {
   ForgotPasswordValues,
   FormError,
   RecoveryRequested,
+  PasswordReset,
+  ResetPasswordValues,
   Submit,
 } from "@/features/auth/types/auth";
-import { AuthFormFooter, TextField } from "./form-controls";
+import { TextField } from "./form-controls";
 import { FormErrorAlert, SuccessPanel } from "./form-feedback";
 import { applyFieldErrors, normalizeEmail } from "./form-utils";
+import { ResetPasswordForm } from "./reset-password-form";
 
 export type ForgotPasswordFormProps = {
   onSubmit: Submit<ForgotPasswordValues, RecoveryRequested>;
+  onReset: Submit<ResetPasswordValues, PasswordReset>;
 };
 
-export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm({ onSubmit, onReset }: ForgotPasswordFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
-  const [requested, setRequested] = useState(false);
+  const [requestedEmail, setRequestedEmail] = useState<string>();
   const {
     register,
     handleSubmit,
@@ -37,30 +42,22 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
 
   const submit = handleSubmit(async (values) => {
     setFormError(undefined);
-    setRequested(false);
-    const result = await onSubmit({ email: normalizeEmail(values.email) });
+    const email = normalizeEmail(values.email);
+    const result = await onSubmit({ email });
     if (result.status === "error") {
       applyFieldErrors(result.fieldErrors, setError);
       setFormError(result.formError);
       return;
     }
-    setRequested(true);
+    setRequestedEmail(email);
   });
 
-  if (requested) {
+  if (requestedEmail) {
     return (
-      <div className="grid gap-5">
-        <SuccessPanel title={t("checkEmail")} focusOnMount>
+      <ResetPasswordForm initialEmail={requestedEmail} onSubmit={onReset}
+        notice={<SuccessPanel title={t("checkEmail")} focusOnMount>
           {t("recoveryRequested")}
-        </SuccessPanel>
-        <a
-          href="/reset-password"
-          className={buttonVariants({ size: "lg", className: "whitespace-normal py-2 text-center" })}
-        >
-          {t("enterRecovery")}
-        </a>
-        <AuthFormFooter prompt={t("readyAgain")} href="/login" linkLabel={t("returnLogin")} />
-      </div>
+        </SuccessPanel>} />
     );
   }
 
@@ -79,12 +76,10 @@ export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
         {t(isSubmitting ? "sending" : "sendRecovery")}
       </Button>
-      <AuthFormFooter
-        prompt={t("remembered")}
-        href="/login"
-        linkLabel={t("returnLogin")}
-        className="border-t pt-2"
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-2">
+        <Link href="/reset-password" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">{t("enterRecovery")}</Link>
+        <Link href="/login" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">{t("returnLogin")}</Link>
+      </div>
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
           {t("sending")}

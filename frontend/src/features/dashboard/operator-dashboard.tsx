@@ -1,5 +1,6 @@
 import { Activity, BookOpen, Database, Globe2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { MetricCard } from "@/components/shared/metric-card";
 
 import type { OperatorSummary } from "./actor-contract";
 import { DashboardChart } from "./dashboard-chart";
@@ -12,16 +13,14 @@ export function OperatorOverview({ data, evidence }: { data: OperatorSummary; ev
   const eligible = data.sources.filter((source) => source.eligible).length;
   const metrics = [
     { label: t("eligibleSources"), value: format.number(eligible), Icon: Database },
-    { label: t("tradeRows"), value: format.number(data.trade.rows), Icon: Globe2 },
-    { label: t("eligibleChunks"), value: format.number(data.knowledge.reduce((sum, row) => sum + row.chunks, 0)), Icon: BookOpen },
-    { label: t("apiHealth"), value: t("responding"), Icon: Activity },
-  ];
+    { label: t("tradeRows"), value: format.number(data.trade.rows), Icon: Globe2, tone: "cyan" },
+    { label: t("eligibleChunks"), value: format.number(data.knowledge.reduce((sum, row) => sum + row.chunks, 0)), Icon: BookOpen, tone: "violet" },
+    { label: t("apiHealth"), value: t("responding"), Icon: Activity, tone: "emerald" },
+  ] as const;
   return <div className="space-y-5">
     <p className="text-sm text-muted-foreground">{t("snapshot", { when: date(data.as_of) })}</p>
     <dl className="dashboard-summary">
-      {metrics.map(({ label, value, Icon }) => <div key={label} className="workspace-panel dashboard-summary-card">
-        <dt><Icon aria-hidden="true" />{label}</dt><dd className="dashboard-summary-value">{value}</dd>
-      </div>)}
+      {metrics.map(({ label, value, Icon, ...style }) => <MetricCard key={label} label={label} value={value} icon={<Icon />} {...style} />)}
     </dl>
     {!evidence && <div className="actor-chart-grid">
       <DashboardChart title={t("sourceCoverage")} rows={[

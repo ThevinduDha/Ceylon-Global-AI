@@ -1,12 +1,11 @@
 import { getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
 import { accountSession } from "@/features/auth/server/account";
 import { actors } from "@/features/auth/server/actor";
-import { demoSwitchEnabled } from "@/features/auth/server/demo-switch";
+import { demoBrowserEnabled } from "@/features/auth/server/demo-switch";
 import { DemoActorControl } from "./demo-actor-control";
 
 export async function DemoActorSelector({ actor }: { actor: (typeof actors.options)[number] }) {
-  if (!demoSwitchEnabled() || (await headers()).get("host") !== "localhost:3000") return null;
+  if (!await demoBrowserEnabled()) return null;
   const session = await accountSession();
   if (session.status !== 200 || session.demoActor !== actor) return null;
   const t = await getTranslations("DemoSwitch");

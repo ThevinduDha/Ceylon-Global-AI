@@ -87,11 +87,15 @@ test("leaving keyboard focus does not replay the portal entrance", async ({ page
       animation.animationName === "heritage-reveal" && animation.playState === "running"))).toBe(false);
 });
 
-test("portal aliases are shown only in the explicitly enabled local preview", async ({ page }) => {
+test("public previews omit direct demo entry and operator registration", async ({ page }) => {
   await page.goto("/portals");
   await expect(page.getByRole("heading", { name: en.Portals.title })).toBeVisible();
-  await expect(page.getByRole("link", { name: "operator@demo.example" })).toHaveCount(actorPresentation ? 1 : 0);
+  await expect(page.getByRole("button", { name: /demo/i })).toHaveCount(0);
   expect((await page.goto("/register/operator"))?.status()).toBe(404);
+  const response = await page.request.post("/auth/callback", {
+    headers: { Origin: "http://localhost:3000" }, data: { intent: "login_demo_actor", portal: "operator" },
+  });
+  expect(response.status()).toBe(actorPresentation ? 404 : 503);
 });
 
 test("portal and login headings remain readable in Sinhala and Tamil", async ({ page, context, baseURL }) => {

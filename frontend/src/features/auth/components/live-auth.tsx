@@ -60,10 +60,10 @@ export function LiveAuth({ screen, portal }: {
 }) {
   switch (screen) {
     case "login": return <LoginForm portal={portal} onSubmit={(values) => signIn(values, portal)} />;
-    case "register": return <RegistrationFlow {...callbacks} onRegister={portal === "artisan" || portal === "buyer"
+    case "register": return <RegistrationFlow {...callbacks} loginHref={portal ? `/login/${portal}` : "/login"} onRegister={portal === "artisan" || portal === "buyer"
       ? (values) => submit("register", { ...values, portal }) : callbacks.onRegister} />;
     case "verify": return <VerifyEmailForm onSubmit={callbacks.onVerifyEmail} onResend={callbacks.onResendVerification} />;
-    case "forgot": return <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} />;
+    case "forgot": return <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} onReset={callbacks.onResetPassword} />;
     case "reset": return <ResetPasswordForm onSubmit={callbacks.onResetPassword} />;
   }
 }

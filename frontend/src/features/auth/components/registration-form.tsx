@@ -18,11 +18,13 @@ import { FormErrorAlert } from "./form-feedback";
 import { applyFieldErrors, normalizeEmail } from "./form-utils";
 
 export type RegistrationFormProps = {
+  loginHref?: string;
   onSubmit: Submit<RegistrationValues, VerificationPending>;
   onVerificationPending: (email: string) => void;
 };
 
 export function RegistrationForm({
+  loginHref = "/login",
   onSubmit,
   onVerificationPending,
 }: RegistrationFormProps) {
@@ -103,10 +105,11 @@ export function RegistrationForm({
       </Button>
       <AuthFormFooter
         prompt={t("alreadyAccount")}
-        href="/login"
+        href={loginHref}
         linkLabel={t("login.title")}
         className="border-t pt-2"
       />
+      <AuthFormFooter prompt={t("waitingCode")} href="/verify-email" linkLabel={t("verifyButton")} />
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
           {t("creating")}

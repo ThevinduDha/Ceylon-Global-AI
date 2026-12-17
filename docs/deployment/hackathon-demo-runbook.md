@@ -50,7 +50,9 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Frontend -ActorRuntime -EnableActorSwitching
 ```
 
-Open [the local portal chooser](http://localhost:3000/portals) using the `localhost` hostname. Select Artisan and enter `artisan@demo.example` with its existing private password. The Buyer and Operator aliases are `buyer@demo.example` and `operator@demo.example`. Each uses the corresponding portal and the matching `artisan`, `buyer`, or `operator` field from the H7.1 vault. Use the owner's password manager entry or the vault transfer below. A browser with an active session offers **Open your workspace** and **Sign out** on the login screen. The **Switch demo actor** toolbar control also opens another demo workspace. Launch the frontend without `-EnableActorSwitching` to use ordinary sign-in and sign-out only.
+Open the workspace chooser at `http://localhost:3000/portals`. In a signed-out browser, choose **Try demo** on Artisan Atelier, Global Buyer Gallery, or Data Operator. The server reads the existing seeded account password from the prepared vault and opens a genuine session. In the workspace, **Switch workspace** opens another demo role and ends the previous session. The moon icon opens appearance preferences, and the account menu contains sign-out. Launch the frontend without `-EnableActorSwitching` to use ordinary sign-in and sign-out only.
+
+For ordinary password sign-in, select **Sign in** on the corresponding workspace card. The existing aliases are `artisan@demo.example`, `buyer@demo.example`, and `operator@demo.example`. Use the owner’s password manager entry or the matching `artisan`, `buyer`, or `operator` field from the H7.1 vault. An active session offers **Open your workspace** and **Sign out** on the login screen.
 
 If using the clipboard, turn off Windows clipboard history and sync first. Privately run this in a third PowerShell terminal under the prepared Windows account. Select the matching role by changing `$demoRole` among `artisan`, `buyer`, and `operator`. Paste into the matching password field and clear the clipboard immediately. The command copies the password without displaying it.
 
@@ -68,7 +70,7 @@ try {
 
 Run `Set-Clipboard -Value ''` immediately after pasting into the password field.
 
-To test registration, use a fresh fictional address and keep the registration tab open. In Mailpit, match the message recipient to that address. Enter the six-digit code in the registration tab, then perform a fresh password sign-in. Existing confirmed accounts use the corresponding sign-in portal. Registration keeps the same generic response for duplicate addresses to protect account privacy. [H7.1 rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#conditional-acceptance-and-final-h7-rehearsal)
+To test Artisan or Buyer registration, use a fresh fictional address and keep the registration tab open. In Mailpit, match the recipient to that address. Enter the six-digit code in the registration tab, then perform a fresh password sign-in. Password recovery lets you request and enter the code in one screen. Registration keeps the same generic response for duplicate addresses to protect account privacy. [H7.1 rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#conditional-acceptance-and-final-h7-rehearsal)
 
 ## Check the running stack
 

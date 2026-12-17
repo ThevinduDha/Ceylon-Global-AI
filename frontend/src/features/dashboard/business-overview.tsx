@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { LotusBloom } from "@/components/shared/lotus-bloom";
+import { MetricCard } from "@/components/shared/metric-card";
 import { buttonVariants } from "@/components/ui/button";
 import type { Business } from "@/features/business/onboarding-contract";
 import { productImageHref, type ProductDetail, type ProductPage } from "@/features/products/product-contract";
@@ -32,22 +33,18 @@ function WorkspaceSummary({ portfolio, summary }: Pick<Activity, "portfolio"> & 
     .reduce((sum, row) => !status || row.status === status ? sum + row.count : sum, 0);
   const counts = [
     { label: a("totalProducts"), Icon: Package, count: count() },
-    { label: t("activeProducts"), Icon: BadgeCheck, count: count("active") },
-    { label: a("archivedProducts"), Icon: FilePenLine, count: count("archived") },
+    { label: t("activeProducts"), Icon: BadgeCheck, count: count("active"), tone: "emerald" },
+    { label: a("archivedProducts"), Icon: FilePenLine, count: count("archived"), tone: "violet" },
   ] as const;
 
   return <div className="space-y-2">
     <dl className="dashboard-summary">
-      {counts.map(({ label, Icon, count }) => <div key={label} className="workspace-panel dashboard-summary-card">
-        <dt><Icon aria-hidden="true" />{label}</dt>
-        <dd className="dashboard-summary-value">{count === undefined ? a("unavailableShort") : format.number(count)}</dd>
-      </div>)}
-      <div className="workspace-panel dashboard-summary-card dashboard-summary-portfolio">
-        <dt><Images aria-hidden="true" /><Link href="/portfolio" prefetch={false} className="rounded-sm underline-offset-4 hover:underline">
+      {counts.map(({ label, Icon, count, ...style }) => <MetricCard key={label} label={label} icon={<Icon />} {...style}
+        value={count === undefined ? a("unavailableShort") : format.number(count)} />)}
+      <MetricCard className="dashboard-summary-portfolio" compact tone="cyan" icon={<Images />}
+        label={<Link href="/portfolio" prefetch={false} className="rounded-sm underline-offset-4 hover:underline">
           {workspace("portfolio")}
-        </Link></dt>
-        <dd className="text-sm/relaxed font-medium text-foreground">{portfolio === "listed" ? a("portfolioListed") : t(`portfolio.${portfolio}`)}</dd>
-      </div>
+        </Link>} value={portfolio === "listed" ? a("portfolioListed") : t(`portfolio.${portfolio}`)} />
     </dl>
   </div>;
 }

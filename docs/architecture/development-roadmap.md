@@ -285,6 +285,16 @@ H7 expands the accepted local MVP under issue #52. The approved landing composit
 | **H7.9 · Demo switching and verification** | PASS for explicitly enabled loopback development. The genuine Artisan → Buyer → Operator → Artisan sequence verified fresh provider sessions, previous-session revocation and role-based denial. The disabled run kept ordinary portal authentication available. |
 | **H7.10 · GitHub integration and acceptance** | Record verified results, pending gates and approved GitHub actions after H7.9 review. |
 
+## H8 premium UI and usability
+
+| Phase | Outcome |
+| --- | --- |
+| **H8.1 · Simplified authentication** | Clear role entry, one-screen password recovery and opt-in, loopback-only sign-in for the existing seeded demo accounts. Public Artisan and Buyer registration continues to require email verification. Server role admission and session revocation govern demo entry and switching. |
+| **H8.2 · Premium blue foundation** | Shared midnight-blue appearance, optional light and system preferences, role accents, responsive navigation, KPI and chart components. The six-slide landing hero remains the baseline. |
+| **H8.3–H8.6 · Actor dashboards and internal tools** | Pending. Use the H8.2 foundation for the later surface-specific redesign. |
+
+[Implementation and verification](hackathon-h8-1-2-authentication-and-premium-design.md) · [Demo startup](../deployment/hackathon-demo-runbook.md#multi-actor-startup-and-switching)
+
 ## Technology strategy
 
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.

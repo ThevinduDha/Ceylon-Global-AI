@@ -96,11 +96,11 @@ export function LoginForm({ onSubmit, portal }: LoginFormProps) {
           href={portal ? `/register/${portal}` : "/register"}
           linkLabel={t("register.eyebrow")}
         />
-        <AuthFormFooter
+        {!portal && <AuthFormFooter
           prompt={t("waitingCode")}
           href="/verify-email"
           linkLabel={t("verifyButton")}
-        />
+        />}
       </div>}
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">

@@ -111,7 +111,7 @@ export function AuthPreview() {
           />
         )}
         {screen === "forgot" && (
-          <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} />
+          <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} onReset={callbacks.onResetPassword} />
         )}
         {screen === "reset" && (
           <ResetPasswordForm onSubmit={callbacks.onResetPassword} />

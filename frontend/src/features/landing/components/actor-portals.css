@@ -49,6 +49,58 @@
 .actor-portal-action svg { flex-shrink: 0; }
 .actor-public-link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 650; text-decoration: underline; text-underline-offset: .3em; }
 
+.portal-chooser {
+  padding-block: clamp(2.4rem, 8vw, 7.25rem);
+  background: radial-gradient(ellipse at 50% -14%, color-mix(in srgb, var(--workspace-action) 20%, transparent), transparent 66%);
+}
+
+.portal-chooser-grid { display: grid; gap: 1rem; }
+
+.portal-choice {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--actor-gradient-start) 9%, var(--card)), var(--card) 54%);
+  box-shadow: var(--panel-shadow);
+}
+
+.portal-choice-link {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 1rem;
+  padding: clamp(1.15rem, 2.6vw, 2rem);
+  border-radius: inherit;
+}
+
+.portal-choice:has(.portal-choice-demo) .portal-choice-link { border-end-start-radius: 0; border-end-end-radius: 0; }
+.portal-choice:focus-within { border-color: var(--actor-accent); }
+.portal-choice-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.portal-choice-link:hover > :last-child { text-decoration: underline; text-underline-offset: .25em; }
+
+.portal-choice-demo {
+  border-top: 1px solid var(--border);
+  padding: .85rem clamp(1.15rem, 2.6vw, 2rem);
+}
+
+@media (width < 48rem) {
+  .portal-choice-link { grid-template-columns: auto 1fr; align-items: start; gap: .65rem .85rem; }
+  .portal-choice-link > :last-child { grid-column: 2; }
+  .portal-choice-link .gradient-icon { width: 2.55rem; border-radius: .65rem; }
+}
+
+@media (width >= 48rem) {
+  .portal-chooser-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .portal-choice-link { min-height: 15rem; grid-template-rows: auto 1fr auto; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portal-choice { transition: transform var(--motion-hover) var(--ease-out-refined), border-color var(--motion-hover); }
+  .portal-choice:has(.portal-choice-link:hover) { transform: translateY(-3px); border-color: var(--actor-accent); }
+}
+
 @media (width >= 45rem) {
   .actor-portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actor-portal-card[data-role="operator"] { grid-column: 1 / -1; }

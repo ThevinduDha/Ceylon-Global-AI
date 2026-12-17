@@ -32,16 +32,16 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
   const { srcSet, sizes, ...fallbackImage } = image;
 
   return (
-    <div data-actor-auth={appearance} className="auth-first-paint @container/auth flex min-h-dvh flex-col bg-background">
+    <div data-actor-auth={appearance} className="auth-first-paint premium-surface @container/auth flex min-h-dvh flex-col bg-background">
       <PublicAuthHeader />
 
-      <main aria-labelledby="auth-heading" className="mx-auto grid w-full max-w-[90rem] flex-1 @5xl/auth:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
+      <main aria-labelledby="auth-heading" className="auth-layout mx-auto grid w-full max-w-[92rem] flex-1 @5xl/auth:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex min-w-0 justify-center px-5 py-9 sm:px-8 sm:py-12 @5xl/auth:px-10">
-          <div className="auth-form-panel w-full min-w-0 max-w-[31rem] self-center border-t-2 border-t-accent pt-6 sm:rounded-lg sm:border sm:bg-card sm:p-8 sm:shadow-panel">
+          <div className="auth-form-panel w-full min-w-0 max-w-[29rem] self-center">
             {previewControls}
-            <div className="mb-6 space-y-3 border-b pb-5 sm:mb-7">
+            <div className="mb-6 space-y-3 sm:mb-8">
               {eyebrow && <p className="flex items-center gap-2.5 text-sm font-semibold text-primary">{eyebrow}</p>}
-              <h1 id="auth-heading" className="type-page wrap-anywhere">{title}</h1>
+              <h1 id="auth-heading" className="premium-display">{title}</h1>
               <p className="max-w-prose text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{description}</p>
             </div>
             {children}
@@ -52,7 +52,7 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
           <div aria-hidden="true" className="actor-command-visual hidden @5xl/auth:grid">
             <div><RadioTower strokeWidth={1} /></div>
           </div>
-        ) : <aside aria-labelledby={appearance ? undefined : "auth-story"} className="auth-editorial relative isolate hidden min-w-0 items-end overflow-hidden bg-brand-band px-8 py-10 text-brand-band-foreground @5xl/auth:flex @7xl/auth:p-14">
+        ) : <aside aria-labelledby={appearance ? undefined : "auth-story"} className="auth-editorial relative isolate hidden min-w-0 items-end overflow-hidden bg-brand-band px-8 py-8 text-brand-band-foreground @5xl/auth:flex @7xl/auth:p-12">
           <figure className="w-full max-w-xl">
               <picture className="absolute inset-0 -z-10 block bg-brand-band">
                 <source media={desktopMedia} srcSet={srcSet} sizes={sizes} />

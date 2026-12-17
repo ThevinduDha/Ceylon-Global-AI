@@ -74,7 +74,7 @@ export function WorkspaceNavigation({ actor = "artisan", active, links, preview 
                       aria-current={id === active ? "page" : undefined}
                       className={cn("workspace-nav-link motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 px-2.5 py-1.5 text-sm/relaxed font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-10",
                         id === active
-                          ? "border-accent text-brand-band-foreground focus-visible:outline-accent"
+                          ? "border-current font-semibold focus-visible:outline-ring"
                           : "border-transparent text-foreground focus-visible:outline-ring")}
                     >
                       {content}

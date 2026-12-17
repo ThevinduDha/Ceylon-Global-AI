@@ -97,7 +97,8 @@ describe("password recovery", () => {
       status: "success",
       result: { kind: "recovery_requested", destination: "/reset-password" },
     }));
-    render(<ForgotPasswordForm onSubmit={onSubmit} />);
+    const onReset = vi.fn<AuthUiCallbacks["onResetPassword"]>();
+    render(<ForgotPasswordForm onSubmit={onSubmit} onReset={onReset} />);
 
     await user.type(screen.getByLabelText("Email address"), "unknown@example.com");
     await user.click(screen.getByRole("button", { name: "Send recovery code" }));
@@ -106,10 +107,9 @@ describe("password recovery", () => {
       "If an account matches this email, we’ll send a recovery code.",
     );
     expect(screen.getByRole("status")).toHaveFocus();
-    expect(screen.getByRole("link", { name: "Enter recovery code" })).toHaveAttribute(
-      "href",
-      "/reset-password",
-    );
+    expect(screen.getByLabelText("Email address")).toHaveValue("unknown@example.com");
+    expect(screen.getByLabelText("Recovery code")).toBeVisible();
+    expect(onReset).not.toHaveBeenCalled();
   });
 
   it("validates reset confirmation and presents successful completion", async () => {

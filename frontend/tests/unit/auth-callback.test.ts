@@ -170,21 +170,29 @@ describe("authoritative workspace handoff", () => {
     expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
   });
 
-  describe("demo actor switching", () => {
+  describe("local demo sessions", () => {
     const change = { intent: "switch_demo_actor", portal: "buyer" };
+    const entry = { intent: "login_demo_actor", portal: "buyer" };
     const previous = { status: 200, id: "previous", token: "previous-bearer", demoActor: "artisan" } as const;
     beforeEach(() => {
       vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
       vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "true");
+      vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://127.0.0.1:3000");
       vi.stubEnv("CEYLON_API_ORIGIN", "http://127.0.0.1:8000");
       for (const role of ["ARTISAN", "BUYER", "OPERATOR"]) vi.stubEnv(`CEYLON_DEMO_${role}_PASSWORD`, "fixture only");
       vi.mocked(accountSession).mockResolvedValue(previous);
-      vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ role: "artisan", account_state: "active", destination: "/dashboard" }));
     });
+
+    function mockActor(role: "artisan" | "buyer") {
+      vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({
+        role, account_state: "active", destination: role === "artisan" ? "/dashboard" : "/buyer/dashboard",
+      }));
+    }
 
     it("returns unavailable while disabled, before touching the session", async () => {
       vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "false");
       expect((await submit(change)).status).toBe(404);
+      expect((await submit(entry)).status).toBe(404);
       expect(accountSession).not.toHaveBeenCalled();
       expect(provider.admin.signOut).not.toHaveBeenCalled();
     });
@@ -192,11 +200,44 @@ describe("authoritative workspace handoff", () => {
     it("keeps the switch unavailable in production and with a non-loopback provider", async () => {
       vi.stubEnv("NODE_ENV", "production");
       expect((await submit(change)).status).toBe(503);
+      expect((await submit(entry)).status).toBe(503);
       vi.stubEnv("NODE_ENV", "development");
       vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "https://example.test");
       expect((await submit(change)).status).toBe(404);
       expect(accountSession).not.toHaveBeenCalled();
       expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it("rejects demo entry on a listener without an explicit loopback bind", async () => {
+      vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://localhost:3000");
+      expect((await submit(entry)).status).toBe(404);
+      expect(accountSession).not.toHaveBeenCalled();
+    });
+
+    it("admits an anonymous browser through the provider and server-assigned demo role", async () => {
+      vi.mocked(accountSession).mockResolvedValue({ status: 401 });
+      vi.mocked(checkAdmission).mockResolvedValue({ status: 200, id, demoActor: "buyer" });
+      mockActor("buyer");
+      const response = await submit(entry);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: "success", result: { kind: "authenticated", destination: "/buyer/dashboard" } });
+      expect(provider.signInWithPassword).toHaveBeenCalledExactlyOnceWith({ email: "buyer@demo.example", password: "fixture only" });
+      expect(provider.admin.signOut).not.toHaveBeenCalled();
+    });
+
+    it("keeps existing browser sessions on the explicit switch path", async () => {
+      expect((await submit(entry)).status).toBe(409);
+      expect(provider.signInWithPassword).not.toHaveBeenCalled();
+      expect(provider.admin.signOut).not.toHaveBeenCalled();
+    });
+
+    it("revokes a demo entry rejected by the authoritative actor assignment", async () => {
+      vi.mocked(accountSession).mockResolvedValue({ status: 401 });
+      vi.mocked(checkAdmission).mockResolvedValue({ status: 200, id, demoActor: "buyer" });
+      mockActor("artisan");
+      expect((await submit(entry)).status).toBe(403);
+      expect(provider.admin.signOut).toHaveBeenCalledExactlyOnceWith(token, "local");
+      expect(ssr).not.toHaveBeenCalled();
     });
 
     it("rejects ordinary accounts and cross-origin requests", async () => {
@@ -207,8 +248,9 @@ describe("authoritative workspace handoff", () => {
     });
 
     it("opens the target session only after the previous bearer is denied", async () => {
+      mockActor("artisan");
       vi.mocked(checkAdmission).mockResolvedValueOnce({ status: 401 }).mockResolvedValueOnce({ status: 200, id, demoActor: "buyer" });
-      vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ role: "buyer", account_state: "active", destination: "/buyer/dashboard" }));
+      mockActor("buyer");
       const response = await submit(change);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ status: "success", result: { kind: "authenticated", destination: "/buyer/dashboard" } });
@@ -218,12 +260,14 @@ describe("authoritative workspace handoff", () => {
     });
 
     it("halts if the previous bearer remains admitted after logout", async () => {
+      mockActor("artisan");
       expect((await submit(change)).status).toBe(503);
       expect(provider.signInWithPassword).not.toHaveBeenCalled();
       expect(ssr).not.toHaveBeenCalled();
     });
 
     it("revokes a newly authenticated identity without the target fixture marker", async () => {
+      mockActor("artisan");
       vi.mocked(checkAdmission).mockResolvedValueOnce({ status: 401 });
       expect((await submit(change)).status).toBe(403);
       expect(provider.admin.signOut).toHaveBeenLastCalledWith(token, "local");

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,9 +19,11 @@ import { applyFieldErrors, normalizeEmail } from "./form-utils";
 
 export type ResetPasswordFormProps = {
   onSubmit: Submit<ResetPasswordValues, PasswordReset>;
+  initialEmail?: string;
+  notice?: ReactNode;
 };
 
-export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
+export function ResetPasswordForm({ onSubmit, initialEmail = "", notice }: ResetPasswordFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [resetComplete, setResetComplete] = useState(false);
@@ -34,7 +36,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
   } = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
-      email: "",
+      email: initialEmail,
       code: "",
       newPassword: "",
       confirmPassword: "",
@@ -80,6 +82,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
 
   return (
     <form className="grid gap-5" aria-busy={isSubmitting} onSubmit={submit} noValidate>
+      {notice}
       {formError && <FormErrorAlert error={formError} />}
       <TextField
         label={t("email")}

@@ -4,6 +4,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/noto-sans-sinhala";
 @import "@fontsource-variable/noto-sans-tamil";
+@import "./premium.css";
 
 /* First-paint surfaces use the same font files without swapping after first paint. */
 @font-face {
