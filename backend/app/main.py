@@ -12,7 +12,9 @@ from app.core.config import Settings
 from app.core.profile_database import (
     LocalActorEnrolDatabase,
     LocalActorLookupDatabase,
+    LocalBuyerDatabase,
     LocalMarketDatabase,
+    LocalOperatorDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
     LocalTradeDatabase,
@@ -108,6 +110,33 @@ def create_app(
                     return actor_pools[enrolment]
 
             app.state.get_actor_pool = get_actor_pool
+
+            dashboard_pools = {}
+            dashboard_lock = asyncio.Lock()
+
+            async def get_dashboard_pool(role: str):
+                async with dashboard_lock:
+                    if not (
+                        config.local_actor_access
+                        and config.local_auth
+                        and config.environment == "development"
+                    ):
+                        raise ProfileDatabaseError("Local dashboard access is disabled")
+                    if role not in dashboard_pools:
+                        databases = {
+                            "buyer": (LocalBuyerDatabase, config.buyer_db_password),
+                            "operator": (
+                                LocalOperatorDatabase,
+                                config.operator_db_password,
+                            ),
+                        }
+                        database, password = databases[role]
+                        dashboard_pools[role] = await resources.enter_async_context(
+                            open_local_profile_pool(database(password))
+                        )
+                    return dashboard_pools[role]
+
+            app.state.get_dashboard_pool = get_dashboard_pool
 
             async def get_publication_pool():
                 nonlocal publication_pool

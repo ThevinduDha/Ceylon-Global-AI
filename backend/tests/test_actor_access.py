@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.api import protected
-from app.api.routes import actor, public_portfolios
+from app.api.routes import actor, dashboards, public_portfolios
 from app.core.admission import AdmissionError
 from app.core.config import Settings
 from app.main import create_app
@@ -138,6 +138,171 @@ def test_anonymous_directory_has_no_actor_guard(actor_app, monkeypatch):
     monkeypatch.setattr(public_portfolios, "directory_page", directory)
     client.app.state.get_publication_pool = pool
     assert client.get("/public/artisans").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "required"),
+    [
+        ("GET", "/me/artisan/dashboard", "artisan"),
+        ("GET", "/me/buyer/gallery", "buyer"),
+        ("GET", "/me/buyer/saved", "buyer"),
+        ("PUT", "/me/buyer/saved/artisan/artisan-0000000000000001", "buyer"),
+        ("DELETE", "/me/buyer/saved/artisan/artisan-0000000000000001", "buyer"),
+        ("GET", "/me/operator/dashboard", "operator"),
+    ],
+)
+def test_dashboard_endpoints_deny_missing_wrong_and_revoked_roles(
+    actor_app, method, path, required
+):
+    client, state = actor_app
+    headers = {"Authorization": "Bearer fixture"}
+    assert client.request(method, path).status_code == 401
+    for actor_role in set(ROLES) - {required}:
+        state["row"] = (actor_role, "active")
+        response = client.request(method, path, headers=headers)
+        assert response.status_code == 403
+        assert response.headers["cache-control"] == "private, no-store"
+    state["row"] = (required, "suspended")
+    assert client.request(method, path, headers=headers).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("method", "eligible", "expected"),
+    [
+        ("PUT", True, 204),
+        ("PUT", False, 404),
+        ("DELETE", False, 204),
+    ],
+)
+def test_buyer_mutation_uses_bound_identity_and_current_eligibility(
+    actor_app, monkeypatch, method, eligible, expected
+):
+    client, state = actor_app
+    state["row"] = ("buyer", "active")
+    calls = []
+
+    class Connection:
+        async def execute(self, statement, parameters):
+            calls.append((statement, parameters))
+            return self
+
+        async def fetchone(self):
+            return (True,)
+
+    @asynccontextmanager
+    async def transaction(_pool, subject, *, read_only, login):
+        assert subject == SUBJECT and not read_only and login == "cgai_buyer_login"
+        yield Connection()
+
+    async def one(_connection, statement, parameters):
+        assert "gallery.current_items" in statement
+        assert parameters == ("artisan", "artisan-0000000000000001", SUBJECT)
+        return {"eligible": eligible}
+
+    async def pool(role):
+        assert role == "buyer"
+        return object()
+
+    monkeypatch.setattr(dashboards, "profile_transaction", transaction)
+    monkeypatch.setattr(dashboards.service, "one", one)
+    client.app.state.get_dashboard_pool = pool
+    result = client.request(
+        method,
+        "/me/buyer/saved/artisan/artisan-0000000000000001",
+        headers={"Authorization": "Bearer fixture"},
+    )
+    assert result.status_code == expected
+    assert calls[0][1] == ("buyer", True)
+    if method == "DELETE":
+        assert "DELETE FROM gallery.saved_items" in calls[1][0]
+        assert calls[1][1][0] == SUBJECT
+
+
+@pytest.mark.parametrize("saved", [False, True], ids=["gallery", "saved"])
+def test_buyer_projection_validates_jsonb_asset_id(actor_app, monkeypatch, saved):
+    client, _ = actor_app
+    slug = "artisan-0000000000000001"
+    item = {
+        "kind": "artisan",
+        "target": slug,
+        "slug": slug,
+        "name": "Fictional workshop",
+        "business_name": "Fictional workshop",
+        "category": None,
+        "image": {
+            "asset_id": str(SUBJECT),
+            "width": 480,
+            "height": 320,
+            "alt_text": None,
+        },
+        "has_contact": False,
+        "saved": saved,
+    }
+
+    @asynccontextmanager
+    async def scope(_request, role):
+        assert role == "buyer"
+        yield object(), SUBJECT
+
+    async def rows(_connection, _sql, _parameters):
+        return [{"kind": "artisan", "target": slug, "item": item}] if saved else [item]
+
+    monkeypatch.setattr(dashboards, "dashboard_scope", scope)
+    monkeypatch.setattr(dashboards.service, "many", rows)
+    result = client.get(
+        "/me/buyer/saved" if saved else "/me/buyer/gallery?kind=artisan"
+    )
+    assert result.status_code == 200
+    returned = result.json()["items"][0]
+    assert (returned["item"] if saved else returned) == item
+
+
+def test_operator_fetches_only_read_projections(actor_app, monkeypatch):
+    client, state = actor_app
+    state["row"] = ("operator", "active")
+
+    class Connection:
+        async def execute(self, statement, parameters):
+            assert statement.startswith("SELECT app_access.require_dashboard_actor")
+            assert parameters == ("operator", False)
+            return self
+
+        async def fetchone(self):
+            return (True,)
+
+    @asynccontextmanager
+    async def transaction(_pool, subject, *, read_only, login):
+        assert subject == SUBJECT and read_only and login == "cgai_operator_login"
+        yield Connection()
+
+    async def one(_connection, statement, parameters):
+        assert statement.lstrip().startswith("SELECT statement_timestamp()")
+        assert "evidence." not in statement
+        assert "operations.market" in statement and not parameters
+        return {
+            "as_of": "2026-12-17T00:00:00Z",
+            "sources": [],
+            "ingestion": [],
+            "quality": [],
+            "market": [],
+            "knowledge": [],
+            "trade": {"rows": 0, "available": 0, "last_retrieved": None},
+        }
+
+    async def pool(role):
+        assert role == "operator"
+        return object()
+
+    monkeypatch.setattr(dashboards, "profile_transaction", transaction)
+    monkeypatch.setattr(dashboards.service, "one", one)
+    client.app.state.get_dashboard_pool = pool
+    headers = {"Authorization": "Bearer fixture"}
+    result = client.get("/me/operator/dashboard", headers=headers)
+    assert result.status_code == 200
+    assert (
+        result.json()["api"] == "responding" and result.json()["vision"] == "disabled"
+    )
+    assert client.post("/me/operator/dashboard", headers=headers).status_code == 405
 
 
 def test_signup_operations_require_trusted_coordinator(actor_app):

@@ -20,7 +20,7 @@ function jsonPart(value: string): Record<string, unknown> {
   return part as Record<string, unknown>;
 }
 
-export type Admission = { status: 200; id: string } | { status: 401 | 403 | 503 };
+export type Admission = { status: 200; id: string; displayName?: string } | { status: 401 | 403 | 503 };
 
 export async function checkAdmission(bearer: string): Promise<Admission> {
   if (bearer.length > 16384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(bearer)) return { status: 401 };
@@ -92,7 +92,9 @@ export async function checkAdmission(bearer: string): Promise<Admission> {
     if (user.id !== sub || ("session_id" in user && user.session_id !== session_id)) return { status: 401 };
     if (user.email_confirmed_at === null || user.email_confirmed_at === "") return { status: 403 };
     if (typeof user.email_confirmed_at !== "string") return { status: 503 };
-    return { status: 200, id: sub };
+    const name: unknown = user.user_metadata?.full_name;
+    const displayName = typeof name === "string" && name.length <= 100 && name.trim() ? name.trim() : undefined;
+    return { status: 200, id: sub, ...(displayName ? { displayName } : {}) };
   } catch {
     return { status: 503 };
   }

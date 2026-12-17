@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes.actor import router as actor_router
 from app.api.routes.business import router as business_router
 from app.api.routes.consultation_history import router as consultation_history_router
+from app.api.routes.dashboards import router as dashboard_router
 from app.api.routes.export_assessment import router as export_assessment_router
 from app.api.routes.export_consultant import router as export_consultant_router
 from app.api.routes.health import router as health_router
@@ -17,6 +18,7 @@ from app.api.routes.public_portfolios import router as public_portfolios_router
 
 api_router = APIRouter()
 api_router.include_router(actor_router)
+api_router.include_router(dashboard_router)
 api_router.include_router(health_router)
 api_router.include_router(profile_router)
 api_router.include_router(business_router)

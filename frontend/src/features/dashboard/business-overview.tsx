@@ -9,41 +9,44 @@ import { productImageHref, type ProductDetail, type ProductPage } from "@/featur
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
 import { productJourney } from "@/features/workspace/product-journey";
+import type { Market } from "@/features/market-intelligence/contract";
+import { ArtisanActions, ArtisanInsights } from "./artisan-insights";
+import type { ArtisanSummary } from "./actor-contract";
 
 const taskLink = "motion-control flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-sm text-sm/relaxed font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type Activity = {
   catalogue?: ProductPage;
-  portfolio: "draft" | "uninitialized" | "published" | "unavailable";
+  portfolio: "draft" | "uninitialized" | "published" | "listed" | "unavailable";
   selected?: ProductDetail;
   selectionIssue?: "missing" | "unavailable";
   destination?: unknown;
 };
 
-function WorkspaceSummary({ catalogue, portfolio }: Pick<Activity, "catalogue" | "portfolio">) {
+function WorkspaceSummary({ portfolio, summary }: Pick<Activity, "portfolio"> & { summary?: ArtisanSummary }) {
   const t = useTranslations("Dashboard");
+  const a = useTranslations("ActorDashboard");
   const workspace = useTranslations("Workspace");
   const format = useFormatter();
-  const active = catalogue?.items.filter((item) => item.status === "active").length ?? 0;
-  const draft = catalogue?.items.filter((item) => item.status === "draft").length ?? 0;
+  const count = (status?: "active" | "archived") => summary?.catalogue
+    .reduce((sum, row) => !status || row.status === status ? sum + row.count : sum, 0);
   const counts = [
-    { key: "currentProducts", Icon: Package, count: active + draft },
-    { key: "activeProducts", Icon: BadgeCheck, count: active },
-    { key: "draftProducts", Icon: FilePenLine, count: draft },
+    { label: a("totalProducts"), Icon: Package, count: count() },
+    { label: t("activeProducts"), Icon: BadgeCheck, count: count("active") },
+    { label: a("archivedProducts"), Icon: FilePenLine, count: count("archived") },
   ] as const;
 
   return <div className="space-y-2">
-    {catalogue?.next_cursor && <p className="text-sm text-muted-foreground">{t("firstPageSummary")}</p>}
     <dl className="dashboard-summary">
-      {catalogue && counts.map(({ key, Icon, count }) => <div key={key} className="workspace-panel dashboard-summary-card">
-        <dt><Icon aria-hidden="true" />{t(key)}</dt>
-        <dd className="dashboard-summary-value">{format.number(count)}</dd>
+      {counts.map(({ label, Icon, count }) => <div key={label} className="workspace-panel dashboard-summary-card">
+        <dt><Icon aria-hidden="true" />{label}</dt>
+        <dd className="dashboard-summary-value">{count === undefined ? a("unavailableShort") : format.number(count)}</dd>
       </div>)}
       <div className="workspace-panel dashboard-summary-card dashboard-summary-portfolio">
         <dt><Images aria-hidden="true" /><Link href="/portfolio" prefetch={false} className="rounded-sm underline-offset-4 hover:underline">
           {workspace("portfolio")}
         </Link></dt>
-        <dd className="text-sm/relaxed font-medium text-foreground">{t(`portfolio.${portfolio}`)}</dd>
+        <dd className="text-sm/relaxed font-medium text-foreground">{portfolio === "listed" ? a("portfolioListed") : t(`portfolio.${portfolio}`)}</dd>
       </div>
     </dl>
   </div>;
@@ -138,7 +141,9 @@ function ProductFocus({ selected, selectionIssue, destination, catalogue }: Acti
   </section>;
 }
 
-export function BusinessOverview({ displayName, business, ...activity }: { displayName: string; business: Business } & Activity) {
+export function BusinessOverview({ displayName, business, summary, market = "DEU", ...activity }: {
+  displayName: string; business: Business; summary?: ArtisanSummary; market?: Market;
+} & Activity) {
   const t = useTranslations("Dashboard");
   const labels = useTranslations("Onboarding");
   const facts = [
@@ -164,14 +169,18 @@ export function BusinessOverview({ displayName, business, ...activity }: { displ
         </p>
       </header>
 
+      <WorkspaceSummary summary={summary} portfolio={activity.portfolio} />
+      <ArtisanActions productId={activity.selected?.id ?? activity.catalogue?.items.find((item) => item.status !== "archived")?.id}
+        destination={activity.destination} />
       <section aria-labelledby="workspace-next" className="dashboard-step space-y-3">
         <h2 id="workspace-next" className="dashboard-section-title">{t("next")}</h2>
-        <WorkspaceSummary catalogue={activity.catalogue} portfolio={activity.portfolio} />
         <div className="dashboard-grid">
           <CatalogueSummary {...activity} />
           <ProductFocus {...activity} />
         </div>
       </section>
+
+      <ArtisanInsights summary={summary} destination={market} selected={activity.selected} />
 
       <div className="dashboard-grid dashboard-step dashboard-profile">
         <section aria-labelledby="business-overview" className="workspace-panel dashboard-panel">

@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     local_demo_accounts: bool = False
     actor_lookup_db_password: SecretStr = SecretStr("")
     actor_enrol_db_password: SecretStr = SecretStr("")
+    buyer_db_password: SecretStr = SecretStr("")
+    operator_db_password: SecretStr = SecretStr("")
     actor_enrolment_key: SecretStr = SecretStr("")
     export_response_provider: Literal["deterministic", "disabled"] = "deterministic"
     local_consultant_article1_enabled: bool = False

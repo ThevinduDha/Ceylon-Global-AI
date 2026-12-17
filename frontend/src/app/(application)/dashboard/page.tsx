@@ -8,9 +8,12 @@ import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { BusinessOverview } from "@/features/dashboard/business-overview";
+import { artisanSummary } from "@/features/dashboard/actor-contract";
+import { marketDestination } from "@/features/market-intelligence/contract";
+import { consultationDestination, marketDestinationFor } from "@/features/export-consultant/handoff";
 import { loadPortfolio } from "@/features/portfolio/server/portfolio-api";
 import { normalizeProductQuery, productIdSchema, type ProductSearchParams } from "@/features/products/product-contract";
-import { loadProduct, loadProducts } from "@/features/products/server/product-read";
+import { loadProduct, loadProducts, readPrivateProductApi } from "@/features/products/server/product-read";
 import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspacePageHeading, WorkspaceShell } from "@/features/workspace/workspace-shell";
 
@@ -41,12 +44,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       if (portfolio.kind === "redirect") redirect(portfolio.to);
       if (detail?.kind === "redirect") redirect(detail.to);
       const selected = detail?.kind === "ready" && detail.data.status !== "archived" ? detail.data : undefined;
+      const market = marketDestination(target) ?? marketDestinationFor(consultationDestination(target)) ?? "DEU";
+      const analytics = new URLSearchParams({ market });
+      if (selected) analytics.set("product", selected.id);
+      const summary = await readPrivateProductApi(session.token, "/me/artisan/dashboard?" + analytics, artisanSummary);
+      if (summary.kind === "redirect") redirect(summary.to);
       const name = account.profile.full_name;
       return (
-        <AuthIntl>
+        <AuthIntl dashboard="artisan">
           <WorkspaceShell active="overview" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
-            <BusinessOverview displayName={name} business={account.business} catalogue={catalogue.kind === "ready" ? catalogue.data : undefined}
-              portfolio={portfolio.kind === "ready" ? portfolio.data.publication ? "published" : "draft"
+            <BusinessOverview displayName={name} business={account.business} market={market} summary={summary.kind === "ready" ? summary.data : undefined}
+              catalogue={catalogue.kind === "ready" ? catalogue.data : undefined}
+              portfolio={portfolio.kind === "ready" ? portfolio.data.publication?.discoverable ? "listed" : portfolio.data.publication ? "published" : "draft"
                 : portfolio.kind === "missing" ? "uninitialized" : "unavailable"}
               selected={selected} selectionIssue={productId !== undefined && !selected ? detail?.kind === "unavailable" ? "unavailable" : "missing" : undefined}
               destination={target} />

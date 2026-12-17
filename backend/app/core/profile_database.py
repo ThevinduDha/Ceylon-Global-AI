@@ -119,6 +119,18 @@ class LocalActorEnrolDatabase(LocalProfileDatabase):
     username: str = expected_login
 
 
+@dataclass(frozen=True, slots=True)
+class LocalBuyerDatabase(LocalProfileDatabase):
+    expected_login: ClassVar[str] = "cgai_buyer_login"
+    username: str = expected_login
+
+
+@dataclass(frozen=True, slots=True)
+class LocalOperatorDatabase(LocalPublicationDatabase):
+    expected_login: ClassVar[str] = "cgai_operator_login"
+    username: str = expected_login
+
+
 class LocalProfilePool(AsyncConnectionPool[Connection]):
     actor_enforced = False
 

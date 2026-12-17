@@ -112,7 +112,7 @@ function boundedText(minimum: number, maximum: number) {
   });
 }
 
-const publicImageSchema = z.strictObject({
+export const publicImageSchema = z.strictObject({
   asset_id: z.uuidv4(), width: z.number().int().min(1).max(1920), height: z.number().int().min(1).max(1920),
   alt_text: boundedText(0, 160).nullable(),
 });

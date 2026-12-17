@@ -10,11 +10,13 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { cn } from "@/lib/utils";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
 import { WorkspaceMobileNavigation } from "./workspace-mobile-navigation";
-import { WorkspaceNavigation, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
+import { WorkspaceNavigation, type WorkspaceActor, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
+import { WorkspaceRailToggle } from "./workspace-rail-toggle";
 import "@/features/products/product-atelier.css";
 import "./workspace.css";
 
 type WorkspaceShellProps = {
+  actor?: WorkspaceActor;
   active: WorkspacePage;
   links: WorkspaceLinks;
   workspaceName?: string;
@@ -24,23 +26,23 @@ type WorkspaceShellProps = {
   children: ReactNode;
 };
 
-function WorkspaceSidebarContent({ active, links, workspaceName, preview }: Omit<WorkspaceShellProps, "children">) {
+function WorkspaceSidebarContent({ actor, active, links, workspaceName, preview }: Omit<WorkspaceShellProps, "children">) {
   const t = useTranslations("Navigation");
   return (
     <div className="relative space-y-6">
       <div className="workspace-lockup">
         <div className="workspace-wordmark">
           <LotusBloom size={36} />
-          <div className="min-w-0">
+          <div className="workspace-rail-name min-w-0">
             <strong lang="en">Ceylon Global AI</strong>
             <small>{t("lotus")}</small>
           </div>
         </div>
-        {workspaceName && <p className="mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere" dir="auto">
+        {workspaceName && <p className="workspace-rail-name mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere" dir="auto">
           {workspaceName}
         </p>}
       </div>
-      <WorkspaceNavigation active={active} links={links} preview={preview} />
+      <WorkspaceNavigation actor={actor} active={active} links={links} preview={preview} />
     </div>
   );
 }
@@ -65,9 +67,11 @@ export function WorkspaceToolbar({ children, accountName, accountHref, accountAc
 export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const a11y = useTranslations("Accessibility");
   const t = useTranslations("Workspace");
-  const { active, links, preview, accountName, accountAction } = props;
+  const a = useTranslations("ActorDashboard");
+  const { actor = "artisan", active, links, preview, accountName, accountAction } = props;
+  const activeLabel = active === "discover" || active === "saved" || active === "evidence" ? a(active) : t(active);
   return (
-    <div className="application-workspace min-h-dvh bg-workspace-canvas lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div data-workspace-actor={actor} className="application-workspace min-h-dvh bg-workspace-canvas lg:grid">
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
         {a11y("skip")}
       </a>
@@ -77,14 +81,15 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
       </aside>
       <div className="min-w-0">
         <WorkspaceToolbar accountName={accountName} accountHref={links.account} accountAction={accountAction}>
-          <WorkspaceMobileNavigation title={t("navigation")}>
+          <WorkspaceRailToggle actor={actor} expand={a("expand")} collapse={a("collapse")} />
+          <WorkspaceMobileNavigation actor={actor} title={t("navigation")}>
             <WorkspaceSidebarContent {...props} />
           </WorkspaceMobileNavigation>
-          <p className="flex min-w-0 items-center gap-2 text-sm/relaxed font-semibold wrap-anywhere">
+          <nav aria-label={a("breadcrumb")} className="flex min-w-0 items-center gap-2 text-sm/relaxed font-semibold wrap-anywhere">
             <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")}</span>
             <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-            <span className="min-w-0 text-primary">{t(active)}</span>
-          </p>
+            <span aria-current="page" className="min-w-0 text-primary">{activeLabel}</span>
+          </nav>
         </WorkspaceToolbar>
         {preview && <p className="px-4 pt-2 text-xs text-muted-foreground lg:hidden">{t("previewLabel")}</p>}
         <PageShell id="workspace-content" tabIndex={-1} className="py-5 wrap-anywhere sm:py-7 lg:py-8"

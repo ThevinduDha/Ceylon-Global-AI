@@ -33,6 +33,10 @@ function api(path: string, init: RequestInit) {
   return serverAuthFetch(origin + path, init);
 }
 
+export function actorDashboardApi(token: string, path: `/me/${"buyer" | "operator"}/${string}`, method = "GET") {
+  return api(path, { method, headers: { Authorization: "Bearer " + token } });
+}
+
 export async function actorSnapshot(token: string) {
   const response = await api("/me/actor", { headers: { Authorization: "Bearer " + token } });
   if (response.status === 401 || response.status === 403) return { status: response.status } as const;

@@ -7,7 +7,7 @@ import SettingsPage from "@/app/(application)/settings/page";
 import BusinessSettingsPage from "@/app/(application)/settings/business/page";
 import { accountSession, accountSnapshot, loadAccount } from "@/features/auth/server/account";
 import { loadPortfolio } from "@/features/portfolio/server/portfolio-api";
-import { loadProduct, loadProducts } from "@/features/products/server/product-read";
+import { loadProduct, loadProducts, readPrivateProductApi } from "@/features/products/server/product-read";
 
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => { throw new Error("redirect " + path); },
@@ -18,7 +18,9 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/features/auth/server/account", () => ({ accountSession: vi.fn(), accountSnapshot: vi.fn(), loadAccount: vi.fn() }));
 vi.mock("@/features/portfolio/server/portfolio-api", () => ({ loadPortfolio: vi.fn() }));
-vi.mock("@/features/products/server/product-read", () => ({ loadProduct: vi.fn(), loadProducts: vi.fn() }));
+vi.mock("@/features/products/server/product-read", () => ({
+  loadProduct: vi.fn(), loadProducts: vi.fn(), readPrivateProductApi: vi.fn(),
+}));
 vi.mock("@/features/auth/components/auth-intl", () => ({ AuthIntl: "div" }));
 vi.mock("@/features/auth/components/live-auth", () => ({ AccountLogoutItem: "div" }));
 vi.mock("@/features/workspace/workspace-shell", () => ({
@@ -68,6 +70,7 @@ beforeEach(() => {
   vi.mocked(loadProducts).mockResolvedValue({ kind: "ready", data: { items: [], next_cursor: null } });
   vi.mocked(loadPortfolio).mockResolvedValue({ kind: "missing" });
   vi.mocked(loadProduct).mockResolvedValue({ kind: "missing" });
+  vi.mocked(readPrivateProductApi).mockResolvedValue({ kind: "unavailable" });
 });
 
 it.each([401, 403] as const)("redirects unauthenticated or ineligible dashboard requests (%i) to login", async (status) => {
@@ -98,6 +101,7 @@ it("renders only the completed dashboard and redirects revisited onboarding to i
   expect(loadProducts).toHaveBeenCalledOnce();
   expect(loadPortfolio).toHaveBeenCalledWith("fixture-token");
   expect(loadProduct).not.toHaveBeenCalled();
+  expect(readPrivateProductApi).toHaveBeenCalledWith("fixture-token", "/me/artisan/dashboard?market=DEU", expect.anything());
   await expect(OnboardingPage()).rejects.toThrow("redirect /dashboard");
 });
 

@@ -94,14 +94,15 @@ export const signals = ["structured", "text", "visual"] as const;
 const signal = z.enum(signals);
 const modalities = z.object({ structured: availability, text: availability, visual: availability });
 export const tradeIndicators = ["BM.GSR.MRCH.CD", "BX.GSR.MRCH.CD", "NE.TRD.GNFS.ZS"] as const;
+export const tradeContextSchema = z.object({ kind: z.literal("aggregate_trade"), observations: z.array(z.object({
+  indicator_code: z.enum(tradeIndicators), economy_code: market, reporting_year: z.number().int().min(2021).max(2025),
+  unit: z.enum(["current_usd", "percent_of_gdp"]), observed_value: decimal.nullable(), observation_status: z.enum(["observed", "missing"]),
+  retrieved_at: instant, source_revision: z.string(), attribution: z.string(),
+})).max(15) });
 const availabilityResponse = result.extend({
   modalities, asking_price_cohort: availability,
   price_groups: z.array(z.object({ currency, offer_basis: basis, priced_comparable_count: count })),
-  trade_context: z.object({ kind: z.literal("aggregate_trade"), observations: z.array(z.object({
-    indicator_code: z.enum(tradeIndicators), economy_code: market, reporting_year: z.number().int().min(2021).max(2025),
-    unit: z.enum(["current_usd", "percent_of_gdp"]), observed_value: decimal.nullable(), observation_status: z.enum(["observed", "missing"]),
-    retrieved_at: instant, source_revision: z.string(), attribution: z.string(),
-  })).max(15) }).nullish(),
+  trade_context: tradeContextSchema.nullish(),
 }).refine((data) => {
   if (!data.trade_context) return true;
   const { observations } = data.trade_context;

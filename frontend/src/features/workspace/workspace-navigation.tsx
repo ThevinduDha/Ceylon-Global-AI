@@ -2,11 +2,12 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   BadgeCheck, ChartNoAxesCombined, CircleUserRound, Earth, Images,
-  LayoutGrid, Package, Settings, Sparkles,
+  Bookmark, Database, LayoutGrid, Package, Settings, ShoppingBag, Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WorkspaceLinkTooltip } from "./workspace-rail-toggle";
 
-const navigation = [
+const artisanNavigation = [
   { label: "workspace", items: [
     { id: "overview", Icon: LayoutGrid },
     { id: "products", Icon: Package },
@@ -24,17 +25,33 @@ const navigation = [
   ] },
 ] as const;
 
-export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
+const actorNavigation = {
+  artisan: artisanNavigation,
+  buyer: [{ label: "workspace", items: [
+    { id: "overview", Icon: LayoutGrid }, { id: "discover", Icon: ShoppingBag },
+    { id: "saved", Icon: Bookmark }, { id: "account", Icon: CircleUserRound },
+  ] }],
+  operator: [{ label: "workspace", items: [
+    { id: "overview", Icon: LayoutGrid }, { id: "evidence", Icon: Database },
+    { id: "account", Icon: CircleUserRound },
+  ] }],
+} as const;
+
+export type WorkspaceActor = keyof typeof actorNavigation;
+export type WorkspacePage = (typeof actorNavigation)[WorkspaceActor][number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
 export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence", consultant: "/export-consultant", readiness: "/export-readiness" } satisfies WorkspaceLinks;
 
-export function WorkspaceNavigation({ active, links, preview }: { active: WorkspacePage; links: WorkspaceLinks; preview?: boolean }) {
+export function WorkspaceNavigation({ actor = "artisan", active, links, preview }: {
+  actor?: WorkspaceActor; active: WorkspacePage; links: WorkspaceLinks; preview?: boolean;
+}) {
   const t = useTranslations("Workspace");
+  const actorLabels = useTranslations("ActorDashboard");
 
   return (
     <nav aria-label={t("navigation")} className="space-y-5">
-      {navigation.map(({ label, items }) => (
+      {actorNavigation[actor].map(({ label, items }) => (
         <div key={label}>
           <p className="workspace-nav-group mb-1.5 px-3 text-xs/relaxed font-semibold text-muted-foreground">
             {t(label)}
@@ -43,14 +60,15 @@ export function WorkspaceNavigation({ active, links, preview }: { active: Worksp
             {items.map(({ id, Icon }) => {
               const href = links[id];
               if (!href && !preview) return null;
+              const name = id === "discover" || id === "saved" || id === "evidence" ? actorLabels(id) : t(id);
               const content = <>
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 wrap-anywhere">{t(id)}</span>
+                <span className="workspace-nav-text min-w-0 wrap-anywhere">{name}</span>
               </>;
               return (
                 <li key={id}>
                   {href ? (
-                    <Link
+                    <WorkspaceLinkTooltip label={name} link={<Link
                       href={href}
                       prefetch={false}
                       aria-current={id === active ? "page" : undefined}
@@ -60,7 +78,7 @@ export function WorkspaceNavigation({ active, links, preview }: { active: Worksp
                           : "border-transparent text-foreground focus-visible:outline-ring")}
                     >
                       {content}
-                    </Link>
+                    </Link>} />
                   ) : (
                     <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3 py-1.5 text-sm text-muted-foreground lg:min-h-10">
                       {content}

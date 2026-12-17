@@ -24,14 +24,22 @@ export default async function MarketProductsPage({ searchParams }: { searchParam
   if (access.kind === "redirect") redirect(access.to);
   const t = await getTranslations("MarketIntelligence");
   const products = await getTranslations("Products");
-  const { q, cursor } = await searchParams;
+  const { q, cursor, view } = await searchParams;
+  const pricing = view === "pricing";
+  const selectionHref = pricing ? href + "?view=pricing" : href;
   const query = normalizeProductQuery({ q, cursor });
+  function pageHref(nextCursor?: string) {
+    const params = new URLSearchParams(productQueryString({ ...query, cursor: nextCursor }));
+    if (pricing) params.set("view", "pricing");
+    return params.size ? href + "?" + params : href;
+  }
   const result = access.kind === "ready" ? await loadProducts(access.token, query) : null;
   if (result?.kind === "redirect") redirect(result.to);
   return <ProductWorkspace active="markets" name={access.kind === "ready" ? access.name : undefined}>
-    <WorkspacePageHeading title={t("title")} description={t("selectProduct")} />
+    <WorkspacePageHeading title={pricing ? (await getTranslations("Workspace"))("pricing") : t("title")} description={t("selectProduct")} />
     {result?.kind === "ready" ? <section aria-label={t("productLabel")} className="max-w-3xl space-y-4">
       <form action={href} className="flex flex-wrap items-end gap-2">
+        {pricing && <input type="hidden" name="view" value="pricing" />}
         <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium">
           {t("searchProducts")}
           <input name="q" type="search" defaultValue={query.q} maxLength={100}
@@ -41,7 +49,7 @@ export default async function MarketProductsPage({ searchParams }: { searchParam
       </form>
       {result.data.items.length ? <ul className="divide-y rounded-md border bg-card">
         {result.data.items.map((item) => <li key={item.id}>
-          <Link href={"/products/" + item.id + "/market-intelligence"} prefetch={false}
+          <Link href={"/products/" + item.id + "/market-intelligence" + (pricing ? "?view=pricing" : "")} prefetch={false}
             className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
             <div className="min-w-0 flex-1">
               <p className="font-semibold wrap-anywhere">{item.name}</p>
@@ -52,11 +60,11 @@ export default async function MarketProductsPage({ searchParams }: { searchParam
         </li>)}
       </ul> : <p role="status" className="rounded-md border bg-card p-4">{t("noProducts")}</p>}
       <div className="flex flex-wrap gap-2">
-        {query.cursor && <Link href={href + productQueryString({ ...query, cursor: undefined })}
+        {query.cursor && <Link href={pageHref()}
           className={buttonVariants({ variant: "outline", className: "min-h-11" })}>{products("firstPage")}</Link>}
-        {result.data.next_cursor && <Link href={href + productQueryString({ ...query, cursor: result.data.next_cursor })}
+        {result.data.next_cursor && <Link href={pageHref(result.data.next_cursor)}
           className={buttonVariants({ variant: "outline", className: "min-h-11" })}>{t("moreProducts")}</Link>}
       </div>
-    </section> : <ProductIssue kind={result?.kind === "invalid" ? "invalid" : "unavailable"} href={href} />}
+    </section> : <ProductIssue kind={result?.kind === "invalid" ? "invalid" : "unavailable"} href={selectionHref} />}
   </ProductWorkspace>;
 }

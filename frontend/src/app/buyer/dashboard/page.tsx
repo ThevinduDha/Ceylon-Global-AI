@@ -1,5 +1,49 @@
-import { ActorWorkspace } from "@/features/auth/components/actor-pages";
+import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { Suspense } from "react";
+import { galleryPage, savedPage } from "@/features/dashboard/actor-contract";
+import { dashboardData, dashboardSession } from "@/features/dashboard/actor-data";
+import { ActorAccountPanel, ActorDashboardShell, buyerHome, DashboardBanner, DashboardUnavailable } from "@/features/dashboard/actor-workspace";
+import { GalleryFilters, GalleryItems, galleryParams, GalleryPagination, galleryQuery, type BuyerQuery } from "@/features/dashboard/buyer-gallery";
+import { DashboardLoading } from "@/features/dashboard/dashboard-loading";
 
-export default function Page() {
-  return <ActorWorkspace role="buyer" />;
+export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
+
+async function BuyerResults({ token, query, view, href }: {
+  token: string; query: ReturnType<typeof galleryQuery>; view: "overview" | "discover" | "saved"; href: string;
+}) {
+  const result = view === "saved"
+    ? await dashboardData(token, `/me/buyer/saved?page=${query.page}`, savedPage)
+    : await dashboardData(token, `/me/buyer/gallery?${galleryParams(query)}`, galleryPage);
+  if (!result) return <DashboardUnavailable href={href} />;
+  const entries = result.items.map((item) => "item" in item ? item : { kind: item.kind, target: item.target, item });
+  return <>
+    <GalleryItems entries={entries} saved={view === "saved"} />
+    <GalleryPagination query={query} saved={view === "saved"} next={result.next_page} />
+  </>;
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<BuyerQuery> }) {
+  const session = await dashboardSession("buyer");
+  const params = await searchParams;
+  const view = params.view === "saved" || params.view === "discover" || params.view === "account" ? params.view : "overview";
+  const t = await getTranslations("ActorDashboard");
+  const portal = await getTranslations("Portals.buyer");
+  const query = galleryQuery(params);
+  const href = view === "overview" ? buyerHome : `${buyerHome}?view=${view}`;
+  return <ActorDashboardShell role="buyer" active={view} admitted={Boolean(session)} name={session?.displayName}>
+    {view === "account" && session ? <ActorAccountPanel name={session.displayName} href={buyerHome} /> : <>
+      <DashboardBanner label={view === "overview" && session?.displayName ? t("buyerWelcome", { name: session.displayName }) : undefined}
+        title={view === "saved" ? t("saved") : view === "discover" ? t("discover") : portal("name")}
+        description={t(view === "saved" ? "savedDescription" : "buyerDescription")} />
+      {session && view !== "saved" && view !== "account" && <>
+        <GalleryFilters query={query} />
+        <Link href="/artisans" className="actor-dashboard-link">{t("publicDirectory")}</Link>
+      </>}
+      {session && view !== "account" ? <Suspense key={`${view}:${galleryParams(query)}`} fallback={<DashboardLoading />}>
+        <BuyerResults token={session.token} query={query} view={view} href={href} />
+      </Suspense> : <DashboardUnavailable href={href} />}
+    </>}
+  </ActorDashboardShell>;
 }

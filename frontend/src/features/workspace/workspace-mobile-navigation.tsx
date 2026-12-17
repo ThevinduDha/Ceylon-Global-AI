@@ -7,10 +7,11 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogPortal, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { WorkspaceActor } from "./workspace-navigation";
 
 const desktop = "(min-width: 64rem)";
 
-export function WorkspaceMobileNavigation({ title, children }: { title: string; children: ReactNode }) {
+export function WorkspaceMobileNavigation({ actor = "artisan", title, children }: { actor?: WorkspaceActor; title: string; children: ReactNode }) {
   const t = useTranslations("Navigation");
   const [open, setOpen] = useState(false);
 
@@ -37,6 +38,7 @@ export function WorkspaceMobileNavigation({ title, children }: { title: string; 
         <DialogPortal>
           <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45 motion-safe:transition-opacity motion-safe:duration-(--motion-drawer) motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:opacity-0" />
           <DialogPrimitive.Popup
+            data-workspace-actor={actor}
             finalFocus={() => window.matchMedia(desktop).matches
               ? document.querySelector<HTMLElement>("#workspace-sidebar [aria-current=page]") ?? document.getElementById("workspace-content")
               : true}
