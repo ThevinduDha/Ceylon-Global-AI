@@ -119,6 +119,7 @@
   max-inline-size: 100%;
   max-block-size: min(72svh, 44rem);
   object-fit: contain;
+  border-radius: var(--radius-md);
   background: var(--atelier-photo);
 }
 
@@ -150,6 +151,7 @@
   aspect-ratio: 4 / 5;
   min-inline-size: 0;
   overflow: hidden;
+  border-radius: var(--radius-md);
   background: var(--atelier-photo);
   color: var(--muted-foreground);
 }

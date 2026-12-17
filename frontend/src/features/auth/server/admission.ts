@@ -20,7 +20,16 @@ function jsonPart(value: string): Record<string, unknown> {
   return part as Record<string, unknown>;
 }
 
-export type Admission = { status: 200; id: string; displayName?: string } | { status: 401 | 403 | 503 };
+type DemoActor = "artisan" | "buyer" | "operator";
+
+function demoIdentity(user: Record<string, unknown>): DemoActor | undefined {
+  const metadata = user.app_metadata;
+  if (!metadata || typeof metadata !== "object" || !("cgai_fixture" in metadata) ||
+    metadata.cgai_fixture !== "cgai-h7-demo-v1") return undefined;
+  return (["artisan", "buyer", "operator"] as const).find((role) => user.email === `${role}@demo.example`);
+}
+
+export type Admission = { status: 200; id: string; displayName?: string; demoActor?: DemoActor } | { status: 401 | 403 | 503 };
 
 export async function checkAdmission(bearer: string): Promise<Admission> {
   if (bearer.length > 16384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(bearer)) return { status: 401 };
@@ -94,7 +103,8 @@ export async function checkAdmission(bearer: string): Promise<Admission> {
     if (typeof user.email_confirmed_at !== "string") return { status: 503 };
     const name: unknown = user.user_metadata?.full_name;
     const displayName = typeof name === "string" && name.length <= 100 && name.trim() ? name.trim() : undefined;
-    return { status: 200, id: sub, ...(displayName ? { displayName } : {}) };
+    const demoActor = demoIdentity(user);
+    return { status: 200, id: sub, ...(displayName ? { displayName } : {}), ...(demoActor ? { demoActor } : {}) };
   } catch {
     return { status: 503 };
   }

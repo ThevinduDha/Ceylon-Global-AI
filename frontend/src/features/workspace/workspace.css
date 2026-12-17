@@ -6,6 +6,8 @@
   --accent: var(--rail-gold);
   --ring: var(--rail-gold);
   --muted: #23384f;
+  --rail-hover: #182f45;
+  --rail-current: #203950;
   scrollbar-color: #526880 #081c2c;
   background: #081c2c;
   color: var(--foreground);
@@ -31,10 +33,14 @@
 
 :is([data-workspace-actor="buyer"] .workspace-rail, .workspace-rail[data-workspace-actor="buyer"]) {
   --rail-gold: #c3e5cb;
+  --rail-hover: #1c4034;
+  --rail-current: #245142;
   background: #142f27;
 }
 :is([data-workspace-actor="operator"] .workspace-rail, .workspace-rail[data-workspace-actor="operator"]) {
   --rail-gold: #b6d9fb;
+  --rail-hover: #192d47;
+  --rail-current: #223c5c;
   background: #101d30;
 }
 
@@ -99,16 +105,16 @@
 }
 
 .workspace-toolbar {
-  background: light-dark(#fff, var(--card));
+  background: var(--card);
 }
 
 .workspace-rail .workspace-nav-link:hover:not([aria-current]) {
-  background: #182f45;
+  background: var(--rail-hover);
   color: var(--foreground);
 }
 
 .workspace-rail .workspace-nav-link[aria-current="page"] {
-  background: #203950;
+  background: var(--rail-current);
 }
 
 .workspace-nav-link[aria-current="page"] svg {

@@ -37,7 +37,7 @@ export function AuthShell({ eyebrow, title, description, children, previewContro
 
       <main aria-labelledby="auth-heading" className="mx-auto grid w-full max-w-[90rem] flex-1 @5xl/auth:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 justify-center px-5 py-9 sm:px-8 sm:py-12 @5xl/auth:px-10">
-          <div className="auth-form-panel w-full min-w-0 max-w-[31rem] self-center border-t-2 border-t-accent pt-6 sm:border sm:bg-card sm:p-8 sm:shadow-panel">
+          <div className="auth-form-panel w-full min-w-0 max-w-[31rem] self-center border-t-2 border-t-accent pt-6 sm:rounded-lg sm:border sm:bg-card sm:p-8 sm:shadow-panel">
             {previewControls}
             <div className="mb-6 space-y-3 border-b pb-5 sm:mb-7">
               {eyebrow && <p className="flex items-center gap-2.5 text-sm font-semibold text-primary">{eyebrow}</p>}

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('Check', 'Api', 'Frontend')]
-    [string]$Mode
+    [string]$Mode,
+    [switch]$EnableActorSwitching
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,9 @@ $backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $python = Join-Path $backend '.venv314/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     throw 'Set up backend/.venv314 before launching the demo.'
+}
+if ($EnableActorSwitching -and ($Mode -ne 'Frontend' -or $env:CEYLON_LOCAL_ACTOR_ACCESS -cne 'true')) {
+    throw 'Actor switching requires Frontend mode and local actor access.'
 }
 
 Push-Location $backend
@@ -27,6 +31,26 @@ try {
         $env:NEXT_PUBLIC_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'
         $env:NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY = $demoKey
         $env:CEYLON_API_ORIGIN = 'http://127.0.0.1:8000'
+        $env:CEYLON_LOCAL_DEMO_ACCESS = 'false'
+        if ($EnableActorSwitching) {
+            try {
+                $vaultPath = Join-Path $backend 'test-results/h7-1b/shared-local-credentials.dpapi'
+                $demoVaultSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath $vaultPath)
+                $demoVault = [Net.NetworkCredential]::new('', $demoVaultSecure).Password | ConvertFrom-Json
+                if (-not ($demoVault.artisan -and $demoVault.buyer -and $demoVault.operator)) {
+                    throw 'Missing demo credentials.'
+                }
+                $env:CEYLON_DEMO_ARTISAN_PASSWORD = $demoVault.artisan
+                $env:CEYLON_DEMO_BUYER_PASSWORD = $demoVault.buyer
+                $env:CEYLON_DEMO_OPERATOR_PASSWORD = $demoVault.operator
+                $env:CEYLON_LOCAL_DEMO_ACCESS = 'true'
+            } catch {
+                throw 'Could not read the existing Windows-encrypted demo credentials. Use ordinary portal sign-in.'
+            } finally {
+                if ($demoVaultSecure) { $demoVaultSecure.Dispose() }
+                Remove-Variable demoVault, demoVaultSecure -ErrorAction SilentlyContinue
+            }
+        }
         Set-Location (Join-Path $backend '../frontend')
         npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
         exit $LASTEXITCODE
@@ -65,5 +89,8 @@ try {
     & $python -B -c "import logging, os; from scripts.product_storage_cli import local_storage_secret; from scripts.run_local_api import main; os.environ['CEYLON_LOCAL_PRODUCT_STORAGE_SECRET'] = local_storage_secret().get_secret_value(); log = logging.getLogger('app.vision.timing'); log.setLevel(logging.DEBUG); log.addHandler(logging.StreamHandler()); main()"
     exit $LASTEXITCODE
 } finally {
+    if ($EnableActorSwitching) {
+        Remove-Item Env:CEYLON_DEMO_ARTISAN_PASSWORD, Env:CEYLON_DEMO_BUYER_PASSWORD, Env:CEYLON_DEMO_OPERATOR_PASSWORD -ErrorAction SilentlyContinue
+    }
     Pop-Location
 }

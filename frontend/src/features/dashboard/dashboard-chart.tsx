@@ -10,18 +10,22 @@ export function DashboardChart({ title, rows, unit, maximum }: { title: string; 
   const format = useFormatter();
   const chart = rows.filter((row) => row.value !== null);
   const display = (value: number) => format.number(value, { maximumFractionDigits: 1 });
+  const metric = unit ?? t("count");
   return <figure className="workspace-panel min-w-0 space-y-3 p-4 sm:p-5">
-    <figcaption className="type-section">{title}</figcaption>
-    {chart.length > 0 && <div aria-hidden="true" className="h-36 min-w-0">
+    <figcaption className="type-section text-balance">{title}</figcaption>
+    {chart.length > 0 && <div aria-hidden="true" className="min-w-0" style={{ height: Math.max(112, chart.length * 30 + 32) }}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <BarChart layout="vertical" data={chart} accessibilityLayer={false} margin={{ right: 8, top: 2 }}>
-          <CartesianGrid horizontal={false} stroke="var(--border)" />
+        <BarChart layout="vertical" data={chart} accessibilityLayer={false} margin={{ right: 12, top: 4 }}>
+          <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="3 4" />
           <XAxis type="number" domain={[0, maximum ?? "auto"]} tickFormatter={display}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} allowDecimals={Boolean(unit)} />
+            tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} tickLine={false}
+            axisLine={{ stroke: "var(--border)" }} allowDecimals={Boolean(unit)} />
           <YAxis type="category" dataKey="label" hide />
-          <Tooltip formatter={(value) => typeof value === "number" ? [display(value), unit ?? t("count")] : ["", ""]}
-            cursor={{ fill: "var(--muted)" }} contentStyle={{ background: "var(--popover)", color: "var(--popover-foreground)", borderColor: "var(--border)" }} />
-          <Bar dataKey="value" name={unit ?? t("count")} fill="var(--chart-1)" radius={[0, 3, 3, 0]} isAnimationActive={false} maxBarSize={23} />
+          <Tooltip formatter={(value) => typeof value === "number" ? [display(value), metric] : ["", ""]}
+            cursor={{ fill: "var(--muted)" }} wrapperStyle={{ maxWidth: "100%" }}
+            contentStyle={{ background: "var(--popover)", color: "var(--popover-foreground)", borderColor: "var(--border)",
+              borderRadius: "var(--radius-md)", whiteSpace: "normal" }} itemStyle={{ color: "inherit" }} labelStyle={{ fontWeight: 600 }} />
+          <Bar dataKey="value" name={metric} fill="var(--chart-1)" radius={[0, 4, 4, 0]} isAnimationActive={false} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>
     </div>}

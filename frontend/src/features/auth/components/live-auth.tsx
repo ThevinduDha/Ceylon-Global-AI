@@ -17,7 +17,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 import { VerifyEmailForm } from "./verify-email-form";
 import type { AuthUiCallbacks, FormError, LoginValues, SignedIn, SubmissionResult } from "../types/auth";
 
-async function submit<Values, Success>(intent: string, values: Values): Promise<SubmissionResult<Values, Success>> {
+export async function submit<Values, Success>(intent: string, values: Values): Promise<SubmissionResult<Values, Success>> {
   try {
     const response = await fetch("/auth/callback", {
       method: "POST",

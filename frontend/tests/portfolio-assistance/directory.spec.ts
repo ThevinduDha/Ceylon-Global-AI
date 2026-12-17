@@ -42,9 +42,11 @@ test("controlled public directory searches, filters, pages and opens a showcase"
   await page.goto("/artisans");
   await expect(page.getByText(en.Directory.empty)).toBeVisible();
   listed = true;
-  await page.reload();
-  await expect(page.getByRole("img", { name: image.alt_text })).toHaveAttribute("src",
+  const coverRequest = page.waitForRequest((request) => new URL(request.url()).pathname ===
     "/api/public/portfolios/" + slug + "/images/" + image.asset_id);
+  await page.reload();
+  await coverRequest;
+  await expect(page.getByText(en.Products.imageUnavailable)).toBeVisible();
   await page.getByRole("searchbox").fill("Fixture");
   await page.getByLabel(en.Directory.category, { exact: true }).selectOption("accessory");
   await page.getByLabel(en.Directory.craft, { exact: true }).selectOption("batik");

@@ -74,6 +74,54 @@ Set-Location backend
 .\.venv314\Scripts\python.exe -B -c "from scripts.verify_local_otp_lifecycle import check_mailpit_configuration; check_mailpit_configuration(); print('Local Mailpit configuration verified')"
 ```
 
+## Multi-actor startup and switching
+
+Use the prepared Windows account and the existing checkout-local Supabase stack. Run the following from the repository root. Keep credentials and the initial password entry off the shared screen.
+
+Load the existing H7.1 runtime configuration into each PowerShell process.
+
+```powershell
+$demoActorVaultPath = '.\backend\test-results\h7-1b\shared-local-credentials.dpapi'
+$demoActorVaultSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath $demoActorVaultPath)
+$demoActorVault = [Net.NetworkCredential]::new('', $demoActorVaultSecure).Password | ConvertFrom-Json
+$env:CEYLON_LOCAL_ACTOR_ACCESS = 'true'
+$env:CEYLON_ACTOR_ENROLMENT_KEY = $demoActorVault.coordinator
+```
+
+In the API terminal, keep the profile credential in the existing ignored `backend/.env` and configure the four restricted actor and dashboard logins.
+
+```powershell
+$env:CEYLON_LOCAL_DEMO_ACCOUNTS = 'false'
+$env:CEYLON_ACTOR_LOOKUP_DB_PASSWORD = $demoActorVault.lookup
+$env:CEYLON_ACTOR_ENROL_DB_PASSWORD = $demoActorVault.enrol
+$demoDashboardSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath '.\backend\test-results\h7-4-7\dashboard-runtime.dpapi')
+$demoDashboardVault = [Net.NetworkCredential]::new('', $demoDashboardSecure).Password | ConvertFrom-Json
+$env:CEYLON_BUYER_DB_PASSWORD = $demoDashboardVault.cgai_buyer_login
+$env:CEYLON_OPERATOR_DB_PASSWORD = $demoDashboardVault.cgai_operator_login
+$demoActorVaultSecure.Dispose()
+$demoDashboardSecure.Dispose()
+Remove-Variable demoActorVault, demoActorVaultSecure, demoActorVaultPath, demoDashboardVault, demoDashboardSecure
+$demoReaderSecure = Read-Host 'Existing local publication reader password (Enter to skip)' -AsSecureString
+if ($demoReaderSecure.Length -gt 0) {
+    $env:CEYLON_PUBLICATION_DB_PASSWORD = [Net.NetworkCredential]::new('', $demoReaderSecure).Password
+}
+$demoReaderSecure.Dispose()
+Remove-Variable demoReaderSecure
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Api
+```
+
+In the frontend terminal, discard the temporary vault variables and explicitly opt in to the selector. The launcher loads the three existing passwords into the dedicated local Next.js process environment. Use the same command without `-EnableActorSwitching` for ordinary sign-in with the selector disabled.
+
+```powershell
+$demoActorVaultSecure.Dispose()
+Remove-Variable demoActorVault, demoActorVaultSecure, demoActorVaultPath
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Frontend -EnableActorSwitching
+```
+
+Open `http://localhost:3000/login/artisan` and sign in to `artisan@demo.example` with the existing vault password using the private procedure in the H7.1 report. Use one browser tab for the presenter workspace. Choose **Switch demo actor** in the toolbar, then **Global Buyer Gallery**, **Intelligence Command Centre**, and **Artisan Atelier**. If the switch fails, use **Reload workspace** to recheck the session. The ordinary sign-out and portal links remain available at `/login/artisan`, `/login/buyer`, and `/login/operator`. Close both PowerShell terminals after stopping the applications to clear their process credentials. [H7.1 private sign-in and rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#start-the-accepted-local-demo)
+
+Keep the fictional Artisan products and approved Buyer listing in their existing state. The publication reader is required for anonymous public discovery and showcase media. Preserve the final rehearsal checks for those routes and for the approved pre-existing Artisan login and historical private image. [H7.4–H7.7 evidence](../architecture/hackathon-h7-4-7-multi-actor-dashboards.md#verification-and-screenshots)
+
 ## Studio rehearsal and recovery
 
 Keep one browser window open and check available RAM just before each AI segment with `node -p "Math.floor(require('node:os').freemem()/1048576)"`. Studio needs at least 3,072 MiB at worker entry and applies its existing post-import check. Allow 4,096 MiB before either local Qwen segment. Run Studio, Consultant and portfolio generation sequentially.

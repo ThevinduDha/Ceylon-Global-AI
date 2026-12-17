@@ -1,8 +1,8 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { categories, crafts } from "@/features/products/product-contract";
+import { ProductPhoto } from "@/features/products/product-media";
 import { showcaseHref, showcaseImageHref } from "@/features/portfolio/portfolio-contract";
 import { loadDirectory } from "@/features/portfolio/server/showcase-api";
 import { ShowcaseShell } from "@/features/portfolio/showcase-shell";
@@ -67,10 +67,11 @@ export default async function ArtisanDirectory({ searchParams }: {
       {!results ? <p role="status" className="directory-status">{t(invalid ? "invalid" : "unavailable")}</p>
         : results.items.length === 0 ? <p role="status" className="directory-status">{t("empty")}</p>
         : <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-7">
-          {results.items.map((item) => <li key={item.slug} className="directory-card min-w-0 overflow-hidden rounded-lg border bg-card">
-            <Image unoptimized loading="lazy" width={item.cover_image.width} height={item.cover_image.height}
+          {results.items.map((item, index) => <li key={item.slug} className="directory-card min-w-0 overflow-hidden rounded-lg border bg-card">
+            <ProductPhoto key={item.cover_image.asset_id} fit="contain" eager={index === 0}
               src={showcaseImageHref(item.slug, item.cover_image.asset_id)} alt={item.cover_image.alt_text ?? ""}
-              className="directory-photo aspect-[4/3] w-full object-contain" />
+              unavailable={taxonomy("imageUnavailable")} sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
+              className="directory-photo aspect-4/3 w-full" />
             <div className="space-y-3 p-4 wrap-anywhere sm:p-5">
               <h2 className="atelier-display text-2xl/tight"><a href={showcaseHref(item.slug)} className={link}>{item.business_name}</a></h2>
               <p className="text-sm font-semibold text-primary">{item.crafts.map((entry) => taxonomy("crafts." + entry)).join(" · ")}</p>

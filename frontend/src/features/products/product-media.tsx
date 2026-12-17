@@ -24,7 +24,7 @@ export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", 
           </div>
         </div>
       ) : (
-        <Image unoptimized fill src={src} alt={alt} sizes={sizes} loading={eager ? "eager" : "lazy"}
+        <Image unoptimized fill src={src} alt={alt} sizes={sizes} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
           className={fit === "contain" ? "object-contain" : "object-cover"}
           onError={() => { setFailed(true); onUnavailable?.(); }} />
       )}

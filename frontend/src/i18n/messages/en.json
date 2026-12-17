@@ -142,6 +142,13 @@
       "loginDescription": "Sign in with an authorized staff account to access internal data operations."
     }
   },
+  "DemoSwitch": {
+    "title": "Switch demo actor",
+    "description": "Choose a demo workspace. Your current session will end before the next one opens.",
+    "progress": "Ending the current session and opening the selected workspace…",
+    "failure": "The switch could not be completed. Reload to check your session, then sign in through the intended portal if prompted.",
+    "reload": "Reload workspace"
+  },
   "ActorAccess": {
     "artisan": "Artisan Atelier",
     "buyer": "Global Buyer Gallery",

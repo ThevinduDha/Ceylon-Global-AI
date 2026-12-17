@@ -1,4 +1,4 @@
-import { createClient, type AuthError } from "@supabase/supabase-js";
+import { createClient, type AuthError, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -12,6 +12,7 @@ import { accountDestination } from "@/features/auth/account-destination";
 import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { checkAdmission } from "@/features/auth/server/admission";
 import { actorAccessEnabled, actorSnapshot, actors, clearEnrolment, completeSignup, startEnrolment } from "@/features/auth/server/actor";
+import { demoPassword, demoSwitchEnabled } from "@/features/auth/server/demo-switch";
 import type { FormError } from "@/features/auth/types/auth";
 
 const input = z.discriminatedUnion("intent", [
@@ -22,6 +23,7 @@ const input = z.discriminatedUnion("intent", [
   forgotPasswordSchema.extend({ intent: z.literal("forgot_password") }).strict(),
   resetPasswordSchema.safeExtend({ intent: z.literal("reset_password") }).strict(),
   z.strictObject({ intent: z.literal("logout") }),
+  z.strictObject({ intent: z.literal("switch_demo_actor"), portal: actors }),
   z.strictObject({ intent: z.literal("profile"), fullName: fullNameSchema }),
 ]);
 
@@ -89,6 +91,46 @@ async function clearSessionCookies(url: string) {
   }
 }
 
+type Portal = (typeof actors.options)[number];
+const switching = new Set<string>();
+
+async function passwordLogin(auth: SupabaseClient["auth"], url: string, email: string, password: string,
+  portal?: Portal, demo = false) {
+  const signin = await auth.signInWithPassword({ email, password });
+  if (signin.error) return authFailure(signin.error);
+  const session = signin.data.session;
+  if (!session) return unavailable();
+  let committed = false;
+  try {
+    const decision = await checkAdmission(session.access_token);
+    if (decision.status !== 200) return decision.status === 503 ? unavailable() : credentials(decision.status);
+    if (demo && decision.demoActor !== portal) return credentials(403);
+    const actor = actorAccessEnabled() ? await actorSnapshot(session.access_token) : undefined;
+    if (actor && actor.status !== 200) return actor.status === 503 ? unavailable() : credentials(actor.status);
+    if (portal && actor?.actor.role !== portal) return credentials(403);
+    let destination: string;
+    if (!actor || actor.actor.role === "artisan") {
+      const snapshot = await accountSnapshot(session.access_token, decision.id);
+      if (snapshot.status !== 200) return snapshot.status === 503 ? unavailable() : credentials(snapshot.status);
+      destination = accountDestination(snapshot.account);
+    } else {
+      destination = actor.actor.destination;
+    }
+    const client = await createSupabaseServerClient();
+    const saved = await client.auth.setSession({
+      access_token: session.access_token, refresh_token: session.refresh_token,
+    });
+    if (saved.error || saved.data.session?.access_token !== session.access_token || saved.data.user?.id !== decision.id) {
+      await clearSessionCookies(url);
+      return unavailable();
+    }
+    committed = true;
+    return success({ kind: "authenticated", destination });
+  } finally {
+    if (!committed) await auth.admin.signOut(session.access_token, "local").catch(() => undefined);
+  }
+}
+
 export async function POST(request: Request) {
   // This slice explicitly opts into the local Auth stack. Hosted activation is separate.
   if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") return unavailable();
@@ -101,7 +143,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return failure("invalid_input", 422);
 
   const fields = parsed.data;
-  if (["register", "resend", "forgot_password", "verify_email", "reset_password", "login"].includes(fields.intent) && !allowAuthSubmission()) {
+  if (fields.intent === "switch_demo_actor" &&
+      (!demoSwitchEnabled() || request.headers.get("host") !== "localhost:3000")) return json({}, 404);
+  if (["register", "resend", "forgot_password", "verify_email", "reset_password", "login", "switch_demo_actor"].includes(fields.intent) && !allowAuthSubmission()) {
     return failure("rate_limited", 429);
   }
   const email = "email" in fields ? fields.email.trim() : "";
@@ -168,37 +212,30 @@ export async function POST(request: Request) {
           if (current.status === 200) return credentials(403);
           if (current.status === 503) return unavailable();
         }
-        const signin = await auth.signInWithPassword({ email, password: fields.password });
-        if (signin.error) return authFailure(signin.error);
-        const session = signin.data.session;
-        if (!session) return unavailable();
-        let committed = false;
+        return await passwordLogin(auth, url, email, fields.password, fields.portal);
+      }
+      case "switch_demo_actor": {
+        const password = demoPassword(fields.portal);
+        if (!password) return unavailable();
+        const current = await accountSession();
+        if (current.status !== 200) return current.status === 503 ? unavailable() : credentials();
+        if (!current.demoActor || current.demoActor === fields.portal) return credentials(403);
+        if (switching.has(current.id)) return failure("rate_limited", 429);
+        switching.add(current.id);
         try {
-          const decision = await checkAdmission(session.access_token);
-          if (decision.status !== 200) return decision.status === 503 ? unavailable() : credentials(decision.status);
-          const actor = actorAccess ? await actorSnapshot(session.access_token) : undefined;
-          if (actor && actor.status !== 200) return actor.status === 503 ? unavailable() : credentials(actor.status);
-          if (fields.portal && actor?.actor.role !== fields.portal) return credentials(403);
-          let destination: string;
-          if (!actor || actor.actor.role === "artisan") {
-            const snapshot = await accountSnapshot(session.access_token, decision.id);
-            if (snapshot.status !== 200) return snapshot.status === 503 ? unavailable() : credentials(snapshot.status);
-            destination = accountDestination(snapshot.account);
-          } else {
-            destination = actor.actor.destination;
-          }
-          const client = await createSupabaseServerClient();
-          const saved = await client.auth.setSession({
-            access_token: session.access_token, refresh_token: session.refresh_token,
-          });
-          if (saved.error || saved.data.session?.access_token !== session.access_token || saved.data.user?.id !== decision.id) {
+          const actor = await actorSnapshot(current.token);
+          if (actor.status !== 200 || actor.actor.role !== current.demoActor) return credentials(403);
+          try {
+            const revoked = await auth.admin.signOut(current.token, "local");
+            if (revoked.error) return unavailable();
+          } finally {
             await clearSessionCookies(url);
-            return unavailable();
+            await clearEnrolment();
           }
-          committed = true;
-          return success({ kind: "authenticated", destination });
+          if ((await checkAdmission(current.token)).status !== 401) return unavailable();
+          return await passwordLogin(auth, url, `${fields.portal}@demo.example`, password, fields.portal, true);
         } finally {
-          if (!committed) await auth.admin.signOut(session.access_token, "local").catch(() => undefined);
+          switching.delete(current.id);
         }
       }
       case "logout": {

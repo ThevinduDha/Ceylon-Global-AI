@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
     }, {
-      source: "/:section(login|register|verify-email|forgot-password|reset-password|account|onboarding|dashboard|settings|products|portfolio|market-intelligence|export-consultant|export-readiness)/:path*",
+      source: "/:section(login|register|verify-email|forgot-password|reset-password|account|onboarding|dashboard|artisan|buyer|operator|settings|products|portfolio|market-intelligence|export-consultant|export-readiness)/:path*",
       headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
     }, {
       source: "/showcase/:path*",

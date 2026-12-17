@@ -54,7 +54,7 @@ function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
   const product = useTranslations("Products");
   const showcase = `/showcase/${item.slug}`;
   return <article className="actor-gallery-item workspace-panel flex h-full flex-col">
-    <ProductPhoto src={`/api/public/portfolios/${item.slug}/images/${item.image.asset_id}`} alt={item.image.alt_text ?? ""}
+    <ProductPhoto key={item.image.asset_id} src={`/api/public/portfolios/${item.slug}/images/${item.image.asset_id}`} alt={item.image.alt_text ?? ""}
       unavailable={product("imageUnavailable")} eager={eager} className="aspect-4/3 w-full" sizes="(max-width: 640px) 96vw, (max-width: 1200px) 44vw, 30vw" />
     <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
       {item.category && <p className="text-xs font-semibold text-muted-foreground">{product(`categories.${item.category}`)}</p>}

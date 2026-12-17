@@ -66,14 +66,21 @@ it.each([0, 1, 2, 3])("renders exactly %i saved objectives and omits absent sale
   if (count === 0) expect(objectives.getByText(en.Dashboard.noObjectives)).toBeVisible();
 });
 
-it("labels paginated counts, selected catalogue gaps and the published portfolio from current reads", () => {
+it("uses owner totals independently of the catalogue page and shows selected product gaps and portfolio status", () => {
   const selected = { ...product, status: "active" as const, description: null, materials: [] };
-  show("en", en, {}, { catalogue: { items: [selected], next_cursor: "more" }, portfolio: "published", selected, destination: "GBR" });
+  show("en", en, {}, {
+    catalogue: { items: [selected], next_cursor: "more" }, portfolio: "published", selected, destination: "GBR",
+    summary: { catalogue: [
+      { category: "accessory", status: "active", count: 7 },
+      { category: "accessory", status: "archived", count: 2 },
+    ], studio: [], readiness: null, trade: null },
+  });
+  const summary = within(screen.getByText(en.ActorDashboard.totalProducts).closest("dl")!);
+  expect(summary.getByText(en.ActorDashboard.totalProducts).nextElementSibling).toHaveTextContent("9");
+  expect(summary.getByText(en.Dashboard.activeProducts).nextElementSibling).toHaveTextContent("7");
+  expect(summary.getByText(en.ActorDashboard.archivedProducts).nextElementSibling).toHaveTextContent("2");
+  expect(summary.getByText(en.Dashboard.portfolio.published)).toBeVisible();
   const guidance = within(screen.getByRole("region", { name: en.Dashboard.next }));
-  expect(guidance.getByText(en.Dashboard.firstPageSummary)).toBeVisible();
-  expect(guidance.getByText(en.Dashboard.activeProducts).closest("div")).toHaveTextContent("1");
-  expect(guidance.getByText(en.Dashboard.draftProducts).closest("div")).toHaveTextContent("0");
-  expect(guidance.getByText(en.Dashboard.portfolio.published)).toBeVisible();
   expect(guidance.getByText(en.Dashboard.fields.materials)).toBeVisible();
   expect(guidance.getByRole("link", { name: en.Workspace.readiness })).toHaveAttribute("href", `/products/${selected.id}/export-readiness?destination=GB`);
   expect(guidance.getByRole("link", { name: en.Dashboard.capabilities.pricing })).toHaveAttribute("href", `/products/${selected.id}/market-intelligence?destination=GBR&view=pricing`);

@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
   authCookieOptions: () => ({ name: "fixture-session", path: "/" }),
   serverAuthFetch: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }));
 vi.mock("@/features/auth/server/admission", () => ({ checkAdmission: vi.fn() }));
 vi.mock("@/features/auth/server/account", () => ({ accountApi: vi.fn(), accountSession: vi.fn(), accountSnapshot: vi.fn() }));
 import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
@@ -26,7 +26,7 @@ import { POST } from "@/app/auth/callback/route";
 function submit(fields: object, origin = "http://localhost:3000") {
   return POST(new Request("http://localhost:3000/auth/callback", {
     method: "POST",
-    headers: { Origin: origin, "Content-Type": "application/json" },
+    headers: { Origin: origin, Host: "localhost:3000", "Content-Type": "application/json" },
     body: JSON.stringify(fields),
   }));
 }
@@ -157,6 +157,67 @@ describe("authoritative workspace handoff", () => {
     expect(accountSnapshot).not.toHaveBeenCalled();
     expect(ssr).not.toHaveBeenCalled();
     expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
+  });
+
+  describe("demo actor switching", () => {
+    const change = { intent: "switch_demo_actor", portal: "buyer" };
+    const previous = { status: 200, id: "previous", token: "previous-bearer", demoActor: "artisan" } as const;
+    beforeEach(() => {
+      vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+      vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "true");
+      vi.stubEnv("CEYLON_API_ORIGIN", "http://127.0.0.1:8000");
+      for (const role of ["ARTISAN", "BUYER", "OPERATOR"]) vi.stubEnv(`CEYLON_DEMO_${role}_PASSWORD`, "fixture only");
+      vi.mocked(accountSession).mockResolvedValue(previous);
+      vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ role: "artisan", account_state: "active", destination: "/dashboard" }));
+    });
+
+    it("returns unavailable while disabled, before touching the session", async () => {
+      vi.stubEnv("CEYLON_LOCAL_DEMO_ACCESS", "false");
+      expect((await submit(change)).status).toBe(404);
+      expect(accountSession).not.toHaveBeenCalled();
+      expect(provider.admin.signOut).not.toHaveBeenCalled();
+    });
+
+    it("keeps the switch unavailable in production and with a non-loopback provider", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      expect((await submit(change)).status).toBe(503);
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "https://example.test");
+      expect((await submit(change)).status).toBe(404);
+      expect(accountSession).not.toHaveBeenCalled();
+      expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it("rejects ordinary accounts and cross-origin requests", async () => {
+      vi.mocked(accountSession).mockResolvedValue({ status: 200, id, token });
+      expect((await submit(change, "https://other.example")).status).toBe(403);
+      expect((await submit(change)).status).toBe(403);
+      expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it("opens the target session only after the previous bearer is denied", async () => {
+      vi.mocked(checkAdmission).mockResolvedValueOnce({ status: 401 }).mockResolvedValueOnce({ status: 200, id, demoActor: "buyer" });
+      vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ role: "buyer", account_state: "active", destination: "/buyer/dashboard" }));
+      const response = await submit(change);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: "success", result: { kind: "authenticated", destination: "/buyer/dashboard" } });
+      expect(provider.admin.signOut).toHaveBeenCalledExactlyOnceWith(previous.token, "local");
+      expect(provider.admin.signOut).toHaveBeenCalledBefore(provider.signInWithPassword);
+      expect(provider.signInWithPassword).toHaveBeenCalledExactlyOnceWith({ email: "buyer@demo.example", password: "fixture only" });
+    });
+
+    it("halts if the previous bearer remains admitted after logout", async () => {
+      expect((await submit(change)).status).toBe(503);
+      expect(provider.signInWithPassword).not.toHaveBeenCalled();
+      expect(ssr).not.toHaveBeenCalled();
+    });
+
+    it("revokes a newly authenticated identity without the target fixture marker", async () => {
+      vi.mocked(checkAdmission).mockResolvedValueOnce({ status: 401 });
+      expect((await submit(change)).status).toBe(403);
+      expect(provider.admin.signOut).toHaveBeenLastCalledWith(token, "local");
+      expect(ssr).not.toHaveBeenCalled();
+    });
   });
 
   it.each(states.slice(1))("resolves the next step after saving a display profile", async (account, destination) => {

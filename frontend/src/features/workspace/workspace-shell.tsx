@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { LanguageSwitcher } from "@/components/theme/language-switcher";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { cn } from "@/lib/utils";
+import { DemoActorSelector } from "./demo-actor-selector";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
 import { WorkspaceMobileNavigation } from "./workspace-mobile-navigation";
 import { WorkspaceNavigation, type WorkspaceActor, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
@@ -47,14 +48,15 @@ function WorkspaceSidebarContent({ actor, active, links, workspaceName, preview 
   );
 }
 
-export function WorkspaceToolbar({ children, accountName, accountHref, accountAction }: {
-  children: ReactNode; accountName?: string; accountHref?: string; accountAction?: ReactNode;
+export function WorkspaceToolbar({ children, accountName, accountHref, accountAction, demoSelector }: {
+  children: ReactNode; accountName?: string; accountHref?: string; accountAction?: ReactNode; demoSelector?: ReactNode;
 }) {
   const t = useTranslations("Workspace");
   return (
     <header className="workspace-toolbar flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2 sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">{children}</div>
       <div className="ms-auto flex max-w-full flex-wrap items-center gap-0.5 sm:gap-1">
+        {demoSelector}
         <LanguageSwitcher />
         <ThemeSwitcher compact />
         {accountName && <WorkspaceAccountMenu name={accountName} label={t("accountMenu")} accountLabel={t("account")}
@@ -80,7 +82,8 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
         {preview && <p className="mt-5 border-t px-3 pt-4 text-xs text-muted-foreground">{t("previewLabel")}</p>}
       </aside>
       <div className="min-w-0">
-        <WorkspaceToolbar accountName={accountName} accountHref={links.account} accountAction={accountAction}>
+        <WorkspaceToolbar accountName={accountName} accountHref={links.account} accountAction={accountAction}
+          demoSelector={accountName && !preview ? <DemoActorSelector actor={actor} /> : undefined}>
           <WorkspaceRailToggle actor={actor} expand={a("expand")} collapse={a("collapse")} />
           <WorkspaceMobileNavigation actor={actor} title={t("navigation")}>
             <WorkspaceSidebarContent {...props} />
