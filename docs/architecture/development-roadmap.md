@@ -267,6 +267,24 @@ Deliver one reliable, product-led local journey in the two-day sprint. Developer
 | **H5 · Premium, multilingual UI/UX** | **H5.5 and overall H5 FULL PASS for the local hackathon MVP.** H5.5 finishes the public directory, artisan showcases and private portfolio. Production and controlled Chromium coverage passed across representative English, Sinhala and Tamil layouts, both themes and widths from 375px to 1920px. The local MVP is ready for visual approval before H6. [Final implementation, verification and screenshots](hackathon-h5-premium-ui-ux.md#h55-final-premium-polish) |
 | **H6 · Demonstration and handoff** | **Local hackathon MVP accepted at H6.5.2.** H6.3 remains a technical **PARTIAL PASS** with the accepted intermittent Studio cold-start risk. H6.4 prepared the tracked launcher, fictional setup recipe, three-actor walkthrough and judge backup material. H6.5.1 passed the controlled launcher startup and final three-actor rehearsal. H6.5.3 commit and push and subsequent GitHub integration remain pending. Hosted activation and wider model qualification retain their existing approval gates. [H6.3 acceptance](hackathon-h6-3-demo-stability.md) · [H6.4 preparation](hackathon-h6-4-demo-preparation.md) · [H6.5.1 rehearsal](hackathon-h6-5-1-demo-rehearsal.md) · [H6.5.2 acceptance](hackathon-h6-5-2-mvp-acceptance.md) |
 
+## H7 multi-actor authentication and premium UI/UX
+
+H7 expands the accepted local MVP under issue #52. The approved landing composition, H1–H6 behavior and safeguards remain the baseline. H7.0 is the architecture and design decision. H7.1–H7.10 are pending implementation and review. Hosted deployment remains outside the local scope. [H7.0 specification](hackathon-h7-0-multi-actor-ui-ux-specification.md)
+
+| Phase | Planned outcome and dependency |
+| --- | --- |
+| **H7.0 · Architecture and design** | Audit current roles, routes, evidence and visual foundations. Specify additive migrations, role experiences, chart sources and verification gates. |
+| **H7.1 · Roles, authorization and local demo accounts** | Implement reviewed actor admission and enrolment contracts, safe legacy artisan classification and trusted operator provisioning after isolated migration and provider proof checks. |
+| **H7.2 · Landing and portals** | Preserve the approved six-slide hero and public navigation. Add role portal selection and accessible motion after the H7.0 visual review and H7.1 route contract. |
+| **H7.3 · Role-specific login** | Implement three role entry experiences with shared forms, fixed redirects and existing verification/recovery safeguards from H7.1. |
+| **H7.4 · Shared dashboard framework** | Build role-configured navigation, collapsible rail, mobile drawer and account controls after actor and entry contracts are available. |
+| **H7.5 · Artisan Atelier** | Extend the existing owner dashboard and use scoped catalogue, readiness, trade and portfolio data within the H7.4 shell. |
+| **H7.6 · Global Buyer Gallery** | Add buyer-owned saves and browse-approved product projection after H7.4 and publication contract review. Preserve anonymous access. |
+| **H7.7 · Intelligence Command Centre** | Add read-only, narrow operator projections and evidence dashboards after H7.4 and data allowlist review. |
+| **H7.8 · Asset and interaction refinement** | Review approved image provenance, typography, accessibility, responsive layouts and motion across all actor surfaces. |
+| **H7.9 · Demo switching and verification** | Verify real actor sessions, cache and cookie isolation, protected denial, public consent and role-based flows, reusing the H6 inference evidence and rehearsal procedure. |
+| **H7.10 · GitHub integration and acceptance** | Record verified results, pending gates and approved GitHub actions after H7.9 review. |
+
 ## Technology strategy
 
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.
