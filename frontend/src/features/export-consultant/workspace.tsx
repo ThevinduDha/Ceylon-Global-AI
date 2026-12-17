@@ -95,9 +95,6 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
         {t("history.title")}
       </Link>
     </header>
-    <div className="flex items-start gap-3 rounded-md border-s-[3px] border-accent bg-secondary px-4 py-3 text-sm/relaxed text-secondary-foreground sm:px-5">
-      <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><p>{t("capability")}</p>
-    </div>
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <section ref={controls} className="workspace-panel intelligence-panel p-4 sm:p-5" aria-labelledby="consultation-composer">
@@ -116,7 +113,7 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
             </div>
             {visibleIssue && <p id="consultation-validation" role="alert" className="text-sm font-medium text-destructive">{t(`composer.${issue}`)}</p>}
             {contextInvalid && <a href="#consultation-context" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{t("context.chooseMode")}</a>}
-            <div className="rounded-md border bg-muted/35 px-3 pb-3">
+            <div className="rounded-md border bg-field px-3 pb-3">
               <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" checked={save} disabled={pending} aria-describedby="consultation-save-hint"
                   onChange={(event) => setSave(event.target.checked)} className="size-4 shrink-0 accent-primary" />
@@ -155,14 +152,16 @@ export function ExportConsultantWorkspace({ initialContext, suggestedTarget = ""
             </button></li>)}
           </ul>
         </section>
-        <section aria-labelledby="consultation-coverage" className="min-w-0 rounded-lg border bg-muted/40 p-5">
-          <div className="flex items-start gap-2"><ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-            <h2 id="consultation-coverage" className="atelier-display text-xl/snug">{t("coverage.title")}</h2></div>
-          <ul className="mt-3 list-disc space-y-1 ps-5 text-sm/relaxed marker:text-primary">
+        <details className="workflow-disclosure">
+          <summary><ShieldCheck aria-hidden="true" className="me-2 inline size-4" />{t("coverage.title")}</summary>
+          <div className="space-y-3 text-sm/relaxed text-muted-foreground">
+          <p className="flex items-start gap-2"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("capability")}</p>
+          <ul className="list-disc space-y-1 ps-5 marker:text-primary">
             <li>{t("coverage.textiles")}</li><li>{t("coverage.safety")}</li>
           </ul>
-          <p className="mt-3 text-sm/relaxed text-muted-foreground">{t("coverage.description")}</p>
-        </section>
+          <p>{t("coverage.description")}</p>
+          </div>
+        </details>
       </aside>
     </div>
   </div>;

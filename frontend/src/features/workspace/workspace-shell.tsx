@@ -71,7 +71,8 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const t = useTranslations("Workspace");
   const a = useTranslations("ActorDashboard");
   const { actor = "artisan", active, links, preview, accountName, accountAction } = props;
-  const activeLabel = active === "discover" || active === "saved" || active === "evidence" ? a(active) : t(active);
+  const activeLabel = active === "discover" || active === "saved" || active === "evidence" || active === "sources" || active === "studio"
+    ? a(active) : t(active);
   return (
     <div data-workspace-actor={actor} className="application-workspace premium-surface min-h-dvh bg-workspace-canvas lg:grid">
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:outline-2 focus:outline-ring">
@@ -105,6 +106,6 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
 }
 
 export function WorkspacePageHeading({ className, titleClassName, ...props }: ComponentProps<typeof PageHeader>) {
-  return <PageHeader className={cn("workspace-heading md:flex-wrap", className)}
+  return <PageHeader className={cn("workspace-heading tool-heading md:flex-wrap", className)}
     titleClassName={cn("workspace-title", titleClassName)} {...props} />;
 }

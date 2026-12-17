@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { galleryPage, savedPage } from "@/features/dashboard/actor-contract";
@@ -6,6 +7,7 @@ import { dashboardData, dashboardSession } from "@/features/dashboard/actor-data
 import { ActorAccountPanel, ActorDashboardShell, buyerHome, DashboardBanner, DashboardUnavailable } from "@/features/dashboard/actor-workspace";
 import { GalleryFilters, GalleryItems, galleryParams, GalleryPagination, galleryQuery, type BuyerQuery } from "@/features/dashboard/buyer-gallery";
 import { DashboardLoading } from "@/features/dashboard/dashboard-loading";
+import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -19,7 +21,7 @@ async function BuyerResults({ token, query, view, href }: {
   if (!result) return <DashboardUnavailable href={href} />;
   const entries = result.items.map((item) => "item" in item ? item : { kind: item.kind, target: item.target, item });
   return <>
-    <GalleryItems entries={entries} saved={view === "saved"} />
+    <GalleryItems entries={entries} saved={view === "saved"} query={query} />
     <GalleryPagination query={query} saved={view === "saved"} next={result.next_page} />
   </>;
 }
@@ -36,10 +38,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Buy
     {view === "account" && session ? <ActorAccountPanel name={session.displayName} href={buyerHome} /> : <>
       <DashboardBanner label={view === "overview" && session?.displayName ? t("buyerWelcome", { name: session.displayName }) : undefined}
         title={view === "saved" ? t("saved") : view === "discover" ? t("discover") : portal("name")}
-        description={t(view === "saved" ? "savedDescription" : "buyerDescription")} />
+        description={t(view === "saved" ? "savedDescription" : "buyerDescription")}>
+        {session && (view === "saved"
+          ? <Link href={`${buyerHome}?view=discover`} className={buttonVariants({ variant: "outline" })}>{t("discover")}</Link>
+          : <Link href="/artisans" className={buttonVariants({ variant: "outline" })}>
+              {t("publicDirectory")}<ArrowUpRight aria-hidden="true" />
+            </Link>)}
+      </DashboardBanner>
       {session && view !== "saved" && view !== "account" && <>
         <GalleryFilters query={query} />
-        <Link href="/artisans" className="actor-dashboard-link">{t("publicDirectory")}</Link>
       </>}
       {session && view !== "account" ? <Suspense key={`${view}:${galleryParams(query)}`} fallback={<DashboardLoading />}>
         <BuyerResults token={session.token} query={query} view={view} href={href} />

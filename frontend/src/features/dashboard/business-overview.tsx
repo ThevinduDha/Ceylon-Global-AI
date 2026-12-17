@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, CircleAlert, FilePenLine, Images, Package, Pencil, Target } from "lucide-react";
+import { ArrowRight, BadgeCheck, CircleAlert, FilePenLine, Images, Package, Pencil, Plus, Target } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -52,6 +52,7 @@ function WorkspaceSummary({ portfolio, summary }: Pick<Activity, "portfolio"> & 
 function CatalogueSummary({ catalogue, selected, destination }: Activity) {
   const t = useTranslations("Dashboard");
   const workspace = useTranslations("Workspace");
+  const products = useTranslations("Products");
   const empty = catalogue?.items.length === 0;
 
   return <section aria-labelledby="dashboard-catalogue" className="workspace-panel dashboard-panel">
@@ -61,11 +62,16 @@ function CatalogueSummary({ catalogue, selected, destination }: Activity) {
     {!catalogue ? <p role="status" className="flex items-start gap-2 text-sm/relaxed text-muted-foreground">
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("catalogueUnavailable")}
     </p> : empty ? <p className="text-sm/relaxed text-muted-foreground">{t("emptyCatalogue")}</p> :
-      <ul className="divide-y">
+      <ul className="space-y-2">
         {catalogue.items.slice(0, 6).map((item) => <li key={item.id} className="dashboard-product-row flex items-center gap-2">
           <Link href={productJourney(item.id, destination).dashboard} prefetch={false}
             aria-current={selected?.id === item.id ? "page" : undefined} className={taskLink + " flex-1 py-1"}>
-            <span className="min-w-0" dir="auto">{item.name}</span>
+            <ProductPhoto src={item.primary_image ? productImageHref(item.id, item.primary_image.id) : undefined}
+              alt="" unavailable="" className="dashboard-catalogue-thumb" sizes="48px" decorative fit="contain" />
+            <span className="min-w-0 flex-1">
+              <span className="block" dir="auto">{item.name}</span>
+              <span className="block text-xs font-normal text-muted-foreground">{products(`categories.${item.category}`)}</span>
+            </span>
             <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
           </Link>
           <ProductStatus status={item.status} />
@@ -103,9 +109,10 @@ function ProductFocus({ selected, selectionIssue, destination, catalogue }: Acti
     {selectionIssue && <p role="status" className="dashboard-counts text-sm/relaxed">{t(selectionIssue === "missing" ? "selectionMissing" : "selectionUnavailable")}</p>}
     {selected && links ? <>
       <div className="dashboard-product">
-        {selected.primary_image && <ProductPhoto key={selected.primary_image.id}
-          src={productImageHref(selected.id, selected.primary_image.id)} alt="" unavailable={products("imageUnavailable")}
-          className="dashboard-product-photo aspect-4/3 rounded-sm" sizes="(min-width: 768px) 200px, 80vw" decorative fit="contain" eager />}
+        <ProductPhoto key={selected.primary_image?.id}
+          src={selected.primary_image ? productImageHref(selected.id, selected.primary_image.id) : undefined}
+          alt={selected.primary_image?.alt_text ?? selected.name} unavailable={products("imageUnavailable")}
+          className="dashboard-product-photo aspect-4/3" sizes="(min-width: 900px) 270px, 85vw" fit="contain" eager />
         <div className="min-w-0 space-y-2">
           <p className="text-xs/relaxed font-medium text-muted-foreground">{products(`categories.${selected.category}`)} · {products(`crafts.${selected.craft_type}`)}</p>
           <Link href={links.detail} prefetch={false} className={taskLink + " dashboard-product-name w-fit justify-start"}>
@@ -160,10 +167,12 @@ export function BusinessOverview({ displayName, business, summary, market = "DEU
           <p className="dashboard-business-name text-sm font-medium" dir="auto">{business.name}</p>
           <h1 className="workspace-title">{t("welcome", { name: displayName })}</h1>
         </div>
-        <p className="flex w-fit max-w-full items-start gap-2 rounded-sm border border-accent/70 px-3 py-2 text-sm/relaxed font-medium">
-          <BadgeCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-          {labels("completeTitle")}
-        </p>
+        <div className="dashboard-welcome-actions">
+          <Link href="/products/new" prefetch={false} className={buttonVariants()}><Plus aria-hidden="true" />{t("createProduct")}</Link>
+          <p className="flex min-w-0 items-center gap-2 text-sm/relaxed">
+            <BadgeCheck aria-hidden="true" className="size-4 shrink-0 text-[#e2c171]" />{labels("completeTitle")}
+          </p>
+        </div>
       </header>
 
       <WorkspaceSummary summary={summary} portfolio={activity.portfolio} />

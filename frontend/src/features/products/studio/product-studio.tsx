@@ -110,17 +110,22 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="font-medium" dir="auto">{detail.name}</span>
           <ProductStatus status={detail.status} />
-          <span className="text-muted-foreground">{t("revision", { revision: number.format(detail.revision) })}</span>
+          <span className="text-xs text-muted-foreground">{t("revision", { revision: number.format(detail.revision) })}</span>
         </div>
         <div className="flex items-center gap-3">
           <span className="intelligence-heading-icon"><ScanLine size={19} aria-hidden="true" /></span>
           <h1 className="workspace-title min-w-0">{t("title")}</h1>
         </div>
       </div>
+      <nav aria-label={t("title")} className="mt-3 flex flex-wrap gap-2">
+        <a href="#studio-photo" className={buttonVariants({ variant: "outline", className: "intelligence-header-action" })}>{t("photoTitle")}</a>
+        <a href="#studio-analysis" className={buttonVariants({ variant: "outline", className: "intelligence-header-action" })}>{t("analysisTitle")}</a>
+        {result?.suggestions && <a href="#studio-review" className={buttonVariants({ variant: "outline", className: "intelligence-header-action" })}>{t("reviewTitle")}</a>}
+      </nav>
     </header>
     <div className="@container">
       <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,9fr)_minmax(0,13fr)] @3xl:gap-6">
-        <section aria-labelledby="studio-photo" className="workspace-panel intelligence-panel intelligence-context space-y-4 p-4 @3xl:sticky @3xl:top-4 sm:p-5">
+        <section aria-labelledby="studio-photo" className="workspace-panel intelligence-panel intelligence-context space-y-4 p-4 @3xl:sticky @3xl:top-20 sm:p-5">
           <div className="space-y-1.5">
             <h2 id="studio-photo" className="atelier-display text-2xl/tight font-semibold">{t("photoTitle")}</h2>
             <p className="text-sm/relaxed text-muted-foreground">{t(studio.selected ? "photoHelp" : "photoEmptyHelp")}</p>
@@ -146,7 +151,10 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
             <div className="space-y-2 border-s-2 border-accent ps-4">
               <h2 id="studio-analysis" className="atelier-display text-2xl/tight font-semibold">{t("analysisTitle")}</h2>
               <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("disclosure")}</p>
-              <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("limits")}</p>
+              <details className="workflow-disclosure">
+                <summary>{t("analysisNotes")}</summary>
+                <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("limits")}</p>
+              </details>
             </div>
             <JobStatus studio={studio} />
             {studio.issue && <Issue issue={studio.issue} />}

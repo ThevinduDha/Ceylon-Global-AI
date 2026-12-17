@@ -1,6 +1,6 @@
 "use client";
 
-import { History } from "lucide-react";
+import { ArrowUpRight, History } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -128,10 +128,15 @@ export function ConsultationHistory({ messages }: { messages: ResultMessages }) 
           <Button variant="outline" onClick={() => changePage(cursor)}>{t("result.retry")}</Button>
         </>}
         {page.kind === "ready" && <>
-          {page.data.items.length === 0 ? <p>{t("history.empty")}</p> : <ul className="divide-y">
+          {page.data.items.length === 0 ? <div className="space-y-3 rounded-md border bg-field p-4">
+            <p>{t("history.empty")}</p>
+            <Link href="/export-consultant" prefetch={false} className={buttonVariants({ variant: "outline" })}>
+              {t("title")}<ArrowUpRight aria-hidden="true" />
+            </Link>
+          </div> : <ul className="space-y-2">
             {page.data.items.map((item) => <li key={item.id}>
               <button type="button" aria-pressed={item.id === selected} disabled={deleting}
-                className="motion-control min-h-11 w-full rounded-sm border-s-2 border-transparent px-3 py-3 text-start text-sm/relaxed aria-pressed:border-accent aria-pressed:bg-secondary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                className="motion-control min-h-11 w-full rounded-md border border-border bg-field px-3 py-3 text-start text-sm/relaxed aria-pressed:border-ring aria-pressed:bg-secondary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={() => {
                   if (item.id === selected) return;
                   setFeedback(null);

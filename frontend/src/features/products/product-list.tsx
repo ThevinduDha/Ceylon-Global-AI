@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Package, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Package, ScanLine, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -78,7 +78,7 @@ export function ProductFilters({ query }: { query: ProductQuery }) {
         </div>
         </div>
       </details>
-        <Button type="submit" variant="secondary" className={actionClass}>{t("apply")}</Button>
+        <Button type="submit" className={actionClass}>{t("apply")}</Button>
       </div>
       {(applied.some(Boolean) || query.sort !== "recently_updated" || query.cursor) &&
         <div className="flex min-w-0 flex-wrap items-start gap-1.5" role="group" aria-label={t("appliedFilters")}>
@@ -96,6 +96,7 @@ export function ProductFilters({ query }: { query: ProductQuery }) {
 
 export function ProductCard({ product, search }: { product: ProductSummary; search: string }) {
   const t = useTranslations("Products");
+  const studio = useTranslations("ActorDashboard");
   const image = product.primary_image;
   return (
     <article className="workspace-panel atelier-card group relative flex h-full flex-col overflow-hidden">
@@ -103,7 +104,7 @@ export function ProductCard({ product, search }: { product: ProductSummary; sear
         alt="" unavailable={t("imageUnavailable")} fit="contain"
         sizes="(min-width: 1600px) 21vw, (min-width: 1024px) 27vw, (min-width: 640px) 44vw, 100vw"
         className="atelier-card-photo border-b" />
-      <div className="flex flex-1 flex-col items-start gap-1.5 p-3.5">
+      <div className="flex flex-1 flex-col items-start gap-2.5 p-4 sm:p-5">
         <p className="text-xs/relaxed font-medium text-muted-foreground">{t(`categories.${product.category}`)}</p>
         <h3 className="text-lg/relaxed font-semibold wrap-anywhere">
           <Link prefetch={false} href={"/products/" + product.id + search}
@@ -115,6 +116,10 @@ export function ProductCard({ product, search }: { product: ProductSummary; sear
           <p className="text-sm text-muted-foreground">{t(`crafts.${product.craft_type}`)}</p>
           <ProductStatus status={product.status} />
         </div>
+        {product.status !== "archived" && <Link href={`/products/${product.id}/studio`} prefetch={false}
+          className={buttonVariants({ variant: "outline", className: "relative z-10 w-full justify-start" })}>
+          <ScanLine aria-hidden="true" />{studio("studio")}
+        </Link>}
       </div>
     </article>
   );
@@ -125,11 +130,11 @@ export function ProductResults({ data, query }: { data: ProductPage; query: Prod
   const editor = useTranslations("ProductEditor");
   if (!data.items.length) {
     const filtered = hasProductFilters(query) || Boolean(query.cursor);
-    return <EmptyState title={t(filtered ? "noMatches" : "empty")}
+    return <section id="product-collection"><EmptyState title={t(filtered ? "noMatches" : "empty")}
       description={t(filtered ? "noMatchesDescription" : "emptyDescription")}
       icon={filtered ? <Search /> : <Package />}
       action={<Link prefetch={false} href={filtered ? "/products" : "/products/new"}
-        className={buttonVariants({ variant: "outline", className: actionClass })}>{filtered ? t("clear") : editor("add")}</Link>} />;
+        className={buttonVariants({ variant: "outline", className: actionClass })}>{filtered ? t("clear") : editor("add")}</Link>} /></section>;
   }
   return (
     <section aria-labelledby="product-collection" className="space-y-4">

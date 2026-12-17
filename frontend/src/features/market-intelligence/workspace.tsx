@@ -28,9 +28,9 @@ type View = (typeof views)[number]["id"];
 type Position = { price?: OwnerPrice; newCondition: boolean };
 const actionStyle = "h-auto min-h-11 max-w-full py-2 whitespace-normal";
 
-export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel, readinessLabel, initialView }: {
+export function MarketWorkspace({ initialProduct: product, initialDestination, catalogue, consultantLabel, readinessLabel, initialView, pricingLabel }: {
   initialProduct: ProductDetail; initialDestination?: Market; catalogue: ProductSummary[]; consultantLabel: string;
-  readinessLabel: string; initialView: "overview" | "pricing";
+  readinessLabel: string; initialView: "overview" | "pricing"; pricingLabel?: string;
 }) {
   const router = useRouter();
   const { t, code, number } = useMarketLabels();
@@ -85,15 +85,15 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       <div className="space-y-2">
         <div className="flex min-w-0 items-center gap-3">
           <span className="intelligence-heading-icon"><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
-          <h1 className="workspace-title">{t("title")}</h1>
+          <h1 className="workspace-title">{view === "pricing" ? pricingLabel ?? t("tabs.pricing") : t("title")}</h1>
         </div>
         <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
-        <div className="flex flex-wrap gap-2">
+        <nav aria-label={t("context")} className="flex flex-wrap gap-2">
           <Link href={consultantHref(product.id, destinationChosen ? target : undefined)} prefetch={false}
             className={buttonVariants({ variant: "outline", className: actionStyle + " intelligence-header-action" })}>{consultantLabel}</Link>
           <Link href={journey.readiness} prefetch={false}
             className={buttonVariants({ variant: "outline", className: actionStyle + " intelligence-header-action" })}>{readinessLabel}</Link>
-        </div>
+        </nav>
       </div>
     </header>
     <section aria-label={t("context")} className="workspace-panel intelligence-panel intelligence-context grid items-start gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -127,7 +127,8 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label={t("productLabel")}><select className={control} value={product.id} disabled={selectingProduct} onChange={(event) => {
           const selected = event.target.value;
-          startProductSelection(() => router.push("/products/" + selected + "/market-intelligence" + destinationQuery(destinationChosen ? target : undefined)));
+          const next = productJourney(selected, destinationChosen ? target : undefined);
+          startProductSelection(() => router.push(view === "pricing" ? next.pricing : next.market));
         }}>
           {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></Field>
@@ -141,6 +142,9 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
         }}>
           {markets.map((value) => <option key={value} value={value}>{t("markets." + value)} · {nativeCurrency[value]}</option>)}
         </select></Field>
+        <details className="workflow-disclosure sm:col-span-2">
+          <summary>{t("analysisOptions")}</summary>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label={t("modeLabel")}><select ref={modeControl} className={control} value={mode} onChange={(event) => setMode(event.target.value === "synthetic_demo" ? "synthetic_demo" : "observed")}>
           <option value="observed">{t("modes.observed")}</option><option value="synthetic_demo">{t("modes.synthetic_demo")}</option>
         </select></Field>
@@ -156,6 +160,8 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
           <span>{t("each")}</span>
           <Link href="/market-intelligence" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">{t("browseCatalogue")}</Link>
         </div>
+          </div>
+        </details>
       </div>
     </section>
     {selectingProduct && <p role="status" className="text-sm text-muted-foreground">{t("loadingProduct")}</p>}
@@ -176,7 +182,12 @@ export function MarketWorkspace({ initialProduct: product, initialDestination, c
       {revised && <p role="status" className="text-sm text-muted-foreground">{t("productRefreshed")}</p>}
       <MarketAnalyses key={JSON.stringify(scope)} scope={scope} product={product} view={view}
         editHref={journey.editor} studioHref={journey.studio}
-        stale={markStale} selectDemo={() => { modeControl.current?.focus(); setMode("synthetic_demo"); }} go={go} />
+        stale={markStale} selectDemo={() => {
+          const options = modeControl.current?.closest("details");
+          if (options) options.open = true;
+          modeControl.current?.focus();
+          setMode("synthetic_demo");
+        }} go={go} />
     </>}
   </div>;
 }

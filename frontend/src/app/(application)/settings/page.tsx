@@ -1,4 +1,4 @@
-import { ArrowRight, BriefcaseBusiness, UserRound } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Settings, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,11 +30,11 @@ export default async function SettingsPage() {
 
   return (
     <SettingsFrame name={account.profile.full_name}>
-      <WorkspacePageHeading title={t("title")} description={t("description")} />
-      <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
-        <section aria-labelledby="business-settings" className="workspace-panel space-y-3 border-s-[3px] border-s-accent p-4 sm:p-6">
-          <h2 id="business-settings" className="flex items-start gap-2 text-lg font-semibold">
-            <BriefcaseBusiness aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> {t("business")}
+      <WorkspacePageHeading icon={<Settings />} title={t("title")} description={t("description")} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section aria-labelledby="business-settings" className="workspace-panel space-y-4 p-4 sm:p-6">
+          <h2 id="business-settings" className="flex items-center gap-3 text-lg font-semibold">
+            <span className="gradient-icon" data-tone="emerald"><BriefcaseBusiness aria-hidden="true" className="size-5" /></span> {t("business")}
           </h2>
           <p className="text-sm text-muted-foreground">{t(account.business ? "businessDescription" : "incomplete")}</p>
           {account.business && <p className="font-medium">{account.business.name}</p>}
@@ -45,8 +45,8 @@ export default async function SettingsPage() {
           </Link>
         </section>
         <section aria-labelledby="account-settings" className="workspace-panel space-y-3 p-4 sm:p-6">
-          <h2 id="account-settings" className="flex items-start gap-2 text-lg font-semibold">
-            <UserRound aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /> {t("account")}
+          <h2 id="account-settings" className="flex items-center gap-3 text-lg font-semibold">
+            <span className="gradient-icon" data-tone="violet"><UserRound aria-hidden="true" className="size-5" /></span> {t("account")}
           </h2>
           <dl>
             <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>

@@ -72,6 +72,7 @@
   gap: clamp(1.5rem, 5vw, 6rem);
   padding-block: clamp(2rem, 7vw, 7rem);
   border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse at 6% 35%, color-mix(in srgb, var(--actor-accent) 10%, transparent), transparent 65%);
 }
 
 .showcase-heading {
@@ -81,7 +82,7 @@
 
 .showcase-maker,
 .showcase-craft {
-  color: var(--primary);
+  color: var(--actor-accent, var(--primary));
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.6;
@@ -121,6 +122,7 @@
   object-fit: contain;
   border-radius: var(--radius-md);
   background: var(--atelier-photo);
+  box-shadow: var(--panel-shadow);
 }
 
 .showcase-selection {
@@ -161,6 +163,20 @@
   height: 100%;
   min-height: 0;
   object-fit: contain;
+}
+
+.showcase-photo-fallback {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .7rem;
+  width: 100%;
+  min-height: 10rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--atelier-photo);
+  color: var(--muted-foreground);
+  text-align: center;
 }
 
 .showcase-piece-text {

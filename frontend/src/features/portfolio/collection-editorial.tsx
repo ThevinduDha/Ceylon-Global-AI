@@ -1,17 +1,14 @@
-import Image from "next/image";
+import { ArrowDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { buttonVariants } from "@/components/ui/button";
 
 import type { PublicImage, PublicPortfolio } from "./portfolio-contract";
+import { ShowcasePhoto } from "./showcase-photo";
 import "./showcase.css";
 
 type Photo = Omit<PublicImage, "asset_id"> & { src: string };
 type CollectionItem = Omit<PublicPortfolio["items"][number], "image"> & { image: Photo | null };
 const contactLink = "showcase-link inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 wrap-anywhere";
-
-function CollectionPhoto({ image, alt, eager }: { image: Photo; alt: string; eager?: boolean }) {
-  return <Image unoptimized src={image.src} width={image.width} height={image.height}
-    alt={image.alt_text ?? alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />;
-}
 
 export async function CollectionEditorial({ collection }: {
   collection: Pick<PublicPortfolio, "business_name" | "contact"> & {
@@ -27,8 +24,12 @@ export async function CollectionEditorial({ collection }: {
         <p className="showcase-maker">{business_name}</p>
         <h1 className="atelier-display">{title ?? t("untitled")}</h1>
         {introduction && <p className="showcase-introduction">{introduction}</p>}
+        {items.length > 0 && <a href="#showcase-collection" className={buttonVariants({ variant: "secondary", className: "mt-5" })}>
+          {t("collection")}<ArrowDown aria-hidden="true" />
+        </a>}
       </div>
-      {cover && <figure className="showcase-cover"><CollectionPhoto image={cover} alt={title ?? business_name} eager /></figure>}
+      {cover && <figure className="showcase-cover"><ShowcasePhoto image={cover} alt={title ?? business_name}
+        unavailable={products("imageUnavailable")} eager /></figure>}
     </header>
     {contact && <section className="showcase-selection space-y-3" aria-labelledby="showcase-contact">
       <h2 className="atelier-display" id="showcase-contact">{t("contact.title")}</h2>
@@ -43,7 +44,7 @@ export async function CollectionEditorial({ collection }: {
       {items.length ? <ol className="showcase-grid" data-single={items.length === 1} data-columns={Math.min(items.length, 3)}>
         {items.map((item, index) => <li key={index} className="showcase-piece">
           <figure className="showcase-piece-photo">
-            {item.image ? <CollectionPhoto image={item.image} alt={item.name} /> : <span>{t("noPhoto")}</span>}
+            {item.image ? <ShowcasePhoto image={item.image} alt={item.name} unavailable={products("imageUnavailable")} /> : <span>{t("noPhoto")}</span>}
           </figure>
           <div className="showcase-piece-text">
             <p className="showcase-craft">{products("categories." + item.category)} · {products("crafts." + item.craft_type)}</p>

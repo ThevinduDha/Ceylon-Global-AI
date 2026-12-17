@@ -85,7 +85,7 @@ export function CostForm({ product, calculate, calculation, retry, comparison }:
         <p className="text-xs text-muted-foreground">{t("costCurrencyHelp")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {components.map((name) => <Controller key={name} name={`states.${name}`} control={fields} render={({ field }) =>
-            <div className="min-w-0 space-y-2 rounded-md border p-3">
+            <div className="min-w-0 space-y-2 rounded-md border bg-field p-3">
               <Field label={code(name)}><select className={control} {...field}>
                 <option value="unknown">{code("unknown")}</option><option value="known">{t("knownAmount")}</option>
                 <option value="not_applicable">{code("not_applicable")}</option>
@@ -113,9 +113,9 @@ export function CostForm({ product, calculate, calculation, retry, comparison }:
           {showTarget && <Field label={t("targetRate")}><input className={control} inputMode="decimal" {...register("target")} maxLength={24} /></Field>}
         </div>
         <p className="text-xs text-muted-foreground">{t("targetHelp")}</p>
-        <p className="rounded-md border-s-2 border-accent bg-secondary px-3 py-2 text-xs/relaxed text-secondary-foreground">{t("targetDefinitions")}</p>
+        <Details title={t("target")}><p>{t("targetDefinitions")}</p></Details>
         {invalid && <p id={errorId} role="alert" className="text-sm text-destructive">{t("invalidCosts")}</p>}
-        <Button type="submit" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={calculation.pending}>{t("calculate")}</Button>
+        <Button type="submit" className="h-auto min-h-11 w-full whitespace-normal sm:w-auto" loading={calculation.pending}>{t("calculate")}</Button>
       </form>
     </section>
     <div className="min-w-0 space-y-4">

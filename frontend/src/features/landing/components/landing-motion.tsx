@@ -2,6 +2,11 @@
 
 import { useEffect } from "react";
 
+const revealTargets = [
+  ".heritage-below-hero :is(section:not(.heritage-closing) h2, figure, .heritage-capability, .actor-portals, .closing-copy)",
+  ".landing-footer-content",
+].join(", ");
+
 export function LandingMotion() {
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined" ||
@@ -13,13 +18,10 @@ export function LandingMotion() {
         target.setAttribute("data-entered", "");
         observer.unobserve(target);
       }
-    }, { rootMargin: "0px 0px -9% 0px" });
+    }, { rootMargin: "0px 0px -5% 0px" });
 
-    const sections = document.querySelectorAll(
-      ".heritage-landing section:not(#home), .heritage-landing .heritage-capability",
-    );
-    sections.forEach((section) => {
-      if (!section.hasAttribute("data-entered")) observer.observe(section);
+    document.querySelectorAll(revealTargets).forEach((target) => {
+      if (!target.hasAttribute("data-entered")) observer.observe(target);
     });
     return () => observer.disconnect();
   }, []);

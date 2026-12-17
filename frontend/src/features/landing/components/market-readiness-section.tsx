@@ -8,7 +8,7 @@ export async function MarketReadinessSection() {
   const t = await getTranslations("Landing");
 
   return (
-    <section id="global-markets" aria-labelledby="markets-heading" tabIndex={-1} className="heritage-band scroll-mt-4 py-14 text-brand-band-foreground [--muted-foreground:var(--brand-band-foreground)] [--ring:var(--accent)] sm:py-20 lg:py-24">
+    <section id="global-markets" aria-labelledby="markets-heading" tabIndex={-1} className="heritage-band scroll-mt-4 py-14 sm:py-20 lg:py-24">
       <Container className="max-w-[90rem] px-5 lg:px-12 xl:px-16">
         <EditorialSplit mediaSide="start" media={
           <EditorialPhoto image={collection} alt={t("markets.alt")} position="58% 52%"
@@ -17,8 +17,8 @@ export async function MarketReadinessSection() {
         }>
           <p className="text-sm font-semibold text-accent">{t("markets.eyebrow")}</p>
           <h2 id="markets-heading" className="type-page">{t("markets.title")}</h2>
-          <p className="text-base/relaxed text-brand-band-foreground/90">{t("markets.description")}</p>
-          <ul className="divide-y divide-brand-band-foreground/25 border-y border-brand-band-foreground/25 text-sm leading-relaxed">
+          <p className="text-base/relaxed text-muted-foreground">{t("markets.description")}</p>
+          <ul className="divide-y border-y text-sm leading-relaxed">
             {(["discover", "position", "prepare"] as const).map((item) => (
               <li key={item} className="flex items-baseline gap-3 py-2.5">
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
@@ -26,7 +26,7 @@ export async function MarketReadinessSection() {
               </li>
             ))}
           </ul>
-          <p className="text-sm/relaxed text-brand-band-foreground/85">{t("markets.boundary")}</p>
+          <p className="text-sm/relaxed text-muted-foreground">{t("markets.boundary")}</p>
         </EditorialSplit>
       </Container>
     </section>

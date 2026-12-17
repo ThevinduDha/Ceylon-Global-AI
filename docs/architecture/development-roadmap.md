@@ -291,9 +291,14 @@ H7 expands the accepted local MVP under issue #52. The approved landing composit
 | --- | --- |
 | **H8.1 · Simplified authentication** | Clear role entry, one-screen password recovery and opt-in, loopback-only sign-in for the existing seeded demo accounts. Public Artisan and Buyer registration continues to require email verification. Server role admission and session revocation govern demo entry and switching. |
 | **H8.2 · Premium blue foundation** | Shared midnight-blue appearance, optional light and system preferences, role accents, responsive navigation, KPI and chart components. The six-slide landing hero remains the baseline. |
-| **H8.3–H8.6 · Actor dashboards and internal tools** | Pending. Use the H8.2 foundation for the later surface-specific redesign. |
+| **H8.3 · Artisan dashboard** | PASS locally. Owner catalogue totals, product focus, quick actions and retained evidence use the premium workspace design. |
+| **H8.4 · Global Buyer dashboard** | PASS for the authenticated gallery, filters and saved collection. Public showcase media and anonymous discovery remain blocked by the publication-reader credential. |
+| **H8.5 · Data Operator dashboard** | PASS locally. Source registry, evidence quality, ingestion and limited runtime status use retained Operator data. |
+| **H8.6 · Internal tools and workflows** | PASS for the scoped local workflows and visual review. Public publication media remains subject to the existing credential blocker. |
+| **H8.6.1 · Premium landing and scroll motion** | PASS locally. The header, actor and feature cards, editorial sections, closing CTA and footer use the H8 palette. One-shot scroll reveals respect reduced motion. All six original hero photographs and carousel sources matched their pre-edit hashes. |
+| **H8.6.1 · Premium landing and scroll motion** | PASS locally. The header, actor and feature cards, editorial sections, closing CTA and footer use the H8 palette. One-shot scroll reveals respect reduced motion. All six original hero photographs and carousel sources matched their pre-edit hashes. |
 
-[Implementation and verification](hackathon-h8-1-2-authentication-and-premium-design.md) · [Demo startup](../deployment/hackathon-demo-runbook.md#multi-actor-startup-and-switching)
+[H8.1–H8.2 implementation and verification](hackathon-h8-1-2-authentication-and-premium-design.md) · [H8.3–H8.6 implementation and verification](hackathon-h8-3-6-premium-workspace-redesign.md) · [Demo startup](../deployment/hackathon-demo-runbook.md#multi-actor-startup-and-switching)
 
 ## Technology strategy
 

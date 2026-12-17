@@ -8,9 +8,12 @@ import { AccountLogoutItem } from "@/features/auth/components/live-auth";
 import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspaceShell } from "@/features/workspace/workspace-shell";
 
-export function ProductWorkspace({ name, children, active = "products" }: { name?: string; children: ReactNode; active?: "products" | "portfolio" | "markets" | "consultant" | "readiness" }) {
+export function ProductWorkspace({ name, children, active = "products", studioHref }: {
+  name?: string; children: ReactNode; active?: "products" | "portfolio" | "studio" | "markets" | "pricing" | "consultant" | "readiness";
+  studioHref?: string;
+}) {
   return (
-    <WorkspaceShell active={active} links={workspaceLinks} accountName={name}
+    <WorkspaceShell active={active} links={studioHref ? { ...workspaceLinks, studio: studioHref } : workspaceLinks} accountName={name}
       accountAction={name ? <AuthIntl><AccountLogoutItem /></AuthIntl> : undefined}>
       {children}
     </WorkspaceShell>
@@ -21,7 +24,7 @@ export function ProductIssue({ kind, href }: { kind: "unavailable" | "invalid"; 
   const t = useTranslations("Products");
   const common = useTranslations("Common");
   return (
-    <section className="max-w-xl space-y-4 border-s-2 border-destructive bg-card px-5 py-5">
+    <section className="workspace-panel max-w-xl space-y-4 border-s-2 border-s-destructive p-5">
       <div className="flex items-start gap-3" role="alert">
         <CircleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />
         <div className="min-w-0">

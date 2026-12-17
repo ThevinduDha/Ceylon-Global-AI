@@ -43,7 +43,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       if (catalogue.kind === "redirect") redirect(catalogue.to);
       if (portfolio.kind === "redirect") redirect(portfolio.to);
       if (detail?.kind === "redirect") redirect(detail.to);
-      const selected = detail?.kind === "ready" && detail.data.status !== "archived" ? detail.data : undefined;
+      // Use the current catalogue's lead product only when the user has not requested one.
+      const lead = productId === undefined && catalogue.kind === "ready"
+        ? catalogue.data.items.find((item) => item.status === "active" && item.primary_image)
+          ?? catalogue.data.items.find((item) => item.status === "active")
+          ?? catalogue.data.items.find((item) => item.status === "draft")
+        : undefined;
+      const focus = lead ? await loadProduct(session.token, lead.id) : detail;
+      if (focus?.kind === "redirect") redirect(focus.to);
+      const selected = focus?.kind === "ready" && focus.data.status !== "archived" ? focus.data : undefined;
       const market = marketDestination(target) ?? marketDestinationFor(consultationDestination(target)) ?? "DEU";
       const analytics = new URLSearchParams({ market });
       if (selected) analytics.set("product", selected.id);
@@ -52,7 +60,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       const name = account.profile.full_name;
       return (
         <AuthIntl dashboard="artisan">
-          <WorkspaceShell active="overview" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
+          <WorkspaceShell active="overview" links={selected ? { ...workspaceLinks, studio: "/products/" + selected.id + "/studio" } : workspaceLinks}
+            accountName={name} accountAction={<AccountLogoutItem />}>
             <BusinessOverview displayName={name} business={account.business} market={market} summary={summary.kind === "ready" ? summary.data : undefined}
               catalogue={catalogue.kind === "ready" ? catalogue.data : undefined}
               portfolio={portfolio.kind === "ready" ? portfolio.data.publication?.discoverable ? "listed" : portfolio.data.publication ? "published" : "draft"

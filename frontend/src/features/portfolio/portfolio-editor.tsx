@@ -26,6 +26,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
   next: string | null; search: string; cursor?: string;
 }) {
   const t = useTranslations("Portfolio");
+  const publication = useTranslations("Publication");
   const products = useTranslations("Products");
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
@@ -109,18 +110,16 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
   }
 
   return <div className="space-y-6">
-    <header className="workspace-heading">
+    <header className="workspace-heading tool-heading space-y-3">
       <div className="min-w-0">
         <h1 className="workspace-title atelier-display" dir="auto">{saved?.title ?? t("title")}</h1>
         <p className="mt-2 max-w-prose text-sm/relaxed text-muted-foreground">{t("description")}</p>
       </div>
+      {saved && <nav aria-label={t("title")} className="flex flex-wrap gap-2">
+        <a href="#portfolio-details" className={buttonVariants({ variant: "secondary" })}>{t("details")}</a>
+        <a href="#publication-title" className={buttonVariants({ variant: "outline" })}>{publication("status")}</a>
+      </nav>}
     </header>
-
-    {saved && <PublicationManagement saved={saved} blocked={busy || recover || dirty}
-      dirty={dirty} onUpdate={(next) => {
-        setSaved(next);
-        setDraft((values) => JSON.stringify(values) === JSON.stringify(portfolioInput(saved)) ? portfolioInput(next) : values);
-      }} />}
 
     <div ref={feedback} tabIndex={-1} className="space-y-3 focus-visible:outline-2 focus-visible:outline-ring empty:hidden">
       {error && <p role="alert" className="border-s-2 border-destructive bg-destructive-soft p-3 text-sm text-destructive">
@@ -144,7 +143,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
       </section>}
     </div>
 
-    {!saved ? <section className="max-w-xl space-y-3 border-b pb-6">
+    {!saved ? <section className="workspace-panel max-w-xl space-y-3 p-5">
       <h2 className="atelier-display text-2xl">{t("emptyDraft")}</h2>
       <p className="text-sm text-muted-foreground">{t("emptyDraftHelp")}</p>
       <Button className={action} disabled={busy} onClick={() => void run("POST")}><Plus aria-hidden="true" />{t("initialize")}</Button>
@@ -225,7 +224,7 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
             const choice = all[item.product_id];
             const label = choice?.name ?? t("unavailableProduct");
             const photo = choice?.images.find((image) => image.id === item.image_id);
-            return <li key={item.product_id} className="min-w-0 space-y-3 border-b pb-4">
+            return <li key={item.product_id} className="workspace-panel min-w-0 space-y-3 p-3 sm:p-4">
               <ProductPhoto key={photo?.id ?? "empty"} src={photo && productImageHref(item.product_id, photo.id)} alt={photo?.alt_text ?? label}
                 unavailable={t("noPhoto")} fit="contain" className="aspect-[4/5] rounded-md" sizes="(min-width: 1280px) 25vw, (min-width: 640px) 48vw, 100vw" />
               <div>
@@ -249,6 +248,11 @@ export function PortfolioEditor({ initial, choices, candidates, next, search, cu
           })}
         </ol>
       </section>
+      <PublicationManagement saved={saved} blocked={busy || recover || dirty}
+        dirty={dirty} onUpdate={(next) => {
+          setSaved(next);
+          setDraft((values) => JSON.stringify(values) === JSON.stringify(portfolioInput(saved)) ? portfolioInput(next) : values);
+        }} />
     </>}
   </div>;
 }

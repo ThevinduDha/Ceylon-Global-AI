@@ -1,5 +1,5 @@
 import { AuthIntl } from "@/features/auth/components/auth-intl";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -34,8 +34,13 @@ export default async function AccountPage() {
     return (
       <AuthIntl>
         <WorkspaceShell active="account" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
-          <WorkspacePageHeading title={t("title")} description={t("description")} />
-          <section aria-labelledby="business-setup" className="workspace-panel max-w-2xl border-s-[3px] border-s-accent p-5">
+          <WorkspacePageHeading icon={<UserRound />} title={t("title")} description={t("description")} />
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <dl className="workspace-panel space-y-2 p-5">
+            <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
+            <dd className="text-xl font-semibold wrap-anywhere">{name}</dd>
+          </dl>
+          <section aria-labelledby="business-setup" className="workspace-panel border-s-[3px] border-s-accent p-5">
             {account.business ? (
               <>
                 <h2 id="business-setup" className="flex items-start gap-2 text-lg font-semibold">
@@ -57,10 +62,7 @@ export default async function AccountPage() {
               </>
             )}
           </section>
-          <dl className="workspace-panel max-w-2xl px-5 py-4">
-            <dt className="text-sm text-muted-foreground">{auth("fullName")}</dt>
-            <dd className="mt-1 font-semibold wrap-anywhere">{name}</dd>
-          </dl>
+          </div>
         </WorkspaceShell>
       </AuthIntl>
     );

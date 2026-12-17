@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   BadgeCheck, ChartNoAxesCombined, CircleUserRound, Earth, Images,
-  Bookmark, Database, LayoutGrid, Package, Settings, ShoppingBag, Sparkles,
+  Bookmark, Database, LayoutGrid, Package, ScanLine, Settings, ShoppingBag, Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WorkspaceLinkTooltip } from "./workspace-rail-toggle";
@@ -14,6 +14,7 @@ const artisanNavigation = [
     { id: "portfolio", Icon: Images },
   ] },
   { label: "intelligence", items: [
+    { id: "studio", Icon: ScanLine },
     { id: "markets", Icon: Earth },
     { id: "pricing", Icon: ChartNoAxesCombined },
     { id: "consultant", Icon: Sparkles },
@@ -33,6 +34,7 @@ const actorNavigation = {
   ] }],
   operator: [{ label: "workspace", items: [
     { id: "overview", Icon: LayoutGrid }, { id: "evidence", Icon: Database },
+    { id: "sources", Icon: Earth },
     { id: "account", Icon: CircleUserRound },
   ] }],
 } as const;
@@ -41,7 +43,9 @@ export type WorkspaceActor = keyof typeof actorNavigation;
 export type WorkspacePage = (typeof actorNavigation)[WorkspaceActor][number]["items"][number]["id"];
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
-export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence", consultant: "/export-consultant", readiness: "/export-readiness" } satisfies WorkspaceLinks;
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products",
+  portfolio: "/portfolio", studio: "/products#product-collection", markets: "/market-intelligence",
+  pricing: "/market-intelligence?view=pricing", consultant: "/export-consultant", readiness: "/export-readiness" } satisfies WorkspaceLinks;
 
 export function WorkspaceNavigation({ actor = "artisan", active, links, preview }: {
   actor?: WorkspaceActor; active: WorkspacePage; links: WorkspaceLinks; preview?: boolean;
@@ -60,7 +64,8 @@ export function WorkspaceNavigation({ actor = "artisan", active, links, preview 
             {items.map(({ id, Icon }) => {
               const href = links[id];
               if (!href && !preview) return null;
-              const name = id === "discover" || id === "saved" || id === "evidence" ? actorLabels(id) : t(id);
+              const name = id === "discover" || id === "saved" || id === "evidence" || id === "sources" ? actorLabels(id)
+                : id === "studio" ? actorLabels("studio") : t(id);
               const content = <>
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
                 <span className="workspace-nav-text min-w-0 wrap-anywhere">{name}</span>

@@ -200,6 +200,13 @@ async function appearance(page: Page, mode: "light" | "dark" | "system", resolve
   await expect(page.locator("html")).toHaveAttribute("data-theme", resolved);
 }
 
+async function openAnalysisOptions(page: Page, label: string) {
+  const summary = page.locator("details > summary").filter({ hasText: label });
+  if (!await summary.evaluate((element) => (element.parentElement as HTMLDetailsElement).open)) {
+    await summary.click();
+  }
+}
+
 test("renders the protected Atelier workflow across operations, languages, themes and viewport widths", async ({ page, next }) => {
   const { calls, state } = await controlledServices(page, next);
   const errors: Error[] = [];
@@ -297,6 +304,7 @@ test("renders the protected Atelier workflow across operations, languages, theme
   await expect(page.getByRole("tabpanel")).toHaveCSS("animation-name", "none");
   await fits(page, 375, "ta", "06-workspace-mobile-ta-system");
   const local = ta.MarketIntelligence;
+  await openAnalysisOptions(page, local.analysisOptions);
   await page.getByRole("combobox", { name: local.modeLabel, exact: true }).selectOption("observed");
   await expect(page.getByText(local.fictionalNotice)).toHaveCount(0);
   await expect(page.getByText(local.denominator.replace("{count}", "5"))).toHaveCount(0);
@@ -397,7 +405,7 @@ test("connects the dashboard, product, pricing, consultation and readiness actio
   await page.getByRole("textbox", { name: t.fee }).fill("0");
   await page.getByRole("button", { name: t.calculate }).click();
   await expect(page.getByText(t.breakEven, { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: consult.productEntry }).click();
+  await page.getByRole("main").getByRole("link", { name: en.Workspace.consultant, exact: true }).click();
   await expect(page.getByRole("combobox", { name: consult.context.target })).toHaveValue("");
   await page.getByRole("button", { name: consult.context.attach }).click();
   const hint = "Use suggested destination: United Kingdom";
@@ -479,7 +487,7 @@ test("recovers from outage and revision conflict, then resets scope on product c
   await expect(page.getByRole("link", { name: /Fictional woven bag/ })).toHaveCount(0);
   await page.getByRole("link", { name: /Fictional textile study/ }).click();
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
-  const consultant = page.getByRole("link", { name: en.ExportConsultant.productEntry });
+  const consultant = page.getByRole("main").getByRole("link", { name: en.Workspace.consultant, exact: true });
   await expect(consultant).toHaveAttribute("href", `/export-consultant?productId=${product.id}`);
   state.outage = true;
   await page.getByRole("combobox", { name: t.marketLabel }).selectOption("GBR");
@@ -495,11 +503,13 @@ test("recovers from outage and revision conflict, then resets scope on product c
   await expect(page.getByText(t.revision.replace("{revision}", "4"), { exact: true })).toBeVisible();
   await page.getByRole("button", { name: t.findMatches }).click();
   await expect.poll(() => calls.filter(({ name }) => name === "matches").at(-1)?.scope.expected_revision).toBe(4);
+  await openAnalysisOptions(page, t.analysisOptions);
   await page.getByRole("combobox", { name: t.modeLabel, exact: true }).selectOption("synthetic_demo");
   await expect(page.getByText(t.fictionalNotice)).toBeVisible();
   await page.getByRole("combobox", { name: t.productLabel, exact: true }).selectOption(secondId);
   await expect(page).toHaveURL("/products/" + secondId + "/market-intelligence?destination=GBR");
   await expect(page.getByRole("combobox", { name: t.marketLabel })).toHaveValue("GBR");
+  await openAnalysisOptions(page, t.analysisOptions);
   await expect(page.getByRole("combobox", { name: t.modeLabel, exact: true })).toHaveValue("observed");
   await expect(page.getByRole("heading", { name: t.emptyObservedTitle })).toBeVisible();
 });
@@ -692,11 +702,12 @@ test("verifies the redesigned application workspaces with fictional data", async
   await appearance(page, "dark");
   const distribution = main.locator("figure").filter({ hasText: t.fiveNumbers });
   await expect(distribution.locator("svg")).toHaveCSS("color", "rgb(171, 202, 241)");
+  await openAnalysisOptions(page, t.analysisOptions);
   await expect(main.getByRole("combobox", { name: t.modeLabel })).toHaveCSS("background-color", "rgb(19, 31, 43)");
   await appearance(page, "light");
 
   const consult = en.ExportConsultant;
-  await main.getByRole("link", { name: consult.productEntry }).click();
+  await main.getByRole("link", { name: en.Workspace.consultant, exact: true }).click();
   await main.getByRole("button", { name: consult.context.attach }).click();
   await main.getByRole("combobox", { name: consult.context.target }).selectOption("GB");
   await main.getByRole("button", { name: consult.suggestions.labelling, exact: true }).click();

@@ -1,8 +1,9 @@
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Bookmark, Search, ShoppingBag, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { categories } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
 import { galleryCategory, galleryKind, type GalleryItem, type SavedItem } from "./actor-contract";
@@ -29,24 +30,34 @@ export function galleryParams({ q, category, kind, page }: ReturnType<typeof gal
 export function GalleryFilters({ query }: { query: ReturnType<typeof galleryQuery> }) {
   const t = useTranslations("ActorDashboard");
   const product = useTranslations("Products");
-  const control = "min-h-11 w-full rounded-md border border-input bg-card px-3 focus-visible:outline-2 focus-visible:outline-ring";
+  const control = "min-h-11 w-full min-w-0 rounded-md border border-input bg-field px-3 focus-visible:outline-2 focus-visible:outline-ring";
   const key = galleryParams(query).toString();
-  return <form key={key} action={buyerHome} className="workspace-panel grid items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]">
-    <input type="hidden" name="view" value="discover" />
-    <label className="grid gap-1.5 text-sm font-medium">{t("search")}<input name="q" type="search" maxLength={80} defaultValue={query.q} className={control} /></label>
-    <label className="grid gap-1.5 text-sm font-medium">{t("browseType")}
-      <select name="kind" defaultValue={query.kind} className={control}>
-        <option value="product">{t("products")}</option><option value="artisan">{t("artisans")}</option>
-      </select>
-    </label>
-    <label className="grid gap-1.5 text-sm font-medium">{t("category")}
-      <select name="category" defaultValue={query.category ?? ""} className={control}>
-        <option value="">{t("allCategories")}</option>
-        {categories.map((category) => <option key={category} value={category}>{product(`categories.${category}`)}</option>)}
-      </select>
-    </label>
-    <Button type="submit" className="min-h-11"><Search aria-hidden="true" />{t("search")}</Button>
-  </form>;
+  return <section className="workspace-panel buyer-discovery">
+    <nav aria-label={t("browseType")} className="buyer-collection-nav">
+      {([{ kind: "product", label: t("products"), Icon: ShoppingBag },
+        { kind: "artisan", label: t("artisans"), Icon: Users }] as const).map(({ kind, label, Icon }) => {
+        const params = galleryParams({ ...query, kind, page: 1 });
+        params.set("view", "discover");
+        return <Link key={kind} href={buyerHome + "?" + params} prefetch={false}
+          aria-current={query.kind === kind ? "page" : undefined}>
+          <Icon aria-hidden="true" className="size-4 shrink-0" />{label}
+        </Link>;
+      })}
+      <Link href={buyerHome + "?view=saved"} prefetch={false}><Bookmark aria-hidden="true" className="size-4 shrink-0" />{t("saved")}</Link>
+    </nav>
+    <form key={key} action={buyerHome} className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+      <input type="hidden" name="view" value="discover" />
+      <input type="hidden" name="kind" value={query.kind} />
+      <label className="grid gap-1.5 text-sm font-medium">{t("search")}<input name="q" type="search" maxLength={80} defaultValue={query.q} className={control} /></label>
+      <label className="grid gap-1.5 text-sm font-medium">{t("category")}
+        <select name="category" defaultValue={query.category ?? ""} className={control}>
+          <option value="">{t("allCategories")}</option>
+          {categories.map((category) => <option key={category} value={category}>{product(`categories.${category}`)}</option>)}
+        </select>
+      </label>
+      <Button type="submit" className="min-h-11"><Search aria-hidden="true" />{t("search")}</Button>
+    </form>
+  </section>;
 }
 
 function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
@@ -55,23 +66,33 @@ function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
   const showcase = `/showcase/${item.slug}`;
   return <article className="actor-gallery-item workspace-panel flex h-full flex-col">
     <ProductPhoto key={item.image.asset_id} src={`/api/public/portfolios/${item.slug}/images/${item.image.asset_id}`} alt={item.image.alt_text ?? ""}
-      unavailable={product("imageUnavailable")} eager={eager} className="aspect-4/3 w-full" sizes="(max-width: 640px) 96vw, (max-width: 1200px) 44vw, 30vw" />
-    <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-      {item.category && <p className="text-xs font-semibold text-muted-foreground">{product(`categories.${item.category}`)}</p>}
-      <h2 className="type-section" dir="auto">{item.name}</h2>
+      unavailable={t("publicationImageUnavailable")} eager={eager} fit="contain" className="buyer-gallery-photo"
+      sizes="(max-width: 640px) 96vw, (max-width: 1200px) 44vw, 32vw" />
+    <div className="flex flex-1 flex-col gap-2 p-4 sm:p-6">
+      <p className="buyer-category">{item.category ? product(`categories.${item.category}`) : t("artisans")}</p>
+      <h2 className="text-xl/relaxed font-semibold sm:text-2xl" dir="auto">{item.name}</h2>
       {item.kind === "product" && <p className="text-sm text-muted-foreground" dir="auto">{item.business_name}</p>}
-      <Link href={showcase} prefetch={false} className="actor-dashboard-link mt-auto w-fit">
-        {t("showcase")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-      </Link>
+      <div className="mt-auto flex flex-wrap items-start gap-2 border-t pt-4">
+        <Link href={showcase} prefetch={false} className={buttonVariants({ variant: "secondary" })}>
+          {t("showcase")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+        <BuyerSave kind={item.kind} target={item.target} name={item.name} saved={item.saved} />
+      </div>
       {item.has_contact && <Link href={showcase + "#showcase-contact"} prefetch={false} className="actor-dashboard-link w-fit">{t("contact")}</Link>}
-      <BuyerSave kind={item.kind} target={item.target} name={item.name} saved={item.saved} />
     </div>
   </article>;
 }
 
-export function GalleryItems({ entries, saved }: { entries: SavedItem[]; saved: boolean }) {
+export function GalleryItems({ entries, saved, query }: { entries: SavedItem[]; saved: boolean; query: ReturnType<typeof galleryQuery> }) {
   const t = useTranslations("ActorDashboard");
-  if (!entries.length) return <p role="status" className="workspace-panel p-5 text-sm text-muted-foreground">{t(saved ? "emptySaved" : "emptyGallery")}</p>;
+  const filtered = Boolean(query.q || query.category || query.page > 1);
+  const alternate = query.kind === "artisan" ? "product" : "artisan";
+  const nextKind = saved || filtered ? query.kind : alternate;
+  if (!entries.length) return <EmptyState title={t(saved ? "emptySaved" : "emptyGallery")}
+    description={t(saved ? "savedDescription" : "gallerySearchHelp")}
+    icon={saved ? <Bookmark /> : <Search />}
+    action={<Link href={`${buyerHome}?view=discover&kind=${nextKind}`} className={buttonVariants({ variant: "outline" })}>
+      {t(saved ? "discover" : filtered ? "resetGallery" : alternate === "artisan" ? "artisans" : "products")}</Link>} />;
   return <ul className="actor-gallery-grid">{entries.map(({ kind, target, item }, index) => <li key={`${kind}:${target}`}>
     {item ? <GalleryCard item={item} eager={index === 0} /> : <article className="workspace-panel space-y-3 p-5">
       <h2 className="type-section">{t("unavailableSaved")}</h2>

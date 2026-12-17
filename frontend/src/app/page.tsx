@@ -29,13 +29,15 @@ export default async function Home() {
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className="heritage-landing">
         <HeroSection />
-        <ActorPortals />
-        <ProblemSection />
-        <FeaturesSection />
-        <HowItWorksSection />
-        <CraftsmanshipSection />
-        <MarketReadinessSection />
-        <CallToActionSection />
+        <div className="heritage-below-hero landing-palette">
+          <ActorPortals />
+          <ProblemSection />
+          <FeaturesSection />
+          <HowItWorksSection />
+          <CraftsmanshipSection />
+          <MarketReadinessSection />
+          <CallToActionSection />
+        </div>
       </main>
       <LandingMotion />
       <LandingFooter />

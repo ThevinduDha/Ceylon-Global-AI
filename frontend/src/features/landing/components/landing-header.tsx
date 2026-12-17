@@ -51,7 +51,7 @@ function AccountLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <PlatformAccessDialog action="login" label={t("signIn")} variant="outline" className="heritage-outline" onNavigate={onNavigate} />
-      <PlatformAccessDialog action="register" label={t("getStarted")} className="heritage-gold px-4 font-semibold" onNavigate={onNavigate} />
+      <PlatformAccessDialog action="register" label={t("getStarted")} className="px-4 font-semibold" onNavigate={onNavigate} />
     </>
   );
 }
@@ -123,7 +123,7 @@ export function LandingHeader() {
   }
 
   return (
-    <header className="landing-first-paint @container/landing-header heritage-header relative z-10 border-b" onKeyDown={dismissOnEscape}>
+    <header className="landing-first-paint @container/landing-header heritage-header landing-palette relative z-10 border-b" onKeyDown={dismissOnEscape}>
       <Container className="max-w-[120rem] px-4 sm:px-7 2xl:px-12">
         <div className="flex min-h-19 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 @min-[76rem]/landing-header:flex-nowrap">
           <a ref={brandLink} href="#home" aria-label={t("brandHome")} className="inline-flex min-h-11 min-w-0 items-center justify-self-start rounded-lg" onClick={followSection}>

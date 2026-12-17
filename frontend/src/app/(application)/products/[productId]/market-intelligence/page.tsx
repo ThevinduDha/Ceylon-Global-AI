@@ -22,6 +22,8 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/p
   const access = await loadProductAccess();
   if (access.kind === "redirect") redirect(access.to);
   const { productId } = await params;
+  const { destination: hint, view } = await searchParams;
+  const active = view === "pricing" ? "pricing" : "markets";
   const href = "/products/" + encodeURIComponent(productId);
   const t = await getTranslations("MarketIntelligence");
   const product = access.kind === "ready" && await loadProduct(access.token, productId);
@@ -30,18 +32,18 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/p
   if (access.kind === "ready" && product && product.kind === "ready" && product.data.status !== "archived") {
     const catalogue = await loadProducts(access.token, normalizeProductQuery({}));
     if (catalogue.kind === "redirect") redirect(catalogue.to);
-    const { MarketIntelligence, Products, ExportConsultant, ExportReadiness } = await getMessages();
-    const { destination: hint, view } = await searchParams;
+    const { MarketIntelligence, Products, ExportReadiness, Workspace } = await getMessages();
     const destination = marketDestination(hint);
-    return <ProductWorkspace name={access.name} active="markets">
+    return <ProductWorkspace name={access.name} active={active} studioHref={href + "/studio"}>
       <NextIntlClientProvider messages={{ MarketIntelligence, Products }}>
-        <MarketWorkspace key={product.data.id} initialProduct={product.data} initialDestination={destination} consultantLabel={ExportConsultant.productEntry}
+        <MarketWorkspace key={product.data.id} initialProduct={product.data} initialDestination={destination} consultantLabel={Workspace.consultant}
+          pricingLabel={Workspace.pricing}
           initialView={view === "pricing" ? "pricing" : "overview"} readinessLabel={ExportReadiness.title}
           catalogue={catalogue.kind === "ready" ? catalogue.data.items : []} />
       </NextIntlClientProvider>
     </ProductWorkspace>;
   }
-  return <ProductWorkspace name={access.kind === "ready" ? access.name : undefined} active="markets">
+  return <ProductWorkspace name={access.kind === "ready" ? access.name : undefined} active={active}>
     <ProductReturnLink href="/products" />
     <WorkspacePageHeading title={t("title")} />
     {product && product.kind === "ready"

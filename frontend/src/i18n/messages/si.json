@@ -1,5 +1,10 @@
 {
   "ActorDashboard": {
+    "publicationImageUnavailable": "මෙම ප්‍රකාශිත ඡායාරූපය තාවකාලිකව ලබාගත නොහැක.",
+    "gallerySearchHelp": "වෙනත් සෙවුමක්, කාණ්ඩයක් හෝ එකතුවක් උත්සාහ කරන්න.",
+    "resetGallery": "පෙරහන් ඉවත් කරන්න",
+    "allSources": "සියලු මූලාශ්‍ර බලන්න",
+    "runOutcome": "පිළිගත් {accepted} · ප්‍රතික්ෂේප කළ {rejected} · වෙන් කළ {quarantined}",
     "expand": "පැති තීරුව විහිදුවන්න",
     "collapse": "පැති තීරුව හකුළන්න",
     "breadcrumb": "පිටු මාර්ගය",
@@ -11,7 +16,7 @@
     "count": "ගණන",
     "emptyRecords": "මෙම දසුන සඳහා වාර්තා නැත.",
     "buyerWelcome": "සාදරයෙන් පිළිගනිමු, {name}",
-    "buyerDescription": "ප්‍රකාශිත ශ්‍රී ලාංකික හස්ත නිර්මාණ සහ ඒවා සාදන ශිල්පීන් සොයා බලන්න.",
+    "buyerDescription": "ප්‍රකාශිත ශ්‍රී ලාංකික අත්කම් සහ ඒවා නිමවන ශිල්පීන් හඳුනාගන්න.",
     "savedDescription": "ඔබ සුරැකි ශිල්පීන් සහ නිෂ්පාදන නැවත බලන්න.",
     "publicDirectory": "පොදු ශිල්පී නාමාවලිය බලන්න",
     "search": "සොයන්න",
@@ -31,7 +36,7 @@
     "previous": "පෙර පිටුව",
     "next": "ඊළඟ පිටුව",
     "quickActions": "ඉක්මන් ක්‍රියා",
-    "studio": "AI නිෂ්පාදන මැදිරිය",
+    "studio": "මගේ නිෂ්පාදනය විශ්ලේෂණය කරන්න",
     "consultant": "AI අපනයන උපදේශක",
     "businessProfile": "ව්‍යාපාර පැතිකඩ",
     "insights": "නාමාවලි සහ අපනයන විශ්ලේෂණ",
@@ -45,9 +50,9 @@
     "totalProducts": "සියලු නිෂ්පාදන",
     "archivedProducts": "සංරක්ෂිත නිෂ්පාදන",
     "portfolioListed": "ප්‍රකාශ කර ඇති අතර පොදු සෙවුමේ ලැයිස්තුගත කර ඇත.",
-    "operatorDescription": "රඳවා ඇති සාක්ෂි, දත්ත ඇතුළත් කිරීම් සහ දේශීය සේවා වින්‍යාසය බලන්න.",
+    "operatorDescription": "දත්ත මූලාශ්‍ර, වාර්තාගත ධාවන සහ මෙවලම් භාවිත කරන සාක්ෂි බලන්න.",
     "observed": "නිරීක්ෂිත",
-    "synthetic": "කෘත්‍රිම",
+    "synthetic": "කල්පිත",
     "eligibleSources": "සුදුසු මූලාශ්‍ර",
     "otherSources": "අනෙකුත් ලියාපදිංචි මූලාශ්‍ර",
     "tradeRows": "රඳවා ඇති වෙළෙඳ නිරීක්ෂණ",
@@ -273,6 +278,7 @@
     }
   },
   "ExportReadiness": {
+    "assessmentDetails": "ඇගයීමේ විස්තර",
     "returnToAssessment": "අපනයන සූදානමට ආපසු යන්න",
     "reviewProduct": "නිෂ්පාදනය සමාලෝචනය කරන්න",
     "checkPricing": "පිරිවැය මත මිල ගණනය විවෘත කරන්න",
@@ -598,6 +604,7 @@
     }
   },
   "MarketIntelligence": {
+    "analysisOptions": "සාක්ෂි සහ සැසඳීම් විකල්ප",
     "costCurrencyHelp": "පිරිවැය මුදල් ඒකකය වෙනස් කළ විට ඇතුළත් කළ මුදල් අගයන් ඉවත් වේ. තෝරාගත් මුදල් ඒකකයෙන් පිරිවැය ඇතුළත් කරන්න.",
     "tradeContext": {
       "retained": "සුරැකි ලෝක බැංකු දත්ත",
@@ -988,6 +995,7 @@
     }
   },
   "ProductStudio": {
+    "analysisNotes": "මෙම විශ්ලේෂණය ගැන",
     "title": "AI නිෂ්පාදන මැදිරිය",
     "backToProduct": "නිෂ්පාදනය වෙත ආපසු",
     "revision": "නාමාවලි සංස්කරණය {revision}",
@@ -1673,10 +1681,10 @@
     "navigation": "වැඩබිම් මෙනුව",
     "overview": "දළ සටහන",
     "products": "මගේ නිෂ්පාදන",
-    "portfolio": "ඩිජිටල් නිෂ්පාදන එකතුව",
-    "markets": "වෙළෙඳපොළ විශ්ලේෂණය",
-    "pricing": "මිල නියම කිරීම",
-    "consultant": "අපනයන උපදේශක",
+    "portfolio": "මගේ ප්‍රදර්ශනය",
+    "markets": "වෙළඳපොළ සොයන්න",
+    "pricing": "මිල ගණනය කරන්න",
+    "consultant": "AI වෙතින් අසන්න",
     "readiness": "අපනයන සූදානම",
     "settings": "සැකසුම්",
     "account": "ගිණුම",

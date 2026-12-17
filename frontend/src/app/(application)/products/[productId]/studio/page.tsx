@@ -57,7 +57,7 @@ export default async function StudioPage({ params, searchParams }: {
         issue = { error: { code: "ANALYSIS_STALE" } };
       }
       const { ProductStudio: messages, ProductEditor, Products, ExportReadiness } = await getMessages();
-      return <ProductWorkspace name={access.name}>
+      return <ProductWorkspace name={access.name} active="studio" studioHref={`/products/${product.data.id}/studio`}>
         <NextIntlClientProvider messages={{ ProductStudio: messages, ProductEditor, Products }}>
           <ProductStudio key={product.data.id} product={product.data} analysis={analysis} embeddings={embeddings}
             analysisId={issue?.error.code === "SERVICE_UNAVAILABLE" ? analysisId : undefined} issue={issue}
@@ -68,7 +68,7 @@ export default async function StudioPage({ params, searchParams }: {
     }
   }
   const t = await getTranslations("ProductStudio");
-  return <ProductWorkspace name={access.kind === "ready" ? access.name : undefined}>
+  return <ProductWorkspace active="studio" name={access.kind === "ready" ? access.name : undefined}>
     <ProductReturnLink href="/products" />
     <WorkspacePageHeading title={t("title")} />
     <ProductIssue kind="unavailable" href={"/products/" + encodeURIComponent(productId) + "/studio"} />

@@ -15,7 +15,7 @@ export const operatorHome = "/operator/dashboard";
 
 const links = {
   buyer: { overview: buyerHome, discover: `${buyerHome}?view=discover`, saved: `${buyerHome}?view=saved`, account: `${buyerHome}?view=account` },
-  operator: { overview: operatorHome, evidence: `${operatorHome}?view=evidence`, account: `${operatorHome}?view=account` },
+  operator: { overview: operatorHome, evidence: `${operatorHome}?view=evidence`, sources: `${operatorHome}?view=sources`, account: `${operatorHome}?view=account` },
 };
 
 export function ActorDashboardShell({ role, active, name, admitted, children }: {

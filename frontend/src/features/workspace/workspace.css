@@ -27,6 +27,48 @@
   padding-block-end: 1rem;
 }
 
+.tool-heading {
+  padding: clamp(1rem, 2.8vw, 2rem);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--actor-accent);
+  border-radius: var(--radius);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--actor-accent) 11%, var(--card)), var(--card) 72%);
+}
+
+.tool-heading .gradient-icon { width: clamp(2.4rem, 4vw, 3rem); }
+.tool-heading .gradient-icon svg { width: 1.2rem; height: 1.2rem; }
+
+.workflow-list-link {
+  display: flex;
+  min-width: 0;
+  min-height: 4.25rem;
+  align-items: center;
+  gap: .8rem;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--field);
+}
+.workflow-list-link:hover { border-color: var(--ring); background: var(--muted); }
+.workflow-list-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.workflow-disclosure {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--field);
+}
+.workflow-disclosure > summary {
+  min-height: 2.75rem;
+  align-content: center;
+  padding: .6rem .85rem;
+  cursor: pointer;
+  color: var(--primary);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.workflow-disclosure > summary ~ * { margin: 0 .85rem .85rem; }
+
 @layer components {
   .workspace-panel {
     min-width: 0;
@@ -120,7 +162,34 @@
   justify-content: space-between;
   gap: 1rem 2rem;
   border-inline-start: 3px solid var(--accent);
-  padding: clamp(1rem, 2.7vw, 2rem);
+  min-height: 11rem;
+  padding: clamp(1.2rem, 3.4vw, 2.8rem);
+  background: linear-gradient(120deg, #132a4d, #111e33 85%);
+}
+
+.dashboard-welcome-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+
+.dashboard-action-grid { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.dashboard-action {
+  display: flex;
+  min-height: 3.9rem;
+  height: 100%;
+  align-items: center;
+  gap: .7rem;
+  padding: .6rem .75rem;
+  color: var(--foreground);
+  font-size: .875rem;
+  font-weight: 580;
+}
+.dashboard-action .gradient-icon { width: 2rem; border-radius: .6rem; }
+.dashboard-action:hover { border-color: var(--actor-accent); background: var(--muted); }
+.dashboard-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dashboard-action-arrow { color: var(--actor-accent); }
+@media (width >= 26rem) and (width < 48rem) {
+  .dashboard-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width >= 80rem) {
+  .dashboard-action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .dashboard-welcome-lotus {
@@ -234,29 +303,35 @@
 
 .dashboard-product-row > :last-child { max-width: 45%; }
 
-.dashboard-product-row:has([aria-current]) {
-  background: var(--secondary);
-  border-radius: .25rem;
-  padding-inline: .5rem;
+.dashboard-product-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: .25rem .5rem;
 }
+.dashboard-product-row:has([aria-current]) { background: var(--secondary); border-color: var(--actor-accent); }
+.dashboard-catalogue-thumb { inline-size: 3rem; aspect-ratio: 1; flex: none; border-radius: .5rem; }
+.dashboard-catalogue-thumb .atelier-placeholder > div { padding: 0; }
+.dashboard-catalogue-thumb .atelier-placeholder span { border: 0; }
 
 .dashboard-product {
   display: grid;
   min-width: 0;
   align-items: center;
   gap: .85rem;
-  padding: .65rem;
-  border-radius: .5rem;
-  background: light-dark(#f3f6f9, var(--secondary));
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--field);
 }
 
 .dashboard-product:has(.dashboard-product-photo) {
-  grid-template-columns: minmax(0, min(38%, 13.25rem)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(45%, 17rem)) minmax(0, 1fr);
 }
 
 .dashboard-product-photo {
-  max-height: 10rem;
+  max-height: 15rem;
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .dashboard-product-name {

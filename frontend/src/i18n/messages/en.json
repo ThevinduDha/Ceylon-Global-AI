@@ -1,5 +1,10 @@
 {
   "ActorDashboard": {
+    "publicationImageUnavailable": "This published photo is temporarily unavailable.",
+    "gallerySearchHelp": "Try another search, category or collection.",
+    "resetGallery": "Clear filters",
+    "allSources": "View all sources",
+    "runOutcome": "{accepted} accepted · {rejected} rejected · {quarantined} quarantined",
     "expand": "Expand sidebar",
     "collapse": "Collapse sidebar",
     "breadcrumb": "Breadcrumb",
@@ -11,7 +16,7 @@
     "count": "Count",
     "emptyRecords": "No records are available for this view.",
     "buyerWelcome": "Welcome, {name}",
-    "buyerDescription": "Discover published Sri Lankan craft and the artisans who make it.",
+    "buyerDescription": "Explore published Sri Lankan crafts and meet the makers behind them.",
     "savedDescription": "Return to the artisans and products you’ve saved.",
     "publicDirectory": "Browse the public artisan directory",
     "search": "Search",
@@ -31,7 +36,7 @@
     "previous": "Previous page",
     "next": "Next page",
     "quickActions": "Quick actions",
-    "studio": "AI Product Studio",
+    "studio": "Analyse My Product",
     "consultant": "AI Export Consultant",
     "businessProfile": "Business profile",
     "insights": "Catalogue and export insights",
@@ -45,9 +50,9 @@
     "totalProducts": "Total products",
     "archivedProducts": "Archived products",
     "portfolioListed": "Published and listed in public discovery.",
-    "operatorDescription": "Review retained evidence, ingestion and local service configuration.",
+    "operatorDescription": "Review data sources, recorded runs and the evidence used by the tools.",
     "observed": "Observed",
-    "synthetic": "Synthetic",
+    "synthetic": "Fictional",
     "eligibleSources": "Eligible sources",
     "otherSources": "Other registered sources",
     "tradeRows": "Retained trade observations",
@@ -273,6 +278,7 @@
     }
   },
   "ExportReadiness": {
+    "assessmentDetails": "Assessment details",
     "returnToAssessment": "Return to export readiness",
     "reviewProduct": "Review product",
     "checkPricing": "Open cost-based pricing",
@@ -598,6 +604,7 @@
     }
   },
   "MarketIntelligence": {
+    "analysisOptions": "Evidence and comparison options",
     "costCurrencyHelp": "Changing the cost currency clears entered amounts. Enter costs in the selected currency.",
     "tradeContext": {
       "retained": "Retained World Bank data",
@@ -988,6 +995,7 @@
     }
   },
   "ProductStudio": {
+    "analysisNotes": "About this analysis",
     "title": "AI Product Studio",
     "backToProduct": "Back to product",
     "revision": "Catalogue revision {revision}",
@@ -1672,12 +1680,12 @@
     "preferences": "Preferences",
     "navigation": "Workspace navigation",
     "overview": "Overview",
-    "products": "My products",
-    "portfolio": "Digital portfolio",
-    "markets": "Market intelligence",
-    "pricing": "Pricing insights",
-    "consultant": "Export Consultant",
-    "readiness": "Export readiness",
+    "products": "My Products",
+    "portfolio": "My Showcase",
+    "markets": "Explore Markets",
+    "pricing": "Calculate Price",
+    "consultant": "Ask AI",
+    "readiness": "Export Readiness",
     "settings": "Settings",
     "account": "Account",
     "accountMenu": "Account menu",

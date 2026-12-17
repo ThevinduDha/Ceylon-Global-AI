@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Earth, ScanLine, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
@@ -9,10 +9,10 @@ import dashboard from "../../../../public/images/landing/atelier-preview.webp";
 import productShowcase from "../../../../public/images/brand/royal-product-showcase.webp";
 
 const capabilities = [
-  { id: "product", tone: "navy" },
-  { id: "market", tone: "sapphire" },
-  { id: "consultant", tone: "soft" },
-  { id: "export", tone: "soft" },
+  { id: "product", Icon: ScanLine, tone: undefined },
+  { id: "market", Icon: Earth, tone: "cyan" },
+  { id: "consultant", Icon: Sparkles, tone: "violet" },
+  { id: "export", Icon: ClipboardCheck, tone: "emerald" },
 ] as const;
 
 export async function FeaturesSection() {
@@ -29,9 +29,10 @@ export async function FeaturesSection() {
           <Image src={dashboard} alt={t("features.previewAlt")} sizes="(min-width: 1440px) 1152px, 90vw" className="h-auto w-full" />
           <figcaption className="mt-3 text-xs/relaxed">{t("features.preview")}</figcaption>
         </figure>
-        <ul className="grid gap-x-10 border-t heritage-rule md:grid-cols-2">
-          {capabilities.map(({ id, tone }) => (
-            <li key={id} id={id === "product" ? "ai-studio" : undefined} tabIndex={id === "product" ? -1 : undefined} className="heritage-capability heritage-rule border-b px-1 py-6" data-tone={tone}>
+        <ul className="grid gap-4 md:grid-cols-2">
+          {capabilities.map(({ id, Icon, tone }) => (
+            <li key={id} id={id === "product" ? "ai-studio" : undefined} tabIndex={id === "product" ? -1 : undefined} className="heritage-capability">
+              <span className="gradient-icon" data-tone={tone} aria-hidden="true"><Icon size={21} /></span>
               <div className="min-w-0 space-y-2">
                 <h3 className="type-section wrap-anywhere">{t(`features.${id}.title`)}</h3>
                 <p className="text-sm/relaxed text-muted-foreground sm:text-base/relaxed">{t(`features.${id}.description`)}</p>
@@ -44,7 +45,7 @@ export async function FeaturesSection() {
             </li>
           ))}
         </ul>
-        <div className="grid gap-3 border-y py-6 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] md:gap-8">
+        <div className="landing-pricing grid gap-3 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] md:gap-8">
           <h3 className="type-section">{t("features.pricing.title")}</h3>
           <div className="max-w-prose space-y-2 text-muted-foreground">
             <p>{t("features.pricing.description")}</p>

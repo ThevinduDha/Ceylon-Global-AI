@@ -125,10 +125,13 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
             <p>{t("selectionLimit")}</p>
           </div>
           {product && (context.kind === "initial" || context.kind === "loading") && <p role="status" className="text-sm text-muted-foreground">{t("availabilityLoading")}</p>}
-          {checked && <dl className="grid grid-cols-2 gap-2 border-y py-3 text-xs">
+          {checked && <details className="workflow-disclosure">
+            <summary>{t("assessmentDetails")}</summary>
+            <dl className="grid grid-cols-2 gap-2 text-xs">
             <div><dt className="text-muted-foreground">{t("businessRevision")}</dt><dd className="mt-1 font-semibold tabular-nums">{checked.business_revision}</dd></div>
             <div><dt className="text-muted-foreground">{t("productRevision")}</dt><dd className="mt-1 font-semibold tabular-nums">{checked.product_revision}</dd></div>
-          </dl>}
+            </dl>
+          </details>}
           {checked && !eligible && <p role="status" className="text-sm">{t("unsupportedProduct")}</p>}
           {context.kind === "error" && <div className="space-y-2"><Issue code={context.code} />
             {!["AUTH_REQUIRED", "FORBIDDEN", "PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "RESOURCE_NOT_FOUND"].includes(context.code) &&
@@ -139,7 +142,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
             <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={readiness.confirm}>{t("confirm")}</Button>
           </div>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="min-h-11 max-w-full whitespace-normal" disabled={!assessable}>{t("assess")}</Button>
+            <Button type="submit" className="min-h-11 max-w-full whitespace-normal" loading={result.kind === "pending"} disabled={!assessable}>{t("assess")}</Button>
             {result.kind === "pending" && <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={readiness.cancel}>{t("cancel")}</Button>}
           </div>
         </form>

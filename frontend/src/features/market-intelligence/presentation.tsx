@@ -44,7 +44,7 @@ export function Field({ label, children }: { label: ReactNode; children: ReactNo
 }
 
 export function Details({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return <details className="border-t pt-2">
+  return <details className="workflow-disclosure">
     <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{title}</summary>
     <div className="space-y-3 pb-2 text-sm text-muted-foreground">{children}</div>
   </details>;

@@ -63,7 +63,7 @@ export async function ActorPortals({ standalone = false }: { standalone?: boolea
         </div>
         <ul className="actor-portal-grid">
           {portals.map(({ role, icon: Icon, ...media }) => (
-            <li key={role} className="actor-portal-card" data-role={role}>
+            <li key={role} className="actor-portal-card" data-role={role} data-premium-actor={role}>
               <Link href={`/login/${role}`} aria-labelledby={`portal-${role}`} className="actor-portal-link">
                 {"image" in media && (
                   <div className="actor-portal-image">
@@ -72,7 +72,7 @@ export async function ActorPortals({ standalone = false }: { standalone?: boolea
                   </div>
                 )}
                 <div className="actor-portal-copy">
-                  <Icon aria-hidden="true" className="actor-portal-icon" size={21} />
+                  <span className="gradient-icon" aria-hidden="true"><Icon size={21} /></span>
                   <h3 id={`portal-${role}`} className="type-section">{t(`${role}.name`)}</h3>
                   <p>{t(`${role}.purpose`)}</p>
                   <span className="actor-portal-action">{t(`${role}.action`)} <ArrowRight aria-hidden="true" size={17} /></span>

@@ -44,6 +44,44 @@ test("landing page stays within every configured viewport", async ({ page }) => 
   expect(dimensions.body).toBeLessThanOrEqual(dimensions.client);
 });
 
+test("landing sections reveal on scroll without moving their layout or replaying", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const heading = page.locator("#features-heading");
+  const layout = (element: HTMLElement) => [element.offsetTop, element.offsetHeight, document.documentElement.scrollHeight];
+  await page.evaluate(() => document.fonts.ready);
+  const before = await heading.evaluate(layout);
+  await expect(heading).not.toHaveAttribute("data-entered");
+  await expect(heading).toHaveCSS("opacity", "1");
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toHaveAttribute("data-entered", "");
+  await expect(heading).toHaveCSS("animation-name", "heritage-reveal");
+  expect(await heading.evaluate(layout)).toEqual(before);
+
+  const cards = page.locator(".heritage-capability");
+  await cards.nth(1).scrollIntoViewIfNeeded();
+  await expect(cards.nth(1)).toHaveAttribute("data-entered", "");
+  await expect(cards.nth(1)).toHaveCSS("animation-delay", "0.065s");
+
+  for (const target of [page.locator("#about figure"), page.locator(".closing-copy"), page.locator(".landing-footer-content")]) {
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toHaveCSS("animation-name", "heritage-reveal");
+  }
+  await heading.scrollIntoViewIfNeeded();
+  expect(await heading.evaluate((element) => element.getAnimations().map((animation) => animation.playState))).toEqual(["finished"]);
+  await expect(page.locator("#home")).not.toHaveAttribute("data-entered");
+});
+
+test("landing reveals leave content visible without IntersectionObserver", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "IntersectionObserver", { value: undefined, configurable: true }));
+  await page.goto("/");
+  for (const target of [page.locator("#features-heading"), page.locator(".closing-copy"), page.locator(".landing-footer-content")]) {
+    await expect(target).toBeVisible();
+    await expect(target).toHaveCSS("opacity", "1");
+    await expect(target).toHaveCSS("animation-name", "none");
+  }
+});
+
 test("responsive navigation reaches internal sections with the keyboard", async ({ page }) => {
   await page.goto("/");
   const toggle = page.locator('button[aria-controls="mobile-navigation"]');
@@ -162,7 +200,7 @@ test("public navigation stays localized and preserves its URL and appearance", a
     await expect(root).toHaveAttribute("data-theme", "dark");
     await expect(page).toHaveURL(/\/\?from=review#features$/);
     await expect(page.locator("#features h2")).toHaveText(messages.Landing.features.title);
-    await expect(page.locator("#features [data-tone]")).toHaveCount(4);
+    await expect(page.locator("#features .heritage-capability .gradient-icon")).toHaveCount(4);
     await expect(page.locator("#features figcaption")).toHaveText([messages.Landing.features.preview, messages.Landing.illustration]);
     await expect(page.locator("#journey-heading")).toHaveText(messages.Landing.journey.title);
     await expect(page.getByRole("contentinfo").getByRole("navigation", { name: messages.Landing.footer.account })).toBeVisible();
@@ -193,11 +231,13 @@ test("call to action opens the responsive registration page", async ({ page }) =
 test("editorial media stays lazy and the closing section and footer connect to account routes", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const images = page.locator("main img:not(#home img)");
-  await expect(images).toHaveCount(7);
+  const images = page.locator(".heritage-below-hero img");
+  await expect(images).toHaveCount(9);
+  await expect(page.locator("#actor-portals img[alt='']")).toHaveCount(2);
   for (const image of await images.all()) {
     await expect(image).toHaveAttribute("loading", "lazy");
-    await expect(image).toHaveAttribute("alt", (await image.getAttribute("src"))?.includes("historic-global-trade") ? "" : /\S/);
+    const decorative = await image.evaluate((element) => Boolean(element.closest("#actor-portals, .heritage-closing")));
+    await expect(image).toHaveAttribute("alt", decorative ? "" : /\S/);
     expect(await image.getAttribute("fetchpriority")).toBeNull();
   }
   await expect(page.locator("main .motion-reveal")).toHaveCSS("animation-name", "none");
