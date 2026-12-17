@@ -1,6 +1,6 @@
 # H8.7 · Final integration and acceptance
 
-**Technical verdict: PARTIAL PASS.** One-command startup, reuse and shutdown passed on the prepared Windows host. The public landing and the three genuine demo workspaces passed the scoped browser rehearsal. Live public publication remains blocked by the missing publication-reader credential. H7.10 stays open for the remaining legacy-Artisan verification, owner acceptance and authorized GitHub integration.
+**H8.7.1 verdict: PASS for local publication, with legacy Artisan verification deferred.** The owner configured the existing reader and the running stack passed anonymous discovery, showcase delivery, Buyer images, opt-out, withdrawal, and private-image isolation. H7.10 remains open for legacy Artisan verification, owner acceptance and authorized GitHub integration. The original H8.7 rehearsal recorded a PARTIAL PASS while the reader credential was unavailable.
 
 The rehearsal started from clean `feature/premium-ui-ux-transformation` at `1332f21`. The original H3 stash remains at `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. The H8.6.1 hero comparisons and reviewed layout evidence apply to the unchanged frontend. [H8 landing and workspace evidence](hackathon-h8-3-6-premium-workspace-redesign.md)
 
@@ -40,7 +40,7 @@ The 33 screenshots, visual review sheet and rehearsal script are in the ignored 
 
 ## Publication and redistribution
 
-The prepared API settings reported no configured publication-reader password or signing key. The existing role vaults used by the launcher cover actor admission and dashboard readers. The publication reader has its own authorized configuration. Live anonymous discovery, published showcase delivery, approved photography in both visitor and authenticated Buyer views, and public contact delivery remain deferred. The H4 controlled and genuine runs cover opt-in, direct-link behaviour after opt-out, withdrawal revocation, and owner-only access. This round observed the unavailable publication response and the denial of anonymous private catalogue and draft access. It made no changes to an approved edition, policy, migration or database credential. [Retained delivery and withdrawal evidence](hackathon-h4-feature-api-actor-completion.md#h43-public-artisan-discovery-and-source-verification)
+The initial H8.7 run returned 503 from the public reader paths and denied anonymous access to private catalogue and draft data. H8.7.1 verified live publication after the owner supplied the existing reader password through the launcher's secure prompt. The [H4 delivery and withdrawal evidence](hackathon-h4-feature-api-actor-completion.md#h43-public-artisan-discovery-and-source-verification) remains the historical record.
 
 Tracked runtime environment files are sanitized examples. The demo vaults, model artifacts and browser captures are local. The existing illustrative graphics retain their disclosures and the local campaign font retains its adjacent license. Preserve those notices and the recorded source and dataset limits. Public redistribution of datasets, model bundles or new documentary photography requires review of the applicable asset and source records before release. [Photography and source records](design-system.md#premium-photography-standard) · [Hero asset manifest](phase-12-6a-hero-asset-manifest.md) · [Source permissions](phase-07-source-assessment.md)
 
@@ -54,9 +54,9 @@ Tracked runtime environment files are sanitized examples. The demo vaults, model
 
 ## H7.10 and owner acceptance
 
-H8.7 reconciles the scoped local browser, startup, session and dashboard checks with H7.10. H7.1 retains its **PARTIAL PASS** because ordinary sign-in and historical owner-only photo delivery for the approved legacy Artisan remain open. Public discovery, showcase and media need the authorized publication reader. H7.10 also needs owner acceptance and explicitly authorized integration with observed GitHub CI. Hosted deployment, commercial and regulatory migrations, broader rights clearance and AI qualification remain separate gates. [H7.10 closure criteria](hackathon-h7-0-multi-actor-ui-ux-specification.md)
+H8.7 and H8.7.1 provide the scoped local browser, startup, session, dashboard and publication evidence for H7.10. H7.1 retains its **PARTIAL PASS** because ordinary sign-in and historical owner-only photo delivery for the approved legacy Artisan remain open. H7.10 also needs the owner's acceptance decision and explicitly authorized integration with observed GitHub CI. Hosted deployment, commercial and regulatory migrations, broader rights clearance and AI qualification remain separate gates. [H7.10 closure criteria](hackathon-h7-0-multi-actor-ui-ux-specification.md)
 
-For personal acceptance, use the command above, review the approved hero and role pages, and walk the private Artisan, Buyer and Operator flows on desktop and phone. Switch language and appearance once and sign out. If the approved reader is available, restart with the prompt and verify a dedicated fictional publication in an unsigned window and the Buyer gallery. Confirm that its opt-out hides discovery while keeping the direct link, and that withdrawal removes both the direct view and approved media. Record the owner’s UI decision and accepted limitations, then authorize the GitHub actions separately. [Presentation walkthrough](../demo/hackathon-walkthrough.md)
+For personal acceptance, review the approved hero and workspace pages on desktop and phone. Check language and appearance, switch demo workspaces and sign out. Check the seeded showcase as a signed-out visitor and its photo as the Buyer. Complete the legacy Artisan gate by signing in privately as the approved backfilled owner and opening a known historical private photo from their catalogue. Keep the existing credentials and the photo out of shared captures. Record the UI decision and any accepted limitations, then authorize the GitHub actions separately. [Presentation walkthrough](../demo/hackathon-walkthrough.md)
 
 ## Changed-file inventory
 
@@ -66,3 +66,24 @@ For personal acceptance, use the command above, review the approved hero and rol
 | Backend regression assertions | `backend/tests/{test_export_response.py,test_hybrid_vision.py,test_local_vision.py}` |
 | Documentation | `README.md`, `docs/architecture/development-roadmap.md`, this report, `docs/deployment/hackathon-demo-runbook.md`, `docs/demo/hackathon-walkthrough.md` |
 | Local evidence | Ignored `backend/test-results/h8-7/` and `backend/test-results/demo-startup/` |
+
+## H8.7.1 · Live publication recovery
+
+Started from clean `feature/premium-ui-ux-transformation` at `92a8a0b`. The original H3 backup remained at `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. The browser rehearsal used the running services from the owner's secure-prompt startup.
+
+| Check | Observed result |
+| --- | --- |
+| Anonymous discovery and approved delivery | `GET /public/artisans` returned **200**. The directory and the existing fictional showcase rendered in Chromium. The approved product photo decoded as WebP, and the direct API bytes matched the public browser proxy. |
+| Authenticated Buyer gallery | A genuine Buyer demo session rendered the seeded approved photograph. Searching and filtering by category also rendered the separate rehearsal product's approved photograph. |
+| Publication and filtering | After owner approval the fictional showcase and image returned **200** while absent from discovery. Opt-in exposed the listing. Search with the business name, accessory category and batik craft matched, and the unmatched search and apparel filter produced empty results. |
+| Opt-out and direct access | Opt-out removed the isolated listing from anonymous directory and authenticated Buyer discovery. The direct showcase and photo still returned **200**, and the page rendered the approved fictional contact. |
+| Withdrawal and recovery | After withdrawal, the former showcase and exact public image URL returned **404**. The private draft and owner photo remained available. The original directory response, seeded edition and seeded WebP matched their pre-rehearsal values. |
+| Private and unapproved image access | The isolated private WebP returned **200** with `private, no-store` for its owner, **401** anonymously, **403** for the Buyer and **404** for another Artisan. The public routes also returned **404** when given the source IDs of either the approved or the private image. Public delivery required the edition's assigned public asset ID. |
+
+The withdrawal check used a separate fictional Artisan registered through the normal local email-verification flow. The account and draft remain private and the edition is withdrawn. This kept the seeded listing and its stable public photo links available throughout. The rehearsal used owner-scoped application operations and generated no AI requests. No application defects required changes. Verification consisted of the targeted browser and HTTP assertions above and the Git whitespace check.
+
+The prepared legacy input file, `backend/test-results/h7-1b/legacy-check.dpapi.json`, was absent. No approved legacy login credentials and corresponding historical private photo were available together. The tested seeded and newly registered accounts provide separate evidence. The approved backfilled Artisan's ordinary sign-in, retained catalogue and known historical photo still require a private owner rehearsal.
+
+[Anonymous directory](../../backend/test-results/h8-7-1/screenshots/public-directory-desktop.png) · [Seeded showcase](../../backend/test-results/h8-7-1/screenshots/seeded-showcase-desktop.png) · [Buyer mobile photo](../../backend/test-results/h8-7-1/screenshots/buyer-gallery-mobile.png) · [Directory filters](../../backend/test-results/h8-7-1/screenshots/directory-search-and-filter-desktop.png) · [Direct showcase after opt-out](../../backend/test-results/h8-7-1/screenshots/direct-showcase-after-opt-out.png) · [Withdrawn showcase](../../backend/test-results/h8-7-1/screenshots/withdrawn-showcase-desktop.png)
+
+Tracked H8.7.1 changes cover this report, the development roadmap, the startup runbook and the presentation walkthrough. The browser script and seven screenshots live in the ignored [H8.7.1 evidence directory](../../backend/test-results/h8-7-1/).

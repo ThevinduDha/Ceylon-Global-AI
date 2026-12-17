@@ -283,7 +283,7 @@ H7 expands the accepted local MVP under issue #52. The approved landing composit
 | **H7.7 · Intelligence Command Centre** | Passed shared verification of retained evidence views, read-only SQL access and cross-role endpoint denial. |
 | **H7.8 · Asset and interaction refinement** | PASS for the scoped visual review. Preserved the approved hero and identity, refined authentication and workspace presentation, and checked typography, imagery, charts, sidebar behavior, responsive layout and appearance. Live anonymous discovery and showcase media remain deferred. |
 | **H7.9 · Demo switching and verification** | PASS for explicitly enabled loopback development. The genuine Artisan → Buyer → Operator → Artisan sequence verified fresh provider sessions, previous-session revocation and role-based denial. The disabled run kept ordinary portal authentication available. |
-| **H7.10 · GitHub integration and acceptance** | Open. H8.7 records the local integration evidence. Closure still requires owner acceptance, the publication-reader and legacy-Artisan rehearsal gates, and approved GitHub integration with observed CI. |
+| **H7.10 · GitHub integration and acceptance** | Open. H8.7 and H8.7.1 satisfy the scoped local integration and publication gates. Closure still requires the approved legacy Artisan rehearsal, owner acceptance, and authorized GitHub integration with observed CI. |
 
 ## H8 premium UI and usability
 
@@ -296,8 +296,8 @@ H7 expands the accepted local MVP under issue #52. The approved landing composit
 | **H8.5 · Data Operator dashboard** | PASS locally. Source registry, evidence quality, ingestion and limited runtime status use retained Operator data. |
 | **H8.6 · Internal tools and workflows** | PASS for the scoped local workflows and visual review. Public publication media remains subject to the existing credential blocker. |
 | **H8.6.1 · Premium landing and scroll motion** | PASS locally. The header, actor and feature cards, editorial sections, closing CTA and footer use the H8 palette. One-shot scroll reveals respect reduced motion. All six original hero photographs and carousel sources matched their pre-edit hashes. |
-| **H8.7 · Final integration and acceptance** | PARTIAL PASS. One-command startup, healthy listener reuse, scoped shutdown and all three genuine local workspaces passed. Anonymous discovery and public media remain blocked by the existing publication-reader credential. Owner acceptance and GitHub integration are pending. [Acceptance evidence](hackathon-h8-7-final-integration-and-acceptance.md) |
-| **H8.6.1 · Premium landing and scroll motion** | PASS locally. The header, actor and feature cards, editorial sections, closing CTA and footer use the H8 palette. One-shot scroll reveals respect reduced motion. All six original hero photographs and carousel sources matched their pre-edit hashes. |
+| **H8.7 · Final integration and acceptance** | Initial PARTIAL PASS. One-command startup, healthy listener reuse, scoped shutdown and all three genuine local workspaces passed. Publication was deferred to H8.7.1. [Acceptance evidence](hackathon-h8-7-final-integration-and-acceptance.md) |
+| **H8.7.1 · Publication verification and acceptance recovery** | PASS for local publication. Anonymous discovery, showcases, approved photos, Buyer media, search and filters, opt-out and withdrawal all passed. The original seeded edition and photo links were preserved. Legacy Artisan rehearsal, owner acceptance and authorized GitHub integration remain pending. [Live verification](hackathon-h8-7-final-integration-and-acceptance.md#h871--live-publication-recovery) |
 
 [H8.1–H8.2 implementation and verification](hackathon-h8-1-2-authentication-and-premium-design.md) · [H8.3–H8.6 implementation and verification](hackathon-h8-3-6-premium-workspace-redesign.md) · [Demo startup](../deployment/hackathon-demo-runbook.md#multi-actor-startup-and-switching)
 

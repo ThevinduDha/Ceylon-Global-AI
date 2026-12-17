@@ -52,6 +52,8 @@ Start mode checks Auth, Storage and the PostgreSQL listener. Missing Mailpit is 
 
 **Publication reader.** If the prepared API settings already supply the approved reader password, startup uses it. Otherwise, start with a stopped API and add `-PromptPublicationReader` to the command. Enter the existing password in the secure prompt. Enter with an empty field keeps the existing configuration. The prompt passes the value only to the API launch. A running API must be stopped before it can load the password. When no signing key is configured, the API launch generates an ephemeral key. Reopen and reapprove any pending publication preview after a restart with a fresh key. If the approved password is unavailable, continue with the private preview and retained visitor evidence.
 
+On the owner-prepared H8.7.1 stack, anonymous `GET http://127.0.0.1:8000/public/artisans` returned **200**, and the seeded showcase photo loaded for both a signed-out visitor and the Buyer. Reuse the healthy listeners when they already serve those paths. Verify withdrawal on a separate authorized fictional edition. Republishing an edition issues new public photo IDs, so use the seeded edition for read-only presentation. [Publication verification](../architecture/hackathon-h8-7-final-integration-and-acceptance.md#h871--live-publication-recovery)
+
 The individual modes remain available for diagnosing one listener. Use two separate PowerShell terminals for these commands.
 
 ```powershell
