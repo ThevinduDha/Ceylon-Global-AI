@@ -1,6 +1,7 @@
 """Independent access-token and provider-session verification for FastAPI."""
 
 import re
+from typing import Literal
 from uuid import UUID
 
 import httpx
@@ -48,7 +49,14 @@ async def provider_json(
     return body
 
 
-async def admit(bearer: str, origin: str, key: str, client: httpx.AsyncClient) -> UUID:
+async def admit(
+    bearer: str,
+    origin: str,
+    key: str,
+    client: httpx.AsyncClient,
+    *,
+    method: Literal["password", "otp"] = "password",
+) -> UUID:
     if len(bearer) > 16384 or not TOKEN.fullmatch(bearer):
         raise AdmissionError(401)
     try:
@@ -126,7 +134,7 @@ async def admit(bearer: str, origin: str, key: str, client: httpx.AsyncClient) -
         or len(amr) != 1
         or not isinstance(amr[0], dict)
         or set(amr[0]) != {"method", "timestamp"}
-        or amr[0]["method"] != "password"
+        or amr[0]["method"] != method
         or type(amr[0]["timestamp"]) is not int
         or not 0 < amr[0]["timestamp"] <= issued
     ):

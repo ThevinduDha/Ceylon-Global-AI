@@ -118,6 +118,8 @@ export function VerifyEmailForm({
       )}
       {verified && (
         <SuccessPanel title={t("emailVerified")} focusOnMount>
+          {/* OTP verification revokes the proof session. Start sign-in with a fresh document. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/login" className="inline-flex min-h-11 items-center rounded-sm">{t("freshLogin")}</a>
         </SuccessPanel>
       )}

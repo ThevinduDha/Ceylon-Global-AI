@@ -104,6 +104,8 @@ export function AnalysisStatus({ pending, error, result, retry }: {
       <p>{code(error)}</p>
       {retry && !["PRODUCT_VERSION_CONFLICT", "AUTH_REQUIRED", "FORBIDDEN", "RESOURCE_NOT_FOUND", "PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "PRODUCT_NOT_EDITABLE"].includes(error) &&
         <Button variant="outline" className="min-h-11" onClick={retry}>{t("retry")}</Button>}
+      {/* An expired session requires a fresh document when returning to sign-in. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       {error === "AUTH_REQUIRED" && <a href="/login" className="inline-flex min-h-11 items-center font-medium text-primary underline">{t("signIn")}</a>}
     </div>}
   </>;

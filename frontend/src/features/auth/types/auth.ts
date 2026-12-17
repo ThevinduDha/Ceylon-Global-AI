@@ -45,6 +45,8 @@ export type SignedInDestination =
   | "/account"
   | "/onboarding"
   | "/dashboard"
+  | "/buyer/dashboard"
+  | "/operator/dashboard"
   | "/products"
   | "/portfolio"
   | "/settings";

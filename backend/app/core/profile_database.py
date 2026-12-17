@@ -14,6 +14,8 @@ from psycopg.pq import TransactionStatus
 from psycopg_pool import AsyncConnectionPool, PoolClosed, PoolTimeout, TooManyRequests
 from pydantic import SecretStr
 
+from app.core.admission import AdmissionError
+
 LOGIN = "cgai_profile_login"
 IDENTITY = "cgai.profile_user_id"
 BOUNDARY_ERRORS = (
@@ -38,6 +40,7 @@ class LocalProfileDatabase:
     port: int = 54322
     database: str = "postgres"
     username: str = LOGIN
+    actor_enforced: bool = False
 
     def __post_init__(self) -> None:
         if (self.host, self.port, self.database, self.username) != (
@@ -104,6 +107,22 @@ class LocalTradeDatabase(LocalPublicationDatabase):
     username: str = expected_login
 
 
+@dataclass(frozen=True, slots=True)
+class LocalActorLookupDatabase(LocalPublicationDatabase):
+    expected_login: ClassVar[str] = "cgai_actor_lookup_login"
+    username: str = expected_login
+
+
+@dataclass(frozen=True, slots=True)
+class LocalActorEnrolDatabase(LocalProfileDatabase):
+    expected_login: ClassVar[str] = "cgai_actor_enrol_login"
+    username: str = expected_login
+
+
+class LocalProfilePool(AsyncConnectionPool[Connection]):
+    actor_enforced = False
+
+
 class _LocalConnection(Connection):
     @classmethod
     async def connect(cls, *args: Any, **kwargs: Any) -> "_LocalConnection":
@@ -147,7 +166,7 @@ async def open_local_profile_pool(
     configuration: LocalProfileDatabase,
 ) -> AsyncIterator[AsyncConnectionPool[Connection]]:
     """Open one bounded local pool on the caller's existing selector loop."""
-    pool = AsyncConnectionPool(
+    pool = LocalProfilePool(
         connection_class=_LocalConnection,
         kwargs=configuration.connection_options(),
         name=configuration.username,
@@ -159,6 +178,7 @@ async def open_local_profile_pool(
         configure=partial(_require_clean, login=configuration.username),
         reset=partial(_reset, login=configuration.username),
     )
+    pool.actor_enforced = configuration.actor_enforced
     try:
         try:
             await pool.open(wait=True, timeout=5)
@@ -175,6 +195,7 @@ async def profile_transaction(
     verified_user_id: UUID,
     *,
     read_only: bool = False,
+    login: str = LOGIN,
 ) -> AsyncIterator[Connection]:
     """Bind a previously admitted user for one explicit transaction."""
     if not isinstance(verified_user_id, UUID) or not verified_user_id.int:
@@ -182,7 +203,7 @@ async def profile_transaction(
     try:
         async with pool.connection(timeout=3) as connection:
             try:
-                await _require_clean(connection)
+                await _require_clean(connection, login)
                 async with connection.transaction():
                     if read_only:
                         await connection.execute("SET TRANSACTION READ ONLY")
@@ -190,6 +211,15 @@ async def profile_transaction(
                         "SELECT pg_catalog.set_config(%s, %s, true)",
                         (IDENTITY, str(verified_user_id)),
                     )
+                    if isinstance(pool, LocalProfilePool) and pool.actor_enforced:
+                        row = await (
+                            await connection.execute(
+                                "SELECT app_access.require_active_artisan(%s)",
+                                (not read_only,),
+                            )
+                        ).fetchone()
+                        if row != (True,):
+                            raise AdmissionError(403)
                     yield connection
             except asyncio.CancelledError:
                 await connection.close()
@@ -200,7 +230,7 @@ async def profile_transaction(
             finally:
                 if not connection.closed:
                     try:
-                        await _require_clean(connection)
+                        await _require_clean(connection, login)
                     except (Exception, asyncio.CancelledError):
                         await connection.close()
                         raise

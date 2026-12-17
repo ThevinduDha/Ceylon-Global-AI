@@ -10,6 +10,8 @@ from app.api.router import api_router
 from app.api.routes.export_assessment import method_error
 from app.core.config import Settings
 from app.core.profile_database import (
+    LocalActorEnrolDatabase,
+    LocalActorLookupDatabase,
     LocalMarketDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
@@ -72,12 +74,40 @@ def create_app(
                             )
                         pool = await resources.enter_async_context(
                             open_local_profile_pool(
-                                LocalProfileDatabase(config.profile_db_password)
+                                LocalProfileDatabase(
+                                    config.profile_db_password,
+                                    actor_enforced=config.local_actor_access,
+                                )
                             )
                         )
                     return pool
 
             app.state.get_profile_pool = get_profile_pool
+            actor_pools = {}
+            actor_lock = asyncio.Lock()
+
+            async def get_actor_pool(*, enrolment: bool = False):
+                async with actor_lock:
+                    if (
+                        not config.local_actor_access
+                        or not config.local_auth
+                        or config.environment != "development"
+                    ):
+                        raise ProfileDatabaseError("Local actor access is disabled")
+                    if enrolment not in actor_pools:
+                        database = (
+                            LocalActorEnrolDatabase(config.actor_enrol_db_password)
+                            if enrolment
+                            else LocalActorLookupDatabase(
+                                config.actor_lookup_db_password
+                            )
+                        )
+                        actor_pools[enrolment] = await resources.enter_async_context(
+                            open_local_profile_pool(database)
+                        )
+                    return actor_pools[enrolment]
+
+            app.state.get_actor_pool = get_actor_pool
 
             async def get_publication_pool():
                 nonlocal publication_pool

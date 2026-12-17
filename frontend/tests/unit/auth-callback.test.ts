@@ -19,6 +19,7 @@ vi.mock("@/features/auth/server/admission", () => ({ checkAdmission: vi.fn() }))
 vi.mock("@/features/auth/server/account", () => ({ accountApi: vi.fn(), accountSession: vi.fn(), accountSnapshot: vi.fn() }));
 import { accountApi, accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { checkAdmission } from "@/features/auth/server/admission";
+import { serverAuthFetch } from "@/lib/supabase/server";
 import type { AccountSnapshot } from "@/features/business/onboarding-contract";
 import { POST } from "@/app/auth/callback/route";
 
@@ -33,6 +34,7 @@ function submit(fields: object, origin = "http://localhost:3000") {
 describe("local email proof boundary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "false");
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "1");
     vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "http://127.0.0.1:54321");
@@ -85,6 +87,7 @@ describe("authoritative workspace handoff", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "false");
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "1");
     vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "http://127.0.0.1:54321");
@@ -112,6 +115,31 @@ describe("authoritative workspace handoff", () => {
     vi.mocked(checkAdmission).mockResolvedValue({ status: 403 });
     expect((await submit(signIn)).status).toBe(403);
     expect(accountSnapshot).not.toHaveBeenCalled();
+    expect(ssr).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
+  });
+
+  it.each(["buyer", "operator"] as const)("resolves a verified %s without calling the Artisan API", async (role) => {
+    vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+    vi.stubEnv("CEYLON_API_ORIGIN", "http://127.0.0.1:8000");
+    vi.mocked(accountSession).mockResolvedValue({ status: 401 });
+    const destination = `/${role}/dashboard`;
+    vi.mocked(serverAuthFetch).mockResolvedValue(Response.json({ role, account_state: "active", destination }));
+    const response = await submit({ ...signIn, portal: role });
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.destination).toBe(destination);
+    expect(accountSnapshot).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).not.toHaveBeenCalled();
+  });
+
+  it("revokes an uncommitted sign-in when the requested portal disagrees with PostgreSQL", async () => {
+    vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+    vi.stubEnv("CEYLON_API_ORIGIN", "http://127.0.0.1:8000");
+    vi.mocked(accountSession).mockResolvedValue({ status: 401 });
+    vi.mocked(serverAuthFetch).mockResolvedValue(
+      Response.json({ role: "buyer", account_state: "active", destination: "/buyer/dashboard" }),
+    );
+    expect((await submit({ ...signIn, portal: "operator" })).status).toBe(403);
     expect(ssr).not.toHaveBeenCalled();
     expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
   });

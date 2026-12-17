@@ -137,7 +137,7 @@ def test_pool_is_bounded_and_closes_on_startup_failure(monkeypatch, fails):
     )
     pool.close = AsyncMock()
     factory = Mock(return_value=pool)
-    monkeypatch.setattr(db, "AsyncConnectionPool", factory)
+    monkeypatch.setattr(db, "LocalProfilePool", factory)
     monkeypatch.setattr(db.os, "environ", {})
     config = db.LocalProfileDatabase(SecretStr("test-only"))
 
@@ -154,6 +154,7 @@ def test_pool_is_bounded_and_closes_on_startup_failure(monkeypatch, fails):
     assert factory.call_args.kwargs["max_size"] == 1
     assert factory.call_args.kwargs["open"] is False
     assert factory.call_args.kwargs["kwargs"]["require_auth"] == "scram-sha-256"
+    assert pool.actor_enforced is False
     pool.close.assert_awaited_once()
 
 
@@ -165,6 +166,23 @@ def test_reset_sanitizes_driver_errors(fake_connection):
         db.ProfileDatabaseError, match="^Profile connection reset failed$"
     ):
         asyncio.run(db._reset(connection))
+
+
+@pytest.mark.parametrize(
+    ("database", "role", "read_only"),
+    [
+        (db.LocalActorLookupDatabase, "cgai_actor_lookup_login", True),
+        (db.LocalActorEnrolDatabase, "cgai_actor_enrol_login", False),
+    ],
+)
+def test_actor_database_defaults_to_its_restricted_login(
+    monkeypatch, database, role, read_only
+):
+    monkeypatch.setattr(db.os, "environ", {})
+    options = database(SecretStr("test-only")).connection_options()
+    assert options["user"] == role
+    assert options["require_auth"] == "scram-sha-256"
+    assert ("default_transaction_read_only=on" in options["options"]) is read_only
 
 
 def test_pool_checkout_timeout_is_sanitized_and_cannot_run_operation():

@@ -1,9 +1,10 @@
 import type { AccountSnapshot } from "@/features/business/onboarding-contract";
 
-const destinations = ["/account", "/onboarding", "/dashboard"] as const;
+const artisanDestinations = ["/account", "/onboarding", "/dashboard"] as const;
+const destinations = [...artisanDestinations, "/buyer/dashboard", "/operator/dashboard"] as const;
 type AccountDestination = (typeof destinations)[number];
 
-export function accountDestination(account: AccountSnapshot): AccountDestination {
+export function accountDestination(account: AccountSnapshot): (typeof artisanDestinations)[number] {
   if (!account.profile) return "/account";
   return account.onboarding_status === "complete" ? "/dashboard" : "/onboarding";
 }

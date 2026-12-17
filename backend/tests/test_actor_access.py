@@ -1,0 +1,196 @@
+from contextlib import asynccontextmanager
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.api import protected
+from app.api.routes import actor, public_portfolios
+from app.core.admission import AdmissionError
+from app.core.config import Settings
+from app.main import create_app
+from app.schemas.portfolio import DirectoryPage
+
+SUBJECT = UUID("81b58748-aa22-48d9-9485-127da1b145c7")
+ROLES = ["artisan", "buyer", "operator"]
+
+
+@pytest.fixture
+def actor_app(monkeypatch):
+    app = create_app(
+        Settings(
+            _env_file=None,
+            local_auth=True,
+            local_actor_access=True,
+            actor_enrolment_key=SecretStr("fixture-coordinator-key-only-for-tests"),
+        )
+    )
+    state = {"row": ("artisan", "active"), "otp": False, "invalid": False}
+
+    async def admitted(request, *, signup_proof=False):
+        if request.headers.get("authorization") != "Bearer fixture" or state["invalid"]:
+            raise AdmissionError(401)
+        if signup_proof != state["otp"]:
+            raise AdmissionError(403)
+        return SUBJECT
+
+    class Connection:
+        async def execute(self, statement, parameters):
+            assert statement.startswith("SELECT role, status")
+            assert parameters == (SUBJECT,)
+            return self
+
+        async def fetchone(self):
+            return state["row"]
+
+    @asynccontextmanager
+    async def transaction(pool, subject, *, read_only, login):
+        assert subject == SUBJECT and read_only and login == "cgai_actor_lookup_login"
+        yield Connection()
+
+    async def pool():
+        return object()
+
+    monkeypatch.setattr(protected, "session_identity", admitted)
+    monkeypatch.setattr(actor, "session_identity", admitted)
+    monkeypatch.setattr(protected, "profile_transaction", transaction)
+    with TestClient(app) as client:
+        app.state.get_actor_pool = pool
+        yield client, state
+
+
+@pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("target", ROLES)
+def test_workspace_matrix(actor_app, role, target):
+    client, state = actor_app
+    state["row"] = (role, "active")
+    result = client.get(
+        f"/me/{target}/workspace", headers={"Authorization": "Bearer fixture"}
+    )
+    assert result.status_code == (200 if target == role else 403)
+    assert result.headers["cache-control"] == "private, no-store"
+
+
+@pytest.mark.parametrize("row", [None, ("unknown", "active"), ("artisan", "revoked")])
+def test_role_lookup_fails_closed(actor_app, row):
+    client, state = actor_app
+    state["row"] = row
+    assert client.get("/me/actor").status_code == 401
+    assert (
+        client.get("/me/actor", headers={"Authorization": "Bearer fixture"}).status_code
+        == 403
+    )
+
+
+def test_revocation_is_rechecked_and_contract_contains_no_identity(actor_app):
+    client, state = actor_app
+    headers = {"Authorization": "Bearer fixture"}
+    assert client.get("/me/actor", headers=headers).json() == {
+        "role": "artisan",
+        "account_state": "active",
+        "destination": "/dashboard",
+    }
+    state["row"] = ("artisan", "revoked")
+    assert client.get("/me/actor", headers=headers).status_code == 403
+    state["invalid"] = True
+    assert client.get("/me/actor", headers=headers).status_code == 401
+
+
+@pytest.mark.parametrize("role", ["buyer", "operator"])
+def test_legacy_artisan_endpoints_deny_other_actors(actor_app, role):
+    client, state = actor_app
+    state["row"] = (role, "active")
+    product = str(SUBJECT)
+    headers = {"Authorization": "Bearer fixture"}
+    for method, path in (
+        ("GET", "/me"),
+        ("POST", "/me/profile"),
+        ("POST", "/me/onboarding/complete"),
+        ("GET", "/me/products"),
+        ("GET", f"/me/products/{product}/images/{product}"),
+        ("GET", f"/me/products/{product}/ai-analyses"),
+        ("GET", f"/me/products/{product}/market-intelligence/availability"),
+        ("GET", f"/me/products/{product}/export-readiness/availability"),
+        ("POST", "/me/export-consultant/query"),
+        ("GET", "/me/export-consultant/history"),
+        ("GET", "/me/portfolio"),
+    ):
+        assert client.request(method, path, headers=headers).status_code == 403, path
+
+
+def test_anonymous_directory_has_no_actor_guard(actor_app, monkeypatch):
+    client, _ = actor_app
+
+    async def directory(*args, **kwargs):
+        return DirectoryPage(items=[], next_page=None)
+
+    @asynccontextmanager
+    async def transaction(*args, **kwargs):
+        yield object()
+
+    class Pool:
+        connection = staticmethod(transaction)
+
+    async def pool():
+        return Pool()
+
+    monkeypatch.setattr(public_portfolios, "directory_page", directory)
+    client.app.state.get_publication_pool = pool
+    assert client.get("/public/artisans").status_code == 200
+
+
+def test_signup_operations_require_trusted_coordinator(actor_app):
+    client, _ = actor_app
+    assert client.post("/auth/enrol/operator", json={}).status_code == 404
+    assert (
+        client.post("/auth/enrol/buyer", json={"role": "operator"}).status_code == 403
+    )
+    headers = {"X-Ceylon-Enrolment": "fixture-coordinator-key-only-for-tests"}
+    invalid = {
+        "email": "buyer@example.test",
+        "password": "synthetic-test-password",
+        "full_name": "Buyer",
+        "role": "operator",
+    }
+    rejected = client.post("/auth/enrol/buyer", json=invalid, headers=headers)
+    assert (
+        rejected.status_code == 422 and "synthetic-test-password" not in rejected.text
+    )
+    assert (
+        client.post(
+            "/auth/enrol/complete",
+            json={"continuation": "a" * 64},
+            headers={**headers, "Authorization": "Bearer fixture"},
+        ).status_code
+        == 403
+    )
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"local_demo_accounts": False},
+        {"environment": "production"},
+        {"local_supabase_url": "https://example.test"},
+    ],
+)
+def test_demo_gate_is_closed_outside_approved_local_conditions(monkeypatch, settings):
+    from scripts import provision_local_actors
+
+    monkeypatch.setattr(
+        provision_local_actors,
+        "read_cli_key",
+        lambda: pytest.fail("Reached live project"),
+    )
+    local = {
+        "environment": "development",
+        "local_auth": True,
+        "local_actor_access": True,
+        "local_demo_accounts": True,
+        "local_supabase_url": provision_local_actors.API_URL,
+    }
+    with pytest.raises(provision_local_actors.SmokeTestError, match="disabled"):
+        provision_local_actors.ensure_local(
+            Settings(_env_file=None, **(local | settings)), demo=True
+        )

@@ -19,9 +19,10 @@ import { applyFieldErrors, normalizeEmail } from "./form-utils";
 
 export type LoginFormProps = {
   onSubmit: Submit<LoginValues, SignedIn>;
+  portal?: "artisan" | "buyer" | "operator";
 };
 
-export function LoginForm({ onSubmit }: LoginFormProps) {
+export function LoginForm({ onSubmit, portal }: LoginFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
   const [signedIn, setSignedIn] = useState(false);
@@ -90,16 +91,16 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         {t(isSubmitting ? "signingIn" : "login.title")}
       </Button>
       <div className="grid gap-1 border-t pt-2">
-        <AuthFormFooter
+        {portal !== "operator" && <AuthFormFooter
           prompt={t("newHere")}
-          href="/register"
+          href={portal === "buyer" ? "/register/buyer" : "/register"}
           linkLabel={t("register.eyebrow")}
-        />
-        <AuthFormFooter
+        />}
+        {portal !== "operator" && <AuthFormFooter
           prompt={t("waitingCode")}
           href="/verify-email"
           linkLabel={t("verifyButton")}
-        />
+        />}
       </div>
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">

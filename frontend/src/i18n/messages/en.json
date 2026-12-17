@@ -1,4 +1,11 @@
 {
+  "ActorAccess": {
+    "artisan": "Artisan Atelier",
+    "buyer": "Global Buyer Gallery",
+    "operator": "Intelligence Command Centre",
+    "ready": "You are signed in to this workspace.",
+    "unavailable": "Workspace access is temporarily unavailable."
+  },
   "BrandFoundation": {
     "title": "Brand foundation",
     "backToSystem": "Back to design system",

@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = False
     local_auth: bool = False
+    local_actor_access: bool = False
+    local_demo_accounts: bool = False
+    actor_lookup_db_password: SecretStr = SecretStr("")
+    actor_enrol_db_password: SecretStr = SecretStr("")
+    actor_enrolment_key: SecretStr = SecretStr("")
     export_response_provider: Literal["deterministic", "disabled"] = "deterministic"
     local_consultant_article1_enabled: bool = False
     local_consultant_article1_history_enabled: bool = False

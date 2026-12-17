@@ -15,7 +15,7 @@ import { LoginForm } from "./login-form";
 import { RegistrationFlow } from "./registration-flow";
 import { ResetPasswordForm } from "./reset-password-form";
 import { VerifyEmailForm } from "./verify-email-form";
-import type { AuthUiCallbacks, FormError, SignedIn, SubmissionResult } from "../types/auth";
+import type { AuthUiCallbacks, FormError, LoginValues, SignedIn, SubmissionResult } from "../types/auth";
 
 async function submit<Values, Success>(intent: string, values: Values): Promise<SubmissionResult<Values, Success>> {
   try {
@@ -32,17 +32,21 @@ async function submit<Values, Success>(intent: string, values: Values): Promise<
   }
 }
 
-const callbacks: AuthUiCallbacks = {
-  onLogin: async (values) => {
-    const result = await submit<typeof values, SignedIn>("login", values);
-    if (result.status === "success") {
-      if (!isAccountDestination(result.result?.destination)) {
-        return { status: "error", formError: { code: "service_unavailable" } };
-      }
-      window.location.replace(result.result.destination);
+type Portal = "artisan" | "buyer" | "operator";
+
+async function signIn(values: LoginValues, portal?: Portal) {
+  const result = await submit<LoginValues & { portal?: Portal }, SignedIn>("login", { ...values, portal });
+  if (result.status === "success") {
+    if (!isAccountDestination(result.result?.destination)) {
+      return { status: "error", formError: { code: "service_unavailable" } } as const;
     }
-    return result;
-  },
+    window.location.replace(result.result.destination);
+  }
+  return result;
+}
+
+const callbacks: AuthUiCallbacks = {
+  onLogin: signIn,
   onRegister: (values) => submit("register", values),
   onVerifyEmail: (values) => submit("verify_email", values),
   onResendVerification: (values) => submit("resend", values),
@@ -50,10 +54,14 @@ const callbacks: AuthUiCallbacks = {
   onResetPassword: (values) => submit("reset_password", values),
 };
 
-export function LiveAuth({ screen }: { screen: "login" | "register" | "verify" | "forgot" | "reset" }) {
+export function LiveAuth({ screen, portal }: {
+  screen: "login" | "register" | "verify" | "forgot" | "reset";
+  portal?: Portal;
+}) {
   switch (screen) {
-    case "login": return <LoginForm onSubmit={callbacks.onLogin} />;
-    case "register": return <RegistrationFlow {...callbacks} />;
+    case "login": return <LoginForm portal={portal} onSubmit={(values) => signIn(values, portal)} />;
+    case "register": return <RegistrationFlow {...callbacks} onRegister={portal === "artisan" || portal === "buyer"
+      ? (values) => submit("register", { ...values, portal }) : callbacks.onRegister} />;
     case "verify": return <VerifyEmailForm onSubmit={callbacks.onVerifyEmail} onResend={callbacks.onResendVerification} />;
     case "forgot": return <ForgotPasswordForm onSubmit={callbacks.onForgotPassword} />;
     case "reset": return <ResetPasswordForm onSubmit={callbacks.onResetPassword} />;

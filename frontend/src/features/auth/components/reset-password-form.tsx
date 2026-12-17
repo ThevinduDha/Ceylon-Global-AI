@@ -66,6 +66,8 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
         <SuccessPanel title={t("passwordUpdated")} focusOnMount>
           {t("passwordUpdatedDetail")}
         </SuccessPanel>
+        {/* A password reset clears the session. Start sign-in with a fresh document. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/login"
           className={buttonVariants({ size: "lg", className: "whitespace-normal py-2 text-center" })}
