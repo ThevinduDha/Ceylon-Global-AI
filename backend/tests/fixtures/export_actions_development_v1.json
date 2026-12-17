@@ -1,0 +1,12 @@
+{
+  "version": "export-actions-development-v1",
+  "provenance": "Fictional action and API cases derived from the approved readiness development inputs. No actual market findings.",
+  "cases": [
+    {"id": "complete", "readiness": "complete_supported", "score": 9400, "required": ["readiness:DOC_INVENTORY:collect", "readiness:DOC_PACK_PLAN:collect"]},
+    {"id": "low_coverage_and_combined_finance", "readiness": "insufficient_coverage", "score": null, "required": ["readiness:FIN_COST:collect", "readiness:PRD_MATERIAL:collect"], "absent": ["readiness:FIN_PRICE:collect", "readiness:FIN_COST_COVER:collect"]},
+    {"id": "cost_failure", "readiness": "conflict_and_failed_cost", "score": 9100, "required": ["readiness:FIN_COST_COVER:improve"]},
+    {"id": "confirmed_non_applicability", "readiness": "making_time_not_applicable", "score": 9355, "required": ["readiness:DOC_PACK_PLAN:collect"], "absent": ["readiness:FUL_MAKE_TIME:collect"]},
+    {"id": "availability_precedes_lead_time", "readiness": "complete_supported", "product_changes": {"availability": null}, "score": 7900, "required": ["readiness:FUL_OFFER:collect", "readiness:FUL_MAKE_TIME:collect"], "dependency": ["readiness:FUL_OFFER:collect", "readiness:FUL_MAKE_TIME:collect"]},
+    {"id": "only_cost_missing", "readiness": "complete_supported", "product_changes": {"production_cost": null}, "score": 8500, "required": ["readiness:FIN_COST:collect"], "absent": ["readiness:FIN_PRICE:collect", "readiness:FIN_COST_COVER:collect"]}
+  ]
+}

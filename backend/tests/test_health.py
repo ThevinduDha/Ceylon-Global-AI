@@ -79,3 +79,24 @@ def test_cors_rejects_a_wildcard_origin() -> None:
         ValidationError, match="CORS origins must list explicit origins"
     ):
         Settings(cors_allowed_origins=["*"], _env_file=None)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("environment", ["production", "staging"])
+async def test_non_development_errors_remain_generic_with_debug_requested(
+    environment: str,
+) -> None:
+    app = create_app(Settings(environment=environment, debug=True, _env_file=None))
+
+    @app.get("/test-server-error", include_in_schema=False)
+    async def test_server_error() -> None:
+        raise RuntimeError("fixture exception details")
+
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://testserver"
+    ) as client:
+        response = await client.get("/test-server-error")
+
+    assert response.status_code == 500
+    assert response.text == "Internal Server Error"

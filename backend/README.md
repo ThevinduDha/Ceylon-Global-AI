@@ -4,17 +4,18 @@ This FastAPI service is the backend foundation for Ceylon Global AI. Its livenes
 
 ## Local setup on Windows
 
-Use Python 3.10.6. From the repository root, run these commands in PowerShell. The virtual environment's executable works without activating it.
+Use the CPython version pinned in [`.python-version`](.python-version). The qualified Windows runtime is standard CPython 3.14.11 x64 with Pillow 13.0.0. From the repository root, run these commands in PowerShell with the explicit path to that interpreter. Create `.venv314` once, then use its executable directly.
 
 ```powershell
 Set-Location backend
-python --version
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+$python314 = Join-Path $env:LOCALAPPDATA 'Programs/Python/Python314/python.exe'
+& $python314 --version
+& $python314 -m venv .venv314
+.\.venv314\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv314\Scripts\python.exe -m scripts.run_local_api
 ```
 
-Use `requirements.txt` for a runtime-only install. The API runs with its built-in defaults.
+Use `requirements.txt` for an API-only install. Keep the original `.venv` for rollback. Local GPU inference uses a separate environment and is disabled by default. [Migration, deployment and rollback](../docs/architecture/phase-12-7c-secure-runtime-migration.md)
 
 ## Configuration
 
@@ -44,8 +45,8 @@ The local base URL is `http://127.0.0.1:8000`.
 Run these commands from `backend`.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe -m pytest
+.\.venv314\Scripts\python.exe -m pip check
+.\.venv314\Scripts\python.exe -m ruff check .
+.\.venv314\Scripts\python.exe -m ruff format --check .
+.\.venv314\Scripts\python.exe -m pytest
 ```

@@ -1,0 +1,45 @@
+{
+  "version": "export-requirements-development-v1",
+  "provenance": "Fictional test-only requirements, evidence, permissions and outcomes. Nothing in this fixture represents an actual law or legal finding.",
+  "cases": [
+    {"id": "sufficient", "input": "supported", "market": "limited_assessment", "finding": "documented_satisfied"},
+    {"id": "explicit_negative", "input": "negative", "market": "limited_assessment", "finding": "documented_not_satisfied"},
+    {"id": "confirmed_non_applicability", "input": "excluded_use", "market": "limited_assessment", "finding": "not_applicable"},
+    {"id": "unknown_applicability", "input": "unknown_use", "market": "insufficient_evidence", "finding": "applicability_unknown"},
+    {"id": "missing_support", "input": "missing", "market": "insufficient_evidence", "finding": "insufficient_evidence", "reason": "EVIDENCE_MISSING"},
+    {"id": "conflicting_support", "input": "conflicting", "market": "insufficient_evidence", "finding": "insufficient_evidence", "reason": "EVIDENCE_CONFLICT"},
+    {"id": "stale_support", "input": "stale", "market": "insufficient_evidence", "finding": "insufficient_evidence", "reason": "EVIDENCE_STALE"},
+    {"id": "unconfirmed_support", "input": "unconfirmed", "market": "insufficient_evidence", "finding": "insufficient_evidence", "reason": "EVIDENCE_MISSING"},
+    {"id": "missing_source_edition", "input": "missing_edition", "market": "insufficient_evidence", "finding": null, "reason": "EVIDENCE_MISSING"},
+    {"id": "incomplete_dependency", "input": "missing_dependency", "market": "insufficient_evidence", "finding": null, "reason": "EVIDENCE_MISSING"},
+    {"id": "unapproved_source", "input": "review_required", "market": "withheld", "finding": null, "reason": "RIGHTS_UNCLEARED"},
+    {"id": "revoked_source", "input": "revoked", "market": "withheld", "finding": null, "reason": "RIGHTS_UNCLEARED"},
+    {"id": "unsupported_destination", "input": "outside", "market": "outside_supported_scope", "finding": null, "reason": "SCOPE_UNSUPPORTED"}
+  ],
+  "readiness_independence": [
+    {
+      "id": "high_readiness_unknown_applicability",
+      "business_changes": {},
+      "product_changes": {},
+      "score_bp": 9400,
+      "use_confirmed": false,
+      "finding": "applicability_unknown"
+    },
+    {
+      "id": "low_readiness_supported_finding",
+      "business_changes": {"business_stage": "starting", "objectives": ["build_portfolio"]},
+      "product_changes": {"status": "draft", "availability": "unavailable", "selling_price": "1000.00"},
+      "score_bp": 5600,
+      "use_confirmed": true,
+      "finding": "documented_satisfied"
+    },
+    {
+      "id": "withheld_readiness_supported_finding",
+      "business_changes": {},
+      "product_changes": {"description": null, "materials": [], "availability": null, "production_technique": null, "minimum_order_quantity": null},
+      "score_bp": null,
+      "use_confirmed": true,
+      "finding": "documented_satisfied"
+    }
+  ]
+}

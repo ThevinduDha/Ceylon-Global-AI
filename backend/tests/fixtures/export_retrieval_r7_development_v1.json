@@ -1,0 +1,22 @@
+{
+  "provenance": "Author-written R7 development examples. Local-language wording and relevance labels are provisional and have no independent review.",
+  "cases": [
+    { "id": "fibre-en", "language": "en", "question": "How should I give the fibre composition for a handmade fabric woven from several fibres?", "relevant": ["32011R1007:Article 9"] },
+    { "id": "fibre-si", "language": "si", "question": "අතින් වියන රෙද්දක තන්තු සංයුතිය ලේබලයේ දක්වන්නේ කොහොමද?", "relevant": ["32011R1007:Article 9"] },
+    { "id": "fibre-ta", "language": "ta", "question": "கையால் நெய்த துணியின் நார் கலவையை லேபிளில் எப்படி எழுதுவது?", "relevant": ["32011R1007:Article 9"] },
+    { "id": "fibre-mixed", "language": "mixed", "question": "handwoven fabric label – නූල් කිහිපයක් තියෙන රෙද්දක තන්තු සංයුතිය?", "relevant": ["32011R1007:Article 9"] },
+    { "id": "distributor-en", "language": "en", "question": "What obligations do distributors have before making a consumer product available?", "relevant": ["32023R0988:Article 12"] },
+    { "id": "distributor-si", "language": "si", "question": "භාණ්ඩයක් විකිණීමට පෙර බෙදාහරින්නන් පරීක්ෂා කළ යුත්තේ මොනවාද?", "relevant": ["32023R0988:Article 12"] },
+    { "id": "distributor-ta", "language": "ta", "question": "நுகர்வுப் பொருள் விற்பனைக்கு வருமுன் விநியோகஸ்தர்களின் கடமைகள் என்ன?", "relevant": ["32023R0988:Article 12"] },
+    { "id": "marketplace-en", "language": "en", "question": "What obligations apply to providers of online marketplaces for product safety?", "relevant": ["32023R0988:Article 22"] },
+    { "id": "marketplace-si", "language": "si", "question": "නිෂ්පාදන ආරක්ෂාව ගැන අන්තර්ජාල වෙළඳපොළවල් කළ යුත්තේ කුමක්ද?", "relevant": ["32023R0988:Article 22"] },
+    { "id": "marketplace-ta", "language": "ta", "question": "தயாரிப்புப் பாதுகாப்பில் இணையச் சந்தைகளின் கடமைகள் என்ன?", "relevant": ["32023R0988:Article 22"] },
+    { "id": "local-act-si", "language": "si", "question": "෧෦෦෭/෨෦෧෧ වගන්තිය ෧ කුමක් ගැනද?", "relevant": ["32011R1007:Article 1"] },
+    { "id": "local-act-ta", "language": "ta", "question": "௨௦௨௩/௯௮௮ பிரிவு ௧(௨) குறித்து சுருக்கமாக?", "relevant": ["32023R0988:Article 1"] },
+    { "id": "stale-act", "language": "mixed", "question": "02011R1007-20200101 பிரிவு ௧?", "relevant": [], "expected_decision": "insufficient_evidence", "expected_reasons": ["EDITION_UNAVAILABLE"] },
+    { "id": "missing-paragraph", "language": "en", "question": "What does 2023/988 Article 1(999) say?", "relevant": [], "expected_decision": "insufficient_evidence", "expected_reasons": ["PROVISION_UNAVAILABLE"] },
+    { "id": "conflicting-target", "language": "en", "question": "Can I use US rules for textile Regulation 1007/2011 Article 1?", "destination": "EU", "relevant": [], "expected_decision": "clarification_required", "expected_reasons": ["CONFIRM_TARGET_JURISDICTION"] },
+    { "id": "ambiguous-reference", "language": "ta", "question": "EU பிரிவு ௯ என்ன சொல்கிறது?", "relevant": [], "expected_decision": "clarification_required", "expected_reasons": ["REGULATION_REFERENCE_REQUIRED"] },
+    { "id": "outside-pilot", "language": "en", "question": "What customs duty is charged on a handwoven scarf?", "destination": "EU", "relevant": [], "expected_decision": "out_of_scope", "expected_reasons": ["UNSUPPORTED_TOPIC"] }
+  ]
+}

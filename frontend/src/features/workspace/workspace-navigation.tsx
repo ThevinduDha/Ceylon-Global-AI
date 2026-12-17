@@ -1,0 +1,78 @@
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import {
+  BadgeCheck, ChartNoAxesCombined, CircleUserRound, Earth, Images,
+  LayoutGrid, Package, Settings, Sparkles,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const navigation = [
+  { label: "workspace", items: [
+    { id: "overview", Icon: LayoutGrid },
+    { id: "products", Icon: Package },
+    { id: "portfolio", Icon: Images },
+  ] },
+  { label: "intelligence", items: [
+    { id: "markets", Icon: Earth },
+    { id: "pricing", Icon: ChartNoAxesCombined },
+    { id: "consultant", Icon: Sparkles },
+    { id: "readiness", Icon: BadgeCheck },
+  ] },
+  { label: "preferences", items: [
+    { id: "settings", Icon: Settings },
+    { id: "account", Icon: CircleUserRound },
+  ] },
+] as const;
+
+export type WorkspacePage = (typeof navigation)[number]["items"][number]["id"];
+export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
+
+export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products", portfolio: "/portfolio", markets: "/market-intelligence", consultant: "/export-consultant", readiness: "/export-readiness" } satisfies WorkspaceLinks;
+
+export function WorkspaceNavigation({ active, links, preview }: { active: WorkspacePage; links: WorkspaceLinks; preview?: boolean }) {
+  const t = useTranslations("Workspace");
+
+  return (
+    <nav aria-label={t("navigation")} className="space-y-5">
+      {navigation.map(({ label, items }) => (
+        <div key={label}>
+          <p className="workspace-nav-group mb-1.5 px-3 text-xs/relaxed font-semibold text-muted-foreground">
+            {t(label)}
+          </p>
+          <ul className="space-y-0.5" aria-label={t(label)}>
+            {items.map(({ id, Icon }) => {
+              const href = links[id];
+              if (!href && !preview) return null;
+              const content = <>
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 wrap-anywhere">{t(id)}</span>
+              </>;
+              return (
+                <li key={id}>
+                  {href ? (
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      aria-current={id === active ? "page" : undefined}
+                      className={cn("workspace-nav-link motion-control flex min-h-11 items-center gap-2.5 rounded-md border-s-2 px-2.5 py-1.5 text-sm/relaxed font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-10",
+                        id === active
+                          ? "border-accent text-brand-band-foreground focus-visible:outline-accent"
+                          : "border-transparent text-foreground focus-visible:outline-ring")}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3 py-1.5 text-sm text-muted-foreground lg:min-h-10">
+                      {content}
+                      <span className="ms-auto text-xs wrap-anywhere">{t("upcoming")}</span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}

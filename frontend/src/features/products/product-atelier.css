@@ -1,0 +1,93 @@
+/* Atelier layout uses the shared brand and theme tokens. */
+.atelier-chrome {
+  background: var(--atelier-rail);
+}
+
+.atelier-photo {
+  background: var(--atelier-photo);
+}
+
+.atelier-placeholder {
+  background: color-mix(in srgb, var(--card) 23%, var(--atelier-photo));
+}
+
+.atelier-card,
+.atelier-filter-panel,
+.atelier-editor-panel {
+  background: light-dark(#fff, var(--card));
+}
+
+.atelier-card:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.atelier-card-photo {
+  aspect-ratio: 8 / 5;
+  background: light-dark(#f5f3ef, #202e3b);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .atelier-card {
+    transition: transform var(--motion-hover) var(--ease-out-refined), border-color var(--motion-hover) var(--ease-out-refined);
+  }
+
+  .atelier-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .atelier-card-photo img {
+    transition: scale var(--motion-image) var(--ease-out-refined);
+  }
+
+  .atelier-card:hover .atelier-card-photo img {
+    scale: 1.02;
+  }
+}
+
+.atelier-card:hover { border-color: var(--ring); }
+
+.atelier-filter-panel :is(input, select, summary) {
+  background-color: var(--field);
+}
+
+.atelier-field:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--muted-foreground);
+}
+
+.atelier-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(13rem, 22%)), 1fr));
+}
+
+.atelier-form-section:not(:first-child) {
+  border-block-start: 1px solid var(--border);
+}
+
+.atelier-form-section > legend {
+  background: light-dark(#fff, var(--card));
+}
+
+.atelier-form-section + .atelier-form-section {
+  margin-block-start: clamp(1.15rem, 4vw, 2rem);
+}
+
+.atelier-editor-jump > summary {
+  list-style: none;
+}
+
+.atelier-editor-jump > summary::-webkit-details-marker {
+  display: none;
+}
+
+.atelier-editor-feedback:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.atelier-filters > summary {
+  list-style: none;
+}
+
+.atelier-filters > summary::-webkit-details-marker {
+  display: none;
+}

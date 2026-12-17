@@ -1,0 +1,338 @@
+{
+  "version": "fictional-market-matching-judgments-v1",
+  "k": 5,
+  "cases": [
+    {
+      "case": "usa-blue-bag",
+      "split": "development",
+      "scope": {
+        "expected_revision": 1,
+        "evidence_mode": "synthetic_demo",
+        "target_market": "USA",
+        "currency": "USD",
+        "offer_basis": "each",
+        "comparison_type": "textile_bag"
+      },
+      "brief": {
+        "colour": "blue",
+        "preferred_pattern": "floral",
+        "materials": [
+          "cotton"
+        ],
+        "technique": "hand_weaving"
+      },
+      "cohort_sha256": "78e1dfc21f2d62066368273c891c40cf4192070c958581792031398e35101caf",
+      "judgments": [
+        [
+          "0438f2d0-eed2-5263-8327-7b63360c5824",
+          "df440ad0-1d08-5a2f-b168-a29f2c66baa2",
+          1
+        ],
+        [
+          "3604b9d8-46fc-5e20-820d-541f558bd7f6",
+          "07927b19-7884-50ac-82b9-1c42abed3c0b",
+          0
+        ],
+        [
+          "5ad37356-176a-5837-b5fc-674c9a8f7633",
+          "1f056f80-0811-58ae-bc67-6276d0d24b65",
+          0
+        ],
+        [
+          "5f67a9cc-02a4-5e34-913d-8f61ff5a6623",
+          "330b31d9-7c91-5db7-81b9-984a2d07ae02",
+          0
+        ],
+        [
+          "6d5226b2-3b4d-5c13-abb4-0244273ee211",
+          "f122fb98-1168-5891-b914-bd3adab6a4d4",
+          0
+        ],
+        [
+          "89731e4b-d70f-54c1-837a-83f7f3562f0b",
+          "93d5e1b7-7669-54fe-87fe-9984c00380db",
+          1
+        ],
+        [
+          "a0e580bf-e951-550d-a951-2366c07279e2",
+          "7a1b2766-cd13-5d75-9fe8-79919228a633",
+          0
+        ],
+        [
+          "aad5888a-d586-57fd-8ae9-a6c373040209",
+          "cf2ea855-6f66-5ecb-beac-adee2d35a2fd",
+          0
+        ],
+        [
+          "ba9182a2-a370-5679-aee7-c38dc03f662d",
+          "e7ced416-660d-56a7-a1c2-73fffeed6488",
+          2
+        ],
+        [
+          "e440c4b1-38cf-5c96-99d4-6860343b8653",
+          "c9c3485d-8d50-5f2e-8107-360467c1729a",
+          0
+        ],
+        [
+          "f21985a6-24ef-55a3-a042-97ebb3287c9f",
+          "a4eb92d6-beea-5198-8ac1-7ee6c1b82709",
+          2
+        ],
+        [
+          "ff7ed731-a1fd-52b0-ac59-42ac285fb829",
+          "728ff9fa-2d02-5cea-8faf-c94714885099",
+          0
+        ]
+      ]
+    },
+    {
+      "case": "aus-red-scarf",
+      "split": "development",
+      "scope": {
+        "expected_revision": 1,
+        "evidence_mode": "synthetic_demo",
+        "target_market": "AUS",
+        "currency": "AUD",
+        "offer_basis": "each",
+        "comparison_type": "batik_scarf"
+      },
+      "brief": {
+        "colour": "red",
+        "preferred_pattern": "geometric",
+        "materials": [
+          "cotton"
+        ],
+        "technique": "wax_resist"
+      },
+      "cohort_sha256": "2f52580c3e6c15699b61ef66163deb458d4370ca30d757e2656ba4576a18cacc",
+      "judgments": [
+        [
+          "105598cd-0f4a-5871-9be8-c9d28f0a9289",
+          "d08b1607-4813-5bf6-8a5e-25a56602179d",
+          0
+        ],
+        [
+          "12bc4382-d88c-50af-a87d-6da01e0977ad",
+          "9f20ced9-88dd-5ca9-85bf-f7f3a12696f2",
+          0
+        ],
+        [
+          "14f9ae66-aabb-5a3d-bd38-136aab041647",
+          "49f1fa57-292d-5225-b1fb-aa07d99c8989",
+          1
+        ],
+        [
+          "3c38e5be-ba2c-59e2-8bcc-511201ce5d53",
+          "7732309d-eeab-57e7-bd40-82aca61e09e3",
+          0
+        ],
+        [
+          "420fac2c-b064-5fb6-b1b4-bda368b52cbe",
+          "28bdbd47-7434-55bd-8d43-9c4b3223943d",
+          1
+        ],
+        [
+          "478c1246-07a6-5374-8a8c-e115dc3a10b8",
+          "aa7551b2-8e36-52d5-a5a8-ff1abe1b27bf",
+          0
+        ],
+        [
+          "5db76ca6-1f86-568d-b5ad-e4196ee1dbe3",
+          "56cd8cf3-be16-530e-a84d-00a4de31ebb5",
+          0
+        ],
+        [
+          "68d5f287-91ba-5893-8b15-c3eb96051901",
+          "71198ac8-14b0-5601-8619-dbc14a09c23e",
+          0
+        ],
+        [
+          "720d5b2d-6005-5a5b-a1dd-d9cf2141f616",
+          "8684cbb0-eb46-537f-80d2-c6190a87bfd7",
+          0
+        ],
+        [
+          "799b76a3-a0bd-5bbd-8c6d-8d73a31bc78d",
+          "e0c1b68f-43f7-53c3-a72f-80b7a7c0cc25",
+          0
+        ],
+        [
+          "8ab4e04b-c988-5470-b124-cfb3dd6bb97d",
+          "e2b5babd-7e4f-51f2-bf98-0d45d9c3feee",
+          1
+        ],
+        [
+          "a2e710c2-3af6-590f-8881-474e6df8806c",
+          "598f739e-a082-5a24-a209-d9b06dc6f41e",
+          0
+        ],
+        [
+          "aaf2bf9e-3047-5c09-be8e-492e55c2e46e",
+          "bad0a0d5-7894-518f-9536-08d57e32cc67",
+          0
+        ],
+        [
+          "b2026519-3753-5f29-8a91-171215db528c",
+          "61aeea67-b9d3-5508-b238-300fb6a1a286",
+          0
+        ],
+        [
+          "b47a2ed4-6786-506d-bccb-adb2a6b7474f",
+          "78f64982-7c49-5019-ba89-7007300b3df7",
+          0
+        ],
+        [
+          "b8003b3c-d55e-5cea-b0f4-4731d64b1ecd",
+          "ce4f819e-0675-59a1-b76b-87d808926385",
+          0
+        ],
+        [
+          "de34184c-ec21-5caa-89f0-890ee6d796be",
+          "14b19132-96a2-5cd0-818a-73a01efb8528",
+          2
+        ],
+        [
+          "e14d429c-d520-5237-b543-890808b7217d",
+          "8b889618-277c-50c5-9d94-16d09a2dcf4b",
+          0
+        ]
+      ]
+    },
+    {
+      "case": "gbr-brown-cushion",
+      "split": "holdout",
+      "scope": {
+        "expected_revision": 1,
+        "evidence_mode": "synthetic_demo",
+        "target_market": "GBR",
+        "currency": "GBP",
+        "offer_basis": "each",
+        "comparison_type": "cushion_cover"
+      },
+      "brief": {
+        "colour": "brown",
+        "preferred_pattern": "striped",
+        "materials": [
+          "cotton"
+        ],
+        "technique": "hand_weaving"
+      },
+      "cohort_sha256": "9e9864e7703ec4134fac174c9f7a06b0649abdf98ca44997c35da211044ad99f",
+      "judgments": [
+        [
+          "16c3a132-9122-5feb-b94d-6a064a8dfed0",
+          "e249886f-4a51-5df0-bd4f-d2674810423b",
+          0
+        ],
+        [
+          "2cd7edad-de6d-5ff2-808d-63a1bb835131",
+          "d9e19a48-9f68-53a3-87db-281bddacf5bd",
+          0
+        ],
+        [
+          "34133903-25df-5d98-a34c-89157741aba3",
+          "5533421f-b382-5057-961e-a24bb0620745",
+          0
+        ],
+        [
+          "5c9b0b92-e444-57f7-ba4c-f6245a7c51c0",
+          "a2ffb17a-eed9-5400-89e3-7ba25c8e2b62",
+          1
+        ],
+        [
+          "7239ecd1-e39d-5de9-8be8-8070cc1df3b9",
+          "25cbbc79-a2fd-5f0c-a1ed-077899d20f52",
+          1
+        ],
+        [
+          "842e6cb6-f5cd-5e0c-bc2b-d674a0ba535c",
+          "f560089f-45f0-5ed2-80ec-6df2a8a91da4",
+          1
+        ],
+        [
+          "85c26ae1-bbf8-599c-977c-444339ec8529",
+          "ba3d0107-3ef3-5de7-b12b-88b4d7c11dfd",
+          2
+        ],
+        [
+          "aec51f38-7b93-5d03-837b-1c15037a6c9a",
+          "f94bab6b-4eff-53f6-bd3e-bd0ab651da21",
+          0
+        ],
+        [
+          "e3126e42-bf46-515b-804e-974701704cad",
+          "4a243541-22c3-5100-b3a7-42417d76fa7d",
+          0
+        ]
+      ]
+    },
+    {
+      "case": "deu-green-table-textile",
+      "split": "holdout",
+      "scope": {
+        "expected_revision": 1,
+        "evidence_mode": "synthetic_demo",
+        "target_market": "DEU",
+        "currency": "EUR",
+        "offer_basis": "each",
+        "comparison_type": "table_textile"
+      },
+      "brief": {
+        "colour": "green",
+        "preferred_pattern": "floral",
+        "materials": [
+          "cotton"
+        ],
+        "technique": "hand_weaving"
+      },
+      "cohort_sha256": "bbb5a1401d0688c3b61fd8733ad8afbd2b0d1160daaebf3e23b2ed121c793921",
+      "judgments": [
+        [
+          "07a5516a-7fdb-51b8-b29c-464a36600db1",
+          "39d0a927-34ed-5286-9ae5-e8d45f1d7073",
+          0
+        ],
+        [
+          "348c635f-7443-55fd-b179-07483e65b47d",
+          "ef92ec91-8e97-5ba2-a1e0-f42ed33395d0",
+          0
+        ],
+        [
+          "3686c7e6-0ad6-563a-bf12-fb5371ce4298",
+          "d3e16a59-a26c-5829-a3dc-b313b84279a0",
+          0
+        ],
+        [
+          "57617647-0864-53be-b5f3-133dc682bfd6",
+          "baf61ca7-d19e-5bee-b353-5c140ebdb9fb",
+          0
+        ],
+        [
+          "89045aae-51d8-5717-ac62-5dadb76d0d87",
+          "54dbf36d-1a43-5d5d-950a-0dcb6badec08",
+          0
+        ],
+        [
+          "968df365-c349-523a-8be5-d1808221143d",
+          "36ffd289-e05e-5669-89f4-cb4c26a40071",
+          0
+        ],
+        [
+          "c162fca5-b783-5a1d-af1a-6d62ca800835",
+          "13384950-e2c6-5ba9-a896-76ac42532def",
+          0
+        ],
+        [
+          "c4e746ab-b298-57a1-bcff-789046e650e7",
+          "9c55ebd6-88ac-55af-b4b3-cb7e940f1925",
+          0
+        ],
+        [
+          "cfc0eea6-c9d0-58e3-9d98-a1df85771906",
+          "cd87e09d-3822-53be-b1b6-8c34958cdcc6",
+          2
+        ]
+      ]
+    }
+  ]
+}

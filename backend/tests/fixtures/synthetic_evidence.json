@@ -1,0 +1,242 @@
+{
+  "data_sources": [
+    {
+      "id": "72000000-0000-4000-8000-000000000001",
+      "code": "synthetic-foundation-spec",
+      "name": "Synthetic textile foundation test",
+      "kind": "synthetic",
+      "authorization_status": "verified",
+      "permission_revision": "fixture-v1",
+      "reviewed_on": "2026-12-08",
+      "active": true,
+      "can_collect": true,
+      "can_retain": true,
+      "can_analyze": true,
+      "retention_rule": "Rollback-only fixtures",
+      "attribution": "Independent fictional fixtures",
+      "permitted_scope": {
+        "generator": "evidence-foundation-fixtures",
+        "seed": 72,
+        "version": 1
+      }
+    }
+  ],
+  "ingestion_runs": [
+    {
+      "id": "72000000-0000-4000-8000-000000000002",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "run_type": "market",
+      "snapshot_key": "synthetic-fixture-v1",
+      "pipeline_version": "fixture-v1",
+      "started_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000003",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "run_type": "trade",
+      "snapshot_key": "synthetic-fixture-v1",
+      "pipeline_version": "fixture-v1",
+      "started_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000004",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "run_type": "knowledge",
+      "snapshot_key": "synthetic-fixture-v1",
+      "pipeline_version": "fixture-v1",
+      "started_at": "2026-12-08T12:00:00Z"
+    }
+  ],
+  "market_listings": [
+    {
+      "id": "72000000-0000-4000-8000-000000000005",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "market": "fictional-market",
+      "external_id": "fixture-scarf-01"
+    }
+  ],
+  "market_observations": [
+    {
+      "id": "72000000-0000-4000-8000-000000000006",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "listing_id": "72000000-0000-4000-8000-000000000005",
+      "observation_key": "capture-01",
+      "title": "Synthetic test scarf",
+      "observed_at": "2026-12-08T12:00:00Z",
+      "quality_status": "warning",
+      "field_states": {
+        "asking_price": "unknown"
+      }
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000007",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "listing_id": "72000000-0000-4000-8000-000000000005",
+      "observation_key": "capture-02",
+      "title": "Synthetic test scarf",
+      "observed_at": "2026-12-08T12:30:00Z",
+      "quality_status": "accepted",
+      "asking_price": "13.98765432",
+      "currency": "USD",
+      "shipping_price": "0",
+      "shipping_currency": "USD",
+      "offer_kind": "fixed",
+      "offer_basis": "each",
+      "category": "accessory",
+      "source_values": {
+        "asking_price": "13.98765432",
+        "shipping_price": "0"
+      },
+      "field_states": {
+        "asking_price": "observed",
+        "shipping_price": "observed"
+      }
+    }
+  ],
+  "trade_indicator_observations": [
+    {
+      "id": "72000000-0000-4000-8000-000000000008",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000003",
+      "indicator_code": "FICTIONAL.TRADE",
+      "indicator_name": "Synthetic trade value",
+      "economy_code": "ZZ",
+      "reporting_year": 2025,
+      "source_revision": "revision-1",
+      "observation_key": "trade-capture-1",
+      "observed_value": null,
+      "observation_status": "missing",
+      "unit": "Fictional units",
+      "retrieved_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000009",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000003",
+      "indicator_code": "FICTIONAL.TRADE",
+      "indicator_name": "Synthetic trade value",
+      "economy_code": "ZZ",
+      "reporting_year": 2025,
+      "source_revision": "revision-2",
+      "observation_key": "trade-capture-2",
+      "observed_value": "0",
+      "observation_status": "observed",
+      "unit": "Fictional units",
+      "retrieved_at": "2026-12-08T12:00:00Z"
+    }
+  ],
+  "knowledge_documents": [
+    {
+      "id": "72000000-0000-4000-8000-000000000010",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "official_id": "synthetic-textile-note",
+      "issuing_authority": "Fictional workshop",
+      "title": "Synthetic workshop sample",
+      "jurisdiction": "fictional",
+      "language": "en"
+    }
+  ],
+  "knowledge_document_versions": [
+    {
+      "id": "72000000-0000-4000-8000-000000000011",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000004",
+      "document_id": "72000000-0000-4000-8000-000000000010",
+      "edition": "edition-2",
+      "permission_status": "permitted",
+      "retrieved_at": "2026-12-08T12:00:00Z",
+      "last_checked_at": "2026-12-08T12:00:00Z",
+      "extraction_status": "ready",
+      "status": "active"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000012",
+      "source_id": "72000000-0000-4000-8000-000000000001",
+      "is_synthetic": true,
+      "content_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "permission_revision": "fixture-v1",
+      "run_id": "72000000-0000-4000-8000-000000000004",
+      "document_id": "72000000-0000-4000-8000-000000000010",
+      "edition": "edition-1",
+      "permission_status": "permitted",
+      "retrieved_at": "2026-12-08T12:00:00Z",
+      "last_checked_at": "2026-12-08T12:00:00Z",
+      "extraction_status": "ready",
+      "status": "superseded",
+      "superseded_by": "72000000-0000-4000-8000-000000000011"
+    }
+  ],
+  "knowledge_chunks": [
+    {
+      "id": "72000000-0000-4000-8000-000000000013",
+      "version_id": "72000000-0000-4000-8000-000000000011",
+      "extractor_version": "fixture-v1",
+      "chunker_version": "fixture-v1",
+      "ordinal": 0,
+      "page_number": 1,
+      "section": "Fictional sample",
+      "text_content": "Synthetic workshop exercise. This text describes an imaginary fabric label.",
+      "content_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  ],
+  "data_quality_results": [
+    {
+      "id": "72000000-0000-4000-8000-000000000014",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "source_record_key": "fixture-record-0",
+      "rule_code": "fixture-rule-0",
+      "explanation_code": "valid_record",
+      "outcome": "accepted",
+      "processed_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000015",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "source_record_key": "fixture-record-1",
+      "rule_code": "fixture-rule-1",
+      "explanation_code": "unknown_source",
+      "outcome": "rejected",
+      "processed_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000016",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "source_record_key": "fixture-record-2",
+      "rule_code": "fixture-rule-2",
+      "explanation_code": "unsupported_units",
+      "outcome": "quarantined",
+      "processed_at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "72000000-0000-4000-8000-000000000017",
+      "run_id": "72000000-0000-4000-8000-000000000002",
+      "source_record_key": "fixture-record-3",
+      "rule_code": "fixture-rule-3",
+      "explanation_code": "unknown_price",
+      "outcome": "warning",
+      "processed_at": "2026-12-08T12:00:00Z"
+    }
+  ]
+}

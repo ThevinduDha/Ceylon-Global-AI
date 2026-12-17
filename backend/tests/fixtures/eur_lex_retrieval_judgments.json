@@ -1,0 +1,206 @@
+{
+  "corpus": "eur-lex",
+  "translation_review": "draft-not-native-reviewed",
+  "needs": [
+    {
+      "id": "mixed-fibres",
+      "split": "development",
+      "queries": {
+        "en": "How should a label give the proportions of two fibres in a woven scarf?",
+        "si": "වියන ලද ස්කාෆ් එකක තන්තු වර්ග දෙකක ප්‍රතිශත ලේබලයේ දක්වන්නේ කෙසේද?",
+        "ta": "நெய்த கழுத்துத்துணியில் உள்ள இரண்டு நார் வகைகளின் விகிதங்களை லேபிளில் எப்படிக் குறிப்பிட வேண்டும்?"
+      },
+      "relevant": [
+        "32011R1007:Article 9"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "pure-textile",
+      "split": "development",
+      "queries": {
+        "en": "When can a textile be labelled as pure cotton?",
+        "si": "රෙදි නිෂ්පාදනයක් පිරිසිදු කපු ලෙස ලේබල් කළ හැක්කේ කවදාද?",
+        "ta": "ஒரு துணிப் பொருளை எப்போது தூய பருத்தி என லேபிளிடலாம்?"
+      },
+      "relevant": [
+        "32011R1007:Article 7"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "labelling-durability",
+      "split": "held-out",
+      "queries": {
+        "en": "Do fibre labels on a product have to stay attached and be legible?",
+        "si": "නිෂ්පාදනයේ තන්තු ලේබලය සවි වී තිබිය යුතුද, එය කියවීමට පහසු විය යුතුද?",
+        "ta": "பொருளின் நார் லேபிள் உறுதியாக இணைக்கப்பட்டும் வாசிக்கக்கூடியதாகவும் இருக்க வேண்டுமா?"
+      },
+      "relevant": [
+        "32011R1007:Article 14"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "label-supplier",
+      "split": "development",
+      "queries": {
+        "en": "Who must supply a textile label when the manufacturer is outside the EU?",
+        "si": "නිෂ්පාදකයා යුරෝපා සංගමයෙන් පිටත නම් රෙදි ලේබලය සැපයිය යුත්තේ කවුද?",
+        "ta": "உற்பத்தியாளர் ஐரோப்பிய ஒன்றியத்திற்கு வெளியே இருந்தால் துணி லேபிளை வழங்க வேண்டியது யார்?"
+      },
+      "relevant": [
+        "32011R1007:Article 15"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "animal-parts",
+      "split": "held-out",
+      "queries": {
+        "en": "How are non-textile parts of animal origin indicated on a textile product?",
+        "si": "රෙදි නිෂ්පාදනයක සත්ත්ව සම්භවයක් ඇති රෙදි නොවන කොටස් දක්වන්නේ කෙසේද?",
+        "ta": "துணிப் பொருளில் விலங்கு மூலத்திலான துணி அல்லாத பாகங்களை எப்படிக் குறிப்பிட வேண்டும்?"
+      },
+      "relevant": [
+        "32011R1007:Article 12"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "composition-tolerance",
+      "split": "held-out",
+      "queries": {
+        "en": "Which provision sets tolerances when measured fibre composition differs from the label?",
+        "si": "මනින ලද තන්තු සංයුතිය ලේබලයෙන් වෙනස් නම් ඉවසිය හැකි සීමා නියම කරන්නේ කුමන වගන්තියද?",
+        "ta": "அளவிடப்பட்ட நார் கலவை லேபிளிலிருந்து மாறினால் அனுமதிக்கப்படும் விலகலை எந்தப் பிரிவு நிர்ணயிக்கிறது?"
+      },
+      "relevant": [
+        "32011R1007:Article 20"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "manufacturer-identification",
+      "split": "development",
+      "queries": {
+        "en": "Where does the general safety regulation require the manufacturer's contact details?",
+        "si": "සාමාන්‍ය නිෂ්පාදන ආරක්ෂණ නියාමනය අනුව නිෂ්පාදකයාගේ සම්බන්ධතා තොරතුරු තැබිය යුත්තේ කොහේද?",
+        "ta": "பொதுத் தயாரிப்புப் பாதுகாப்பு ஒழுங்குமுறையின்படி உற்பத்தியாளரின் தொடர்பு விவரங்களை எங்கே குறிப்பிட வேண்டும்?"
+      },
+      "relevant": [
+        "32023R0988:Article 9"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "online-offer",
+      "split": "held-out",
+      "queries": {
+        "en": "What product identification and warnings belong in an online offer under the GPSR?",
+        "si": "GPSR අනුව අන්තර්ජාල විකිණුම් දැන්වීමක තිබිය යුතු නිෂ්පාදන හඳුනාගැනීමේ තොරතුරු සහ අනතුරු ඇඟවීම් මොනවාද?",
+        "ta": "GPSR விதிப்படி இணைய விற்பனைப் பதிவில் எந்தப் பொருள் அடையாள விவரங்களும் எச்சரிக்கைகளும் இருக்க வேண்டும்?"
+      },
+      "relevant": [
+        "32023R0988:Article 19"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "safety-assessment",
+      "split": "development",
+      "queries": {
+        "en": "Which factors are considered when assessing the safety of a consumer product?",
+        "si": "පාරිභෝගික නිෂ්පාදනයක ආරක්ෂාව තක්සේරු කරන විට සලකා බලන කරුණු මොනවාද?",
+        "ta": "ஒரு நுகர்வோர் பொருளின் பாதுகாப்பை மதிப்பிடும்போது எந்தக் காரணிகள் பரிசீலிக்கப்படுகின்றன?"
+      },
+      "relevant": [
+        "32023R0988:Article 6"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "responsible-person",
+      "split": "held-out",
+      "queries": {
+        "en": "Which article covers the EU-based responsible person needed for placing a product on the Union market?",
+        "si": "යුරෝපා සංගමයේ වෙළඳපොළට නිෂ්පාදනයක් ඉදිරිපත් කිරීමට අවශ්‍ය එහි පිහිටි වගකිවයුතු පුද්ගලයා ගැන කුමන වගන්තිය කියයිද?",
+        "ta": "ஐரோப்பிய ஒன்றியச் சந்தையில் ஒரு பொருளை அறிமுகப்படுத்த ஒன்றியத்தில் இருக்க வேண்டிய பொறுப்பான நபரை எந்தப் பிரிவு குறிப்பிடுகிறது?"
+      },
+      "relevant": [
+        "32023R0988:Article 16"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "distributor-checks",
+      "split": "held-out",
+      "queries": {
+        "en": "What must a distributor check before making a consumer product available on the market?",
+        "si": "පාරිභෝගික නිෂ්පාදනයක් වෙළඳපොළට ලබා දීමට පෙර බෙදාහරින්නා කුමක් පරීක්ෂා කළ යුතුද?",
+        "ta": "ஒரு நுகர்வோர் பொருளைச் சந்தையில் கிடைக்கச் செய்வதற்கு முன் விநியோகஸ்தர் எதைச் சரிபார்க்க வேண்டும்?"
+      },
+      "relevant": [
+        "32023R0988:Article 12"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "accident-reporting",
+      "split": "development",
+      "queries": {
+        "en": "Which provision covers reporting an accident caused by a product?",
+        "si": "නිෂ්පාදනයක් නිසා සිදු වූ අනතුරක් වාර්තා කිරීම ගැන සඳහන් වන්නේ කුමන වගන්තියේද?",
+        "ta": "ஒரு பொருளால் ஏற்பட்ட விபத்தை அறிவிப்பது பற்றி எந்தப் பிரிவு குறிப்பிடுகிறது?"
+      },
+      "relevant": [
+        "32023R0988:Article 20"
+      ],
+      "out_of_corpus": false
+    },
+    {
+      "id": "sri-lanka-declaration",
+      "split": "development",
+      "queries": {
+        "en": "How do I submit a Sri Lankan export customs declaration?",
+        "si": "ශ්‍රී ලංකාවේ අපනයන රේගු ප්‍රකාශනයක් ඉදිරිපත් කරන්නේ කෙසේද?",
+        "ta": "இலங்கையில் ஏற்றுமதி சுங்கப் பிரகடனத்தை எவ்வாறு சமர்ப்பிப்பது?"
+      },
+      "relevant": [],
+      "out_of_corpus": true
+    },
+    {
+      "id": "etsy-fees",
+      "split": "development",
+      "queries": {
+        "en": "What are the current Etsy seller fees?",
+        "si": "Etsy හි වර්තමාන විකුණුම්කරුවන්ගේ ගාස්තු මොනවාද?",
+        "ta": "Etsy தளத்தின் தற்போதைய விற்பனையாளர் கட்டணங்கள் என்ன?"
+      },
+      "relevant": [],
+      "out_of_corpus": true
+    },
+    {
+      "id": "us-duties",
+      "split": "held-out",
+      "queries": {
+        "en": "What is the current US import duty on a batik scarf?",
+        "si": "බතික් ස්කාෆ් එකකට ඇමෙරිකාවේ වර්තමාන ආනයන බද්ද කීයද?",
+        "ta": "ஒரு பத்திக் கழுத்துத்துணிக்கு அமெரிக்காவின் தற்போதைய இறக்குமதி வரி எவ்வளவு?"
+      },
+      "relevant": [],
+      "out_of_corpus": true
+    },
+    {
+      "id": "shipping-germany",
+      "split": "held-out",
+      "queries": {
+        "en": "How much would shipping one scarf to Germany cost today?",
+        "si": "ස්කාෆ් එකක් අද ජර්මනියට යැවීමට කොපමණ මුදලක් වැය වේද?",
+        "ta": "ஒரு கழுத்துத்துணியை இன்று ஜெர்மனிக்கு அனுப்ப எவ்வளவு செலவாகும்?"
+      },
+      "relevant": [],
+      "out_of_corpus": true
+    }
+  ]
+}

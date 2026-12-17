@@ -15,6 +15,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .venv/
+.venv314/
 venv/
 env/
 
@@ -25,6 +26,7 @@ env/
 !.env.*.example
 *.pem
 *.key
+signing_keys.json
 
 # Generated output
 build/

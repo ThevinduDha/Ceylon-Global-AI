@@ -5,11 +5,24 @@ import { cookies } from "next/headers";
 
 import { getSupabaseConfig } from "./config";
 
+export function serverAuthFetch(input: RequestInfo | URL, init?: RequestInit) {
+  return fetch(input, {
+    ...init, cache: "no-store", redirect: "error",
+    signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
+  });
+}
+
+export function authCookieOptions(url: string) {
+  return { name: "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token", secure: url.startsWith("https:"), sameSite: "lax" as const, path: "/" };
+}
+
 export async function createSupabaseServerClient() {
   const { url, publishableKey } = getSupabaseConfig();
   const cookieStore = await cookies();
 
   return createServerClient(url, publishableKey, {
+    cookieOptions: authCookieOptions(url),
+    global: { fetch: serverAuthFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
