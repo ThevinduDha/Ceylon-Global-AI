@@ -6,11 +6,11 @@ Use Windows PowerShell on the verified local hackathon host. The repository cont
 
 1. Start Docker Desktop in Linux-container mode and let the existing lightweight Supabase project come up. From the repository root, list the project containers with `docker ps -a --filter "name=_Ceylon-Global-AI" --format "{{.Names}} {{.Status}}"`. If Docker Desktop stopped existing containers, start those same containers in Docker Desktop. The demo uses PostgreSQL, Kong, GoTrue, PostgREST, Storage and Mailpit.
 2. If the containers were removed or a fresh database needs provisioning, use the [local Supabase runbook](local-supabase-development.md#start-and-stop) with the approved local schema and artifacts. Keep pending commercial and regulatory migrations outside the demo. Escalate a missing pre-provisioned stack to the project owner before running commands that initialize a database or apply migrations.
-3. Use two separate PowerShell terminals from the repository root for the API and frontend. The [README](../../README.md#local-setup) covers Node dependencies and the Python virtual environment. Leave Docker running during short app restarts.
+3. Use the one-command launcher from the repository root. The [README](../../README.md#local-setup) covers Node dependencies and the Python virtual environment. Leave Docker running during short app restarts.
 
 | Listener | Check |
 | --- | --- |
-| Next.js on 3000 | `http://localhost:3000/login` and `/artisans` return 200 |
+| Next.js on 3000 | `http://localhost:3000/portals` renders the workspace chooser |
 | FastAPI on 8000 | `http://127.0.0.1:8000/health` returns 200 and anonymous `/me` returns 401 |
 | Supabase gateway on 54321 | `/auth/v1/health` and `/storage/v1/status` return 200 at `http://127.0.0.1:54321` |
 | PostgreSQL on 54322 | Loopback endpoint for the existing restricted database roles |
@@ -21,7 +21,7 @@ Use Windows PowerShell on the verified local hackathon host. The repository cont
 | Setting | Where it comes from |
 | --- | --- |
 | `CEYLON_PROFILE_DB_PASSWORD`, `CEYLON_MARKET_DB_PASSWORD`, `CEYLON_RETRIEVAL_DB_PASSWORD` | Existing approved values in the API's ignored `backend/.env`, `.env.market` and `.env.retrieval`, respectively |
-| Actor coordinator and restricted dashboard credentials | The launcher reads the existing Windows-encrypted H7.1 and H7.4–H7.7 vaults under `backend/test-results/` when `-ActorRuntime` is selected. Use the Windows account that prepared them. |
+| Actor coordinator and restricted dashboard credentials | Start mode loads the existing Windows-encrypted H7.1 and H7.4–H7.7 vaults under `backend/test-results/` through the child launches. Use the Windows account that prepared them. The separate API and frontend modes accept `-ActorRuntime`. |
 | `CEYLON_EVIDENCE_DB_PASSWORD` | Separate operator CLI configuration in ignored `backend/.env.ingestion` |
 | `CEYLON_PUBLICATION_DB_PASSWORD`, `CEYLON_PUBLICATION_SIGNING_KEY` | API terminal only. Enter the existing restricted publication reader password at a hidden prompt. The launcher generates a signing key in the child process if none was provided. A restart with a fresh key expires pending preview approvals. |
 | `CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY` | Launcher captures the verified local publishable key from the cached CLI |
@@ -40,7 +40,19 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\
 
 ## Multi-actor startup and switching
 
-From the repository root, launch the API in one PowerShell terminal and Next.js in another. Use the first API command for private workspace testing. Add `-PromptPublicationReader` and enter the existing reader credential privately for public discovery and showcase media.
+From the repository root, launch both application listeners with one command.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -EnableActorSwitching
+```
+
+Start mode checks Auth, Storage and the PostgreSQL listener. Missing Mailpit is reported separately because password sessions can still work. The launcher reuses matching healthy listeners, starts missing ones on the pinned loopback addresses, waits for the API and workspace chooser, and reports public directory availability. An incompatible listener on either app port stops startup with a message. Check the local files under `backend/test-results/demo-startup/` if a newly launched process exits or times out.
+
+**Shutdown.** Press **Ctrl+C** in the launcher terminal. The launcher stops the application process trees it started. Stop reused listeners from their original terminals when you need to restart them. Supabase should stay running.
+
+**Publication reader.** If the prepared API settings already supply the approved reader password, startup uses it. Otherwise, start with a stopped API and add `-PromptPublicationReader` to the command. Enter the existing password in the secure prompt. Enter with an empty field keeps the existing configuration. The prompt passes the value only to the API launch. A running API must be stopped before it can load the password. When no signing key is configured, the API launch generates an ephemeral key. Reopen and reapprove any pending publication preview after a restart with a fresh key. If the approved password is unavailable, continue with the private preview and retained visitor evidence.
+
+The individual modes remain available for diagnosing one listener. Use two separate PowerShell terminals for these commands.
 
 ```powershell
 # API terminal

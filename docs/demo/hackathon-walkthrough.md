@@ -2,6 +2,18 @@
 
 Lotus Bloom gives Sri Lankan artisans and small craft businesses one workspace to maintain a catalogue, explore export decisions and publish an edition they approve. The demo follows a fictional batik workshop from a private product photo to a public showcase, then shows the operator controls behind the evidence.
 
+## Start and inspect the prepared demo
+
+From the repository root, run the tracked launcher in Windows PowerShell after Docker Desktop starts the existing Supabase project.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -EnableActorSwitching
+```
+
+Start at [the landing page](http://localhost:3000/), show the photographic slideshow and scroll into the actor cards. Open [the workspace chooser](http://localhost:3000/portals) and use **Try demo** to enter the seeded Artisan. Review the catalogue and workflows below. Use **Switch workspace** for the Buyer gallery and saved collection, then the Operator source registry and evidence. Sign out from the account menu. Confirm that the landing and a workspace fit on a phone and use the language or appearance controls for Sinhala, Tamil, and light mode.
+
+The publication reader determines whether to demonstrate live anonymous discovery and public media. Use the launcher's readiness message and an unsigned window to confirm both before the presentation. If delivery is unavailable, show the private preview, approved Buyer listing metadata, and the retained public delivery evidence below. Save live inference for a planned demonstration or integration diagnosis. Retained Studio, Consultant and portfolio outputs can be identified as prior runs. [Startup and credential setup](../deployment/hackathon-demo-runbook.md) · [H8.7 acceptance](../architecture/hackathon-h8-7-final-integration-and-acceptance.md)
+
 ## Prepare the fictional data
 
 Use a dedicated local browser profile and a new synthetic `@example.test` address for this demo session. Keep the address, password, private product URL and the approved public URL in private operator notes. Never adopt a similarly named account or product as the fixture. When rerunning setup, sign into the dedicated account, search that account's catalogue and reopen the recorded product. Reuse its saved image and draft. After an uncertain save, reload and inspect before creating another. If the saved record cannot be verified as yours, use a fresh synthetic identity.
