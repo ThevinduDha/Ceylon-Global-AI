@@ -21,6 +21,7 @@ Use Windows PowerShell on the verified local hackathon host. The repository cont
 | Setting | Where it comes from |
 | --- | --- |
 | `CEYLON_PROFILE_DB_PASSWORD`, `CEYLON_MARKET_DB_PASSWORD`, `CEYLON_RETRIEVAL_DB_PASSWORD` | Existing approved values in the API's ignored `backend/.env`, `.env.market` and `.env.retrieval`, respectively |
+| Actor coordinator and restricted dashboard credentials | The launcher reads the existing Windows-encrypted H7.1 and H7.4–H7.7 vaults under `backend/test-results/` when `-ActorRuntime` is selected. Use the Windows account that prepared them. |
 | `CEYLON_EVIDENCE_DB_PASSWORD` | Separate operator CLI configuration in ignored `backend/.env.ingestion` |
 | `CEYLON_PUBLICATION_DB_PASSWORD`, `CEYLON_PUBLICATION_SIGNING_KEY` | API terminal only. Enter the existing restricted publication reader password at a hidden prompt. The launcher generates a signing key in the child process if none was provided. A restart with a fresh key expires pending preview approvals. |
 | `CEYLON_LOCAL_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY` | Launcher captures the verified local publishable key from the cached CLI |
@@ -34,30 +35,44 @@ Keep CLI status output, hidden prompts, credentials and OTPs off the shared scre
 The existing Studio CPU interpreter lives at `backend/test-results/phase-13-2/candidate-cpu/Scripts/python.exe`. Its pinned OpenCLIP checkpoint is under `research/local/hybrid-evaluation/cache/1a25a446712ba5ee05982a381eed697ef9b435cf`. Consultant and portfolio drafting use `research/local/generation-preflight/Qwen_Qwen3.5-2B-Q4_K_M.gguf` and the retained `b13146-win-cpu-x64` llama.cpp bundle in the same directory. Copy the approved artifacts from the prepared demo environment when provisioning a new host. The application applies its existing integrity checks. The following preflight checks file presence without loading models or hashing them.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Check
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Check -ActorRuntime
 ```
 
-In the **API terminal**, enter the publication reader credential before launching. Press Enter at the hidden prompt to use private preview only.
+## Multi-actor startup and switching
+
+From the repository root, launch the API in one PowerShell terminal and Next.js in another. Use the first API command for private workspace testing. Add `-PromptPublicationReader` and enter the existing reader credential privately for public discovery and showcase media.
 
 ```powershell
-$demoPublicationPassword = Read-Host 'Existing local publication reader password' -AsSecureString
+# API terminal
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Api -ActorRuntime
+
+# Frontend terminal
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Frontend -ActorRuntime -EnableActorSwitching
+```
+
+Open [the local portal chooser](http://localhost:3000/portals) using the `localhost` hostname. Select Artisan and enter `artisan@demo.example` with its existing private password. The Buyer and Operator aliases are `buyer@demo.example` and `operator@demo.example`. Each uses the corresponding portal and the matching `artisan`, `buyer`, or `operator` field from the H7.1 vault. Use the owner's password manager entry or the vault transfer below. A browser with an active session offers **Open your workspace** and **Sign out** on the login screen. The **Switch demo actor** toolbar control also opens another demo workspace. Launch the frontend without `-EnableActorSwitching` to use ordinary sign-in and sign-out only.
+
+If using the clipboard, turn off Windows clipboard history and sync first. Privately run this in a third PowerShell terminal under the prepared Windows account. Select the matching role by changing `$demoRole` among `artisan`, `buyer`, and `operator`. Paste into the matching password field and clear the clipboard immediately. The command copies the password without displaying it.
+
+```powershell
+$demoRole = 'artisan'
+$demoSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath '.\backend\test-results\h7-1b\shared-local-credentials.dpapi')
 try {
-    $env:CEYLON_PUBLICATION_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $demoPublicationPassword).Password
-    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Api
+    $demoPrivate = [Net.NetworkCredential]::new('', $demoSecure).Password | ConvertFrom-Json
+    Set-Clipboard -Value $demoPrivate.$demoRole
 } finally {
-    Remove-Item Env:CEYLON_PUBLICATION_DB_PASSWORD -ErrorAction SilentlyContinue
-    $demoPublicationPassword.Dispose()
-    Remove-Variable demoPublicationPassword
+    $demoSecure.Dispose()
+    Remove-Variable demoSecure, demoPrivate, demoRole -ErrorAction SilentlyContinue
 }
 ```
 
-In the **frontend terminal**:
+Run `Set-Clipboard -Value ''` immediately after pasting into the password field.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Frontend
-```
+To test registration, use a fresh fictional address and keep the registration tab open. In Mailpit, match the message recipient to that address. Enter the six-digit code in the registration tab, then perform a fresh password sign-in. Existing confirmed accounts use the corresponding sign-in portal. Registration keeps the same generic response for duplicate addresses to protect account privacy. [H7.1 rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#conditional-acceptance-and-final-h7-rehearsal)
 
-In a **third terminal**, check the routes and Auth and Mailpit configuration:
+## Check the running stack
+
+Run these checks in a third terminal. Health and anonymous responses confirm reachability. Complete a real portal login to verify actor admission.
 
 ```powershell
 $demoUrls = @(
@@ -73,54 +88,6 @@ Set-Location backend
 .\.venv314\Scripts\python.exe -B -m scripts.smoke_local_supabase_auth --check --cli-key
 .\.venv314\Scripts\python.exe -B -c "from scripts.verify_local_otp_lifecycle import check_mailpit_configuration; check_mailpit_configuration(); print('Local Mailpit configuration verified')"
 ```
-
-## Multi-actor startup and switching
-
-Use the prepared Windows account and the existing checkout-local Supabase stack. Run the following from the repository root. Keep credentials and the initial password entry off the shared screen.
-
-Load the existing H7.1 runtime configuration into each PowerShell process.
-
-```powershell
-$demoActorVaultPath = '.\backend\test-results\h7-1b\shared-local-credentials.dpapi'
-$demoActorVaultSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath $demoActorVaultPath)
-$demoActorVault = [Net.NetworkCredential]::new('', $demoActorVaultSecure).Password | ConvertFrom-Json
-$env:CEYLON_LOCAL_ACTOR_ACCESS = 'true'
-$env:CEYLON_ACTOR_ENROLMENT_KEY = $demoActorVault.coordinator
-```
-
-In the API terminal, keep the profile credential in the existing ignored `backend/.env` and configure the four restricted actor and dashboard logins.
-
-```powershell
-$env:CEYLON_LOCAL_DEMO_ACCOUNTS = 'false'
-$env:CEYLON_ACTOR_LOOKUP_DB_PASSWORD = $demoActorVault.lookup
-$env:CEYLON_ACTOR_ENROL_DB_PASSWORD = $demoActorVault.enrol
-$demoDashboardSecure = ConvertTo-SecureString -String (Get-Content -Raw -LiteralPath '.\backend\test-results\h7-4-7\dashboard-runtime.dpapi')
-$demoDashboardVault = [Net.NetworkCredential]::new('', $demoDashboardSecure).Password | ConvertFrom-Json
-$env:CEYLON_BUYER_DB_PASSWORD = $demoDashboardVault.cgai_buyer_login
-$env:CEYLON_OPERATOR_DB_PASSWORD = $demoDashboardVault.cgai_operator_login
-$demoActorVaultSecure.Dispose()
-$demoDashboardSecure.Dispose()
-Remove-Variable demoActorVault, demoActorVaultSecure, demoActorVaultPath, demoDashboardVault, demoDashboardSecure
-$demoReaderSecure = Read-Host 'Existing local publication reader password (Enter to skip)' -AsSecureString
-if ($demoReaderSecure.Length -gt 0) {
-    $env:CEYLON_PUBLICATION_DB_PASSWORD = [Net.NetworkCredential]::new('', $demoReaderSecure).Password
-}
-$demoReaderSecure.Dispose()
-Remove-Variable demoReaderSecure
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Api
-```
-
-In the frontend terminal, discard the temporary vault variables and explicitly opt in to the selector. The launcher loads the three existing passwords into the dedicated local Next.js process environment. Use the same command without `-EnableActorSwitching` for ordinary sign-in with the selector disabled.
-
-```powershell
-$demoActorVaultSecure.Dispose()
-Remove-Variable demoActorVault, demoActorVaultSecure, demoActorVaultPath
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\backend\scripts\start_hackathon_demo.ps1 -Mode Frontend -EnableActorSwitching
-```
-
-Open `http://localhost:3000/login/artisan` and sign in to `artisan@demo.example` with the existing vault password using the private procedure in the H7.1 report. Use one browser tab for the presenter workspace. Choose **Switch demo actor** in the toolbar, then **Global Buyer Gallery**, **Intelligence Command Centre**, and **Artisan Atelier**. If the switch fails, use **Reload workspace** to recheck the session. The ordinary sign-out and portal links remain available at `/login/artisan`, `/login/buyer`, and `/login/operator`. Close both PowerShell terminals after stopping the applications to clear their process credentials. [H7.1 private sign-in and rehearsal gates](../architecture/hackathon-h7-1-multi-actor-authentication.md#start-the-accepted-local-demo)
-
-Keep the fictional Artisan products and approved Buyer listing in their existing state. The publication reader is required for anonymous public discovery and showcase media. Preserve the final rehearsal checks for those routes and for the approved pre-existing Artisan login and historical private image. [H7.4–H7.7 evidence](../architecture/hackathon-h7-4-7-multi-actor-dashboards.md#verification-and-screenshots)
 
 ## Studio rehearsal and recovery
 

@@ -37,7 +37,7 @@ export type FormError = {
     | "rate_limited"
     | "service_unavailable";
   message?: string;
-  detail?: "logout" | "differentPassword";
+  detail?: "logout" | "differentPassword" | "activeSession";
   retryAfterSeconds?: number;
 };
 

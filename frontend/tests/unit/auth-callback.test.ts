@@ -144,6 +144,17 @@ describe("authoritative workspace handoff", () => {
     expect(provider.admin.signOut).toHaveBeenCalledWith(token, "local");
   });
 
+  it("preserves an existing browser session and reports a session conflict before checking a new password", async () => {
+    vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+    vi.mocked(accountSession).mockResolvedValue({ status: 200, id, token });
+    const response = await submit({ ...signIn, portal: "artisan" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ status: "error", formError: { detail: "activeSession" } });
+    expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    expect(provider.admin.signOut).not.toHaveBeenCalled();
+    expect(ssr).not.toHaveBeenCalled();
+  });
+
   it("fails closed and signs out the uncommitted provider session if GET /me fails", async () => {
     vi.mocked(accountSnapshot).mockResolvedValue({ status: 503 });
     expect((await submit(signIn)).status).toBe(503);

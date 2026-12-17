@@ -1779,6 +1779,7 @@
     "resendStatus": "You can request another code in {seconds} seconds.",
     "noCode": "Didn’t receive a code?",
     "verificationPending": "If this email can be registered, we’ll send a verification code.",
+    "sessionContinue": "Open your workspace",
     "verificationResent": "If this email can be registered, we’ll send a new verification code.",
     "emailVerified": "Email verified",
     "freshLogin": "Sign in with your password.",
@@ -1799,6 +1800,7 @@
     "retryIn": "Try again in {seconds} seconds.",
     "errors": {
       "invalid_credentials": "Couldn’t sign in. Check your details or use account help.",
+      "activeSession": "You’re already signed in in this browser. Open your workspace or sign out to use another account.",
       "invalid_or_expired_code": "The code is invalid or expired. Request a new code and try again.",
       "invalid_input": "Check the marked fields and try again.",
       "network_error": "Check your connection and try again.",

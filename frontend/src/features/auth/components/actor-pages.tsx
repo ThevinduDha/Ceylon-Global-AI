@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { AuthIntl } from "./auth-intl";
 import { AuthShell } from "./auth-shell";
 import { AccountForm, LiveAuth } from "./live-auth";
+import { LoginEntry } from "./login-entry";
 import { actorAccessEnabled, actors, workspaceAccess } from "../server/actor";
 import { accountSession } from "../server/account";
 
@@ -25,7 +26,7 @@ export async function ActorAuthPage({ portal, register = false }: { portal: stri
         title={register ? t("title") : portals(`${selected}.name`)}
         description={register ? t("description") : portals(`${selected}.loginDescription`)}>
         {enabled
-          ? <LiveAuth screen={register ? "register" : "login"} portal={selected} />
+          ? register ? <LiveAuth screen="register" portal={selected} /> : <LoginEntry portal={selected} />
           : <p className="border-s-2 border-accent py-2 ps-4 text-sm/relaxed">{portals("unavailable")}</p>}
         {!register && (
           <div className="mt-4 flex flex-wrap gap-x-5 border-t pt-2 text-sm font-semibold">

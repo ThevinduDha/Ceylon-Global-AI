@@ -1,6 +1,6 @@
 import { AuthIntl } from "@/features/auth/components/auth-intl";
 import { AuthShell } from "@/features/auth/components/auth-shell";
-import { LiveAuth } from "@/features/auth/components/live-auth";
+import { LoginEntry } from "@/features/auth/components/login-entry";
 import { getTranslations } from "next-intl/server";
 
 export async function generateMetadata() {
@@ -10,5 +10,5 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const t = await getTranslations("Auth.login");
-  return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}><LiveAuth screen="login" /></AuthShell></AuthIntl>;
+  return <AuthIntl><AuthShell eyebrow={t("eyebrow")} title={t("title")} description={t("description")}><LoginEntry /></AuthShell></AuthIntl>;
 }

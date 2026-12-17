@@ -209,7 +209,7 @@ export async function POST(request: Request) {
         if (fields.portal && !actorAccess) return unavailable();
         if (actorAccess) {
           const current = await accountSession();
-          if (current.status === 200) return credentials(403);
+          if (current.status === 200) return failure("invalid_input", 409, "activeSession");
           if (current.status === 503) return unavailable();
         }
         return await passwordLogin(auth, url, email, fields.password, fields.portal);
