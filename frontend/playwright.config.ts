@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3100";
+const actorPresentation = process.env.H7_ACTOR_UI === "1";
+const port = actorPresentation ? 3101 : 3100;
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -23,7 +25,7 @@ export default defineConfig({
     { name: "desktop-1440", use: { viewport: { width: 1440, height: 1000 } } },
   ],
   webServer: {
-    command: "node ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100",
+    command: `node ./node_modules/next/dist/bin/next ${actorPresentation ? "dev" : "start"} --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 45_000,
@@ -31,6 +33,11 @@ export default defineConfig({
       NEXT_TELEMETRY_DISABLED: "1",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      ...(actorPresentation && {
+        NEXT_PUBLIC_CEYLON_LOCAL_AUTH: "1",
+        CEYLON_LOCAL_ACTOR_ACCESS: "true",
+        CEYLON_LOCAL_DEMO_ACCESS: "true",
+      }),
     },
   },
 });

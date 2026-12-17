@@ -269,14 +269,14 @@ Deliver one reliable, product-led local journey in the two-day sprint. Developer
 
 ## H7 multi-actor authentication and premium UI/UX
 
-H7 expands the accepted local MVP under issue #52. The approved landing composition, H1–H6 behavior and safeguards remain the baseline. H7.0 recorded the architecture and design decision. H7.1 is conditionally accepted for the local hackathon MVP with a technical PARTIAL PASS. H7.2–H7.10 remain pending, and H7.2 has not started. Hosted deployment remains outside the local scope. [H7.0 specification](hackathon-h7-0-multi-actor-ui-ux-specification.md) · [H7.1 acceptance and local startup](hackathon-h7-1-multi-actor-authentication.md)
+H7 expands the accepted local MVP under issue #52. The approved landing composition, H1–H6 behavior and safeguards remain the baseline. H7.0 recorded the architecture and design decision. H7.1 is conditionally accepted for the local hackathon MVP with a technical PARTIAL PASS. H7.2 and H7.3 passed their combined local UI review and await commit approval. H7.4–H7.10 remain pending. Hosted deployment remains outside the local scope. [H7.0 specification](hackathon-h7-0-multi-actor-ui-ux-specification.md) · [H7.1 acceptance and local startup](hackathon-h7-1-multi-actor-authentication.md) · [H7.2 and H7.3 implementation](hackathon-h7-2-3-landing-and-login-ui.md)
 
 | Phase | Planned outcome and dependency |
 | --- | --- |
 | **H7.0 · Architecture and design** | Audit current roles, routes, evidence and visual foundations. Specify additive migrations, role experiences, chart sources and verification gates. |
 | **H7.1 · Roles, authorization and local demo accounts** | Conditionally accepted for the local hackathon MVP with a technical PARTIAL PASS. Verified the approved shared migrations, 38 Artisan assignments, genuine three-role authentication and authorization, private demo image delivery and trusted demo provisioning replay. The final H7 rehearsal will cover a pre-existing Artisan password login, delivery of their historical private image to its owner and anonymous public discovery over HTTP. |
-| **H7.2 · Landing and portals** | Preserve the approved six-slide hero and public navigation. Add role portal selection and accessible motion after the H7.0 visual review and H7.1 route contract. |
-| **H7.3 · Role-specific login** | Implement three role entry experiences with shared forms, fixed redirects and existing verification/recovery safeguards from H7.1. |
+| **H7.2 · Landing and portals** | Local UI review passed for the below-hero chooser, standalone portal page, progressive motion and the existing six-slide hero. Keyboard, touch and no-JavaScript portal navigation passed. |
+| **H7.3 · Role-specific login** | Local UI review passed for Atelier, Gallery and Command Centre on the shared H7.1 flow. Verified enabled forms with controlled callback responses and disabled forms and aliases in production. |
 | **H7.4 · Shared dashboard framework** | Build role-configured navigation, collapsible rail, mobile drawer and account controls after actor and entry contracts are available. |
 | **H7.5 · Artisan Atelier** | Extend the existing owner dashboard and use scoped catalogue, readiness, trade and portfolio data within the H7.4 shell. |
 | **H7.6 · Global Buyer Gallery** | Add buyer-owned saves and browse-approved product projection after H7.4 and publication contract review. Preserve anonymous access. |

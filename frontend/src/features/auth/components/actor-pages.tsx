@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AuthIntl } from "./auth-intl";
@@ -11,12 +12,30 @@ type Actor = "artisan" | "buyer" | "operator";
 
 export async function ActorAuthPage({ portal, register = false }: { portal: string; register?: boolean }) {
   const role = actors.safeParse(portal);
-  if (!actorAccessEnabled() || !role.success || (register && role.data === "operator")) notFound();
-  const t = await getTranslations(register ? "Auth.register" : "Auth.login");
+  const enabled = actorAccessEnabled();
+  if (!role.success || (register && (!enabled || role.data === "operator"))) notFound();
+  const t = await getTranslations("Auth.register");
   const actor = await getTranslations("ActorAccess");
-  return <AuthIntl><AuthShell eyebrow={actor(role.data)} title={t("title")} description={t("description")}>
-    <LiveAuth screen={register ? "register" : "login"} portal={role.data} />
-  </AuthShell></AuthIntl>;
+  const portals = await getTranslations("Portals");
+  const selected = role.data;
+
+  return (
+    <AuthIntl>
+      <AuthShell appearance={selected} eyebrow={register ? actor(selected) : undefined}
+        title={register ? t("title") : portals(`${selected}.name`)}
+        description={register ? t("description") : portals(`${selected}.loginDescription`)}>
+        {enabled
+          ? <LiveAuth screen={register ? "register" : "login"} portal={selected} />
+          : <p className="border-s-2 border-accent py-2 ps-4 text-sm/relaxed">{portals("unavailable")}</p>}
+        {!register && (
+          <div className="mt-4 flex flex-wrap gap-x-5 border-t pt-2 text-sm font-semibold">
+            {selected === "buyer" && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/artisans">{portals("browse")}</Link>}
+            <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/portals">{portals("allPortals")}</Link>
+          </div>
+        )}
+      </AuthShell>
+    </AuthIntl>
+  );
 }
 
 export async function ActorWorkspace({ role }: { role: Actor }) {

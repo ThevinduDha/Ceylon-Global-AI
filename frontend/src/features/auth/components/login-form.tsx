@@ -90,18 +90,18 @@ export function LoginForm({ onSubmit, portal }: LoginFormProps) {
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full whitespace-normal py-2">
         {t(isSubmitting ? "signingIn" : "login.title")}
       </Button>
-      <div className="grid gap-1 border-t pt-2">
-        {portal !== "operator" && <AuthFormFooter
+      {portal !== "operator" && <div className="grid gap-1 border-t pt-2">
+        <AuthFormFooter
           prompt={t("newHere")}
-          href={portal === "buyer" ? "/register/buyer" : "/register"}
+          href={portal ? `/register/${portal}` : "/register"}
           linkLabel={t("register.eyebrow")}
-        />}
-        {portal !== "operator" && <AuthFormFooter
+        />
+        <AuthFormFooter
           prompt={t("waitingCode")}
           href="/verify-email"
           linkLabel={t("verifyButton")}
-        />}
-      </div>
+        />
+      </div>}
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
           {t("signingIn")}

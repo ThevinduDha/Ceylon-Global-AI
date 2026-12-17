@@ -1,0 +1,66 @@
+.actor-portals {
+  background: light-dark(#f4efe5, #101e29);
+}
+
+.actor-portal-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.actor-portal-card {
+  --portal-surface: #0c2234;
+  --portal-text: #fff4dd;
+  --portal-muted: #e5d7ba;
+  --portal-accent: #edc984;
+  --portal-line: #967744;
+  min-width: 0;
+  border: 1px solid var(--portal-line);
+  background: var(--portal-surface);
+  color: var(--portal-text);
+}
+
+.actor-portal-card[data-role="buyer"] {
+  --portal-surface: light-dark(#fffdf4, #122b24);
+  --portal-text: light-dark(#163128, #eaf6ec);
+  --portal-muted: light-dark(#41584a, #bed3c6);
+  --portal-accent: light-dark(#226044, #9fd6b1);
+  --portal-line: light-dark(#a5b6a2, #547463);
+}
+
+.actor-portal-card[data-role="operator"] {
+  --portal-surface: light-dark(#e8eef1, #172838);
+  --portal-text: light-dark(#152b42, #e8f2ff);
+  --portal-muted: light-dark(#435970, #c2d5e8);
+  --portal-accent: light-dark(#244f79, #9ac8f8);
+  --portal-line: light-dark(#a9bac9, #506c88);
+}
+
+.actor-portal-link { display: flex; height: 100%; flex-direction: column; }
+.actor-portal-link:focus-visible { outline: 3px solid var(--portal-accent); outline-offset: -4px; }
+.actor-portal-image { position: relative; overflow: hidden; aspect-ratio: 2 / 1; }
+.actor-portal-image img { object-fit: cover; object-position: 50% 45%; }
+.actor-portal-card[data-role="buyer"] img { object-position: 50% 56%; }
+.actor-portal-copy { display: grid; flex: 1; align-content: start; gap: .65rem; padding: clamp(1.3rem, 3vw, 2rem); }
+.actor-portal-copy h3 { overflow-wrap: anywhere; }
+.actor-portal-copy p { color: var(--portal-muted); line-height: 1.6; }
+.actor-portal-icon, .actor-portal-action { color: var(--portal-accent); }
+.actor-portal-action { display: flex; align-items: center; gap: .55rem; margin-top: .45rem; font-weight: 650; }
+.actor-portal-link:is(:hover, :focus-visible) .actor-portal-action { text-decoration: underline; text-underline-offset: .3em; }
+.actor-portal-action svg { flex-shrink: 0; }
+.actor-public-link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 650; text-decoration: underline; text-underline-offset: .3em; }
+
+@media (width >= 45rem) {
+  .actor-portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actor-portal-card[data-role="operator"] { grid-column: 1 / -1; }
+}
+
+@media (width >= 70rem) {
+  .actor-portal-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .69fr); }
+  .actor-portal-card[data-role="operator"] { grid-column: auto; }
+  .actor-portal-card[data-role="operator"] .actor-portal-copy { align-content: end; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .actor-portal-image img { transition: scale 180ms var(--ease-out-refined); }
+  .actor-portal-link:hover img { scale: 1.025; }
+}

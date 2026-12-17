@@ -1,4 +1,32 @@
 {
+  "Portals": {
+    "title": "Choose your portal",
+    "description": "Work on your craft business, discover makers, or sign in to internal operations.",
+    "allPortals": "Explore all portals",
+    "browse": "Browse artisans without an account",
+    "illustration": "Illustrative brand photography",
+    "unavailable": "Role sign-in is available on the authorized local demo.",
+    "demoTitle": "Local demo access",
+    "demoDescription": "Use an existing demo account with its privately supplied password.",
+    "artisan": {
+      "name": "Artisan Atelier",
+      "purpose": "Grow your craft business.",
+      "action": "Enter the atelier",
+      "loginDescription": "Sign in to manage your catalogue, portfolio and export readiness."
+    },
+    "buyer": {
+      "name": "Global Buyer Gallery",
+      "purpose": "Discover Sri Lankan craftsmanship.",
+      "action": "Enter the gallery",
+      "loginDescription": "Sign in to the gallery or browse published artisan collections without an account."
+    },
+    "operator": {
+      "name": "Intelligence Command Centre",
+      "purpose": "Internal data operations.",
+      "action": "Staff sign-in",
+      "loginDescription": "Sign in with an authorized staff account to access internal data operations."
+    }
+  },
   "ActorAccess": {
     "artisan": "Artisan Atelier",
     "buyer": "Global Buyer Gallery",

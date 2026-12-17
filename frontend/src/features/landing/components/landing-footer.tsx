@@ -7,7 +7,9 @@ import { navigationItems } from "@/features/landing/landing-content";
 const footerLink = "motion-control inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:text-primary hover:underline focus-visible:underline";
 
 export async function LandingFooter() {
-  const [t, nav] = await Promise.all([getTranslations("Landing.footer"), getTranslations("Navigation")]);
+  const [t, nav, portals] = await Promise.all([
+    getTranslations("Landing.footer"), getTranslations("Navigation"), getTranslations("Portals"),
+  ]);
 
   return (
     <footer className="heritage-footer border-t">
@@ -31,6 +33,7 @@ export async function LandingFooter() {
             <ul className="mt-1 flex flex-wrap gap-x-4 @min-[36rem]/footer:block">
               <li><Link href="/login" className={footerLink}>{nav("login")}</Link></li>
               <li><Link href="/register" className={footerLink}>{nav("getStarted")}</Link></li>
+              <li><Link href="/portals" className={footerLink}>{portals("allPortals")}</Link></li>
             </ul>
           </nav>
         </div>

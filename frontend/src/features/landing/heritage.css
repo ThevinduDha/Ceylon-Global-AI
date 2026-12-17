@@ -109,15 +109,23 @@
   .heritage-capability { transition: transform var(--motion-hover) var(--ease-out-refined); }
   .heritage-capability:hover { transform: translateY(-2px); }
 }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.heritage-landing section:not(#home), .heritage-footer, .heritage-capability, .closing-copy) {
-      animation: heritage-reveal 560ms var(--ease-out-refined) both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 58%;
-    }
-    .heritage-capability:nth-child(even) { animation-range: entry 8% entry 66%; }
-    :is(.heritage-landing section, .heritage-footer):focus-within { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .heritage-landing section[data-entered] {
+    animation: heritage-reveal 420ms var(--ease-out-refined) both;
+  }
+  .heritage-landing .heritage-capability[data-entered],
+  .heritage-landing .actor-portals[data-entered] .actor-portal-card {
+    animation: heritage-reveal 300ms var(--ease-out-refined) var(--entrance-delay, 0ms) both;
+  }
+  .heritage-capability:nth-child(even), .actor-portal-card:nth-child(2) { --entrance-delay: 55ms; }
+  .actor-portal-card:nth-child(3) { --entrance-delay: 105ms; }
+  /* Keep the animation timeline running so focus changes cannot restart a reveal. */
+  .heritage-landing :is(section, .heritage-capability)[data-entered]:is(:focus-within, :target),
+  .heritage-landing .actor-portals[data-entered]:is(:focus-within, :target) .actor-portal-card {
+    translate: none !important;
   }
 }
-@keyframes heritage-reveal { from { translate: 0 7px; } to { translate: 0 0; } }
+@keyframes heritage-reveal {
+  from { translate: 0 9px; }
+  to { translate: 0 0; }
+}

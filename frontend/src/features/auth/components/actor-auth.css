@@ -1,0 +1,71 @@
+[data-actor-auth] {
+  --primary: light-dark(#634717, #f2d093);
+  --primary-foreground: light-dark(#fffcf3, #172535);
+  --accent: light-dark(#aa803d, #ebc277);
+  --ring: light-dark(#765522, #f1ca85);
+  --actor-deep: #0b2236;
+  --background: light-dark(#f8f3e7, #102131);
+  --card: light-dark(#fffcf3, #172a3a);
+}
+
+[data-actor-auth="buyer"] {
+  --primary: light-dark(#245d44, #a4d6b5);
+  --primary-foreground: light-dark(#fffdf5, #112e24);
+  --accent: light-dark(#568264, #a0c9ad);
+  --ring: light-dark(#2d684d, #b1dbc1);
+  --actor-deep: #112e25;
+  --background: light-dark(#f7f5e9, #11241e);
+  --card: light-dark(#fffdf5, #192f27);
+}
+
+[data-actor-auth="operator"] {
+  --primary: light-dark(#284b75, #a9ccef);
+  --primary-foreground: light-dark(#f9fcff, #101e30);
+  --accent: light-dark(#516f91, #81a9d6);
+  --ring: light-dark(#315a83, #b1d6ff);
+  --actor-deep: #0b1728;
+  --background: light-dark(#edf2f6, #112035);
+  --foreground: light-dark(#192c42, #eff5fc);
+  --card: light-dark(#f8fbfd, #172a43);
+  --card-foreground: var(--foreground);
+  --muted: light-dark(#e0e8ef, #203650);
+  --muted-foreground: light-dark(#455c76, #c3d1e2);
+  --border: light-dark(#a8bacd, #536a85);
+  --input: light-dark(#788fa8, #617993);
+  --destructive: light-dark(#a12326, #ffabab);
+  color: var(--foreground);
+}
+
+[data-actor-auth] .auth-form-panel { border-top: 2px solid var(--accent); }
+[data-actor-auth] .auth-editorial { background: var(--actor-deep); }
+[data-actor-auth] .auth-editorial-shade { background: linear-gradient(180deg, transparent 53%, var(--actor-deep)); }
+[data-actor-auth="artisan"] form button[type="submit"] {
+  background: #e7c47d;
+  color: #172535;
+}
+[data-actor-auth="artisan"] form button[type="submit"]:hover { background: #f0d194; }
+[data-actor-auth="buyer"] .auth-editorial img { object-position: 53% 50%; }
+
+.actor-command-visual {
+  min-width: 0;
+  place-items: center;
+  background-color: var(--actor-deep);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 31px, #28415c 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, #28415c 31px 32px);
+  background-position: center;
+  color: #a3c6eb;
+}
+
+.actor-command-visual div {
+  display: grid;
+  width: min(58%, 17rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #5b82aa;
+  outline: 1px solid #385370;
+  outline-offset: 1rem;
+  background: #101f33;
+}
+
+.actor-command-visual svg { width: 42%; height: auto; }

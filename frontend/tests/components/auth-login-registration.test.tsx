@@ -14,6 +14,18 @@ const loginSuccess: AuthUiCallbacks["onLogin"] = async () => ({
 });
 
 describe("login form", () => {
+  it.each(["artisan", "buyer", "operator"] as const)("uses the correct account links for %s", (portal) => {
+    render(<LoginForm onSubmit={loginSuccess} portal={portal} />);
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+    const registration = screen.queryByRole("link", { name: "Create an account" });
+    if (portal === "operator") {
+      expect(registration).toBeNull();
+      expect(document.querySelector('a[href="/verify-email"]')).toBeNull();
+    } else {
+      expect(registration).toHaveAttribute("href", `/register/${portal}`);
+    }
+  });
+
   it("validates required fields and an invalid email before invoking the callback", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(loginSuccess);

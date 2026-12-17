@@ -9,6 +9,8 @@ import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
 import { LandingFooter } from "@/features/landing/components/landing-footer";
 import { LandingHeader } from "@/features/landing/components/landing-header";
+import { LandingMotion } from "@/features/landing/components/landing-motion";
+import { ActorPortals } from "@/features/landing/components/actor-portals";
 import { MarketReadinessSection } from "@/features/landing/components/market-readiness-section";
 import { ProblemSection } from "@/features/landing/components/problem-section";
 
@@ -27,6 +29,7 @@ export default async function Home() {
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className="heritage-landing">
         <HeroSection />
+        <ActorPortals />
         <ProblemSection />
         <FeaturesSection />
         <HowItWorksSection />
@@ -34,6 +37,7 @@ export default async function Home() {
         <MarketReadinessSection />
         <CallToActionSection />
       </main>
+      <LandingMotion />
       <LandingFooter />
     </>
   );
