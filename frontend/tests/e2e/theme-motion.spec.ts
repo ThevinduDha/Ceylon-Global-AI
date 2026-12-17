@@ -93,8 +93,13 @@ test("appearance supports keyboard selection, persistence and live system change
   await page.unroute("**/_next/static/**/*.js");
   await page.reload();
 
+  // The inline script applies the theme before hydration enables the radios.
+  await expect(dark).toBeEnabled();
+  await expect(dark).toBeChecked();
   await dark.focus();
+  await expect(dark).toBeFocused();
   await page.keyboard.press("ArrowLeft");
+  await expect(light).toBeFocused();
   await expect(light).toBeChecked();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
