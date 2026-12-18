@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { apiUrl, appOrigin, stagingConfig, stagingFetch } from "@/lib/staging/runtime";
+import { NextRequest } from "next/server";
+import { apiUrl, appOrigin, stagingConfig, stagingFetch, waitForStagingApi } from "@/lib/staging/runtime";
 import { serverAuthFetch } from "@/lib/supabase/server";
+import { proxy } from "@/proxy";
+
+vi.mock("node:timers/promises", () => ({ setTimeout: async () => undefined }));
 
 const web = "https://preview.example.test";
 const api = "https://api.example.test";
@@ -72,4 +76,33 @@ it("allows the free hosted API to wake without extending Supabase or local deadl
   } finally {
     timeout.mockRestore();
   }
+});
+
+it("retries Render's loading response using only the public health route", async () => {
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockRejectedValueOnce(new Error("probe timeout"))
+    .mockResolvedValueOnce(new Response("<html>Waking up</html>", { headers: { "Content-Type": "text/html" } }))
+    .mockResolvedValueOnce(Response.json({ status: "ok", service: "ceylon-global-ai-api" }));
+  vi.stubGlobal("fetch", fetchMock);
+  expect(await waitForStagingApi()).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  for (const [destination, init] of fetchMock.mock.calls) {
+    expect(destination).toBe(api + "/health");
+    expect(init?.headers).toBeUndefined();
+    expect(init?.redirect).toBe("manual");
+  }
+});
+
+it("redirects generated Preview navigation and keeps alternate hosts and submissions denied", async () => {
+  const generated = "deployment.example.test";
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("VERCEL_URL", generated);
+
+  const request = (host: string, path: string, method = "GET") =>
+    new NextRequest(`https://${host}${path}`, { method, headers: { host } });
+  const redirect = await proxy(request(generated, "/register/buyer?source=preview"));
+  expect(redirect.status).toBe(307);
+  expect(redirect.headers.get("Location")).toBe(web + "/register/buyer?source=preview");
+  expect((await proxy(request(generated, "/auth/callback", "POST"))).status).toBe(404);
+  expect((await proxy(request("unrelated.example.test", "/"))).status).toBe(404);
 });

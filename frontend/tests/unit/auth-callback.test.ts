@@ -59,6 +59,8 @@ describe("hosted staging password registration", () => {
     vi.stubEnv("CEYLON_API_ORIGIN", "https://api.example.test");
     vi.stubEnv("CEYLON_STAGING_GATEWAY_KEY", "a".repeat(32));
     vi.stubEnv("CEYLON_ACTOR_ENROLMENT_KEY", "b".repeat(32));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () =>
+      Response.json({ status: "ok", service: "ceylon-global-ai-api" })));
     vi.mocked(accountSession).mockResolvedValue({ status: 401 });
     vi.mocked(checkAdmission).mockResolvedValue({ status: 200, id });
     provider.signInWithPassword.mockResolvedValue({ data: { session: { access_token: token, refresh_token: "fixture-refresh" } }, error: null });
@@ -66,7 +68,10 @@ describe("hosted staging password registration", () => {
     ssr.mockResolvedValue({ auth: { setSession: vi.fn().mockResolvedValue({ data: { session: { access_token: token }, user: { id } }, error: null }) } });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
   it.each(["artisan", "buyer"] as const)("creates %s account, proves password, assigns actor and redirects", async role => {
     const destination = role === "artisan" ? "/dashboard" : "/buyer/dashboard";
@@ -93,6 +98,15 @@ describe("hosted staging password registration", () => {
     expect(provider.signInWithPassword).not.toHaveBeenCalled();
     expect((await submit({ ...register, portal: "operator" }, origin)).status).toBe(422);
     expect((await submit({ ...register, confirmPassword: "different password" }, origin)).status).toBe(422);
+  });
+
+  it("does not submit registration or passwords when the staging API is unavailable", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 404 }));
+    expect((await submit({ ...register, portal: "buyer" }, origin)).status).toBe(503);
+    expect((await submit({ intent: "login", email: register.email, password: register.password, portal: "operator" }, origin)).status).toBe(503);
+    expect(serverAuthFetch).not.toHaveBeenCalled();
+    expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    expect(enrolmentCookies.size).toBe(0);
   });
 
   it("leaves existing Operator password login and OTP recovery intact", async () => {

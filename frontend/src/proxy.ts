@@ -11,6 +11,16 @@ export async function proxy(request: NextRequest) {
     try {
       const { webOrigin } = stagingConfig();
       if (request.headers.get("host") !== new URL(webOrigin).host) {
+        if (process.env.VERCEL_ENV === "preview" &&
+            request.headers.get("host") === process.env.VERCEL_URL &&
+            (request.method === "GET" || request.method === "HEAD")) {
+          const destination = new URL(webOrigin);
+          destination.pathname = request.nextUrl.pathname;
+          destination.search = request.nextUrl.search;
+          return NextResponse.redirect(destination, {
+            headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+          });
+        }
         return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       }
     } catch {

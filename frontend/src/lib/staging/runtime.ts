@@ -1,5 +1,7 @@
 ﻿import "server-only";
 
+import { setTimeout as delay } from "node:timers/promises";
+
 const localWeb = "http://localhost:3000";
 const localApi = "http://127.0.0.1:8000";
 
@@ -69,6 +71,35 @@ export function apiUrl(path: string) {
     throw new Error("Invalid API destination.");
   }
   return origin + path;
+}
+
+// Probe liveness before sending credentials or starting an enrolment. Render's
+// edge can return a loading response while a suspended Free instance starts.
+export async function waitForStagingApi() {
+  if (!stagingRequested()) return true;
+  const healthUrl = apiUrl("/health");
+  const deadline = Date.now() + 85_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(healthUrl, {
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(Math.min(5_000, Math.max(1, deadline - Date.now()))),
+      });
+      if (response.ok && response.headers.get("content-type")?.includes("application/json")) {
+        const health = await response.json();
+        if (health?.status === "ok" && health.service === "ceylon-global-ai-api") return true;
+      } else {
+        await response.body?.cancel();
+      }
+      if (response.status >= 300 && response.status < 500) return false;
+    } catch {
+      // A short probe may expire while Render is waking. Only retry liveness.
+    }
+    const remaining = deadline - Date.now();
+    if (remaining > 0) await delay(Math.min(2_000, remaining));
+  }
+  return false;
 }
 
 /** Attach the server-only gateway key solely to the exact configured API origin. */

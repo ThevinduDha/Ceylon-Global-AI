@@ -2,7 +2,7 @@ import { createClient, type AuthError, type SupabaseClient } from "@supabase/sup
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-import { accountEnabled, appOrigin, stagingRequested, stagingConfig, stagingPasswordSignupEnabled } from "@/lib/staging/runtime";
+import { accountEnabled, appOrigin, stagingRequested, stagingConfig, stagingPasswordSignupEnabled, waitForStagingApi } from "@/lib/staging/runtime";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions, createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
 import en from "@/i18n/messages/en.json";
@@ -176,6 +176,7 @@ export async function POST(request: Request) {
             if (current.status === 200) return failure("invalid_input", 409, "activeSession");
             if (current.status !== 401) return unavailable();
           }
+          if (!await waitForStagingApi()) return unavailable();
           const result = await startEnrolment(role, {
             email, password: fields.password, full_name: fields.fullName,
           }, passwordSignup);
@@ -238,6 +239,7 @@ export async function POST(request: Request) {
           if (current.status === 200) return failure("invalid_input", 409, "activeSession");
           if (current.status === 503) return unavailable();
         }
+        if (!await waitForStagingApi()) return unavailable();
         return await passwordLogin(auth, url, email, fields.password, fields.portal);
       }
       case "switch_demo_actor": {
