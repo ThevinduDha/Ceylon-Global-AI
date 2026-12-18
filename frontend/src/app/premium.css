@@ -1,5 +1,5 @@
 /* Keep application chrome and its portalled controls on the same palette. */
-body:has(.premium-surface), .landing-palette {
+body:not(:has(.heritage-landing)), body:has(.premium-surface), .landing-palette {
   --background: light-dark(#f2f6fc, #080f1e);
   --workspace-canvas: var(--background);
   --foreground: light-dark(#0b1426, #f1f5f9);

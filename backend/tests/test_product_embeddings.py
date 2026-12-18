@@ -76,11 +76,21 @@ def test_canonical_text_uses_confirmed_allowlist_in_stable_order():
         embeddings.canonical_text({"colours": {"value": ["blue"]}})
 
 
-def test_cpu_analysis_cannot_source_a_legacy_vector_pair(monkeypatch):
+@pytest.mark.parametrize(
+    "product_revision,confirmed_revision,expected_status,expected_code",
+    [
+        (3, 3, 503, "EMBEDDING_UNAVAILABLE"),
+        (3, 2, 409, "ANALYSIS_STALE"),
+        (4, 3, 409, "PRODUCT_VERSION_CONFLICT"),
+    ],
+)
+def test_cpu_analysis_cannot_source_a_legacy_vector_pair(
+    monkeypatch, product_revision, confirmed_revision, expected_status, expected_code
+):
     monkeypatch.setattr(
         service,
         "owned_product",
-        AsyncMock(return_value={"status": "draft", "revision": 3}),
+        AsyncMock(return_value={"status": "draft", "revision": product_revision}),
     )
     monkeypatch.setattr(
         embeddings.analysis,
@@ -89,7 +99,7 @@ def test_cpu_analysis_cannot_source_a_legacy_vector_pair(monkeypatch):
             return_value={
                 "state": "succeeded",
                 "confirmed_at": datetime.now(timezone.utc),
-                "confirmed_revision": 3,
+                "confirmed_revision": confirmed_revision,
                 "image_id": IMAGE,
                 "model": {
                     "provider": CPU_PROVIDER,
@@ -105,8 +115,9 @@ def test_cpu_analysis_cannot_source_a_legacy_vector_pair(monkeypatch):
     monkeypatch.setattr(
         embeddings.analysis, "image", AsyncMock(return_value={"state": "ready"})
     )
-    with pytest.raises(service.ProductError, match="ANALYSIS_STALE"):
+    with pytest.raises(service.ProductError, match=expected_code) as error:
         asyncio.run(embeddings.source_for(object(), BUSINESS, PRODUCT, ANALYSIS, 3))
+    assert error.value.status == expected_status
 
 
 @pytest.fixture

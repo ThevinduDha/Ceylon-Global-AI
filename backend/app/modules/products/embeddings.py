@@ -16,7 +16,12 @@ from app.schemas.product_embeddings import (
     EmbeddingStatus,
     Modality,
 )
-from scripts.product_clip_protocol import DIMENSION, PAIR_PROFILE, TEXT_LIMIT
+from scripts.product_clip_protocol import (
+    CPU_PROVIDER,
+    DIMENSION,
+    PAIR_PROFILE,
+    TEXT_LIMIT,
+)
 
 TABLE = "product_ai.embeddings"
 CURRENT = "product_ai.current_embeddings"
@@ -117,6 +122,8 @@ async def source_for(
     if not photo or photo["state"] != "ready":
         raise service.conflict("IMAGE_NOT_READY", "The selected image is not ready.")
     model = row["model"]
+    if model.get("provider") == CPU_PROVIDER:
+        raise unavailable()
     preparation = model.get("image_preparation", {})
     if (
         model.get("provider") != "local-openclip-hybrid"

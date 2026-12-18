@@ -36,7 +36,7 @@ export default async function OnboardingPage() {
   const name = snapshot.status === 200 ? snapshot.account.profile?.full_name : undefined;
 
   return (
-    <>
+    <div className="premium-surface min-h-dvh bg-workspace-canvas">
       <a href="#onboarding-content" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2">
         {accessibility("skip")}
       </a>
@@ -60,6 +60,6 @@ export default async function OnboardingPage() {
           </NextIntlClientProvider>
         </Container>
       </main>
-    </>
+    </div>
   );
 }

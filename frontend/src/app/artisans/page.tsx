@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { categories, crafts } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
 import { showcaseHref, showcaseImageHref } from "@/features/portfolio/portfolio-contract";
@@ -16,8 +16,8 @@ const link = "showcase-link text-primary underline underline-offset-4";
 export default async function ArtisanDirectory({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, t, taxonomy] = await Promise.all([
-    searchParams, getTranslations("Directory"), getTranslations("Products"),
+  const [params, t, taxonomy, common] = await Promise.all([
+    searchParams, getTranslations("Directory"), getTranslations("Products"), getTranslations("Common"),
   ]);
   const q = typeof params.q === "string" ? params.q.trim().normalize("NFC") : "";
   const category = categories.find((entry) => entry === params.category);
@@ -41,7 +41,8 @@ export default async function ArtisanDirectory({ searchParams }: {
   return <ShowcaseShell directory>
     <div className="min-h-[55svh] space-y-6 py-8 sm:space-y-8 sm:py-12">
       <h1 className="atelier-display directory-heading wrap-anywhere">{t("title")}</h1>
-      <form action="/artisans" className="directory-filters grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <form action="/artisans" role="search" aria-label={t("title")}
+        className="directory-filters grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <label className="grid min-w-0 gap-1.5 text-sm font-medium">{t("search")}
           <input type="search" name="q" maxLength={80} defaultValue={invalid ? "" : q} className={field} />
         </label>
@@ -64,7 +65,12 @@ export default async function ArtisanDirectory({ searchParams }: {
           <a href="/artisans" className={link + " inline-flex min-h-11 items-center text-sm"}>{t("reset")}</a>
         </div>
       </form>
-      {!results ? <p role="status" className="directory-status">{t(invalid ? "invalid" : "unavailable")}</p>
+      {!results ? <div className="directory-status space-y-3">
+        <p role="alert">{t(invalid ? "invalid" : "unavailable")}</p>
+        <a href={invalid ? "/artisans" : pageHref(page)} className={buttonVariants({ variant: "outline" })}>
+          {invalid ? t("reset") : common("retry")}
+        </a>
+      </div>
         : results.items.length === 0 ? <p role="status" className="directory-status">{t("empty")}</p>
         : <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-7">
           {results.items.map((item, index) => <li key={item.slug} className="directory-card min-w-0 overflow-hidden rounded-lg border bg-card">

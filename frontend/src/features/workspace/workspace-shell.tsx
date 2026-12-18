@@ -1,5 +1,6 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Globe2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { PageShell } from "@/components/layout/page-shell";
@@ -12,7 +13,7 @@ import { DemoActorSelector } from "./demo-actor-selector";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
 import { WorkspaceMobileNavigation } from "./workspace-mobile-navigation";
 import { WorkspaceNavigation, type WorkspaceActor, type WorkspaceLinks, type WorkspacePage } from "./workspace-navigation";
-import { WorkspaceRailToggle } from "./workspace-rail-toggle";
+import { WorkspaceLinkTooltip, WorkspaceRailToggle } from "./workspace-rail-toggle";
 import "@/features/products/product-atelier.css";
 import "./workspace.css";
 
@@ -32,18 +33,26 @@ function WorkspaceSidebarContent({ actor, active, links, workspaceName, preview 
   return (
     <div className="relative space-y-6">
       <div className="workspace-lockup">
-        <div className="workspace-wordmark">
+        <Link href="/" prefetch={false} aria-label={t("brandHome")}
+          className="workspace-wordmark min-h-11 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           <LotusBloom size={36} />
           <div className="workspace-rail-name min-w-0">
             <strong lang="en">Ceylon Global AI</strong>
             <small>{t("lotus")}</small>
           </div>
-        </div>
+        </Link>
         {workspaceName && <p className="workspace-rail-name mt-4 border-s-2 border-accent ps-2.5 text-sm font-semibold wrap-anywhere" dir="auto">
           {workspaceName}
         </p>}
       </div>
       <WorkspaceNavigation actor={actor} active={active} links={links} preview={preview} />
+      {!preview && <nav aria-label={t("primary")} className="border-t pt-3">
+        <WorkspaceLinkTooltip label={t("directory")} link={<Link href="/artisans" prefetch={false} aria-label={t("directory")}
+          className="workspace-nav-link motion-control flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <Globe2 aria-hidden="true" className="size-4 shrink-0" />
+          <span className="workspace-nav-text min-w-0 wrap-anywhere">{t("directory")}</span>
+        </Link>} />
+      </nav>}
     </div>
   );
 }
@@ -90,8 +99,10 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
             <WorkspaceSidebarContent {...props} />
           </WorkspaceMobileNavigation>
           <nav aria-label={a("breadcrumb")} className="flex min-w-0 items-center gap-2 text-sm/relaxed font-semibold wrap-anywhere">
-            <span className="hidden font-normal text-muted-foreground sm:inline">{t("workspace")}</span>
-            <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+            {links.overview && active !== "overview" && <>
+              <Link href={links.overview} prefetch={false} className="hidden min-h-11 items-center rounded-sm font-normal text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline-flex">{t("overview")}</Link>
+              <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+            </>}
             <span aria-current="page" className="min-w-0 text-primary">{activeLabel}</span>
           </nav>
         </WorkspaceToolbar>

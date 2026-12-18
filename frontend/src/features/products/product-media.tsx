@@ -11,10 +11,12 @@ export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", 
   src?: string; alt: string; unavailable: string; className?: string; fit?: "cover" | "contain";
   eager?: boolean; sizes: string; decorative?: boolean; onUnavailable?: () => void;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<{ source: string; state: "loaded" | "failed" }>();
+  const state = result?.source === src ? result?.state : undefined;
   return (
-    <div className={cn("atelier-photo relative grid overflow-hidden", className)} aria-hidden={decorative || undefined}>
-      {!src || failed ? (
+    <div className={cn("atelier-photo relative grid overflow-hidden", className)} aria-hidden={decorative || undefined}
+      aria-busy={Boolean(src && !state) || undefined}>
+      {!src || state === "failed" ? (
         <div className="atelier-placeholder grid size-full place-items-center text-center text-xs text-muted-foreground">
           <div className="flex max-w-full flex-col items-center gap-2.5 p-3">
             <span className="grid size-10 place-items-center rounded-md border border-current/40" aria-hidden="true">
@@ -23,11 +25,15 @@ export function ProductPhoto({ src, alt, unavailable, className, fit = "cover", 
             {unavailable && <span>{unavailable}</span>}
           </div>
         </div>
-      ) : (
+      ) : <>
+        {!state && <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-muted text-muted-foreground">
+          <ImageIcon className="size-5 motion-safe:animate-pulse" strokeWidth={1.5} />
+        </span>}
         <Image unoptimized fill src={src} alt={alt} sizes={sizes} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
           className={fit === "contain" ? "object-contain" : "object-cover"}
-          onError={() => { setFailed(true); onUnavailable?.(); }} />
-      )}
+          onLoad={() => setResult({ source: src, state: "loaded" })}
+          onError={() => { setResult({ source: src, state: "failed" }); onUnavailable?.(); }} />
+      </>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { showcaseHref, showcaseImageHref } from "@/features/portfolio/portfolio-contract";
 import { categories } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
 import { galleryCategory, galleryKind, type GalleryItem, type SavedItem } from "./actor-contract";
@@ -45,7 +46,8 @@ export function GalleryFilters({ query }: { query: ReturnType<typeof galleryQuer
       })}
       <Link href={buyerHome + "?view=saved"} prefetch={false}><Bookmark aria-hidden="true" className="size-4 shrink-0" />{t("saved")}</Link>
     </nav>
-    <form key={key} action={buyerHome} className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+    <form key={key} action={buyerHome} role="search" aria-label={t("search")}
+      className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
       <input type="hidden" name="view" value="discover" />
       <input type="hidden" name="kind" value={query.kind} />
       <label className="grid gap-1.5 text-sm font-medium">{t("search")}<input name="q" type="search" maxLength={80} defaultValue={query.q} className={control} /></label>
@@ -55,7 +57,11 @@ export function GalleryFilters({ query }: { query: ReturnType<typeof galleryQuer
           {categories.map((category) => <option key={category} value={category}>{product(`categories.${category}`)}</option>)}
         </select>
       </label>
-      <Button type="submit" className="min-h-11"><Search aria-hidden="true" />{t("search")}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit"><Search aria-hidden="true" />{t("search")}</Button>
+        {(query.q || query.category) && <Link href={`${buyerHome}?view=discover&kind=${query.kind}`} prefetch={false}
+          className={buttonVariants({ variant: "outline" })}>{t("resetGallery")}</Link>}
+      </div>
     </form>
   </section>;
 }
@@ -63,9 +69,9 @@ export function GalleryFilters({ query }: { query: ReturnType<typeof galleryQuer
 function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
   const t = useTranslations("ActorDashboard");
   const product = useTranslations("Products");
-  const showcase = `/showcase/${item.slug}`;
+  const showcase = showcaseHref(item.slug, item.kind === "product" ? item.image.asset_id : undefined);
   return <article className="actor-gallery-item workspace-panel flex h-full flex-col">
-    <ProductPhoto key={item.image.asset_id} src={`/api/public/portfolios/${item.slug}/images/${item.image.asset_id}`} alt={item.image.alt_text ?? ""}
+    <ProductPhoto key={item.image.asset_id} src={showcaseImageHref(item.slug, item.image.asset_id)} alt={item.image.alt_text ?? ""}
       unavailable={t("publicationImageUnavailable")} eager={eager} fit="contain" className="buyer-gallery-photo"
       sizes="(max-width: 640px) 96vw, (max-width: 1200px) 44vw, 32vw" />
     <div className="flex flex-1 flex-col gap-2 p-4 sm:p-6">
@@ -73,12 +79,12 @@ function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
       <h2 className="text-xl/relaxed font-semibold sm:text-2xl" dir="auto">{item.name}</h2>
       {item.kind === "product" && <p className="text-sm text-muted-foreground" dir="auto">{item.business_name}</p>}
       <div className="mt-auto flex flex-wrap items-start gap-2 border-t pt-4">
-        <Link href={showcase} prefetch={false} className={buttonVariants({ variant: "secondary" })}>
+        <a href={showcase} className={buttonVariants({ variant: "secondary" })}>
           {t("showcase")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-        </Link>
+        </a>
         <BuyerSave kind={item.kind} target={item.target} name={item.name} saved={item.saved} />
       </div>
-      {item.has_contact && <Link href={showcase + "#showcase-contact"} prefetch={false} className="actor-dashboard-link w-fit">{t("contact")}</Link>}
+      {item.has_contact && <a href={showcaseHref(item.slug) + "#showcase-contact"} className="actor-dashboard-link w-fit">{t("contact")}</a>}
     </div>
   </article>;
 }
@@ -91,7 +97,7 @@ export function GalleryItems({ entries, saved, query }: { entries: SavedItem[]; 
   if (!entries.length) return <EmptyState title={t(saved ? "emptySaved" : "emptyGallery")}
     description={t(saved ? "savedDescription" : "gallerySearchHelp")}
     icon={saved ? <Bookmark /> : <Search />}
-    action={<Link href={`${buyerHome}?view=discover&kind=${nextKind}`} className={buttonVariants({ variant: "outline" })}>
+    action={(saved || (!query.q && !query.category)) && <Link href={`${buyerHome}?view=discover&kind=${nextKind}`} className={buttonVariants({ variant: "outline" })}>
       {t(saved ? "discover" : filtered ? "resetGallery" : alternate === "artisan" ? "artisans" : "products")}</Link>} />;
   return <ul className="actor-gallery-grid">{entries.map(({ kind, target, item }, index) => <li key={`${kind}:${target}`}>
     {item ? <GalleryCard item={item} eager={index === 0} /> : <article className="workspace-panel space-y-3 p-5">

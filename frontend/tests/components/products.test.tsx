@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import {
   type ProductDetail,
 } from "@/features/products/product-contract";
 import { ProductFilters, ProductResults } from "@/features/products/product-list";
+import { ProductPhoto } from "@/features/products/product-media";
 import { ProductIssue } from "@/features/products/product-workspace";
 import en from "@/i18n/messages/en.json";
 import si from "@/i18n/messages/si.json";
@@ -77,6 +78,25 @@ it("renders only real summary information, preserves filters and exposes cursor 
   expect(screen.queryByText("Selling price")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Next page" }).getAttribute("href")).toContain("cursor=newer");
   expect(screen.getByRole("link", { name: "First page" }).getAttribute("href")).not.toContain("cursor");
+});
+
+it("distinguishes loading from a failed photo and loads a replacement independently", async () => {
+  const props = { alt: "Woven swatch", unavailable: "Photograph unavailable", sizes: "320px" };
+  const { rerender } = render(<ProductPhoto {...props} src="/first.webp" />);
+  const loading = screen.getByRole("img", { name: props.alt });
+  expect(loading.parentElement).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByText(props.unavailable)).not.toBeInTheDocument();
+  fireEvent.error(loading);
+  expect(screen.getByText(props.unavailable)).toBeVisible();
+  rerender(<ProductPhoto {...props} src="/second.webp" />);
+  const replacement = screen.getByRole<HTMLImageElement>("img", { name: props.alt });
+  replacement.parentElement!.style.position = "relative";
+  replacement.width = 320;
+  replacement.height = 200;
+  expect(replacement.parentElement).toHaveAttribute("aria-busy", "true");
+  fireEvent.load(replacement);
+  await waitFor(() => expect(replacement.parentElement).not.toHaveAttribute("aria-busy"));
+  expect(screen.queryByText(props.unavailable)).not.toBeInTheDocument();
 });
 
 it("submits filters explicitly without a cursor and shows a clear action", () => {

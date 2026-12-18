@@ -1,4 +1,4 @@
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowRight, CircleAlert, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -46,10 +46,16 @@ export function DashboardBanner({ label, title, description, children }: {
 export function DashboardUnavailable({ href }: { href: string }) {
   const t = useTranslations("ActorDashboard");
   const common = useTranslations("Common");
-  return <div className="workspace-panel space-y-3 p-5">
-    <p role="alert" className="text-sm text-muted-foreground">{t("unavailable")}</p>
+  return <section className="workspace-panel max-w-xl space-y-4 border-s-[3px] border-s-accent p-5 sm:p-6">
+    <div role="alert" className="flex items-start gap-3">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
+      <div className="min-w-0 space-y-1">
+        <h2 className="font-semibold">{t("unavailable")}</h2>
+        <p className="text-sm/relaxed text-muted-foreground">{common("tryAgain")}</p>
+      </div>
+    </div>
     <a href={href} className={buttonVariants({ variant: "outline" })}><RotateCcw aria-hidden="true" />{common("retry")}</a>
-  </div>;
+  </section>;
 }
 
 export function ActorAccountPanel({ name, href }: { name?: string; href: string }) {

@@ -28,7 +28,7 @@ export default async function ShowcasePage({ params }: PageProps<"/showcase/[slu
   if (result.kind === "missing") notFound();
   if (result.kind === "unavailable") return <ShowcaseUnavailable temporary />;
   const edition = result.data;
-  const photo = ({ asset_id, ...image }: PublicImage) => ({ ...image, src: showcaseImageHref(slug, asset_id) });
+  const photo = (image: PublicImage) => ({ ...image, src: showcaseImageHref(slug, image.asset_id) });
   return <ShowcaseShell business={edition.business_name}>
     <RecheckRestoredShowcase />
     <CollectionEditorial collection={{

@@ -33,7 +33,8 @@ export default async function AccountPage() {
     const name = account.profile.full_name;
     return (
       <AuthIntl>
-        <WorkspaceShell active="account" links={workspaceLinks} accountName={name} accountAction={<AccountLogoutItem />}>
+        <WorkspaceShell active="account" links={account.business ? workspaceLinks : { account: workspaceLinks.account }}
+          accountName={name} accountAction={<AccountLogoutItem />}>
           <WorkspacePageHeading icon={<UserRound />} title={t("title")} description={t("description")} />
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <dl className="workspace-panel space-y-2 p-5">

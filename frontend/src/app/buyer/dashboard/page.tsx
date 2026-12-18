@@ -33,7 +33,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Buy
   const t = await getTranslations("ActorDashboard");
   const portal = await getTranslations("Portals.buyer");
   const query = galleryQuery(params);
-  const href = view === "overview" ? buyerHome : `${buyerHome}?view=${view}`;
+  const retryParams = view === "saved" ? new URLSearchParams({ page: String(query.page) }) : galleryParams(query);
+  if (view !== "overview") retryParams.set("view", view);
+  const href = `${buyerHome}?${retryParams}`;
   return <ActorDashboardShell role="buyer" active={view} admitted={Boolean(session)} name={session?.displayName}>
     {view === "account" && session ? <ActorAccountPanel name={session.displayName} href={buyerHome} /> : <>
       <DashboardBanner label={view === "overview" && session?.displayName ? t("buyerWelcome", { name: session.displayName }) : undefined}

@@ -258,7 +258,7 @@ function MatchAnalysis({ productId, scope, limit, stale }: { productId: string; 
   const analysis = useAnalysis(productId, "matches", stale);
   const run = () => analysis.run({ ...scope, limit, signal_policy: "available" });
   return <>
-    <Button className={actionStyle} onClick={run} disabled={analysis.pending}><ScanSearch aria-hidden="true" />{t("findMatches")}</Button>
+    <Button className={actionStyle} onClick={run} loading={analysis.pending}>{!analysis.pending && <ScanSearch aria-hidden="true" />}{t("findMatches")}</Button>
     <AnalysisStatus {...analysis} result={Boolean(analysis.data)} retry={run} />
     {analysis.data && <Matches data={analysis.data} />}
   </>;
@@ -282,7 +282,7 @@ function AskingAnalysis({ productId, scope, optional, stale }: {
   const analysis = useAnalysis(productId, "pricing", stale);
   const run = () => analysis.run({ ...scope, ...optional });
   return <>
-    <Button variant="outline" className={actionStyle} onClick={run} disabled={analysis.pending}>{t("checkPrices")}</Button>
+    <Button variant="outline" className={actionStyle} onClick={run} loading={analysis.pending}>{t("checkPrices")}</Button>
     <AnalysisStatus {...analysis} result={Boolean(analysis.data)} retry={run} />
     {analysis.data && <AskingPrices data={analysis.data} />}
   </>;
@@ -299,7 +299,7 @@ function GapAnalysis({ productId, scope, optional, comparison, stale, editHref, 
     ...(comparison && { comparison_market: comparison, comparison_currency: nativeCurrency[comparison] }),
   });
   return <>
-    <Button className={actionStyle} onClick={run} disabled={analysis.pending}>{t("checkInsights")}</Button>
+    <Button className={actionStyle} onClick={run} loading={analysis.pending}>{t("checkInsights")}</Button>
     <AnalysisStatus {...analysis} result={Boolean(analysis.data)} retry={run} />
     {analysis.data && <Findings data={analysis.data} editHref={editHref} studioHref={studioHref} />}
   </>;

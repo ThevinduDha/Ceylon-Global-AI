@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
       </DashboardBanner>
       {session && active !== "account" ? <Suspense key={active} fallback={<DashboardLoading />}>
         <OperatorResults token={session.token} view={active} />
-      </Suspense> : <DashboardUnavailable href={operatorHome} />}
+      </Suspense> : <DashboardUnavailable href={active === "overview" ? operatorHome : `${operatorHome}?view=${active}`} />}
     </>}
   </ActorDashboardShell>;
 }

@@ -56,6 +56,7 @@ export function WorkspaceNavigation({ actor = "artisan", active, links, preview 
   return (
     <nav aria-label={t("navigation")} className="space-y-5">
       {actorNavigation[actor].map(({ label, items }) => (
+        (preview || items.some(({ id }) => links[id])) &&
         <div key={label}>
           <p className="workspace-nav-group mb-1.5 px-3 text-xs/relaxed font-semibold text-muted-foreground">
             {t(label)}

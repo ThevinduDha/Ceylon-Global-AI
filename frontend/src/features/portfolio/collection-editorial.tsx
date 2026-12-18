@@ -2,11 +2,11 @@ import { ArrowDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 
-import type { PublicImage, PublicPortfolio } from "./portfolio-contract";
+import { showcasePieceId, type PublicImage, type PublicPortfolio } from "./portfolio-contract";
 import { ShowcasePhoto } from "./showcase-photo";
 import "./showcase.css";
 
-type Photo = Omit<PublicImage, "asset_id"> & { src: string };
+type Photo = Omit<PublicImage, "asset_id"> & { src: string; asset_id?: string };
 type CollectionItem = Omit<PublicPortfolio["items"][number], "image"> & { image: Photo | null };
 const contactLink = "showcase-link inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 wrap-anywhere";
 
@@ -42,7 +42,8 @@ export async function CollectionEditorial({ collection }: {
     <section className="showcase-selection" aria-labelledby="showcase-collection">
       <h2 className="atelier-display" id="showcase-collection">{t("collection")}</h2>
       {items.length ? <ol className="showcase-grid" data-single={items.length === 1} data-columns={Math.min(items.length, 3)}>
-        {items.map((item, index) => <li key={index} className="showcase-piece">
+        {items.map((item, index) => <li key={item.image?.asset_id ?? index} tabIndex={item.image?.asset_id ? -1 : undefined}
+          id={item.image?.asset_id ? showcasePieceId(item.image.asset_id) : undefined} className="showcase-piece">
           <figure className="showcase-piece-photo">
             {item.image ? <ShowcasePhoto image={item.image} alt={item.name} unavailable={products("imageUnavailable")} /> : <span>{t("noPhoto")}</span>}
           </figure>

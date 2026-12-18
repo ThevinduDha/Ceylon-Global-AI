@@ -23,9 +23,14 @@ export async function ShowcaseShell({ business, directory = false, children }: {
           <BrandLogo editorial />
         </Link>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {!directory && <a href="/artisans" className="showcase-link inline-flex min-h-11 items-center text-sm font-semibold text-primary">
-            {directoryMessages("title")}
-          </a>}
+          <nav aria-label={navigation("primary")} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {!directory && <Link href="/artisans" className="showcase-link inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+              {directoryMessages("title")}
+            </Link>}
+            <Link href="/portals" className="showcase-link inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+              {navigation("signIn")}
+            </Link>
+          </nav>
           <div className="flex gap-1"><LanguageSwitcher /><ThemeSwitcher compact /></div>
         </div>
       </div>

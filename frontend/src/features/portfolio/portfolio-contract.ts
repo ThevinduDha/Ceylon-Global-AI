@@ -154,8 +154,12 @@ export type PortfolioChoice = {
   images: { id: string; alt_text: string | null }[];
 };
 
-export function showcaseHref(slug: string) {
-  return "/showcase/" + slug;
+export function showcasePieceId(asset: string) {
+  return "showcase-piece-" + asset;
+}
+
+export function showcaseHref(slug: string, asset?: string) {
+  return "/showcase/" + slug + (asset ? "#" + showcasePieceId(asset) : "");
 }
 
 export function showcaseImageHref(slug: string, asset: string) {

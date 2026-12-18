@@ -1475,7 +1475,9 @@
     "error": "Something went wrong",
     "tryAgain": "Please try again in a moment.",
     "retry": "Retry",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "pageMissing": "Page unavailable",
+    "pageMissingHelp": "Check the address or return to the home page to find the right workspace."
   },
   "Onboarding": {
     "title": "Set up your business",
