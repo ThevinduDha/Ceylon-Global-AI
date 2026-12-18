@@ -66,7 +66,7 @@ async def generate_description(request: Request):
     origins = request.headers.getlist("origin")
     if origins and (
         len(origins) != 1
-        or origins[0] not in request.app.state.settings.cors_allowed_origins
+        or origins[0] not in request.app.state.settings.allowed_request_origins
     ):
         raise AdmissionError(403)
     facts = await json_input(request, PortfolioDescriptionRequest)

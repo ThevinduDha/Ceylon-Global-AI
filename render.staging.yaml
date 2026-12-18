@@ -1,0 +1,43 @@
+# Review-only staging service. Do not import without owner approval.
+# This starts in liveness-only preview mode; activate staging after the
+# independently reviewed Cloud migration, recovery and credential checks.
+services:
+  - type: web
+    name: ceylon-global-ai-staging-api
+    runtime: python
+    rootDir: backend
+    region: singapore
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: python -m pip install --only-binary=Pillow -r requirements.txt && python -m pip check
+    startCommand: python -m scripts.run_hosted_api
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.14.11'
+      - key: CEYLON_ENVIRONMENT
+        value: production
+      - key: CEYLON_HOSTED_STAGING
+        value: 'false'
+      - key: CEYLON_DEBUG
+        value: 'false'
+      - key: CEYLON_LOCAL_AUTH
+        value: 'false'
+      - key: CEYLON_LOCAL_ACTOR_ACCESS
+        value: 'false'
+      - key: CEYLON_LOCAL_DEMO_ACCOUNTS
+        value: 'false'
+      - key: CEYLON_LOCAL_VISION_ENABLED
+        value: 'false'
+      - key: CEYLON_LOCAL_CONSULTANT_ARTICLE1_ENABLED
+        value: 'false'
+      - key: CEYLON_LOCAL_CONSULTANT_ARTICLE1_HISTORY_ENABLED
+        value: 'false'
+      - key: CEYLON_LOCAL_PORTFOLIO_DESCRIPTION_ENABLED
+        value: 'false'
+      - key: CEYLON_PAYHERE_SANDBOX_ENABLED
+        value: 'false'
+      - key: CEYLON_EXPORT_RESPONSE_PROVIDER
+        value: disabled
+      - key: CEYLON_CORS_ALLOWED_ORIGINS
+        value: '[]'

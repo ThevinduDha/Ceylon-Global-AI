@@ -119,7 +119,7 @@ async def admitted_query(
     origins = request.headers.getlist("origin")
     if origins and (
         len(origins) != 1
-        or origins[0] not in request.app.state.settings.cors_allowed_origins
+        or origins[0] not in request.app.state.settings.allowed_request_origins
     ):
         raise AdmissionError(403)
     async with request.app.state.export_quota.enter(owner):

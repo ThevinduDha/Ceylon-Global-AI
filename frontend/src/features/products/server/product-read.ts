@@ -4,6 +4,7 @@ import type { z } from "zod";
 
 import { accountDestination } from "@/features/auth/account-destination";
 import { accountSession, accountSnapshot } from "@/features/auth/server/account";
+import { apiUrl } from "@/lib/staging/runtime";
 import { serverAuthFetch } from "@/lib/supabase/server";
 import {
   productDetailSchema, productIdSchema, productPageSchema, productQueryString, type ProductQuery,
@@ -34,12 +35,7 @@ type ReadResult<T> =
   | { kind: "missing" | "invalid" | "unavailable" };
 
 export function localProductUrl(path: string) {
-  const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
-  if (origin !== "http://127.0.0.1:8000" || process.env.NODE_ENV !== "development" ||
-      process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") {
-    throw new Error("Local product API is unavailable.");
-  }
-  return origin + path;
+  return apiUrl(path);
 }
 
 function readRequest(token: string, path: string) {

@@ -2,6 +2,7 @@ import { createClient, type AuthError, type SupabaseClient } from "@supabase/sup
 import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { accountEnabled, appOrigin, stagingRequested, stagingConfig } from "@/lib/staging/runtime";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions, createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
 import en from "@/i18n/messages/en.json";
@@ -133,9 +134,11 @@ async function passwordLogin(auth: SupabaseClient["auth"], url: string, email: s
 }
 
 export async function POST(request: Request) {
-  // This slice explicitly opts into the local Auth stack. Hosted activation is separate.
-  if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") return unavailable();
-  if (request.headers.get("origin") !== "http://localhost:3000" ||
+  if (!accountEnabled()) return unavailable();
+  if (stagingRequested()) {
+    try { stagingConfig(); } catch { return unavailable(); }
+  }
+  if (request.headers.get("origin") !== appOrigin() ||
       request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     return failure("invalid_input", 403);
   }

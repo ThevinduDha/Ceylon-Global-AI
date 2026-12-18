@@ -1,3 +1,4 @@
+import { appOrigin } from "@/lib/staging/runtime";
 import { accountSession, accountSnapshot } from "@/features/auth/server/account";
 import { workspaceAccess } from "@/features/auth/server/actor";
 import { loadProduct, loadProductImage } from "@/features/products/server/product-read";
@@ -9,11 +10,12 @@ import si from "@/i18n/messages/si.json";
 import ta from "@/i18n/messages/ta.json";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 let rendering = false;
 
 export async function POST(request: Request) {
   const fail = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
-  if (request.headers.get("origin") !== new URL(request.url).origin) return fail(403);
+  if (request.headers.get("origin") !== appOrigin(request)) return fail(403);
   if (rendering) return fail(429);
   try {
     const session = await accountSession();

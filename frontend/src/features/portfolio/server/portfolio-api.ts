@@ -1,4 +1,5 @@
 import "server-only";
+import { appOrigin, stagingFetch } from "@/lib/staging/runtime";
 
 import { serverAuthFetch } from "@/lib/supabase/server";
 import { loadProduct, loadProductAccess, localProductUrl, readPrivateProductApi } from "@/features/products/server/product-read";
@@ -72,7 +73,7 @@ async function readRequest(request: Request, limit: number) {
 export async function portfolioHandler(request: Request, operation?: "publish" | "unpublish" | "description" | "discovery") {
   const method = request.method;
   if (operation && method !== "POST") return fail(405);
-  if (method !== "GET" && request.headers.get("origin") !== "http://localhost:3000") return fail(403);
+  if (method !== "GET" && request.headers.get("origin") !== appOrigin()) return fail(403);
   const access = await loadProductAccess();
   if (access.kind === "unavailable") return fail(503);
   if (access.kind === "redirect") {
@@ -105,7 +106,7 @@ export async function portfolioHandler(request: Request, operation?: "publish" |
       method, body, headers: { Authorization: "Bearer " + access.token, ...(body ? { "Content-Type": "application/json" } : {}) },
     };
     if (operation === "description") {
-      const result = await fetch(destination, { ...options, cache: "no-store", redirect: "error",
+      const result = await stagingFetch(destination, { ...options, cache: "no-store", redirect: "error",
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(32_000)]) });
       if (result.status === 200) {
         const checked = descriptionResponse.safeParse(await result.json());

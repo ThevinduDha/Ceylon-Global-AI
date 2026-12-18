@@ -107,7 +107,7 @@ async def _respond(request: Request, product_id: str, *, compute: bool):
         origins = request.headers.getlist("origin")
         if (
             len(origins) != 1
-            or origins[0] not in request.app.state.settings.cors_allowed_origins
+            or origins[0] not in request.app.state.settings.allowed_request_origins
         ):
             raise AdmissionError(403)
     try:

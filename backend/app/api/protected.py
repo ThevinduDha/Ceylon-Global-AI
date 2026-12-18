@@ -52,7 +52,7 @@ async def session_identity(request: Request, *, signup_proof: bool = False) -> U
     if len(headers) != 1 or not headers[0].lower().startswith("bearer "):
         raise AdmissionError(401)
     config = request.app.state.settings
-    if not config.local_auth or config.environment != "development":
+    if not config.account_enabled:
         raise AdmissionError(503)
     try:
         origin, key = get_supabase_config(config)
@@ -65,7 +65,7 @@ async def session_identity(request: Request, *, signup_proof: bool = False) -> U
 
 
 async def actor_role(request: Request, subject: UUID) -> Actor:
-    if not request.app.state.settings.local_actor_access:
+    if not request.app.state.settings.actors_enabled:
         raise AdmissionError(503)
     pool = await request.app.state.get_actor_pool()
     async with profile_transaction(
@@ -83,7 +83,7 @@ async def actor_role(request: Request, subject: UUID) -> Actor:
 
 
 async def admitted_identity(request: Request) -> UUID:
-    if request.app.state.settings.local_actor_access:
+    if request.app.state.settings.actors_enabled:
         return await require_actor(request, "artisan")
     return await session_identity(request)
 

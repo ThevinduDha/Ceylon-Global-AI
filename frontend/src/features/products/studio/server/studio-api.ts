@@ -1,4 +1,5 @@
 import "server-only";
+import { stagingFetch } from "@/lib/staging/runtime";
 
 import { productIdSchema } from "../../product-contract";
 import { mutationKeySchema } from "../../product-edit-contract";
@@ -40,7 +41,7 @@ function failure(status: number, code = errors[status][0]) {
 export async function forwardStudio(request: Request, operation: Operation, productId: string, analysisId?: string) {
   const config = operations[operation];
   if (request.method !== config.method || new URL(request.url).searchParams.size) return failure(422);
-  if (config.request && request.headers.get("origin") !== productMutationOrigin) return failure(403);
+  if (config.request && request.headers.get("origin") !== productMutationOrigin()) return failure(403);
   const access = await loadProductAccess();
   if (access.kind === "unavailable") return failure(503);
   if (access.kind === "redirect") {
@@ -82,7 +83,7 @@ export async function forwardStudio(request: Request, operation: Operation, prod
   }
 
   try {
-    const upstream = await fetch(localProductUrl(path), {
+    const upstream = await stagingFetch(localProductUrl(path), {
       method: config.method, body, headers, cache: "no-store", redirect: "error",
       signal: AbortSignal.timeout(operation === "analyze" || operation === "embed" ? 48_000 : 12_000),
     });

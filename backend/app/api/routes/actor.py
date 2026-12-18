@@ -65,11 +65,7 @@ async def input_body(request: Request, schema: type[Registration] | type[Complet
 
 def coordinator_key(request: Request) -> bytes:
     config = request.app.state.settings
-    if (
-        not config.local_actor_access
-        or not config.local_auth
-        or config.environment != "development"
-    ):
+    if not config.actors_enabled:
         raise AdmissionError(503)
     key = config.actor_enrolment_key.get_secret_value().encode()
     if len(key) < 32:

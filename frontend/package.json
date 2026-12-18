@@ -19,6 +19,7 @@
     "@fontsource-variable/noto-sans-sinhala": "5.3.1",
     "@fontsource-variable/noto-sans-tamil": "5.3.1",
     "@hookform/resolvers": "5.9.2",
+    "@sparticuz/chromium": "158.0.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "class-variance-authority": "0.7.1",

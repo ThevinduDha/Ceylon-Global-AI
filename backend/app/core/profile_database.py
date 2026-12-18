@@ -15,6 +15,7 @@ from psycopg_pool import AsyncConnectionPool, PoolClosed, PoolTimeout, TooManyRe
 from pydantic import SecretStr
 
 from app.core.admission import AdmissionError
+from app.core.staging import StagingDatabaseTarget
 
 LOGIN = "cgai_profile_login"
 IDENTITY = "cgai.profile_user_id"
@@ -41,6 +42,7 @@ class LocalProfileDatabase:
     database: str = "postgres"
     username: str = LOGIN
     actor_enforced: bool = False
+    staging_target: StagingDatabaseTarget | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if (self.host, self.port, self.database, self.username) != (
@@ -61,7 +63,7 @@ class LocalProfileDatabase:
             raise ProfileDatabaseError(
                 "Clear libpq environment overrides before connecting"
             )
-        return {
+        options = {
             "host": self.host,
             "hostaddr": self.host,
             "port": self.port,
@@ -82,6 +84,18 @@ class LocalProfileDatabase:
                 "-c default_transaction_isolation=read\\ committed"
             ),
         }
+        if self.staging_target is not None:
+            target = self.staging_target
+            options.pop("hostaddr")
+            options.pop("options")
+            options.update(
+                host=target.host,
+                port=5432,
+                user=target.connection_user(self.username),
+                sslmode="verify-full",
+                sslrootcert=str(target.ca),
+            )
+        return options
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +105,8 @@ class LocalPublicationDatabase(LocalProfileDatabase):
 
     def connection_options(self) -> dict[str, Any]:
         options = super(LocalPublicationDatabase, self).connection_options()
-        options["options"] += " -c default_transaction_read_only=on"
+        if self.staging_target is None:
+            options["options"] += " -c default_transaction_read_only=on"
         return options
 
 
@@ -170,10 +185,41 @@ async def _require_clean(connection: Connection, login: str = LOGIN) -> None:
         raise ProfileDatabaseError("Unexpected profile connection identity or state")
 
 
-async def _reset(connection: Connection, login: str = LOGIN) -> None:
+async def _configure_staging(
+    connection: Connection, login: str, *, read_only: bool
+) -> None:
+    # Session poolers can reject startup options. Set the same restrictions after
+    # identity verification and again after DISCARD ALL, before lending a session.
+    if not connection.pgconn.ssl_in_use:
+        raise ProfileDatabaseError("Staging database TLS is required")
+    await _require_clean(connection, login)
+    await connection.execute(
+        "SET search_path TO pg_catalog, pg_temp; "
+        "SET statement_timeout TO 3000; SET lock_timeout TO 1000; "
+        "SET idle_in_transaction_session_timeout TO 5000; "
+        "SET default_transaction_isolation TO 'read committed'"
+    )
+    await connection.execute(
+        "SET default_transaction_read_only TO on"
+        if read_only
+        else "SET default_transaction_read_only TO off"
+    )
+    await _require_clean(connection, login)
+
+
+async def _reset(
+    connection: Connection,
+    login: str = LOGIN,
+    *,
+    staging: bool = False,
+    read_only: bool = False,
+) -> None:
     try:
         await connection.execute("DISCARD ALL")
-        await _require_clean(connection, login)
+        if staging:
+            await _configure_staging(connection, login, read_only=read_only)
+        else:
+            await _require_clean(connection, login)
     except (psycopg.Error, ProfileDatabaseError):
         # psycopg_pool closes a connection whose reset fails.
         raise ProfileDatabaseError("Profile connection reset failed") from None
@@ -184,6 +230,13 @@ async def open_local_profile_pool(
     configuration: LocalProfileDatabase,
 ) -> AsyncIterator[AsyncConnectionPool[Connection]]:
     """Open one bounded local pool on the caller's existing selector loop."""
+    staging = configuration.staging_target is not None
+    read_only = isinstance(configuration, LocalPublicationDatabase)
+    configure = (
+        partial(_configure_staging, login=configuration.username, read_only=read_only)
+        if staging
+        else partial(_require_clean, login=configuration.username)
+    )
     pool = LocalProfilePool(
         connection_class=_LocalConnection,
         kwargs=configuration.connection_options(),
@@ -193,8 +246,10 @@ async def open_local_profile_pool(
         max_size=1,
         max_waiting=4,
         timeout=3,
-        configure=partial(_require_clean, login=configuration.username),
-        reset=partial(_reset, login=configuration.username),
+        configure=configure,
+        reset=partial(
+            _reset, login=configuration.username, staging=staging, read_only=read_only
+        ),
     )
     pool.actor_enforced = configuration.actor_enforced
     try:

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { admissionRedirect, productRequest, readLatest, type ProductAttempt } from "./product-change-client";
 import { ProductConfirm } from "./product-confirm";
 import { productImageHref, type ProductDetail, type ProductImage } from "./product-contract";
-import { alternativeTextSchema, MAX_IMAGES, type MutationError } from "./product-edit-contract";
+import { alternativeTextSchema, MAX_IMAGES, VERCEL_UPLOAD_LIMIT, type MutationError } from "./product-edit-contract";
 import { checkImageFile, imageAccept } from "./product-image-file";
 import { ProductPhoto } from "./product-media";
 
@@ -232,7 +232,7 @@ export function ProductImageEditor({ product, blocked, update, onBusyChange, onP
         <ImagePlus className="me-2 inline size-4 text-primary" aria-hidden="true" />
         {replace ? t("replacementTitle", { number: replace.position + 1 }) : t("choosePhoto")}
       </label>
-      <p id="product-image-rules" className="max-w-prose text-sm/relaxed text-muted-foreground">{t("uploadHelp")}</p>
+      <p id="product-image-rules" className="max-w-prose text-sm/relaxed text-muted-foreground">{t(VERCEL_UPLOAD_LIMIT ? "uploadHelpVercel" : "uploadHelp")}</p>
       {replace && <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("showcaseWithdrawal")}</p>}
       <input id="product-image-file" ref={picker} type="file" accept={imageAccept} disabled={disabled}
         aria-describedby="product-image-rules" className="block min-h-11 w-full min-w-0 rounded-md text-sm file:me-2 file:min-h-11 file:max-w-full file:rounded-md file:border file:bg-background file:px-3 focus-visible:outline-2 focus-visible:outline-ring"

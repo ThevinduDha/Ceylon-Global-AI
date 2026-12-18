@@ -3,10 +3,11 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+import { stagingFetch } from "@/lib/staging/runtime";
 import { getSupabaseConfig } from "./config";
 
 export function serverAuthFetch(input: RequestInfo | URL, init?: RequestInit) {
-  return fetch(input, {
+  return stagingFetch(input, {
     ...init, cache: "no-store", redirect: "error",
     signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
   });

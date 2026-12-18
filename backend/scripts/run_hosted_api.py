@@ -8,6 +8,7 @@ from PIL import __version__ as pillow_version
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.core.staging import StagingConfigurationError, validate_staging
 
 
 def main() -> None:
@@ -18,8 +19,14 @@ def main() -> None:
         port = int(os.environ.get("PORT", "10000"))
     except (ValidationError, ValueError):
         raise SystemExit("Invalid hosted API settings.") from None
+    if settings.hosted_staging:
+        try:
+            validate_staging(settings)
+        except StagingConfigurationError as exc:
+            raise SystemExit(str(exc)) from None
     if (
-        settings.environment != "production"
+        settings.environment not in ("production", "staging")
+        or (settings.environment == "staging" and not settings.staging_enabled)
         or settings.debug
         or settings.local_auth
         or settings.local_vision_enabled
@@ -27,7 +34,7 @@ def main() -> None:
         or not 1 <= port <= 65535
     ):
         raise SystemExit(
-            "Hosted API requires production mode, disabled debug and local modes, "
+            "Hosted API requires production preview or explicitly configured staging mode, disabled debug and local modes, "
             "an empty CORS allowlist, and a valid port."
         )
     uvicorn.run(

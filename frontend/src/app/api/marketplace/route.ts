@@ -2,10 +2,11 @@
 import { accountSession } from "@/features/auth/server/account";
 import { readProductJson } from "@/features/products/server/product-mutate";
 import { marketplaceApi } from "@/features/marketplace/server";
+import { appOrigin } from "@/lib/staging/runtime";
 
 async function mutate(request: Request) {
   const fail = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
-  if (request.headers.get("origin") !== new URL(request.url).origin) return fail(403);
+  if (request.headers.get("origin") !== appOrigin(request)) return fail(403);
   const session = await accountSession();
   if (session.status !== 200) return fail(session.status);
   const action = new URL(request.url).searchParams.get("action");

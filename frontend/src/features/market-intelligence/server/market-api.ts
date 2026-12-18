@@ -1,5 +1,6 @@
 
 import "server-only";
+import { stagingFetch } from "@/lib/staging/runtime";
 
 import { productIdSchema } from "@/features/products/product-contract";
 import { InvalidRequest, privateProductHeaders, productMutationOrigin, readProductJson } from "@/features/products/server/product-mutate";
@@ -31,7 +32,7 @@ export async function forwardMarket(request: Request, productId: string, name: s
     return Response.json({ error: { code: "METHOD_NOT_ALLOWED" } },
       { status: 405, headers: { ...privateProductHeaders, Allow: config.method } });
   }
-  if (!get && request.headers.get("origin") !== productMutationOrigin) return failure(403);
+  if (!get && request.headers.get("origin") !== productMutationOrigin()) return failure(403);
   const access = await loadProductAccess();
   if (access.kind === "unavailable") return failure(503);
   if (access.kind === "redirect") {
@@ -59,7 +60,7 @@ export async function forwardMarket(request: Request, productId: string, name: s
   if (!parsed.success) return failure(422);
   try {
     const path = "/me/products/" + productId + "/market-intelligence/" + operation;
-    const response = await fetch(localProductUrl(path + (get ? "?" + scopeQuery(parsed.data) : "")), {
+    const response = await stagingFetch(localProductUrl(path + (get ? "?" + scopeQuery(parsed.data) : "")), {
       method: request.method,
       headers: { Authorization: "Bearer " + access.token, ...(!get && { "Content-Type": "application/json" }) },
       body: get ? undefined : JSON.stringify(parsed.data),

@@ -9,7 +9,21 @@ const browserBuild = isolatedBrowser === "market" || isolatedBrowser === "dashbo
 const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
-  serverExternalPackages: ["playwright", "playwright-core"],
+  serverExternalPackages: ["playwright", "playwright-core", "@sparticuz/chromium"],
+  outputFileTracingIncludes: {
+    "/api/reports": [
+      "./node_modules/@sparticuz/chromium/bin/**/*",
+      "./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+      "./node_modules/@fontsource-variable/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-wght-normal.woff2",
+      "./node_modules/@fontsource-variable/noto-sans-tamil/files/noto-sans-tamil-tamil-wght-normal.woff2",
+    ],
+    "/api/marketplace/report": [
+      "./node_modules/@sparticuz/chromium/bin/**/*",
+      "./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+      "./node_modules/@fontsource-variable/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-wght-normal.woff2",
+      "./node_modules/@fontsource-variable/noto-sans-tamil/files/noto-sans-tamil-tamil-wght-normal.woff2",
+    ],
+  },
   turbopack: { root: __dirname },
   ...(readinessBrowser ? {
     distDir: `${browserArtifacts}/${browserBuild}-next`, typescript: { tsconfigPath: `${browserArtifacts}/readiness-tsconfig.json` },
@@ -24,7 +38,7 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
     }, {
-      source: "/:section(portals|login|register|verify-email|forgot-password|reset-password|account|onboarding|dashboard|artisan|buyer|operator|settings|products|portfolio|market-intelligence|export-consultant|export-readiness)/:path*",
+      source: "/:section(portals|login|register|verify-email|forgot-password|reset-password|account|onboarding|dashboard|artisan|buyer|operator|settings|products|portfolio|market-intelligence|export-consultant|export-readiness|orders)/:path*",
       headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
     }, {
       source: "/showcase/:path*",

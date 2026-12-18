@@ -1,3 +1,4 @@
+import { appOrigin } from "@/lib/staging/runtime";
 import { accountSession, accountSnapshot, loadAccount, updateBusiness } from "@/features/auth/server/account";
 import { matchesBusinessInput } from "@/features/business/onboarding-contract";
 import { businessReplacementSchema, businessSettings, type BusinessSettingsResult } from "@/features/business/business-settings-contract";
@@ -26,7 +27,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  if (request.headers.get("origin") !== "http://localhost:3000") return fail(403, "FORBIDDEN");
+  if (request.headers.get("origin") !== appOrigin()) return fail(403, "FORBIDDEN");
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     return fail(422, "VALIDATION_ERROR");
   }

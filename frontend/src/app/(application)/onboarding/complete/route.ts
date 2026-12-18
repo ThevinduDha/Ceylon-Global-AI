@@ -1,3 +1,4 @@
+import { appOrigin } from "@/lib/staging/runtime";
 import { z } from "zod";
 
 import { accountSession, accountSnapshot, completeBusiness } from "@/features/auth/server/account";
@@ -15,7 +16,7 @@ function reply(status: number, body: SubmissionResult) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== "http://localhost:3000") {
+  if (request.headers.get("origin") !== appOrigin()) {
     return reply(403, { status: "error", code: "FORBIDDEN" });
   }
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {

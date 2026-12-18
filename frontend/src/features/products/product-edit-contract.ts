@@ -10,8 +10,10 @@ export const dimensionUnits = ["cm", "in"] as const;
 export const weightUnits = ["g", "kg"] as const;
 export const currencies = ["LKR", "USD"] as const;
 export const MAX_IMAGES = 6;
-export const SOURCE_LIMIT = 8 * 1024 * 1024;
-export const MULTIPART_LIMIT = 9 * 1024 * 1024;
+// Vercel Functions accept at most 4.5 MB per request. Leave room for multipart metadata.
+export const VERCEL_UPLOAD_LIMIT = process.env.NEXT_PUBLIC_CEYLON_VERCEL_UPLOAD_LIMIT === "1";
+export const SOURCE_LIMIT = (VERCEL_UPLOAD_LIMIT ? 4 : 8) * 1024 * 1024;
+export const MULTIPART_LIMIT = (VERCEL_UPLOAD_LIMIT ? 4.25 : 9) * 1024 * 1024;
 
 function text(limit: number, multiline = false) {
   return z.string().transform((value, ctx) => {

@@ -6,6 +6,7 @@ import { generatePdf } from "@/features/reports/pdf";
 import { loadReportMessages } from "@/features/reports/localization";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 let rendering = false;
 export async function GET(request: Request) {
   const fail = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });

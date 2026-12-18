@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
     debug: bool = False
+    hosted_staging: bool = False
+    staging_project_ref: str = ""
+    staging_web_origin: str = ""
+    staging_gateway_key: SecretStr = SecretStr("")
+    staging_db_host: str = ""
+    staging_db_ca: Path | None = Field(default=None, repr=False)
+    staging_storage_secret: SecretStr = SecretStr("")
     local_auth: bool = False
     local_actor_access: bool = False
     local_demo_accounts: bool = False
@@ -61,6 +68,32 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="SUPABASE_PUBLISHABLE_KEY"
     )
+
+    @property
+    def staging_enabled(self) -> bool:
+        return (
+            self.hosted_staging
+            and self.environment == "staging"
+            and not self.local_auth
+        )
+
+    @property
+    def account_enabled(self) -> bool:
+        return self.staging_enabled or (
+            self.local_auth and self.environment == "development"
+        )
+
+    @property
+    def actors_enabled(self) -> bool:
+        return self.staging_enabled or (
+            self.account_enabled and self.local_actor_access
+        )
+
+    @property
+    def allowed_request_origins(self) -> list[str]:
+        if self.staging_enabled:
+            return [self.staging_web_origin]
+        return self.cors_allowed_origins
 
     @field_validator("cors_allowed_origins")
     @classmethod

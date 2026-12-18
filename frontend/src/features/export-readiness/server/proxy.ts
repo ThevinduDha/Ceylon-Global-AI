@@ -1,4 +1,5 @@
 import "server-only";
+import { stagingFetch } from "@/lib/staging/runtime";
 
 import { accountSession } from "@/features/auth/server/account";
 import { productIdSchema } from "@/features/products/product-contract";
@@ -23,7 +24,7 @@ export async function proxyReadiness(request: Request, productId: string, operat
   const method = compute ? "POST" : "GET";
   if (request.method !== method) return failure("METHOD_NOT_ALLOWED", method);
   const origin = request.headers.get("origin");
-  if (compute && origin !== productMutationOrigin) return failure("FORBIDDEN");
+  if (compute && origin !== productMutationOrigin()) return failure("FORBIDDEN");
   const session = await accountSession();
   if (session.status === 401) return failure("AUTH_REQUIRED");
   if (session.status === 403) return failure("FORBIDDEN");
@@ -53,9 +54,9 @@ export async function proxyReadiness(request: Request, productId: string, operat
   }
   let upstream: Response;
   try {
-    upstream = await fetch(destination, {
+    upstream = await stagingFetch(destination, {
       method, headers: { Authorization: "Bearer " + session.token,
-        ...(compute && { "Content-Type": "application/json", Origin: productMutationOrigin }) },
+        ...(compute && { "Content-Type": "application/json", Origin: productMutationOrigin() }) },
       // Preserve JSON syntax for FastAPI's duplicate-key and strict numeric checks.
       body, cache: "no-store", redirect: "error", signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
     });

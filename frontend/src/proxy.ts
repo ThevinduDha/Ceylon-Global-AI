@@ -2,12 +2,26 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { accountEnabled, stagingConfig, stagingRequested } from "@/lib/staging/runtime";
 import { authCookieOptions, serverAuthFetch } from "@/lib/supabase/server";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  if (stagingRequested()) {
+    try {
+      const { webOrigin } = stagingConfig();
+      if (request.headers.get("host") !== new URL(webOrigin).host) {
+        return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+    } catch {
+      return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  const protectedRoute = /^\/(?:account|onboarding|dashboard|artisan|buyer|operator|settings|products|orders|portfolio|market-intelligence|export-consultant|export-readiness|api\/(?:products|portfolio|export-consultant|marketplace|reports))(?:\/|$)/.test(request.nextUrl.pathname);
+  if (!protectedRoute) return response;
   response.headers.set("Cache-Control", "private, no-store");
-  if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") return response;
+  if (!accountEnabled()) return response;
   try {
     const { url, publishableKey } = getSupabaseConfig();
     const client = createServerClient(url, publishableKey, {
@@ -31,7 +45,10 @@ export async function proxy(request: NextRequest) {
     // The account page fails closed when provider verification is unavailable.
   }
   response.headers.set("Cache-Control", "private, no-store");
+  if (stagingRequested()) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 
-export const config = { matcher: ["/account", "/onboarding", "/dashboard", "/artisan/:path*", "/buyer/:path*", "/operator/:path*", "/settings/:path*", "/products/:path*", "/api/products/:path*", "/portfolio/:path*", "/api/portfolio/:path*", "/market-intelligence", "/export-consultant/:path*", "/api/export-consultant/:path*", "/export-readiness"] };
+// Static public files can be served independently. All application pages and API
+// routes use the staging canonical-host check, including public showcase routes.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|images/|fonts/).*)"] };

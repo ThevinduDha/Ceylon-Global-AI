@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { apiUrl, localAuthEnabled, stagingEnabled } from "@/lib/staging/runtime";
 import { serverAuthFetch } from "@/lib/supabase/server";
 
 export const actors = z.enum(["artisan", "buyer", "operator"]);
@@ -13,24 +14,21 @@ const actorResponse = z.strictObject({
 });
 const pending = z.strictObject({ continuation: z.string().regex(/^[0-9a-f]{64}$/) });
 const cookieName = "cgai-enrolment";
-const continuationOptions = {
+function continuationOptions() { return {
+  secure: stagingEnabled(),
   httpOnly: true,
   sameSite: "strict",
   path: "/auth/callback",
   maxAge: 1800,
-} as const;
+} as const; }
 
 export function actorAccessEnabled() {
-  return process.env.NODE_ENV === "development" &&
-    process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH === "1" && process.env.CEYLON_LOCAL_ACTOR_ACCESS === "true";
+  return stagingEnabled() || (localAuthEnabled() && process.env.CEYLON_LOCAL_ACTOR_ACCESS === "true");
 }
 
 function api(path: string, init: RequestInit) {
-  const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
-  if (!actorAccessEnabled() || origin !== "http://127.0.0.1:8000") {
-    throw new Error("Local actor access is unavailable");
-  }
-  return serverAuthFetch(origin + path, init);
+  if (!actorAccessEnabled()) throw new Error("Actor access is unavailable");
+  return serverAuthFetch(apiUrl(path), init);
 }
 
 export function actorDashboardApi(token: string, path: `/me/${"buyer" | "operator"}/${string}`, method = "GET") {
@@ -67,14 +65,14 @@ export async function startEnrolment(role: "artisan" | "buyer", fields: {
   const store = await cookies();
   const existing = pending.shape.continuation.safeParse(store.get(cookieName)?.value);
   const continuation = existing.success ? existing.data : randomBytes(32).toString("hex");
-  if (!existing.success) store.set(cookieName, continuation, continuationOptions);
+  if (!existing.success) store.set(cookieName, continuation, continuationOptions());
   const response = await api("/auth/enrol/" + role, {
     method: "POST", headers: coordinatorHeaders(),
     body: JSON.stringify({ ...fields, continuation }),
   });
   if (response.status !== 202) return false;
   const result = pending.parse(await response.json());
-  store.set(cookieName, result.continuation, continuationOptions);
+  store.set(cookieName, result.continuation, continuationOptions());
   return true;
 }
 
@@ -92,6 +90,6 @@ export async function completeSignup(token: string) {
 
 export async function clearEnrolment() {
   (await cookies()).set(cookieName, "", {
-    ...continuationOptions, maxAge: 0,
+    ...continuationOptions(), maxAge: 0,
   });
 }

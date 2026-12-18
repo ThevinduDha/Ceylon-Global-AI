@@ -1,4 +1,5 @@
 import "server-only";
+import { appOrigin, stagingFetch } from "@/lib/staging/runtime";
 
 import {
   alternativeTextSchema, imageOrderSchema, imageResponseSchema, MULTIPART_LIMIT, mutationErrorSchema,
@@ -9,7 +10,7 @@ import { productDetailSchema, productIdSchema } from "../product-contract";
 import { loadProduct, loadProductAccess, localProductUrl } from "./product-read";
 
 export const privateProductHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
-export const productMutationOrigin = "http://localhost:3000";
+export const productMutationOrigin = () => appOrigin();
 type Operation = "create" | "update" | "status" | "upload" | "replace" | "order" | "remove";
 const methods = { create: "POST", update: "PUT", status: "PUT", upload: "POST", replace: "PUT", order: "PUT", remove: "DELETE" };
 const errorsByStatus: Record<number, MutationError[]> = {
@@ -105,7 +106,7 @@ async function multipart(request: Request): Promise<FormData> {
 const jsonSchemas = { create: productInputSchema, update: replacementSchema, status: statusChangeSchema, order: imageOrderSchema };
 
 export async function mutateProduct(request: Request, operation: Operation, productId?: string, imageId?: string) {
-  if (request.headers.get("origin") !== productMutationOrigin) return failure(403);
+  if (request.headers.get("origin") !== productMutationOrigin()) return failure(403);
   if (request.method !== methods[operation]) return failure(422);
   const access = await loadProductAccess();
   if (access.kind !== "ready") return accessFailure(access);
@@ -149,7 +150,7 @@ export async function mutateProduct(request: Request, operation: Operation, prod
   }
 
   try {
-    const response = await fetch(localProductUrl(destination), {
+    const response = await stagingFetch(localProductUrl(destination), {
       method: methods[operation], headers, body, cache: "no-store", redirect: "error",
       signal: AbortSignal.timeout(upload ? 45_000 : 12_000),
     });

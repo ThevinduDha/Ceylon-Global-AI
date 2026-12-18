@@ -326,9 +326,15 @@ async def read_upload(request: Request, target: UUID | None) -> media.Upload:
 
 
 def storage(request: Request) -> ProductStorage:
+    settings = request.app.state.settings
+    if settings.staging_enabled:
+        return ProductStorage(
+            request.app.state.auth_http,
+            settings.staging_storage_secret,
+            settings.supabase_url,
+        )
     return ProductStorage(
-        request.app.state.auth_http,
-        request.app.state.settings.local_product_storage_secret,
+        request.app.state.auth_http, settings.local_product_storage_secret
     )
 
 

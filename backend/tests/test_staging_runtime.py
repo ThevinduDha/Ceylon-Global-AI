@@ -1,0 +1,145 @@
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.core.config import Settings
+from app.core.profile_database import (
+    LocalBuyerDatabase,
+    LocalProfileDatabase,
+    LocalPublicationDatabase,
+    ProfileDatabaseError,
+    _configure_staging,
+)
+from app.core.staging import (
+    StagingConfigurationError,
+    staging_database,
+    validate_staging,
+)
+from app.main import create_app
+
+
+@pytest.fixture
+def staging(tmp_path):
+    ca = tmp_path / "test-ca.pem"
+    ca.write_text("test placeholder; no connection is made")
+    return Settings(
+        _env_file=None,
+        environment="staging",
+        hosted_staging=True,
+        staging_project_ref="abcdefghijklmnopqrst",
+        staging_web_origin="https://staging.example.test",
+        staging_gateway_key="a" * 32,
+        actor_enrolment_key="b" * 32,
+        publication_signing_key="c" * 32,
+        staging_db_host="aws-0-ap-southeast-1.pooler.supabase.com",
+        staging_db_ca=ca,
+        staging_storage_secret="sb_secret_" + "s" * 32,
+        supabase_url="https://abcdefghijklmnopqrst.supabase.co",
+        supabase_publishable_key="sb_publishable_test",
+        profile_db_password="profile-only-test",
+        publication_db_password="publication-only-test",
+        actor_lookup_db_password="lookup-only-test",
+        actor_enrol_db_password="enrol-only-test",
+        buyer_db_password="buyer-only-test",
+        operator_db_password="operator-only-test",
+        cors_allowed_origins=[],
+        export_response_provider="disabled",
+    )
+
+
+def test_exact_session_pooler_identity_and_tls(staging):
+    validate_staging(staging)
+    target = staging_database(staging)
+    options = LocalBuyerDatabase(
+        staging.buyer_db_password, staging_target=target
+    ).connection_options()
+    assert options["host"] == staging.staging_db_host
+    assert options["user"] == "cgai_buyer_login.abcdefghijklmnopqrst"
+    assert options["port"] == 5432
+    assert options["sslmode"] == "verify-full"
+    assert options["sslrootcert"] == str(staging.staging_db_ca)
+    assert "hostaddr" not in options and "options" not in options
+    assert LocalBuyerDatabase.expected_login == "cgai_buyer_login"
+    reader = LocalPublicationDatabase(
+        staging.publication_db_password, staging_target=target
+    )
+    assert "options" not in reader.connection_options()
+
+
+def test_local_remains_loopback_only():
+    options = LocalProfileDatabase(SecretStr("test")).connection_options()
+    assert options["host"] == options["hostaddr"] == "127.0.0.1"
+    assert options["sslmode"] == "disable"
+
+
+@pytest.mark.anyio
+async def test_staging_connection_without_tls_never_executes_sql():
+    connection = MagicMock()
+    connection.pgconn.ssl_in_use = False
+    with pytest.raises(ProfileDatabaseError, match="TLS is required"):
+        await _configure_staging(connection, "cgai_profile_login", read_only=False)
+    connection.execute.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"local_auth": True},
+        {"local_actor_access": True},
+        {"environment": "production"},
+        {"local_vision_enabled": True},
+        {"payhere_sandbox_enabled": True},
+        {"payment_db_password": SecretStr("test")},
+        {"export_response_provider": "deterministic"},
+        {"supabase_url": "https://other-project.supabase.co"},
+        {"staging_db_host": "db.other-project.supabase.co"},
+        {"staging_web_origin": "http://localhost:3000"},
+        {"cors_allowed_origins": ["https://staging.example.test"]},
+        {"staging_gateway_key": SecretStr("short")},
+        {"staging_gateway_key": SecretStr("b" * 32)},
+        {"staging_storage_secret": SecretStr("sb_publishable_test")},
+        {"market_db_password": SecretStr("profile-only-test")},
+    ],
+)
+def test_staging_rejects_unsafe_settings(staging, changes):
+    with pytest.raises(StagingConfigurationError):
+        validate_staging(staging.model_copy(update=changes))
+
+
+def test_gateway_denies_direct_access_and_payment_stays_disabled(staging):
+    with TestClient(create_app(staging)) as client:
+        assert client.get("/health").status_code == 200
+        assert client.get("/openapi.json").status_code == 403
+        assert client.get("/me").status_code == 403
+        assert (
+            client.get(
+                "/me",
+                headers={
+                    "X-Ceylon-Staging-Key": "a" * 32,
+                },
+            ).status_code
+            == 401
+        )
+        assert (
+            client.get(
+                "/me",
+                headers=[
+                    ("X-Ceylon-Staging-Key", "a" * 32),
+                    ("X-Ceylon-Staging-Key", "a" * 32),
+                ],
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/marketplace/payhere/notify",
+                headers={
+                    "X-Ceylon-Staging-Key": "a" * 32,
+                },
+            ).status_code
+            == 503
+        )
+        assert not hasattr(client.app.state, "product_analyzer")
+        assert client.app.state.export_assessment.worker is None

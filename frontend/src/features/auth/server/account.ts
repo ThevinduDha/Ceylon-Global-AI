@@ -3,10 +3,11 @@ import "server-only";
 import { accountSnapshotSchema, type BusinessInput } from "@/features/business/onboarding-contract";
 import type { BusinessReplacement } from "@/features/business/business-settings-contract";
 import { createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
+import { accountEnabled, apiUrl } from "@/lib/staging/runtime";
 import { checkAdmission } from "./admission";
 
 export async function accountSession() {
-  if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") {
+  if (!accountEnabled()) {
     return { status: 503 } as const;
   }
   try {
@@ -49,12 +50,7 @@ function authenticatedApi(
   body?: object,
   method = body === undefined ? "GET" : "POST",
 ) {
-  const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
-  if (process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1" ||
-      process.env.NODE_ENV !== "development" || origin !== "http://127.0.0.1:8000") {
-    throw new Error("Local account API is unavailable.");
-  }
-  return serverAuthFetch(origin + path, {
+  return serverAuthFetch(apiUrl(path), {
     method,
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

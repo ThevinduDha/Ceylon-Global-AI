@@ -1319,6 +1319,7 @@
     "replacementTitle": "Choose a replacement for photo {number}",
     "choosePhoto": "Choose or drop a photo",
     "uploadHelp": "One still JPEG, PNG or WebP up to 8 MiB. Each edge must be 320 to 8,192 pixels, up to 24 megapixels total.",
+    "uploadHelpVercel": "One still JPEG, PNG or WebP up to 4 MiB on this hosted site. Each edge must be 320 to 8,192 pixels, up to 24 megapixels total.",
     "checkingPhoto": "Checking photo…",
     "preview": "Selected photo preview",
     "alt": "Photo description for accessibility (optional)",
@@ -1370,6 +1371,7 @@
       "singleFile": "Choose one photo at a time.",
       "imageInvalid": "This photo could not be opened. Choose another file.",
       "imageSize": "Choose a file of 8 MiB or less.",
+      "imageSizeVercel": "Choose a file of 4 MiB or less for this hosted site.",
       "imageType": "Choose a JPEG, PNG or WebP photo.",
       "imageDimensions": "Choose a photo within the permitted dimensions and pixel limit."
     },

@@ -83,7 +83,16 @@ export async function generatePdf(report: Report, context?: { business: string; 
   }).join("")}</tr>`).join("")}</tbody></table></section>`).join("")}
   ${report.actions?.length ? `<h2>${escape(t("recommendations"))}</h2><ol class="actions">${report.actions.map(action => `<li>${escape(action)}</li>`).join("")}</ol>` : ""}
   <footer>${report.notes.map(note => `<p class="note">${escape(note)}</p>`).join("")}</footer></body></html>`;
-  const browser = await chromium.launch({ timeout: 15000 });
+  let browser;
+  if (process.env.CEYLON_PDF_CHROMIUM === "serverless") {
+    // Serverless Chromium is bundled with the function; never fetch a browser
+    // executable from an untrusted or user-controlled URL at runtime.
+    const { default: serverless } = await import("@sparticuz/chromium");
+    browser = await chromium.launch({ executablePath: await serverless.executablePath(),
+      args: serverless.args, timeout: 15000 });
+  } else {
+    browser = await chromium.launch({ timeout: 15000 });
+  }
   try {
     const page = await browser.newPage({ javaScriptEnabled: false });
     await page.route("**/*", route => route.abort());

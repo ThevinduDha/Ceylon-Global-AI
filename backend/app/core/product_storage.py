@@ -35,6 +35,7 @@ def object_key(value: str) -> str:
 class ProductStorage:
     http: httpx.AsyncClient = field(repr=False)
     secret: SecretStr = field(repr=False)
+    gateway: str = GATEWAY
 
     def _headers(self) -> dict[str, str]:
         credential = self.secret.get_secret_value()
@@ -42,9 +43,8 @@ class ProductStorage:
             raise StorageFailure(definitive=True)
         return {"apikey": credential}
 
-    @staticmethod
-    def _url(key: str | None = None) -> str:
-        base = f"{GATEWAY}/storage/v1/object/{BUCKET}"
+    def _url(self, key: str | None = None) -> str:
+        base = f"{self.gateway}/storage/v1/object/{BUCKET}"
         return base if key is None else f"{base}/{object_key(key)}"
 
     async def upload(self, key: str, data: bytes) -> None:
@@ -70,7 +70,9 @@ class ProductStorage:
             )
 
     async def download(self, key: str, expected_bytes: int) -> bytes:
-        url = f"{GATEWAY}/storage/v1/object/authenticated/{BUCKET}/{object_key(key)}"
+        url = (
+            f"{self.gateway}/storage/v1/object/authenticated/{BUCKET}/{object_key(key)}"
+        )
         try:
             async with self.http.stream(
                 "GET", url, headers=self._headers(), follow_redirects=False

@@ -1,9 +1,12 @@
 import asyncio
+import hmac
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import SecretStr
 from starlette.exceptions import HTTPException
 
 from app.api.router import api_router
@@ -22,6 +25,7 @@ from app.core.profile_database import (
     ProfileDatabaseError,
     open_local_profile_pool,
 )
+from app.core.staging import staging_database, validate_staging
 from app.modules.export_consultant import QueryQuota, RestrictedAssessment
 from app.modules.export_llama import LocalDraftProvider
 from app.modules.export_response import response_provider
@@ -41,6 +45,9 @@ def create_app(
     regulatory_proofs: ProofProvider | None = None,
 ) -> FastAPI:
     config = settings if settings is not None else Settings()
+    if config.hosted_staging:
+        validate_staging(config)
+    target = staging_database(config) if config.staging_enabled else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -71,7 +78,7 @@ def create_app(
                 nonlocal pool
                 async with lock:
                     if pool is None:
-                        if not config.local_auth or config.environment != "development":
+                        if not config.account_enabled:
                             raise ProfileDatabaseError(
                                 "Local profile access is disabled"
                             )
@@ -79,7 +86,8 @@ def create_app(
                             open_local_profile_pool(
                                 LocalProfileDatabase(
                                     config.profile_db_password,
-                                    actor_enforced=config.local_actor_access,
+                                    actor_enforced=config.actors_enabled,
+                                    staging_target=target,
                                 )
                             )
                         )
@@ -91,18 +99,16 @@ def create_app(
 
             async def get_actor_pool(*, enrolment: bool = False):
                 async with actor_lock:
-                    if (
-                        not config.local_actor_access
-                        or not config.local_auth
-                        or config.environment != "development"
-                    ):
+                    if not config.actors_enabled:
                         raise ProfileDatabaseError("Local actor access is disabled")
                     if enrolment not in actor_pools:
                         database = (
-                            LocalActorEnrolDatabase(config.actor_enrol_db_password)
+                            LocalActorEnrolDatabase(
+                                config.actor_enrol_db_password, staging_target=target
+                            )
                             if enrolment
                             else LocalActorLookupDatabase(
-                                config.actor_lookup_db_password
+                                config.actor_lookup_db_password, staging_target=target
                             )
                         )
                         actor_pools[enrolment] = await resources.enter_async_context(
@@ -117,11 +123,7 @@ def create_app(
 
             async def get_dashboard_pool(role: str):
                 async with dashboard_lock:
-                    if not (
-                        config.local_actor_access
-                        and config.local_auth
-                        and config.environment == "development"
-                    ):
+                    if not config.actors_enabled:
                         raise ProfileDatabaseError("Local dashboard access is disabled")
                     if role not in dashboard_pools:
                         databases = {
@@ -133,7 +135,9 @@ def create_app(
                         }
                         database, password = databases[role]
                         dashboard_pools[role] = await resources.enter_async_context(
-                            open_local_profile_pool(database(password))
+                            open_local_profile_pool(
+                                database(password, staging_target=target)
+                            )
                         )
                     return dashboard_pools[role]
 
@@ -162,13 +166,16 @@ def create_app(
                 nonlocal publication_pool
                 async with publication_lock:
                     if publication_pool is None:
-                        if not config.local_auth or config.environment != "development":
+                        if not config.account_enabled:
                             raise ProfileDatabaseError(
                                 "Local publication access is disabled"
                             )
                         publication_pool = await resources.enter_async_context(
                             open_local_profile_pool(
-                                LocalPublicationDatabase(config.publication_db_password)
+                                LocalPublicationDatabase(
+                                    config.publication_db_password,
+                                    staging_target=target,
+                                )
                             )
                         )
                     return publication_pool
@@ -181,13 +188,15 @@ def create_app(
                 nonlocal market_pool
                 async with market_lock:
                     if market_pool is None:
-                        if not config.local_auth or config.environment != "development":
+                        if not config.account_enabled:
                             raise ProfileDatabaseError(
                                 "Local market access is disabled"
                             )
                         market_pool = await resources.enter_async_context(
                             open_local_profile_pool(
-                                LocalMarketDatabase(config.market_db_password)
+                                LocalMarketDatabase(
+                                    config.market_db_password, staging_target=target
+                                )
                             )
                         )
                     return market_pool
@@ -200,13 +209,15 @@ def create_app(
                 nonlocal trade_pool
                 async with trade_lock:
                     if trade_pool is None:
-                        if not config.local_auth or config.environment != "development":
+                        if not config.account_enabled:
                             raise ProfileDatabaseError(
                                 "Local trade context is disabled"
                             )
                         trade_pool = await resources.enter_async_context(
                             open_local_profile_pool(
-                                LocalTradeDatabase(config.retrieval_db_password)
+                                LocalTradeDatabase(
+                                    config.retrieval_db_password, staging_target=target
+                                )
                             )
                         )
                     return trade_pool
@@ -230,11 +241,16 @@ def create_app(
                 config.regulatory_db_password, config.retrieval_db_password
             ).read,
         )
-        if RULE_RECORDS and regulatory_proofs is not None
+        if RULE_RECORDS and regulatory_proofs is not None and not config.staging_enabled
         else None
     )
+    # The synchronous qualified retrieval worker has a loopback-only connection.
+    # Staging must never give it hosted credentials or activate an unqualified worker.
     api.state.export_assessment = RestrictedAssessment(
-        export_worker, password=config.retrieval_db_password
+        None if config.staging_enabled else export_worker,
+        password=SecretStr("")
+        if config.staging_enabled
+        else config.retrieval_db_password,
     )
     local_draft = (
         LocalDraftProvider()
@@ -268,6 +284,23 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
     )
+    if config.staging_enabled:
+
+        @api.middleware("http")
+        async def staging_gateway(request: Request, call_next):
+            if request.url.path != "/health":
+                presented = request.headers.getlist("x-ceylon-staging-key")
+                expected = config.staging_gateway_key.get_secret_value().encode()
+                if len(presented) != 1 or not hmac.compare_digest(
+                    presented[0].encode(), expected
+                ):
+                    return JSONResponse(
+                        {"error": {"code": "FORBIDDEN", "message": "Access denied."}},
+                        status_code=403,
+                        headers={"Cache-Control": "no-store"},
+                    )
+            return await call_next(request)
+
     api.include_router(api_router)
     api.add_exception_handler(HTTPException, method_error)
     return api

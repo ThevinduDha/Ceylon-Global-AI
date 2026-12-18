@@ -1,4 +1,5 @@
 import "server-only";
+import { stagingFetch } from "@/lib/staging/runtime";
 
 import { accountSession } from "@/features/auth/server/account";
 import { productIdSchema } from "@/features/products/product-contract";
@@ -16,7 +17,7 @@ function failure(code: ConsultantError) {
 }
 
 export async function proxyConsultation(request: Request) {
-  if (request.headers.get("origin") !== productMutationOrigin) return failure("FORBIDDEN");
+  if (request.headers.get("origin") !== productMutationOrigin()) return failure("FORBIDDEN");
   const session = await accountSession();
   if (session.status === 401) return failure("AUTH_REQUIRED");
   if (session.status === 403) return failure("FORBIDDEN");
@@ -47,7 +48,7 @@ export async function proxyConsultation(request: Request) {
 
   let response: Response;
   try {
-    response = await fetch(destination, {
+    response = await stagingFetch(destination, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.token },
       // Retain the original JSON so FastAPI can enforce duplicate-key and numeric wire rules.
       body, cache: "no-store", redirect: "error", signal: AbortSignal.any([request.signal, AbortSignal.timeout(32_000)]),
@@ -82,7 +83,7 @@ export async function proxyConsultation(request: Request) {
 
 export async function proxyConsultationHistory(request: Request, id?: string) {
   const deleting = request.method === "DELETE";
-  if (deleting && request.headers.get("origin") !== productMutationOrigin) return failure("FORBIDDEN");
+  if (deleting && request.headers.get("origin") !== productMutationOrigin()) return failure("FORBIDDEN");
   const session = await accountSession();
   if (session.status === 401) return failure("AUTH_REQUIRED");
   if (session.status === 403) return failure("FORBIDDEN");
@@ -106,7 +107,7 @@ export async function proxyConsultationHistory(request: Request, id?: string) {
   try {
     const suffix = id !== undefined ? "/" + id : before ? "?before=" + before : "";
     const destination = localProductUrl("/me/export-consultant/history" + suffix);
-    response = await fetch(destination, {
+    response = await stagingFetch(destination, {
       method: request.method, headers: { Authorization: "Bearer " + session.token },
       cache: "no-store", redirect: "error", signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]),
     });

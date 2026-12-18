@@ -1,5 +1,6 @@
 import "server-only";
 
+import { apiUrl, stagingFetch } from "@/lib/staging/runtime";
 import { cache } from "react";
 import { verifiedWebp } from "@/features/products/server/product-read";
 import { directorySchema, publicPortfolioSchema, showcaseSlugSchema } from "../portfolio-contract";
@@ -12,11 +13,7 @@ export const showcaseHeaders = {
 };
 
 function readPublic(path: string) {
-  const origin = process.env.CEYLON_API_ORIGIN ?? "http://127.0.0.1:8000";
-  if (origin !== "http://127.0.0.1:8000" || process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH !== "1") {
-    throw new Error("Local showcase API is unavailable.");
-  }
-  return fetch(origin + "/public/" + path, {
+  return stagingFetch(apiUrl("/public/" + path), {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6_000),
   });
 }
