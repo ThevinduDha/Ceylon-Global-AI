@@ -12,6 +12,7 @@ const artisanNavigation = [
     { id: "overview", Icon: LayoutGrid },
     { id: "products", Icon: Package },
     { id: "portfolio", Icon: Images },
+    { id: "receivedOrders", Icon: ShoppingBag },
   ] },
   { label: "intelligence", items: [
     { id: "studio", Icon: ScanLine },
@@ -30,7 +31,7 @@ const actorNavigation = {
   artisan: artisanNavigation,
   buyer: [{ label: "workspace", items: [
     { id: "overview", Icon: LayoutGrid }, { id: "discover", Icon: ShoppingBag },
-    { id: "saved", Icon: Bookmark }, { id: "account", Icon: CircleUserRound },
+    { id: "saved", Icon: Bookmark }, { id: "myOrders", Icon: Package }, { id: "account", Icon: CircleUserRound },
   ] }],
   operator: [{ label: "workspace", items: [
     { id: "overview", Icon: LayoutGrid }, { id: "evidence", Icon: Database },
@@ -44,7 +45,7 @@ export type WorkspacePage = (typeof actorNavigation)[WorkspaceActor][number]["it
 export type WorkspaceLinks = Partial<Record<WorkspacePage, string>>;
 
 export const workspaceLinks = { overview: "/dashboard", account: "/account", settings: "/settings", products: "/products",
-  portfolio: "/portfolio", studio: "/products#product-collection", markets: "/market-intelligence",
+  receivedOrders: "/orders", portfolio: "/portfolio", studio: "/products#product-collection", markets: "/market-intelligence",
   pricing: "/market-intelligence?view=pricing", consultant: "/export-consultant", readiness: "/export-readiness" } satisfies WorkspaceLinks;
 
 export function WorkspaceNavigation({ actor = "artisan", active, links, preview }: {
@@ -52,6 +53,7 @@ export function WorkspaceNavigation({ actor = "artisan", active, links, preview 
 }) {
   const t = useTranslations("Workspace");
   const actorLabels = useTranslations("ActorDashboard");
+  const marketplace = useTranslations("Marketplace");
 
   return (
     <nav aria-label={t("navigation")} className="space-y-5">
@@ -65,7 +67,7 @@ export function WorkspaceNavigation({ actor = "artisan", active, links, preview 
             {items.map(({ id, Icon }) => {
               const href = links[id];
               if (!href && !preview) return null;
-              const name = id === "discover" || id === "saved" || id === "evidence" || id === "sources" ? actorLabels(id)
+              const name = id === "myOrders" || id === "receivedOrders" ? marketplace(id) : id === "discover" || id === "saved" || id === "evidence" || id === "sources" ? actorLabels(id)
                 : id === "studio" ? actorLabels("studio") : t(id);
               const content = <>
                 <Icon aria-hidden="true" className="size-4 shrink-0" />

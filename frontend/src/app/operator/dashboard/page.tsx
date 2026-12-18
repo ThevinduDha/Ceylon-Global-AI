@@ -6,6 +6,9 @@ import { operatorSummary } from "@/features/dashboard/actor-contract";
 import { dashboardData, dashboardSession } from "@/features/dashboard/actor-data";
 import { ActorAccountPanel, ActorDashboardShell, DashboardBanner, DashboardUnavailable, operatorHome } from "@/features/dashboard/actor-workspace";
 import { OperatorOverview } from "@/features/dashboard/operator-dashboard";
+import { MarketplaceMonitor } from "@/features/marketplace/orders";
+import { marketplaceData } from "@/features/marketplace/server";
+import { monitorSchema } from "@/features/marketplace/contract";
 import { DashboardLoading } from "@/features/dashboard/dashboard-loading";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +16,9 @@ export const metadata = { robots: { index: false, follow: false } };
 
 async function OperatorResults({ token, view }: { token: string; view: "overview" | "evidence" | "sources" }) {
   const data = await dashboardData(token, "/me/operator/dashboard", operatorSummary);
-  return data ? <OperatorOverview data={data} view={view} />
+  const marketplace = view === "overview" ? await marketplaceData("/me/operator/marketplace", token, monitorSchema) : null;
+  return data ? <><OperatorOverview data={data} view={view} />
+    {view === "overview" && (marketplace ? <MarketplaceMonitor data={marketplace} /> : <DashboardUnavailable href={operatorHome} />)}</>
     : <DashboardUnavailable href={view === "overview" ? operatorHome : operatorHome + "?view=" + view} />;
 }
 

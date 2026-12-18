@@ -5,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { showcaseHref, showcasePieceId, type PublicImage, type PublicPortfolio } from "./portfolio-contract";
 import { ShareLink } from "@/components/shared/share-link";
 import { ProductEnquiry } from "./product-enquiry";
+import { loadOffer } from "@/features/marketplace/server";
+import { BuyLink, OfferFacts } from "@/features/marketplace/offer-facts";
 import { ShowcasePhoto } from "./showcase-photo";
 import "./showcase.css";
 
@@ -21,6 +23,7 @@ export async function CollectionEditorial({ collection, publishedSlug }: {
   const t = await getTranslations("Showcase");
   const products = await getTranslations("Products");
   const enhancements = await getTranslations("Enhancements");
+  const offers = await Promise.all(collection.items.map(item => publishedSlug && item.image?.asset_id ? loadOffer(item.image.asset_id) : null));
   const { title, introduction, business_name, cover_image: cover, items, contact } = collection;
   return <article className="showcase-collection">
     <header className="showcase-hero" data-cover={cover ? cover.width > cover.height ? "wide" : "upright" : "none"}>
@@ -55,6 +58,7 @@ export async function CollectionEditorial({ collection, publishedSlug }: {
             <p className="showcase-craft">{products("categories." + item.category)} · {products("crafts." + item.craft_type)}</p>
             <h3 className="atelier-display">{item.name}</h3>
             {item.description && <p className="showcase-description">{item.description}</p>}
+            {offers[index] && <><OfferFacts offer={offers[index]} /><BuyLink offer={offers[index]} /></>}
             {publishedSlug && item.image?.asset_id && <div className="flex flex-wrap gap-2">
               <ShareLink href={showcaseHref(publishedSlug, item.image.asset_id)} kind="product" />
               {contact?.email ? <ProductEnquiry email={contact.email} business={business_name} product={item.name}

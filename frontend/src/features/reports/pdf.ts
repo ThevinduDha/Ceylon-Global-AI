@@ -21,7 +21,7 @@ export async function generatePdf(report: Report, context?: { business: string; 
   const shortReference = reference.slice(0, 17);
   const messages = await loadReportMessages(report.locale);
   const t = reportLabels(report.locale, messages);
-  const badge = t(report.kind === "pricing" ? "pricingBadge" : report.kind === "readiness" ? "readinessBadge" : "qualityBadge");
+  const badge = report.kind === "order-confirmation" ? messages.Marketplace.confirmation : t(report.kind === "pricing" ? "pricingBadge" : report.kind === "readiness" ? "readinessBadge" : "qualityBadge");
   const generatedAt = reportDate(now.toISOString(), messages);
   const fonts = await Promise.all([
     font("Geist", "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"),

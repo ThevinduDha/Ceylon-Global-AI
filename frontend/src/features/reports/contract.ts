@@ -5,7 +5,7 @@ const text = z.string().max(2000);
 const tone = z.enum(["success", "warning", "critical", "neutral", "info"]);
 export type ReportTone = z.infer<typeof tone>;
 export const reportSchema = z.object({
-  kind: z.enum(["pricing", "readiness", "data-quality"]),
+  kind: z.enum(["pricing", "readiness", "data-quality", "order-confirmation"]),
   locale: z.enum(["en", "si", "ta"]),
   title: text, subtitle: text,
   productId: productIdSchema.optional(),
@@ -25,7 +25,7 @@ export const reportSchema = z.object({
   })).max(20),
   notes: z.array(text).max(30),
   actions: z.array(text).max(30).optional(),
-}).refine((report) => (report.kind === "data-quality" ? !report.productId && !report.productRevision : Boolean(report.productId && report.productRevision)) &&
+}).refine((report) => ((report.kind === "data-quality" || report.kind === "order-confirmation") ? !report.productId && !report.productRevision : Boolean(report.productId && report.productRevision)) &&
   (report.kind !== "readiness" || Boolean(report.businessRevision)) &&
   report.sections.every((section) => section.rows.every((row) => row.length === section.headers.length) &&
     (!section.widths || (section.widths.length === section.headers.length && Math.abs(section.widths.reduce((sum, width) => sum + width, 0) - 100) < 0.01)) &&

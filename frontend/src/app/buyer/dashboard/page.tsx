@@ -7,6 +7,9 @@ import { dashboardData, dashboardSession } from "@/features/dashboard/actor-data
 import { ActorAccountPanel, ActorDashboardShell, buyerHome, DashboardBanner, DashboardUnavailable } from "@/features/dashboard/actor-workspace";
 import { GalleryFilters, GalleryItems, galleryParams, GalleryPagination, galleryQuery, type BuyerQuery } from "@/features/dashboard/buyer-gallery";
 import { DashboardLoading } from "@/features/dashboard/dashboard-loading";
+import { Orders } from "@/features/marketplace/orders";
+import { marketplaceData } from "@/features/marketplace/server";
+import { ordersSchema } from "@/features/marketplace/contract";
 import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +33,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Buy
   const session = await dashboardSession("buyer");
   const params = await searchParams;
   const view = params.view === "saved" || params.view === "discover" || params.view === "account" ? params.view : "overview";
+  if (params.view === "orders") {
+    const t = await getTranslations("Marketplace");
+    const data = session ? await marketplaceData("/me/buyer/marketplace/orders", session.token, ordersSchema) : null;
+    return <ActorDashboardShell role="buyer" admitted={Boolean(session)} active="myOrders" name={session?.displayName}>
+      <DashboardBanner title={t("myOrders")} />
+      {data ? <Orders orders={data.orders} /> : <DashboardUnavailable href={buyerHome + "?view=orders"} />}
+    </ActorDashboardShell>;
+  }
   const t = await getTranslations("ActorDashboard");
   const portal = await getTranslations("Portals.buyer");
   const query = galleryQuery(params);

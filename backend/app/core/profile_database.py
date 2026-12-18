@@ -131,6 +131,12 @@ class LocalOperatorDatabase(LocalPublicationDatabase):
     username: str = expected_login
 
 
+@dataclass(frozen=True, slots=True)
+class LocalPaymentDatabase(LocalProfileDatabase):
+    expected_login: ClassVar[str] = "cgai_payment_login"
+    username: str = expected_login
+
+
 class LocalProfilePool(AsyncConnectionPool[Connection]):
     actor_enforced = False
 

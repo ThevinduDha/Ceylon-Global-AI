@@ -1,0 +1,54 @@
+-- Execute after marketplace_fixture.sql and the marketplace migration.
+CREATE OR REPLACE FUNCTION public.assert_true(value boolean, message text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN IF value IS DISTINCT FROM true THEN RAISE EXCEPTION 'Assertion failed: %', message; END IF; END;
+$$;
+SELECT public.assert_true((SELECT count(*) FROM marketplace.public_offers) = 0, 'existing products are opted out');
+SET SESSION AUTHORIZATION cgai_profile_login;
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000004',false);
+SELECT public.assert_true(NOT marketplace.approve('00000000-0000-4000-8000-000000000011',1,true,10), 'other artisan denied');
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000001',false);
+SELECT public.assert_true(marketplace.approve('00000000-0000-4000-8000-000000000011',1,true,10), 'approval accepted');
+RESET SESSION AUTHORIZATION;
+SELECT public.assert_true((SELECT price FROM marketplace.public_offers) = '1200.00', 'approved price visible');
+SELECT public.assert_true(NOT has_table_privilege('cgai_buyer_login','marketplace.orders','SELECT'), 'buyer table access denied');
+SELECT public.assert_true(NOT has_function_privilege('cgai_operator_login','marketplace.notify(uuid,numeric,text,text,text)','EXECUTE'), 'operator payment mutation denied');
+SELECT public.assert_true(NOT has_function_privilege('cgai_profile_login','marketplace.notify(uuid,numeric,text,text,text)','EXECUTE'), 'artisan payment mutation denied');
+SET SESSION AUTHORIZATION cgai_buyer_login;
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000002',false);
+SELECT public.assert_true(marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1,'LKR',2,'00000000-0000-4000-8000-000000000020') IS NULL, 'tampered price denied');
+SELECT public.assert_true(marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1200,'USD',2,'00000000-0000-4000-8000-000000000020') IS NULL, 'wrong currency denied');
+SELECT public.assert_true(marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1200,'LKR',1,'00000000-0000-4000-8000-000000000020') IS NULL, 'quantity below minimum denied');
+SELECT public.assert_true(marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1200,'LKR',11,'00000000-0000-4000-8000-000000000020') IS NULL, 'quantity above stock denied');
+SELECT marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1200,'LKR',2,'00000000-0000-4000-8000-000000000020') AS placed \gset
+SELECT public.assert_true((:'placed'::jsonb ->> 'total')::numeric = 2400, 'server computes total');
+SELECT public.assert_true(marketplace.place_order('00000000-0000-4000-8000-000000000014',1,1200,'LKR',2,'00000000-0000-4000-8000-000000000020') = :'placed'::jsonb, 'duplicate request idempotent');
+SELECT public.assert_true((SELECT count(*) FROM marketplace.orders_for('buyer')) = 1, 'buyer sees own order');
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000003',false);
+SELECT public.assert_true((SELECT count(*) FROM marketplace.orders_for('buyer')) = 0, 'other buyer sees no orders');
+RESET SESSION AUTHORIZATION;
+SELECT (:'placed'::jsonb ->> 'reference') AS reference \gset
+SET SESSION AUTHORIZATION cgai_payment_login;
+SELECT public.assert_true(NOT marketplace.notify(:'reference',2401,'LKR','verified','fixture001'), 'wrong amount denied');
+SELECT public.assert_true(marketplace.notify(:'reference',2400,'LKR','pending','fixture001'), 'pending notification accepted');
+SELECT public.assert_true(marketplace.notify(:'reference',2400,'LKR','verified','fixture001'), 'verified notification accepted');
+SELECT public.assert_true(marketplace.notify(:'reference',2400,'LKR','verified','fixture001'), 'exact notification idempotent');
+SELECT public.assert_true(NOT marketplace.notify(:'reference',2400,'LKR','pending','fixture001'), 'stale pending denied');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION cgai_profile_login;
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000004',false);
+SELECT public.assert_true((SELECT count(*) FROM marketplace.orders_for('artisan')) = 0, 'other artisan sees no orders');
+SELECT public.assert_true(NOT marketplace.fulfil(:'reference','processing'), 'other artisan cannot fulfil');
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000001',false);
+SELECT public.assert_true((SELECT count(*) FROM marketplace.orders_for('artisan')) = 1, 'artisan sees owned order');
+SELECT public.assert_true(NOT marketplace.fulfil(:'reference','fulfilled'), 'out of sequence fulfilment denied');
+SELECT public.assert_true(marketplace.fulfil(:'reference','processing'), 'processing accepted');
+SELECT public.assert_true(marketplace.fulfil(:'reference','fulfilled'), 'fulfilment accepted');
+SELECT public.assert_true(marketplace.approve('00000000-0000-4000-8000-000000000011',1,false,NULL), 'opt-out');
+RESET SESSION AUTHORIZATION;
+SELECT public.assert_true((SELECT count(*) FROM marketplace.public_offers) = 0, 'opt-out removes offer');
+SET SESSION AUTHORIZATION cgai_operator_login;
+SELECT set_config('cgai.profile_user_id','00000000-0000-4000-8000-000000000005',false);
+SELECT public.assert_true((marketplace.monitor() #>> '{counts,verified}')::integer = 1, 'operator verified count');
+SELECT public.assert_true((marketplace.monitor() #>> '{totals,LKR}')::numeric = 2400, 'operator verified total');
+RESET SESSION AUTHORIZATION;
+SELECT 'MARKETPLACE SQL FIXTURE PASS' AS result;

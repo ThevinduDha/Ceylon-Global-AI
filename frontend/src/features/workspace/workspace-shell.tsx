@@ -80,7 +80,8 @@ export function WorkspaceShell({ children, ...props }: WorkspaceShellProps) {
   const t = useTranslations("Workspace");
   const a = useTranslations("ActorDashboard");
   const { actor = "artisan", active, links, preview, accountName, accountAction } = props;
-  const activeLabel = active === "discover" || active === "saved" || active === "evidence" || active === "sources" || active === "studio"
+  const marketplace = useTranslations("Marketplace");
+  const activeLabel = active === "myOrders" || active === "receivedOrders" ? marketplace(active) : active === "discover" || active === "saved" || active === "evidence" || active === "sources" || active === "studio"
     ? a(active) : t(active);
   return (
     <div data-workspace-actor={actor} className="application-workspace premium-surface min-h-dvh bg-workspace-canvas lg:grid">

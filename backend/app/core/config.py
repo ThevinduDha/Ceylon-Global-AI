@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     local_demo_accounts: bool = False
     actor_lookup_db_password: SecretStr = SecretStr("")
     actor_enrol_db_password: SecretStr = SecretStr("")
+    payhere_sandbox_enabled: bool = False
+    payhere_merchant_id: str = ""
+    payhere_merchant_secret: SecretStr = SecretStr("")
+    payhere_notify_url: str = ""
+    payhere_return_origin: str = "http://127.0.0.1:3000"
+    payment_db_password: SecretStr = SecretStr("")
     buyer_db_password: SecretStr = SecretStr("")
     operator_db_password: SecretStr = SecretStr("")
     actor_enrolment_key: SecretStr = SecretStr("")

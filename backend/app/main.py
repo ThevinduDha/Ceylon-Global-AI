@@ -15,6 +15,7 @@ from app.core.profile_database import (
     LocalBuyerDatabase,
     LocalMarketDatabase,
     LocalOperatorDatabase,
+    LocalPaymentDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
     LocalTradeDatabase,
@@ -137,6 +138,25 @@ def create_app(
                     return dashboard_pools[role]
 
             app.state.get_dashboard_pool = get_dashboard_pool
+            payment_pool = None
+            payment_lock = asyncio.Lock()
+
+            async def get_payment_pool():
+                nonlocal payment_pool
+                async with payment_lock:
+                    if payment_pool is None:
+                        from app.modules.payhere import enabled
+
+                        if not enabled(config):
+                            raise ProfileDatabaseError("Sandbox payment is disabled")
+                        payment_pool = await resources.enter_async_context(
+                            open_local_profile_pool(
+                                LocalPaymentDatabase(config.payment_db_password)
+                            )
+                        )
+                    return payment_pool
+
+            app.state.get_payment_pool = get_payment_pool
 
             async def get_publication_pool():
                 nonlocal publication_pool

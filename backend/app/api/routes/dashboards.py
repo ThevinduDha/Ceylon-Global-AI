@@ -2,6 +2,7 @@
 
 import json
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from typing import Annotated, Literal
 from unicodedata import normalize
 
@@ -27,7 +28,7 @@ from app.schemas.dashboards import (
     SavedPage,
 )
 from app.schemas.market_intelligence import Market, TradeContext
-from app.schemas.product import Category, canonical_id
+from app.schemas.product import Category, Craft, canonical_id
 
 router = APIRouter()
 PAGE_SIZE = 12
@@ -160,33 +161,65 @@ async def buyer_gallery(
     page: Page = 1,
     q: Annotated[str, Query(max_length=80)] = "",
     category: Category | None = None,
+    craft: Craft | None = None,
+    currency: Literal["LKR", "USD"] | None = None,
+    minimum: Annotated[Decimal, Query(ge=0, le=999999999.99)] | None = None,
+    maximum: Annotated[Decimal, Query(ge=0, le=999999999.99)] | None = None,
+    availability: Literal["in_stock", "made_to_order", "enquire"] | None = None,
+    sort: Literal["name", "price_asc", "price_desc"] = "name",
 ):
     try:
         async with dashboard_scope(request, "buyer") as (connection, owner):
             query = normalize("NFC", q).strip()
             if any(not value.isprintable() for value in query):
                 raise service.invalid()
+            if (
+                minimum is not None or maximum is not None or sort != "name"
+            ) and currency is None:
+                raise service.invalid()
+            if minimum is not None and maximum is not None and minimum > maximum:
+                raise service.invalid()
             rows = await service.many(
                 connection,
                 """
-                SELECT item.*, saved.target IS NOT NULL AS saved
+                SELECT item.*, meta.craft_type, meta.offer, saved.target IS NOT NULL AS saved
                 FROM gallery.current_items item LEFT JOIN gallery.saved_items saved
                   ON saved.buyer_id = %s AND saved.kind = item.kind AND saved.target = item.target
+                LEFT JOIN marketplace.gallery_metadata meta ON item.kind = 'product' AND meta.target = item.target
                 WHERE item.kind = %s
+                  AND (%s::text IS NULL OR meta.craft_type = %s)
+                  AND (%s::text IS NULL OR meta.offer ->> 'currency' = %s)
+                  AND (%s::numeric IS NULL OR (meta.offer ->> 'price')::numeric >= %s)
+                  AND (%s::numeric IS NULL OR (meta.offer ->> 'price')::numeric <= %s)
+                  AND (%s::text IS NULL OR coalesce(meta.offer ->> 'availability', 'enquire') = %s)
                   AND (%s::text IS NULL OR item.category = %s OR (item.kind = 'artisan' AND EXISTS (
                       SELECT FROM gallery.current_items product WHERE product.kind = 'product'
                         AND product.slug = item.slug AND product.category = %s)))
                   AND (strpos(lower(item.name), lower(%s)) > 0 OR strpos(lower(item.business_name), lower(%s)) > 0)
-                ORDER BY lower(item.name), item.target LIMIT %s OFFSET %s
+                ORDER BY CASE WHEN %s = 'price_asc' THEN (meta.offer ->> 'price')::numeric END ASC NULLS LAST,
+                         CASE WHEN %s = 'price_desc' THEN (meta.offer ->> 'price')::numeric END DESC NULLS LAST,
+                         lower(item.name), item.target LIMIT %s OFFSET %s
             """,
                 (
                     owner,
                     kind,
+                    craft,
+                    craft,
+                    currency,
+                    currency,
+                    minimum,
+                    minimum,
+                    maximum,
+                    maximum,
+                    availability,
+                    availability,
                     category,
                     category,
                     category,
                     query,
                     query,
+                    sort,
+                    sort,
                     PAGE_SIZE + 1,
                     (page - 1) * PAGE_SIZE,
                 ),
@@ -208,9 +241,10 @@ async def buyer_saved(request: Request, page: Page = 1):
                 connection,
                 """
                 SELECT saved.kind, saved.target,
-                       CASE WHEN item.target IS NOT NULL THEN to_jsonb(item) || '{"saved":true}'::jsonb END AS item
+                       CASE WHEN item.target IS NOT NULL THEN to_jsonb(item) || jsonb_build_object('saved', true, 'craft_type', meta.craft_type, 'offer', meta.offer) END AS item
                 FROM gallery.saved_items saved LEFT JOIN gallery.current_items item
                   ON item.kind = saved.kind AND item.target = saved.target
+                LEFT JOIN marketplace.gallery_metadata meta ON item.kind = 'product' AND meta.target = item.target
                 WHERE saved.buyer_id = %s
                 ORDER BY saved.saved_at DESC, saved.kind, saved.target LIMIT %s OFFSET %s
             """,

@@ -9,7 +9,7 @@ import { workspaceLinks } from "@/features/workspace/workspace-navigation";
 import { WorkspaceShell } from "@/features/workspace/workspace-shell";
 
 export function ProductWorkspace({ name, children, active = "products", studioHref }: {
-  name?: string; children: ReactNode; active?: "products" | "portfolio" | "studio" | "markets" | "pricing" | "consultant" | "readiness";
+  name?: string; children: ReactNode; active?: "receivedOrders" | "products" | "portfolio" | "studio" | "markets" | "pricing" | "consultant" | "readiness";
   studioHref?: string;
 }) {
   return (

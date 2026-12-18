@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     const parsed = reportSchema.safeParse(await readProductJson(request, 256 * 1024));
     if (!parsed.success) return fail(422);
     const report = parsed.data;
+    if (report.kind === "order-confirmation") return fail(422);
     let context: { business: string; product: string; image?: Uint8Array } | undefined;
     if (report.kind === "data-quality") {
       const status = await workspaceAccess(session.token, "operator");

@@ -14,7 +14,7 @@ export const buyerHome = "/buyer/dashboard";
 export const operatorHome = "/operator/dashboard";
 
 const links = {
-  buyer: { overview: buyerHome, discover: `${buyerHome}?view=discover`, saved: `${buyerHome}?view=saved`, account: `${buyerHome}?view=account` },
+  buyer: { overview: buyerHome, discover: `${buyerHome}?view=discover`, saved: `${buyerHome}?view=saved`, myOrders: `${buyerHome}?view=orders`, account: `${buyerHome}?view=account` },
   operator: { overview: operatorHome, evidence: `${operatorHome}?view=evidence`, sources: `${operatorHome}?view=sources`, account: `${operatorHome}?view=account` },
 };
 

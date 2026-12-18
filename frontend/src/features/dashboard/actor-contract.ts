@@ -3,7 +3,8 @@ import { z } from "zod";
 import { dimensionWeights } from "@/features/export-readiness/contract";
 import { tradeContextSchema } from "@/features/market-intelligence/contract";
 import { publicImageSchema, showcaseSlugSchema } from "@/features/portfolio/portfolio-contract";
-import { categories, statuses } from "@/features/products/product-contract";
+import { offerSchema } from "@/features/marketplace/contract";
+import { categories, crafts, statuses } from "@/features/products/product-contract";
 
 const count = z.number().int().nonnegative();
 const date = z.iso.datetime({ offset: true });
@@ -23,6 +24,7 @@ export const artisanSummary = z.strictObject({
 
 const galleryItem = z.strictObject({
   kind: galleryKind, target: targetKey, slug: showcaseSlugSchema, name: z.string().min(1).max(120),
+  craft_type: z.enum(crafts).nullish(), offer: offerSchema.nullish(),
   business_name: z.string().min(1).max(100), category: galleryCategory.nullable(), image: publicImageSchema, has_contact: z.boolean(), saved: z.boolean(),
 }).refine((item) => item.kind === "artisan" ? item.target === item.slug && item.category === null
   : z.uuidv4().safeParse(item.target).success && item.category !== null);

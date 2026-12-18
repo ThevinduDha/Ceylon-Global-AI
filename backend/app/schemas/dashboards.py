@@ -5,8 +5,9 @@ from pydantic import BaseModel, Field
 
 from app.schemas.export_readiness import Dimension, MeasureStatus
 from app.schemas.market_intelligence import TradeContext
+from app.schemas.marketplace import Offer
 from app.schemas.portfolio import PublicImage, Slug
-from app.schemas.product import Category, Status
+from app.schemas.product import Category, Craft, Status
 
 Kind = Literal["artisan", "product"]
 Nonnegative = Annotated[int, Field(ge=0)]
@@ -47,6 +48,10 @@ class GalleryItem(BaseModel):
     image: PublicImage
     has_contact: bool
     saved: bool
+    craft_type: Craft | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    offer: Offer | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class SavedItem(BaseModel):

@@ -22,6 +22,13 @@ const gallery = { kind: "product", target: publicId, slug, name: "Fictional hand
   business_name: "Fictional Coast Atelier", category: "apparel", image, has_contact: true };
 const otherGallery = { ...gallery, target: productId, name: "Fictional batik wrap", category: "accessory",
   image: { ...image, asset_id: product.images[1].id, alt_text: "Illustrative batik study" }, has_contact: false };
+const offer = { gallery_id: publicId, asset_id: image.asset_id, slug, revision: 1, price: "1250.00",
+  currency: "LKR", availability: "in_stock", minimum_quantity: 2, lead_time_days: 3, materials: ["cotton"],
+  length: "30.00", width: "40.00", height: null, dimension_unit: "cm", weight: "100.00", weight_unit: "g", craft_type: "handloom" };
+const order = { reference: "98000000-0000-4000-8000-000000000001", snapshot: { name: gallery.name,
+  business_name: gallery.business_name, slug, description: "Fictional textile", image }, unit_price: "1250.00",
+  quantity: 2, total: "2500.00", currency: "LKR", payment_status: "pending", order_status: "placed",
+  sandbox: true, created_at: date, updated_at: date, provider_reference: null };
 const market = [{ synthetic: false, observations: 9, complete: 6 }, { synthetic: true, observations: 21, complete: 18 }];
 const operations = {
   as_of: date, market, sources: [{ code: "fixture-register", name: "Fictional registry", kind: "trade",
@@ -43,7 +50,7 @@ const owner = { id: uuid, profile: { id: uuid, full_name: "Fictional artisan" },
     province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
     market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
 
-async function controlledServices(page: Page, next: NextFixture, role: Role) {
+async function controlledServices(page: Page, next: NextFixture, role: Role, marketplace = false) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const key = { ...publicKey.export({ format: "jwk" }), kid: "fixture", use: "sig", key_ops: ["verify"], alg: "ES256" };
   const now = Math.floor(Date.now() / 1000);
@@ -85,6 +92,7 @@ async function controlledServices(page: Page, next: NextFixture, role: Role) {
         headers: { "Content-Type": "image/webp", "Content-Length": String(asset.length) },
       });
     }
+    if (path === "/marketplace/offers/" + image.asset_id) return Response.json({ offer: marketplace && !state.withdrawn ? offer : null });
     if (request.headers.get("authorization") !== "Bearer " + token) return new Response(null, { status: 401 });
     const audience = path.split("/")[2];
     if (!["buyer", "operator", "artisan"].includes(audience) ? role !== "artisan" : audience !== role) {
@@ -105,10 +113,13 @@ async function controlledServices(page: Page, next: NextFixture, role: Role) {
       readiness: [{ id: "business", status: "scored", score_bp: 8000, coverage_bp: 10000 },
         { id: "documentation", status: "withheld", score_bp: null, coverage_bp: 2000 }], trade,
     });
+    if (path === "/me/buyer/marketplace/orders" && request.method === "POST") return Response.json({ order, checkout: null });
+    if (path === "/me/buyer/marketplace/orders" || path === "/me/artisan/marketplace/orders") return Response.json({ orders: marketplace ? [order] : [], provider_enabled: false });
+    if (path === "/me/operator/marketplace") return Response.json({ counts: marketplace ? { pending: 1 } : {}, totals: {}, recent: marketplace ? [order] : [], provider_enabled: false });
     if (path === "/me/operator/dashboard") return Response.json(operations);
     if (path === "/me/buyer/gallery") return Response.json({
       items: state.withdrawn || url.searchParams.get("q") === "unmatched"
-        ? [] : [{ ...gallery, saved: state.saved }, { ...otherGallery, saved: false }], next_page: null,
+        ? [] : [{ ...gallery, saved: state.saved, ...(marketplace ? { offer, craft_type: "handloom" } : {}) }, { ...otherGallery, saved: false }], next_page: null,
     });
     if (path === "/me/buyer/saved") return Response.json({ items: state.saved ? [{
       kind: "product", target: publicId, item: state.withdrawn ? null : { ...gallery, saved: true },
@@ -285,4 +296,85 @@ test("Buyer shares the published item and prepares an editable public enquiry", 
   fixture.state.withdrawn = true;
   expect((await page.reload())?.status()).toBe(404);
   await expect(page.getByRole("link", { name: en.Enhancements.enquire })).toHaveCount(0);
+});
+
+test("Sandbox marketplace purchase and multilingual confirmation from fictional records", async ({ page, next }, info) => {
+  test.setTimeout(120000);
+  await controlledServices(page, next, "buyer", true);
+  await page.goto(buyer + "?view=discover");
+  await expect(page.getByText("LKR 1250.00")).toBeVisible();
+  await expect(page.getByRole("link", { name: en.Marketplace.enquire })).toBeVisible();
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-gallery.png"));
+  await page.getByRole("link", { name: en.Marketplace.details }).first().click();
+  await expect(page.getByText("LKR 1250.00")).toBeVisible();
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-details.png"));
+  await page.getByRole("link", { name: en.Marketplace.buy }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.Marketplace.checkout);
+  await page.getByRole("spinbutton", { name: en.Marketplace.quantity }).fill("1");
+  await expect(page.getByRole("button", { name: en.Marketplace.confirm })).toBeDisabled();
+  await page.getByRole("spinbutton", { name: en.Marketplace.quantity }).fill("2");
+  await expect(page.getByText("LKR 2500.00").first()).toBeVisible();
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-checkout.png"));
+  await page.getByRole("button", { name: en.Marketplace.confirm }).click();
+  await expect(page.getByText(en.Marketplace.orderCreated)).toBeVisible();
+  await expect(page.getByText(en.Marketplace.providerDisabled)).toBeVisible();
+  await page.goto(buyer + "?view=orders");
+  await page.getByText(en.Marketplace.details, { exact: true }).click();
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-buyer-orders.png"));
+  for (const [locale, language] of [["en", "English"], ["si", "සිංහල"], ["ta", "தமிழ்"]]) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: en.Marketplace.download + " · " + language }).click();
+    const download = await pending;
+    await download.saveAs(info.outputPath("order-confirmation-" + locale + ".pdf"));
+    expect((await readFile(info.outputPath("order-confirmation-" + locale + ".pdf"))).subarray(0, 4).toString()).toBe("%PDF");
+  }
+});
+test("Sandbox received orders and read-only monitoring use fictional records", async ({ page, next }, info) => {
+  await controlledServices(page, next, "artisan", true);
+  await page.goto("/orders");
+  await expect(page.getByText(order.snapshot.name)).toBeVisible();
+  await expect(page.getByRole("button", { name: en.Marketplace.start })).toHaveCount(0);
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-artisan-orders.png"));
+});
+test("Sandbox operator marketplace monitoring uses fictional records", async ({ page, next }, info) => {
+  await controlledServices(page, next, "operator", true);
+  await page.goto(operator);
+  await expect(page.getByRole("heading", { name: en.Marketplace.monitor })).toBeVisible();
+  await expect(page.getByText(order.snapshot.name)).toBeVisible();
+  await expect(page.getByRole("button", { name: en.Marketplace.start })).toHaveCount(0);
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-operator-orders.png"));
+});
+
+test("Marketplace gallery controls, languages and light theme remain responsive", async ({ page, next }, info) => {
+  await controlledServices(page, next, "buyer", true);
+  await page.goto(buyer + "?view=discover");
+  await page.getByRole("combobox", { name: en.Marketplace.craft, exact: true }).selectOption("handloom");
+  await page.getByRole("combobox", { name: en.Marketplace.currency, exact: true }).selectOption("LKR");
+  await page.getByLabel(en.Marketplace.minPrice).fill("1000");
+  await page.getByLabel(en.Marketplace.maxPrice).fill("1500");
+  await page.getByRole("combobox", { name: en.Marketplace.sort, exact: true }).selectOption("price_desc");
+  await page.getByRole("button", { name: t.search }).click();
+  await expect(page).toHaveURL(/currency=LKR/);
+  await expect(page).toHaveURL(/sort=price_desc/);
+  await expect(page.getByText("LKR 1250.00")).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(en.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: en.Appearance.light, exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await fits(page);
+  await capture(page, info.outputPath("marketplace-light-en.png"));
+  for (const locale of ["si", "ta"]) {
+    await page.context().addCookies([{ url: browserOrigin, name: localeCookie, value: locale }]);
+    await page.goto(buyer + "?view=orders");
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.getByText("LKR 2500.00")).toBeVisible();
+    await fits(page);
+    await capture(page, info.outputPath("marketplace-light-" + locale + ".png"));
+  }
 });

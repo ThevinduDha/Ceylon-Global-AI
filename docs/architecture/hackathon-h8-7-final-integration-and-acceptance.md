@@ -269,3 +269,12 @@ PyMuPDF extracted all **888 checked text fields** from the nine final documents 
 | Static checks | ESLint, TypeScript and Git whitespace checks passed. Git reported its usual Windows LF/CRLF normalization warnings. |
 
 Changes are focused in the report contract, localization helper, dialog and PDF renderer under `frontend/src/features/reports/`, the pricing, readiness and Operator report builders, their client-provider message selections, the three message dictionaries and affected tests. The approved previous artifacts remain in `frontend/test-results/final-enhancements/`. The new nine reports and visual evidence are ignored in `frontend/test-results/report-refinement/`. The branch remains at `cdbebc8` with the H3 backup stash at `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. The changes remain uncommitted. Existing Operator aggregate-data limitations and Product Intelligence qualification gates still apply, with the shared dialog available to the future qualified report implementation.
+
+
+## Premium marketplace and sandbox purchasing integration
+
+The marketplace branch extends the existing Buyer gallery, approved publication workflow, and the Artisan and Operator workspaces with a single-product demonstration order. The new private marketplace migration, PayHere sandbox adapter, API contracts, actor-scoped order lists, multilingual order confirmation and evidence inventory are documented in [Premium marketplace and sandbox purchasing](premium-marketplace-sandbox.md).
+
+Controlled PostgreSQL and Chromium fixture verification passed the owner/order boundaries, price and quantity checks, duplicate protection, notification-state handling, responsive marketplace screens and fictional PDF generation. Genuine PayHere sandbox transaction verification and shared Supabase application integration remain blocked pending separately approved merchant configuration, a reachable notification endpoint, migration application and restricted payment-role provisioning. The publication still supports one approved photo per product. The original H3 backup stash and the approved landing experience are preserved.
+
+The repository remains on `feature/premium-marketplace-checkout` at `19b8252`, with reviewable uncommitted changes.

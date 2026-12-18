@@ -11,6 +11,9 @@ import { ProductManagementIntl } from "@/features/products/product-management-in
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProduct, loadProductAccess } from "@/features/products/server/product-read";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
+import { marketplaceData } from "@/features/marketplace/server";
+import { ownOfferSchema } from "@/features/marketplace/contract";
+import { OfferApproval } from "@/features/marketplace/actions";
 import { productJourney } from "@/features/workspace/product-journey";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +45,7 @@ export default async function ProductPage({ params, searchParams }: {
       const workspace = await getTranslations("Workspace");
       const journey = productJourney(result.data.id, pageParams.destination);
       const archived = result.data.status === "archived";
+      const offer = archived ? null : await marketplaceData("/me/artisan/marketplace/offers/" + productId, access.token, ownOfferSchema);
       const action = buttonVariants({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" });
       return <ProductWorkspace name={access.name}>
         <ProductDetails product={result.data} backHref={backHref} destination={pageParams.destination}
@@ -60,6 +64,7 @@ export default async function ProductPage({ params, searchParams }: {
               <Link href={journey.dashboard} prefetch={false} className={buttonVariants({ variant: "link", className: "min-h-11 px-0" })}>{dashboard("backToDashboard")}</Link>
             </>}
           </>} />
+        {!archived && <OfferApproval product={result.data} initial={offer} />}
       </ProductWorkspace>;
     }
   }
