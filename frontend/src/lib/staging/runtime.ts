@@ -12,6 +12,10 @@ export function stagingRequested() {
   return process.env.CEYLON_HOSTED_STAGING === "true";
 }
 
+export function stagingPasswordSignupEnabled() {
+  return stagingEnabled() && process.env.CEYLON_STAGING_PASSWORD_SIGNUP === "true";
+}
+
 export function localAuthEnabled() {
   return !stagingRequested() && process.env.NODE_ENV === "development" &&
     process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH === "1";

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const provider = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
@@ -8,6 +8,7 @@ const provider = vi.hoisted(() => ({
   admin: { signOut: vi.fn() },
 }));
 const ssr = vi.hoisted(() => vi.fn());
+const enrolmentCookies = vi.hoisted(() => new Map<string, string>());
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: provider }) }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: ssr,
@@ -15,7 +16,10 @@ vi.mock("@/lib/supabase/server", () => ({
   serverAuthFetch: vi.fn(),
 }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ getAll: () => [], set: vi.fn() }),
+  cookies: async () => ({
+    getAll: () => [], get: (name: string) => enrolmentCookies.has(name) ? { value: enrolmentCookies.get(name) } : undefined,
+    set: (name: string, value: string) => enrolmentCookies.set(name, value),
+  }),
   headers: async () => new Headers({ host: "localhost:3000" }),
 }));
 vi.mock("@/features/auth/server/admission", () => ({ checkAdmission: vi.fn() }));
@@ -26,6 +30,7 @@ import { serverAuthFetch } from "@/lib/supabase/server";
 import type { AccountSnapshot } from "@/features/business/onboarding-contract";
 import { POST } from "@/app/auth/callback/route";
 import { LiveCodeAuth } from "@/features/auth/components/live-code-auth";
+import { stagingPasswordSignupEnabled } from "@/lib/staging/runtime";
 
 function submit(fields: object, origin = "http://localhost:3000") {
   return POST(new Request("http://localhost:3000/auth/callback", {
@@ -34,6 +39,79 @@ function submit(fields: object, origin = "http://localhost:3000") {
     body: JSON.stringify(fields),
   }));
 }
+
+describe("hosted staging password registration", () => {
+  const origin = "https://staging.example.test";
+  const id = "fixture-user";
+  const token = "fixture-bearer";
+  const register = { intent: "register", fullName: "Fictional demo user", email: "demo@example.test", password: "fixture password", confirmPassword: "fixture password" };
+  beforeEach(() => {
+    vi.resetAllMocks();
+    enrolmentCookies.clear();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CEYLON_HOSTED_STAGING", "true");
+    vi.stubEnv("CEYLON_STAGING_PASSWORD_SIGNUP", "true");
+    vi.stubEnv("CEYLON_STAGING_PROJECT_REF", "abcdefghijklmnopqrst");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+    vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "0");
+    vi.stubEnv("CEYLON_STAGING_WEB_ORIGIN", origin);
+    vi.stubEnv("CEYLON_API_ORIGIN", "https://api.example.test");
+    vi.stubEnv("CEYLON_STAGING_GATEWAY_KEY", "a".repeat(32));
+    vi.stubEnv("CEYLON_ACTOR_ENROLMENT_KEY", "b".repeat(32));
+    vi.mocked(accountSession).mockResolvedValue({ status: 401 });
+    vi.mocked(checkAdmission).mockResolvedValue({ status: 200, id });
+    provider.signInWithPassword.mockResolvedValue({ data: { session: { access_token: token, refresh_token: "fixture-refresh" } }, error: null });
+    provider.admin.signOut.mockResolvedValue({ error: null });
+    ssr.mockResolvedValue({ auth: { setSession: vi.fn().mockResolvedValue({ data: { session: { access_token: token }, user: { id } }, error: null }) } });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["artisan", "buyer"] as const)("creates %s account, proves password, assigns actor and redirects", async role => {
+    const destination = role === "artisan" ? "/dashboard" : "/buyer/dashboard";
+    vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ continuation: "a".repeat(64) }, { status: 202 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ role, account_state: "active", destination }));
+    vi.mocked(accountApi).mockResolvedValue(new Response(null, { status: 201 }));
+    vi.mocked(accountSnapshot).mockResolvedValue({ status: 200, account: { id, profile: { id, full_name: register.fullName } as AccountSnapshot["profile"], business: null, onboarding_status: "not_started" } });
+    const response = await submit({ ...register, portal: role }, origin);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ result: { kind: "authenticated", destination: role === "artisan" ? "/onboarding" : "/buyer/dashboard" } });
+    expect(vi.mocked(serverAuthFetch).mock.calls[0][0]).toBe(`https://api.example.test/auth/enrol/${role}/password`);
+    expect(vi.mocked(serverAuthFetch).mock.calls[1][0]).toBe("https://api.example.test/auth/enrol/complete-password");
+    expect(provider.signInWithPassword).toHaveBeenCalledExactlyOnceWith({ email: register.email, password: register.password });
+    expect(provider.verifyOtp).not.toHaveBeenCalled();
+    expect(accountApi).toHaveBeenCalledTimes(role === "artisan" ? 1 : 0);
+  });
+
+  it("rejects duplicate registration and public Operator enrollment", async () => {
+    vi.mocked(serverAuthFetch).mockResolvedValueOnce(new Response(null, { status: 409 }));
+    const response = await submit({ ...register, portal: "buyer" }, origin);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ formError: { detail: "registrationConflict" } });
+    expect(provider.signInWithPassword).not.toHaveBeenCalled();
+    expect((await submit({ ...register, portal: "operator" }, origin)).status).toBe(422);
+    expect((await submit({ ...register, confirmPassword: "different password" }, origin)).status).toBe(422);
+  });
+
+  it("leaves existing Operator password login and OTP recovery intact", async () => {
+    vi.mocked(serverAuthFetch).mockResolvedValueOnce(Response.json({ role: "operator", account_state: "active", destination: "/operator/dashboard" }));
+    expect((await submit({ intent: "login", email: register.email, password: register.password, portal: "operator" }, origin)).status).toBe(200);
+    const user = { id, email: register.email, email_confirmed_at: "confirmed" };
+    provider.verifyOtp.mockResolvedValue({ data: { user, session: { user, access_token: token } }, error: null });
+    provider.updateUser.mockResolvedValue({ error: null });
+    expect((await submit({ intent: "verify_email", email: register.email, code: "001204" }, origin)).status).toBe(403);
+    expect(provider.verifyOtp).not.toHaveBeenCalled();
+    expect((await submit({ intent: "reset_password", email: register.email, code: "001204", newPassword: "different password", confirmPassword: "different password" }, origin)).status).toBe(200);
+    expect(provider.verifyOtp).toHaveBeenCalledExactlyOnceWith({ email: register.email, token: "001204", type: "recovery" });
+  });
+
+  it("does not enable password registration in local mode", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(stagingPasswordSignupEnabled()).toBe(false);
+  });
+});
 
 describe("local email proof boundary", () => {
   beforeEach(() => {

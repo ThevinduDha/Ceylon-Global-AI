@@ -2,7 +2,7 @@ import { createClient, type AuthError, type SupabaseClient } from "@supabase/sup
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-import { accountEnabled, appOrigin, stagingRequested, stagingConfig } from "@/lib/staging/runtime";
+import { accountEnabled, appOrigin, stagingRequested, stagingConfig, stagingPasswordSignupEnabled } from "@/lib/staging/runtime";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions, createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
 import en from "@/i18n/messages/en.json";
@@ -15,6 +15,8 @@ import { checkAdmission } from "@/features/auth/server/admission";
 import { actorAccessEnabled, actorSnapshot, actors, clearEnrolment, completeSignup, startEnrolment } from "@/features/auth/server/actor";
 import { demoPassword, demoSwitchEnabled } from "@/features/auth/server/demo-switch";
 import type { FormError } from "@/features/auth/types/auth";
+
+export const maxDuration = 120;
 
 const input = z.discriminatedUnion("intent", [
   loginSchema.extend({ intent: z.literal("login"), portal: actors.optional() }).strict(),
@@ -97,7 +99,7 @@ type Portal = (typeof actors.options)[number];
 const switching = new Set<string>();
 
 async function passwordLogin(auth: SupabaseClient["auth"], url: string, email: string, password: string,
-  portal?: Portal, demo = false) {
+  portal?: Portal, demo = false, registration?: { role: "artisan" | "buyer"; fullName: string }) {
   const signin = await auth.signInWithPassword({ email, password });
   if (signin.error) return authFailure(signin.error);
   const session = signin.data.session;
@@ -107,11 +109,16 @@ async function passwordLogin(auth: SupabaseClient["auth"], url: string, email: s
     const decision = await checkAdmission(session.access_token);
     if (decision.status !== 200) return decision.status === 503 ? unavailable() : credentials(decision.status);
     if (demo && decision.demoActor !== portal) return credentials(403);
+    if (registration && !await completeSignup(session.access_token, registration.role)) return unavailable();
     const actor = actorAccessEnabled() ? await actorSnapshot(session.access_token) : undefined;
     if (actor && actor.status !== 200) return actor.status === 503 ? unavailable() : credentials(actor.status);
     if (portal && actor?.actor.role !== portal) return credentials(403);
     let destination: string;
     if (!actor || actor.actor.role === "artisan") {
+      if (registration) {
+        const profile = await accountApi(session.access_token, registration.fullName);
+        if (!profile.ok) return unavailable();
+      }
       const snapshot = await accountSnapshot(session.access_token, decision.id);
       if (snapshot.status !== 200) return snapshot.status === 503 ? unavailable() : credentials(snapshot.status);
       destination = accountDestination(snapshot.account);
@@ -162,9 +169,22 @@ export async function POST(request: Request) {
     switch (fields.intent) {
       case "register": {
         if (actorAccessEnabled()) {
-          return await startEnrolment(fields.portal ?? "artisan", {
+          const role = fields.portal ?? "artisan";
+          const passwordSignup = stagingPasswordSignupEnabled();
+          if (passwordSignup) {
+            const current = await accountSession();
+            if (current.status === 200) return failure("invalid_input", 409, "activeSession");
+            if (current.status !== 401) return unavailable();
+          }
+          const result = await startEnrolment(role, {
             email, password: fields.password, full_name: fields.fullName,
-          }) ? success({ kind: "verification_pending" }) : unavailable();
+          }, passwordSignup);
+          if (result === 429) return failure("rate_limited", 429);
+          if (result === 409) return failure("invalid_input", 409, "registrationConflict");
+          if (result === 422) return failure("invalid_input", 422);
+          if (result !== 202) return unavailable();
+          if (passwordSignup) return await passwordLogin(auth, url, email, fields.password, role, false, { role, fullName: fields.fullName });
+          return success({ kind: "verification_pending" });
         }
         if (fields.portal) return unavailable();
         const { error } = await auth.signUp({ email, password: fields.password, options: { data: { full_name: fields.fullName } } });
@@ -172,6 +192,7 @@ export async function POST(request: Request) {
         return success({ kind: "verification_pending" });
       }
       case "resend": {
+        if (stagingPasswordSignupEnabled()) return failure("invalid_input", 403);
         const { error } = await auth.resend({ email, type: "signup" });
         if (error && !["user_not_found", "email_already_confirmed"].includes(error.code ?? "")) return authFailure(error);
         return success({ kind: "verification_pending" });
@@ -184,6 +205,7 @@ export async function POST(request: Request) {
       case "verify_email":
       case "reset_password": {
         const reset = fields.intent === "reset_password";
+        if (!reset && stagingPasswordSignupEnabled()) return failure("invalid_input", 403);
         const proof = await auth.verifyOtp({ email, token: fields.code.trim(), type: reset ? "recovery" : "signup" });
         if (proof.error) return authFailure(proof.error, true);
         try {

@@ -61,27 +61,30 @@ function coordinatorHeaders(token?: string) {
 
 export async function startEnrolment(role: "artisan" | "buyer", fields: {
   email: string; password: string; full_name: string;
-}) {
+}, passwordSignup = false) {
   const store = await cookies();
   const existing = pending.shape.continuation.safeParse(store.get(cookieName)?.value);
   const continuation = existing.success ? existing.data : randomBytes(32).toString("hex");
   if (!existing.success) store.set(cookieName, continuation, continuationOptions());
-  const response = await api("/auth/enrol/" + role, {
+  const response = await api("/auth/enrol/" + role + (passwordSignup ? "/password" : ""), {
     method: "POST", headers: coordinatorHeaders(),
     body: JSON.stringify({ ...fields, continuation }),
   });
-  if (response.status !== 202) return false;
+  if (response.status !== 202) {
+    if (passwordSignup && (response.status === 409 || response.status === 422)) await clearEnrolment();
+    return response.status;
+  }
   const result = pending.parse(await response.json());
   store.set(cookieName, result.continuation, continuationOptions());
-  return true;
+  return 202;
 }
 
-export async function completeSignup(token: string) {
+export async function completeSignup(token: string, passwordRole?: "artisan" | "buyer") {
   const store = await cookies();
   const continuation = store.get(cookieName)?.value;
-  if (!continuation) return true;
-  const response = await api("/auth/enrol/complete", {
-    method: "POST", headers: coordinatorHeaders(token), body: JSON.stringify({ continuation }),
+  if (!continuation) return !passwordRole;
+  const response = await api(passwordRole ? "/auth/enrol/complete-password" : "/auth/enrol/complete", {
+    method: "POST", headers: coordinatorHeaders(token), body: JSON.stringify({ continuation, expected_role: passwordRole }),
   });
   if (response.status !== 204) return false;
   await clearEnrolment();

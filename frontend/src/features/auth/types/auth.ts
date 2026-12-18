@@ -37,7 +37,7 @@ export type FormError = {
     | "rate_limited"
     | "service_unavailable";
   message?: string;
-  detail?: "logout" | "differentPassword" | "activeSession";
+  detail?: "logout" | "differentPassword" | "activeSession" | "registrationConflict";
   retryAfterSeconds?: number;
 };
 
@@ -83,7 +83,7 @@ export type Submit<Values, Success> = (
 
 export interface AuthUiCallbacks {
   onLogin: Submit<LoginValues, SignedIn>;
-  onRegister: Submit<RegistrationValues, VerificationPending>;
+  onRegister: Submit<RegistrationValues, VerificationPending | SignedIn>;
   onVerifyEmail: Submit<VerifyEmailValues, EmailVerified>;
   onResendVerification: Submit<ForgotPasswordValues, VerificationPending>;
   onForgotPassword: Submit<ForgotPasswordValues, RecoveryRequested>;

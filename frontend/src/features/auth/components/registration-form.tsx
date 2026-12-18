@@ -7,9 +7,11 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { canonicalName, registrationSchema } from "@/features/auth/schemas/auth-schemas";
+import { isAccountDestination } from "@/features/auth/account-destination";
 import type {
   FormError,
   RegistrationValues,
+  SignedIn,
   Submit,
   VerificationPending,
 } from "@/features/auth/types/auth";
@@ -19,14 +21,16 @@ import { applyFieldErrors, normalizeEmail } from "./form-utils";
 
 export type RegistrationFormProps = {
   loginHref?: string;
-  onSubmit: Submit<RegistrationValues, VerificationPending>;
+  onSubmit: Submit<RegistrationValues, VerificationPending | SignedIn>;
   onVerificationPending: (email: string) => void;
+  passwordSignup?: boolean;
 };
 
 export function RegistrationForm({
   loginHref = "/login",
   onSubmit,
   onVerificationPending,
+  passwordSignup = false,
 }: RegistrationFormProps) {
   const t = useTranslations("Auth");
   const [formError, setFormError] = useState<FormError>();
@@ -63,7 +67,13 @@ export function RegistrationForm({
       return;
     }
 
-    onVerificationPending(normalized.email);
+    if (result.result.kind === "authenticated" && isAccountDestination(result.result.destination)) {
+      window.location.replace(result.result.destination);
+    } else if (result.result.kind === "verification_pending" && !passwordSignup) {
+      onVerificationPending(normalized.email);
+    } else {
+      setFormError({ code: "service_unavailable" });
+    }
   });
 
   return (
@@ -109,7 +119,7 @@ export function RegistrationForm({
         linkLabel={t("login.title")}
         className="border-t pt-2"
       />
-      <AuthFormFooter prompt={t("waitingCode")} href="/verify-email" linkLabel={t("verifyButton")} />
+      {!passwordSignup && <AuthFormFooter prompt={t("waitingCode")} href="/verify-email" linkLabel={t("verifyButton")} />}
       {isSubmitting && (
         <p className="sr-only" role="status" aria-live="polite">
           {t("creating")}

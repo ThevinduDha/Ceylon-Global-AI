@@ -1,4 +1,6 @@
 import tamil from "@/i18n/messages/ta.json";
+import sinhala from "@/i18n/messages/si.json";
+import english from "@/i18n/messages/en.json";
 import { render } from "../render-with-intl";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -135,6 +137,21 @@ describe("registration flow", () => {
   const resendSuccess: AuthUiCallbacks["onResendVerification"] = async () => ({
     status: "success",
     result: { kind: "verification_pending" },
+  });
+
+  it.each([["en", english], ["si", sinhala], ["ta", tamil]] as const)("hides registration verification links in %s password signup", (locale, messages) => {
+    const { unmount } = render(<RegistrationFlow passwordSignup onRegister={vi.fn()}
+      onVerifyEmail={verificationSuccess} onResendVerification={resendSuccess} />, locale);
+    expect(screen.getByLabelText(messages.Auth.fullName)).toBeVisible();
+    expect(screen.getByLabelText(messages.Auth.email)).toBeVisible();
+    expect(screen.getByLabelText(messages.Auth.password, { exact: true })).toBeVisible();
+    expect(screen.getByLabelText(messages.Auth.confirmPassword)).toBeVisible();
+    expect(document.querySelector('a[href="/verify-email"]')).toBeNull();
+    expect(screen.queryByText(messages.Auth.verificationPending)).toBeNull();
+    unmount();
+    render(<LoginForm onSubmit={loginSuccess} passwordSignup />, locale);
+    expect(document.querySelector('a[href="/verify-email"]')).toBeNull();
+    expect(document.querySelector('a[href="/forgot-password"]')).not.toBeNull();
   });
 
   it("enforces the approved password length and exact confirmation", async () => {

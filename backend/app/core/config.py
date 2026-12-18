@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = False
     hosted_staging: bool = False
+    staging_password_signup: bool = False
     staging_project_ref: str = ""
     staging_web_origin: str = ""
     staging_gateway_key: SecretStr = SecretStr("")
@@ -82,6 +83,10 @@ class Settings(BaseSettings):
         return self.staging_enabled or (
             self.local_auth and self.environment == "development"
         )
+
+    @property
+    def staging_password_signup_enabled(self) -> bool:
+        return self.staging_enabled and self.staging_password_signup
 
     @property
     def actors_enabled(self) -> bool:

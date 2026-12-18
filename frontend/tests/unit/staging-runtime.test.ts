@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { apiUrl, appOrigin, stagingConfig, stagingFetch } from "@/lib/staging/runtime";
+import { serverAuthFetch } from "@/lib/supabase/server";
 
 const web = "https://preview.example.test";
 const api = "https://api.example.test";
@@ -57,4 +58,18 @@ it("keeps local development restricted to its API loopback origin", () => {
   expect(() => apiUrl("/me")).toThrow();
   vi.stubEnv("CEYLON_API_ORIGIN", "http://127.0.0.1:8000");
   expect(apiUrl("/me")).toBe("http://127.0.0.1:8000/me");
+});
+
+it("allows the free hosted API to wake without extending Supabase or local deadlines", async () => {
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response()));
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  try {
+    await serverAuthFetch(api + "/auth/enrol/artisan/password");
+    await serverAuthFetch(supabase + "/auth/v1/user");
+    vi.stubEnv("CEYLON_HOSTED_STAGING", "false");
+    await serverAuthFetch("http://127.0.0.1:8000/me");
+    expect(timeout.mock.calls).toEqual([[75_000], [4000], [4000]]);
+  } finally {
+    timeout.mockRestore();
+  }
 });

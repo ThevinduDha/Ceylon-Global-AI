@@ -1844,7 +1844,8 @@
     "register": {
       "eyebrow": "Create an account",
       "title": "Register",
-      "description": "Create your account with your name and email. You’ll need a six-digit code to verify your email."
+      "description": "Create your account with your name and email. You’ll need a six-digit code to verify your email.",
+      "stagingDescription": "Create your demonstration account with your name, email and password. Email ownership remains unverified."
     },
     "verify": {
       "eyebrow": "Account verification",
@@ -1919,6 +1920,7 @@
     "errors": {
       "invalid_credentials": "Couldn’t sign in. Check your details or use account help.",
       "activeSession": "You’re already signed in in this browser. Open your workspace or sign out to use another account.",
+      "registrationConflict": "We couldn’t create this account. Sign in if you already have an account or try again later.",
       "invalid_or_expired_code": "The code is invalid or expired. Request a new code and try again.",
       "invalid_input": "Check the marked fields and try again.",
       "network_error": "Check your connection and try again.",

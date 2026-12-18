@@ -1,9 +1,14 @@
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
+from uuid import UUID
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.api.routes import actor
+from app.core.admission import AdmissionError
 from app.core.config import Settings
 from app.core.profile_database import (
     LocalBuyerDatabase,
@@ -196,4 +201,127 @@ def test_staging_sandbox_uses_signed_callback_and_dedicated_login(staging):
                 "/marketplace/payhere/notify", data={"merchant_id": "123456"}
             ).status_code
             == 403
+        )
+
+
+@pytest.mark.parametrize("role", ["artisan", "buyer"])
+@pytest.mark.parametrize(
+    "provider_status, body, expected",
+    [
+        (
+            200,
+            {"access_token": "fixture-signup", "user": {"email_confirmed_at": "auto"}},
+            202,
+        ),
+        (200, {"user": {"email_confirmed_at": None}}, 503),
+        (422, {"error_code": "user_already_exists"}, 409),
+        (429, {"error_code": "over_request_rate_limit"}, 429),
+    ],
+)
+def test_password_signup_checks_provider_and_never_returns_signup_session(
+    staging, monkeypatch, role, provider_status, body, expected
+):
+    configured = staging.model_copy(update={"staging_password_signup": True})
+    reserve = AsyncMock(return_value=("fixture-marker", "open"))
+    monkeypatch.setattr(actor, "reserve", reserve)
+    with TestClient(create_app(configured)) as client:
+        provider = AsyncMock()
+        provider.post.return_value = httpx.Response(provider_status, json=body)
+        client.app.state.auth_http = provider
+        headers = {"X-Ceylon-Staging-Key": "a" * 32, "X-Ceylon-Enrolment": "b" * 32}
+        fields = {
+            "email": "demo@example.test",
+            "password": "fixture password",
+            "full_name": "Demo user",
+        }
+        response = client.post(
+            f"/auth/enrol/{role}/password", headers=headers, json=fields
+        )
+        assert response.status_code == expected
+        assert (
+            "fixture-signup" not in response.text
+            and "fixture password" not in response.text
+        )
+        assert reserve.await_args.args[-1] is True
+        assert (
+            client.post(f"/auth/enrol/{role}", headers=headers, json=fields).status_code
+            == 503
+        )
+        assert (
+            client.post(
+                "/auth/enrol/operator/password", headers=headers, json=fields
+            ).status_code
+            == 404
+        )
+
+
+def test_password_completion_requires_configured_mode_password_proof_and_bound_role(
+    staging, monkeypatch
+):
+    configured = staging.model_copy(update={"staging_password_signup": True})
+    subject = UUID("81b58748-aa22-48d9-9485-127da1b145c7")
+    calls = []
+
+    async def identity(request, *, signup_proof=False):
+        assert not signup_proof
+        if request.headers.get("authorization") != "Bearer password-proof":
+            raise AdmissionError(403)
+        return subject
+
+    class Connection:
+        async def execute(self, query, params):
+            calls.append((query, params))
+            return self
+
+        async def fetchone(self):
+            return (True,)
+
+    @asynccontextmanager
+    async def connection(timeout):
+        yield Connection()
+
+    monkeypatch.setattr(actor, "session_identity", identity)
+    with TestClient(create_app(configured)) as client:
+        client.app.state.get_actor_pool = AsyncMock(
+            return_value=type("Pool", (), {"connection": staticmethod(connection)})()
+        )
+        headers = {
+            "X-Ceylon-Staging-Key": "a" * 32,
+            "X-Ceylon-Enrolment": "b" * 32,
+            "Authorization": "Bearer password-proof",
+        }
+        body = {"continuation": "a" * 64, "expected_role": "buyer"}
+        assert (
+            client.post(
+                "/auth/enrol/complete-password", headers=headers, json=body
+            ).status_code
+            == 204
+        )
+        assert calls[0][1][1:] == (subject, "buyer", "password_unverified")
+        assert (
+            client.post(
+                "/auth/enrol/complete-password",
+                headers=headers,
+                json={**body, "expected_role": "operator"},
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/auth/enrol/complete-password",
+                headers={**headers, "Authorization": "Bearer otp-proof"},
+                json=body,
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post("/auth/enrol/complete", headers=headers, json=body).status_code
+            == 503
+        )
+    with TestClient(create_app(staging)) as client:
+        assert (
+            client.post(
+                "/auth/enrol/complete-password", headers=headers, json=body
+            ).status_code
+            == 503
         )

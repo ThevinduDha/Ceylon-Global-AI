@@ -115,13 +115,18 @@ async def operator_workspace(request: Request):
     return await workspace_access(request, "operator")
 
 
-async def reserve(request, key, email, role, continuation):
+async def reserve(request, key, email, role, continuation, password_signup=False):
     marker = hmac.new(key, b"signup:" + continuation.encode(), "sha256").hexdigest()
     pool = await request.app.state.get_actor_pool(enrolment=True)
     async with pool.connection(timeout=3) as connection:
+        statement = (
+            "SELECT app_access.reserve_password_enrolment(%s, %s, %s, %s)"
+            if password_signup
+            else "SELECT app_access.reserve_enrolment(%s, %s, %s, %s)"
+        )
         row = await (
             await connection.execute(
-                "SELECT app_access.reserve_enrolment(%s, %s, %s, %s)",
+                statement,
                 (
                     email,
                     role,
@@ -130,12 +135,19 @@ async def reserve(request, key, email, role, continuation):
                 ),
             )
         ).fetchone()
-    return marker if row == (True,) else None
+    if password_signup and row in (("open",), ("bound",), ("consumed",)):
+        return marker, row[0]
+    return (marker, "open") if row == (True,) else (None, None)
 
 
-async def begin(request: Request, role: EnrolRole):
+async def begin(request: Request, role: EnrolRole, *, password_signup: bool = False):
     try:
         key = coordinator_key(request)
+        if (
+            password_signup
+            != request.app.state.settings.staging_password_signup_enabled
+        ):
+            return failure(503)
         registration = await input_body(request, Registration)
         password = registration.password.get_secret_value()
         if len(password.encode()) > 72:
@@ -143,16 +155,28 @@ async def begin(request: Request, role: EnrolRole):
         origin, publishable = get_supabase_config(request.app.state.settings)
         email = registration.email.lower()
         continuation = registration.continuation or secrets.token_hex(32)
-        marker = await reserve(request, key, email, role, continuation)
-        if marker is None and registration.continuation:
+        marker, state = await reserve(
+            request, key, email, role, continuation, password_signup
+        )
+        if marker is None and registration.continuation and not password_signup:
             alternative = secrets.token_hex(32)
-            marker = await reserve(request, key, email, role, alternative)
+            marker, state = await reserve(
+                request, key, email, role, alternative, password_signup
+            )
             if marker is not None:
                 continuation = alternative
-        if marker is not None:
+        if password_signup and marker is None:
+            return failure(
+                409,
+                (
+                    "REGISTRATION_CONFLICT",
+                    "Unable to register this account. Sign in or try again later.",
+                ),
+            )
+        if marker is not None and state == "open":
             # The database trigger, not any provider response, binds the identity.
             try:
-                await request.app.state.auth_http.post(
+                provider = await request.app.state.auth_http.post(
                     origin + "/auth/v1/signup",
                     headers={"apikey": publishable},
                     json={
@@ -164,9 +188,58 @@ async def begin(request: Request, role: EnrolRole):
                         },
                     },
                 )
+                if password_signup:
+                    if provider.status_code == 429:
+                        return failure(429, ("RATE_LIMITED", "Try again later."))
+                    try:
+                        data = provider.json()
+                    except ValueError:
+                        return failure(503)
+                    if not isinstance(data, dict):
+                        return failure(503)
+                    if provider.status_code in (400, 422) and data.get(
+                        "error_code"
+                    ) in ("user_already_exists", "email_exists"):
+                        return failure(
+                            409,
+                            (
+                                "REGISTRATION_CONFLICT",
+                                "Unable to register this account. Sign in or try again later.",
+                            ),
+                        )
+                    if provider.status_code in (400, 422):
+                        return failure(
+                            422,
+                            ("VALIDATION_ERROR", "Enter valid registration details."),
+                        )
+                    if provider.status_code not in (200, 201):
+                        return failure(503)
+                    # The provider must have auto-confirmation enabled for this verified staging mode.
+                    # Never return its signup session or imply that mailbox ownership was proven.
+                    token = data.get("access_token")
+                    user = data.get("user")
+                    if (
+                        not isinstance(token, str)
+                        or not token
+                        or not isinstance(user, dict)
+                        or not user.get("email_confirmed_at")
+                    ):
+                        return failure(503)
+                    try:
+                        await request.app.state.auth_http.post(
+                            origin + "/auth/v1/logout?scope=local",
+                            headers={
+                                "apikey": publishable,
+                                "Authorization": "Bearer " + token,
+                            },
+                        )
+                    except httpx.HTTPError:
+                        # The signup token is never returned or stored by the coordinator.
+                        pass
             except httpx.HTTPError:
                 # The insert may already have committed. Keep the continuation for verification.
-                pass
+                if password_signup:
+                    return failure(503)
         return reply({"continuation": continuation}, 202)
     except AdmissionError as exc:
         return failure(exc.status)
@@ -191,23 +264,44 @@ async def enrol_buyer(request: Request):
     return await begin(request, "buyer")
 
 
-@router.post("/auth/enrol/complete", status_code=204)
-async def finish_enrolment(request: Request):
+@router.post("/auth/enrol/artisan/password", status_code=202, response_model=Pending)
+async def enrol_artisan_password(request: Request):
+    return await begin(request, "artisan", password_signup=True)
+
+
+@router.post("/auth/enrol/buyer/password", status_code=202, response_model=Pending)
+async def enrol_buyer_password(request: Request):
+    return await begin(request, "buyer", password_signup=True)
+
+
+async def finish(request: Request, *, password_signup: bool = False):
     try:
         coordinator_key(request)
-        # Only the trusted server coordinator may call this after type=signup verification.
-        subject = await session_identity(request, signup_proof=True)
+        if (
+            password_signup
+            != request.app.state.settings.staging_password_signup_enabled
+        ):
+            return failure(503)
+        # OTP enrollment requires a signup proof; the staging alternative requires a fresh password session.
+        subject = await session_identity(request, signup_proof=not password_signup)
         completion = await input_body(request, Completion)
+        if password_signup and completion.expected_role not in ("artisan", "buyer"):
+            return failure(403)
+        params = (
+            hashlib.sha256(completion.continuation.encode()).digest(),
+            subject,
+            completion.expected_role,
+        )
+        statement = "SELECT app_access.finalize_enrolment(%s, %s, %s)"
+        if password_signup:
+            statement = "SELECT app_access.finalize_enrolment(%s, %s, %s, %s)"
+            params = (*params, "password_unverified")
         pool = await request.app.state.get_actor_pool(enrolment=True)
         async with pool.connection(timeout=3) as connection:
             row = await (
                 await connection.execute(
-                    "SELECT app_access.finalize_enrolment(%s, %s, %s)",
-                    (
-                        hashlib.sha256(completion.continuation.encode()).digest(),
-                        subject,
-                        completion.expected_role,
-                    ),
+                    statement,
+                    params,
                 )
             ).fetchone()
         if row != (True,):
@@ -219,3 +313,13 @@ async def finish_enrolment(request: Request):
         return failure(422, ("VALIDATION_ERROR", "Enter valid registration details."))
     except (ProfileDatabaseError, *BOUNDARY_ERRORS):
         return failure(503)
+
+
+@router.post("/auth/enrol/complete", status_code=204)
+async def finish_enrolment(request: Request):
+    return await finish(request)
+
+
+@router.post("/auth/enrol/complete-password", status_code=204)
+async def finish_password_enrolment(request: Request):
+    return await finish(request, password_signup=True)

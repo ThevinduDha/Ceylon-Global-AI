@@ -9,6 +9,7 @@ import { LiveCodeAuth } from "./live-code-auth";
 import { LoginEntry } from "./login-entry";
 import { actorAccessEnabled, actors, workspaceAccess } from "../server/actor";
 import { accountSession } from "../server/account";
+import { stagingPasswordSignupEnabled } from "@/lib/staging/runtime";
 
 type Actor = "artisan" | "buyer" | "operator";
 
@@ -25,7 +26,7 @@ export async function ActorAuthPage({ portal, register = false }: { portal: stri
     <AuthIntl>
       <AuthShell appearance={selected} eyebrow={register ? actor(selected) : undefined}
         title={register ? t("title") : portals(`${selected}.name`)}
-        description={register ? t("description") : portals(`${selected}.loginDescription`)}>
+        description={register ? t(stagingPasswordSignupEnabled() ? "stagingDescription" : "description") : portals(`${selected}.loginDescription`)}>
         {enabled
           ? register && selected !== "operator" ? <LiveCodeAuth screen="register" portal={selected} /> : <LoginEntry portal={selected} />
           : <p className="border-s-2 border-accent py-2 ps-4 text-sm/relaxed">{portals("unavailable")}</p>}

@@ -5,6 +5,7 @@ import { actorAccessEnabled, actorSnapshot } from "../server/actor";
 import { demoBrowserEnabled } from "../server/demo-switch";
 import { DemoEntryButton } from "./demo-entry-button";
 import { AccountForm, LiveAuth } from "./live-auth";
+import { stagingPasswordSignupEnabled } from "@/lib/staging/runtime";
 
 export async function LoginEntry({ portal }: { portal?: "artisan" | "buyer" | "operator" }) {
   if (actorAccessEnabled()) {
@@ -26,5 +27,5 @@ export async function LoginEntry({ portal }: { portal?: "artisan" | "buyer" | "o
       </div>;
     }
   }
-  return <LiveAuth screen="login" portal={portal} />;
+  return <LiveAuth screen="login" portal={portal} passwordSignup={stagingPasswordSignupEnabled()} />;
 }

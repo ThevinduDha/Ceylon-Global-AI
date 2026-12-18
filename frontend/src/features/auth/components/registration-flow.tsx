@@ -12,7 +12,7 @@ import { VerifyEmailForm } from "./verify-email-form";
 export type RegistrationFlowProps = Pick<
   AuthUiCallbacks,
   "onRegister" | "onVerifyEmail" | "onResendVerification"
-> & { loginHref?: string; showMailpit?: boolean };
+> & { loginHref?: string; showMailpit?: boolean; passwordSignup?: boolean };
 
 export function RegistrationFlow({
   onRegister,
@@ -20,6 +20,7 @@ export function RegistrationFlow({
   onResendVerification,
   loginHref,
   showMailpit,
+  passwordSignup,
 }: RegistrationFlowProps) {
   const t = useTranslations("Auth");
   const [pendingEmail, setPendingEmail] = useState<string>();
@@ -45,6 +46,7 @@ export function RegistrationFlow({
   return (
     <RegistrationForm
       loginHref={loginHref}
+      passwordSignup={passwordSignup}
       onSubmit={onRegister}
       onVerificationPending={setPendingEmail}
     />

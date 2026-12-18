@@ -336,7 +336,11 @@ class Rehearsal:
             "CREATE TABLE supabase_migrations.schema_migrations (version text PRIMARY KEY);",
             role="postgres",
         )
-        migrations = sorted((ROOT / "supabase/migrations").glob("*.sql"))
+        migrations = sorted(
+            path
+            for path in (ROOT / "supabase/migrations").glob("*.sql")
+            if path.name <= "20261218100000_create_sandbox_marketplace.sql"
+        )
         assert len(migrations) == 24
         for index, path in enumerate(migrations, 1):
             version = path.name.split("_", 1)[0]
@@ -432,6 +436,121 @@ class Rehearsal:
         )
         if result != expected:
             raise RuntimeError(f"Unexpected synthetic assertion for {role}")
+
+    def verify_password_signup(self):
+        path = (
+            ROOT
+            / "supabase/migrations/20261218110000_add_staging_password_enrolment.sql"
+        )
+        self.sql(
+            f"BEGIN;\n{path.read_text(encoding='utf-8')}\nINSERT INTO supabase_migrations.schema_migrations VALUES ('20261218110000');\nCOMMIT;",
+            role="postgres",
+        )
+        for login in ("cgai_actor_enrol_login", "cgai_actor_lookup_login"):
+            if login not in self.runtime_passwords:
+                self.runtime_passwords[login] = secrets.token_hex(24)
+                self.sql(
+                    f"ALTER ROLE {login} LOGIN PASSWORD '{self.runtime_passwords[login]}';"
+                )
+        origin = f"http://{self.auth}:29999"
+        for role in ("artisan", "buyer"):
+            email = f"password-demo-{role}@example.test"
+            marker = secrets.token_hex(32)
+            handle_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+            marker_hash = hashlib.sha256(marker.encode()).hexdigest()
+            reserve = f"SELECT app_access.reserve_password_enrolment('{email}','{role}',decode('{handle_hash}','hex'),decode('{marker_hash}','hex'));"
+            assert self.sql(reserve, role="cgai_actor_enrol_login") == "open"
+            signup = json.dumps(
+                {
+                    "email": email,
+                    "password": self.password,
+                    "data": {"_cgai_enrolment": marker},
+                }
+            )
+            status, body = self.http(
+                origin + "/signup",
+                method="POST",
+                body=signup,
+                headers=("Content-Type: application/json",),
+            )
+            assert status == 200
+            session = json.loads(body)
+            assert session.get("access_token") and session["user"]["email_confirmed_at"]
+            subject = str(UUID(session["user"]["id"]))
+            assert self.sql(reserve, role="cgai_actor_enrol_login") == "bound"
+            assert self.http(
+                origin + "/signup",
+                method="POST",
+                body=signup,
+                headers=("Content-Type: application/json",),
+            )[0] in (400, 422)
+            status, body = self.http(
+                origin + "/token?grant_type=password",
+                method="POST",
+                body=json.dumps({"email": email, "password": self.password}),
+                headers=("Content-Type: application/json",),
+            )
+            assert status == 200 and json.loads(body)["user"]["id"] == subject
+            legacy = f"SELECT app_access.finalize_enrolment(decode('{handle_hash}','hex'),'{subject}','{role}');"
+            assert self.sql(legacy, role="cgai_actor_enrol_login") == "f"
+            finish = f"SELECT app_access.finalize_enrolment(decode('{handle_hash}','hex'),'{subject}','{role}','password_unverified');"
+            assert (
+                self.sql(
+                    finish.replace(
+                        f"'{role}','password_unverified'",
+                        "'operator','password_unverified'",
+                    ),
+                    role="cgai_actor_enrol_login",
+                )
+                == "f"
+            )
+            assert self.sql(finish, role="cgai_actor_enrol_login") == "t"
+            assert self.sql(finish, role="cgai_actor_enrol_login") == "t"
+            assert self.sql(reserve, role="cgai_actor_enrol_login") == "consumed"
+            assert (
+                self.sql(
+                    f"SELECT reason FROM app_access.actor_role_events WHERE auth_user_id='{subject}';"
+                )
+                == "signup_password_unverified"
+            )
+            self.actor_query(
+                "cgai_actor_lookup_login",
+                subject,
+                "SELECT role FROM app_access.actor_accounts",
+                role,
+                read_only=True,
+            )
+            print(
+                f"PASS isolated {role} password signup, login, duplicate denial, proof separation and unverified provenance",
+                flush=True,
+            )
+        operator, _ = self.signup("password-demo-operator")
+        assert (
+            self.sql(
+                f"SET ROLE cgai_actor_maintenance; SELECT app_access.assign_reviewed_actor('{operator}','operator','trusted_provision');"
+            )
+            == "t"
+        )
+        status, body = self.http(
+            origin + "/token?grant_type=password",
+            method="POST",
+            body=json.dumps(
+                {
+                    "email": "password-demo-operator@example.test",
+                    "password": self.password,
+                }
+            ),
+            headers=("Content-Type: application/json",),
+        )
+        assert status == 200 and json.loads(body)["user"]["id"] == operator
+        self.actor_query(
+            "cgai_actor_lookup_login",
+            operator,
+            "SELECT role FROM app_access.actor_accounts",
+            "operator",
+            read_only=True,
+        )
+        print("PASS existing trusted Operator password login", flush=True)
 
     def verify_actors(self):
         self.sql(
@@ -712,6 +831,7 @@ def main():
         rehearsal.run_migrations()
         buyer, image_key = rehearsal.verify_actors()
         rehearsal.verify_storage(buyer, image_key)
+        rehearsal.verify_password_signup()
         preflight = ROOT / "docs/deployment/staging-preflight.sql"
         rehearsal.sql(preflight.read_text(encoding="utf-8"), role="postgres")
         print("PASS hosted preflight SQL against the isolated catalog", flush=True)
