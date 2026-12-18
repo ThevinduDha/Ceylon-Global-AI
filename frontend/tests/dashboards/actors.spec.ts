@@ -1,9 +1,12 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { captureLightReportDialog, downloadReportLanguages } from "../report-download";
 import { expect, test, type NextFixture, type Page } from "next/experimental/testmode/playwright";
 
 import en from "../../src/i18n/messages/en.json";
+import ta from "../../src/i18n/messages/ta.json";
 import { localeCookie } from "../../src/i18n/locales";
+import { showcaseHref } from "../../src/features/portfolio/portfolio-contract";
 import { date, product, productId } from "../fixtures/product-studio";
 
 const t = en.ActorDashboard;
@@ -12,6 +15,7 @@ const publicId = "49098f28-474d-4686-8544-61cc49779630";
 const slug = "artisan-0123456789abcdef";
 const buyer = "/buyer/dashboard";
 const operator = "/operator/dashboard";
+const browserOrigin = `http://localhost:${Number(process.env.CEYLON_READINESS_BROWSER_PORT ?? 3000)}`;
 type Role = "artisan" | "buyer" | "operator";
 const image = { asset_id: product.images[0].id, width: 480, height: 320, alt_text: "Illustrative craft display" };
 const gallery = { kind: "product", target: publicId, slug, name: "Fictional handloom textile",
@@ -67,6 +71,14 @@ async function controlledServices(page: Page, next: NextFixture, role: Role) {
       if (path === "/auth/v1/logout") return new Response(null, { status: 204 });
     }
     if (url.port !== "8000") return undefined;
+    if (path === "/public/portfolios/" + slug) {
+      if (state.withdrawn) return new Response(null, { status: 404 });
+      const body = JSON.stringify({ slug, title: "Fictional collection", introduction: "Controlled fictional products",
+        business_name: gallery.business_name, contact: { email: "public-sales@example.com" },
+        cover_image: image, items: [{ name: gallery.name, category: gallery.category, craft_type: "handloom",
+          description: "Fictional textile", image }] });
+      return new Response(body, { headers: { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)) } });
+    }
     if (path.startsWith("/public/portfolios/") && path.includes("/images/")) {
       const asset = path.endsWith(otherGallery.image.asset_id) ? batik : photo;
       return new Response(new Uint8Array(asset), {
@@ -108,7 +120,7 @@ async function controlledServices(page: Page, next: NextFixture, role: Role) {
     }
     return new Response(null, { status: 404 });
   });
-  await page.context().addCookies([{ url: "http://localhost:3000", name: "sb-127-auth-token",
+  await page.context().addCookies([{ url: browserOrigin, name: "sb-127-auth-token",
     value: "base64-" + encode(session), httpOnly: true, sameSite: "Lax" }]);
   return { state, methods };
 }
@@ -192,7 +204,7 @@ test("Operator shows classified evidence, responds to locale and can sign out", 
   await expect(page.getByRole("heading", { name: en.Portals.operator.name })).toBeVisible();
   await expect(page.getByRole("table", { name: t.marketEvidence })).toContainText(t.synthetic);
   await expect(page.locator(".recharts-bar-rectangle").first()).toBeVisible();
-  await expect(page.getByText(t.runtimeScope)).toBeVisible();
+  await expect(page.getByText(t.runtimeScope, { exact: true })).toBeVisible();
   await fits(page);
   await capture(page, info.outputPath("operator.png"));
   await page.goto(operator + "?view=evidence");
@@ -212,4 +224,65 @@ test("Operator shows classified evidence, responds to locale and can sign out", 
   await expect(page).toHaveURL(/\/login$/);
   await page.goto(operator);
   await expect(page).toHaveURL(/\/login\/operator$/);
+});
+
+test("Operator exports fictional aggregate data and sees freshness and integration status", async ({ page, next }, info) => {
+  await controlledServices(page, next, "operator");
+  await page.context().addCookies([{ url: browserOrigin, name: localeCookie, value: "ta" }]);
+  await page.goto(operator);
+  await expect(page.getByRole("heading", { name: ta.Enhancements.integration })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supabase Storage", exact: true })).toBeVisible();
+  await fits(page);
+  await capture(page, info.outputPath("integration.png"));
+  await page.goto(operator + "?view=sources");
+  await expect(page.getByText(ta.Enhancements.freshness, { exact: false }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(ta.Enhancements.ingestionStart, { exact: false }).filter({ visible: true })).toContainText("UTC");
+  await capture(page, info.outputPath("freshness.png"));
+  await page.goto(operator + "?view=evidence");
+  await downloadReportLanguages(page, info, "data-quality", "ta");
+  const csv = page.waitForEvent("download");
+  await page.getByRole("button", { name: ta.Enhancements.csv }).click();
+  await (await csv).saveAs(info.outputPath("data-quality.csv"));
+  await expect(await readFile(info.outputPath("data-quality.csv"), "utf8")).toContain('"validation","observed","accepted","6"');
+  await fits(page);
+  await capture(page, info.outputPath("quality.png"));
+  await page.getByRole("button", { name: new RegExp(ta.Appearance.label) }).click();
+  await page.getByRole("menuitemradio", { name: ta.Appearance.light, exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await fits(page);
+  await capture(page, info.outputPath("quality-desktop.png"));
+  await captureLightReportDialog(page, info, "data-quality", "ta");
+});
+
+test("Buyer shares the published item and prepares an editable public enquiry", async ({ page, next }, info) => {
+  const fixture = await controlledServices(page, next, "buyer");
+  await page.goto(buyer);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: ShareData) => {
+      sessionStorage.setItem("fixture-share", data.url ?? "");
+    } });
+  });
+  await page.getByRole("button", { name: en.Enhancements.shareProduct }).first().click();
+  const exact = browserOrigin + showcaseHref(slug, image.asset_id);
+  expect(await page.evaluate(() => sessionStorage.getItem("fixture-share"))).toBe(exact);
+  await expect(page.getByText(en.Enhancements.shared)).toBeVisible();
+  const denied = await page.evaluate(async () => (await fetch("/api/reports", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "data-quality", locale: "en", title: "Fixture", subtitle: "Fixture", metrics: [], sections: [], notes: [] }),
+  })).status);
+  expect(denied).toBe(403);
+  await page.getByRole("link", { name: t.showcase }).first().click();
+  const enquiry = page.getByRole("link", { name: en.Enhancements.enquire });
+  await expect(enquiry).toBeVisible();
+  const href = await enquiry.getAttribute("href");
+  expect(href).toContain("mailto:public-sales@example.com?");
+  const params = new URLSearchParams(href!.split("?")[1]);
+  expect(params.get("subject")).toContain(gallery.name);
+  expect(params.get("body")).toContain(exact);
+  await fits(page);
+  await capture(page, info.outputPath("enquiry.png"));
+  fixture.state.withdrawn = true;
+  expect((await page.reload())?.status()).toBe(404);
+  await expect(page.getByRole("link", { name: en.Enhancements.enquire })).toHaveCount(0);
 });

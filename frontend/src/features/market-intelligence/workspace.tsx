@@ -13,7 +13,7 @@ import { productJourney } from "@/features/workspace/product-journey";
 import { productImageHref, type ProductDetail, type ProductSummary } from "@/features/products/product-contract";
 import { ProductStatus } from "@/features/products/product-list";
 import { ProductPhoto } from "@/features/products/product-media";
-import { currency, destinationQuery, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type OwnerPrice, type Scope } from "./contract";
+import { currency, destinationQuery, market, markets, nativeCurrency, subtypes, type Costs, type Currency, type Market, type Output, type OwnerPrice, type Scope } from "./contract";
 import { Findings, Matches, MatchLimit, Overview } from "./market-results";
 import { AnalysisStatus, Field, control, heading, panel, useMarketLabels } from "./presentation";
 import { AskingPriceForm, AskingPrices, CostForm } from "./pricing";
@@ -203,9 +203,11 @@ function MarketAnalyses({ scope, product, view, editHref, studioHref, stale, sel
   const [limit, setLimit] = useState(10);
   const [comparison, setComparison] = useState<Market | "">("");
   const [position, setPosition] = useState<Position>({ newCondition: false });
+  const [askingResult, setAskingResult] = useState<{ key: string; data?: Output<"pricing"> }>();
   const optional = useMemo(() => ({
     owner_asking_price: position.price, comparison_condition: position.newCondition ? "new" as const : undefined,
   }), [position]);
+  const askingKey = JSON.stringify(optional);
   return <>
     <ViewPanel id="overview" view={view}>
       {availability.data?.comparison_type && <p className="text-sm font-medium">{t("resolvedSubtype")} {code(availability.data.comparison_type)} · {code(availability.data.comparison_type_origin)}</p>}
@@ -219,12 +221,13 @@ function MarketAnalyses({ scope, product, view, editHref, studioHref, stale, sel
       <MatchAnalysis key={limit} productId={product.id} scope={scope} limit={limit} stale={stale} />
     </ViewPanel>
     <ViewPanel id="pricing" view={view}>
-      <CostAnalysis product={product} scope={scope} stale={stale} comparison={
+      <CostAnalysis product={product} scope={scope} stale={stale} comparisonData={askingResult?.key === askingKey ? askingResult.data : undefined} comparison={
         <section className={panel + " space-y-4"}>
           <div><h3 className={heading}>{t("askingTitle")}</h3><p className="mt-1 text-sm text-muted-foreground">{t("askingHelp")}</p></div>
           <AskingPriceForm product={product} value={position.price} compareNew={position.newCondition} scope={scope}
             apply={(price, newCondition) => setPosition({ price, newCondition })} />
-          <AskingAnalysis key={JSON.stringify(optional)} productId={product.id} scope={scope} optional={optional} stale={stale} />
+          <AskingAnalysis key={askingKey} productId={product.id} scope={scope} optional={optional} stale={stale}
+            resultKey={askingKey} onResult={setAskingResult} />
         </section>
       } />
     </ViewPanel>
@@ -264,10 +267,10 @@ function MatchAnalysis({ productId, scope, limit, stale }: { productId: string; 
   </>;
 }
 
-function CostAnalysis({ product, scope, stale, comparison }: { product: ProductDetail; scope: Scope; stale: () => void; comparison: React.ReactNode }) {
+function CostAnalysis({ product, scope, stale, comparison, comparisonData }: { product: ProductDetail; scope: Scope; stale: () => void; comparison: React.ReactNode; comparisonData?: Output<"pricing"> }) {
   const analysis = useAnalysis(product.id, "pricing", stale);
   const previous = useRef<Costs | undefined>(undefined);
-  return <CostForm product={product} calculation={analysis} comparison={comparison} calculate={(costs) => {
+  return <CostForm product={product} calculation={analysis} comparison={comparison} comparisonData={comparisonData} calculate={(costs) => {
     previous.current = costs;
     void analysis.run({ ...scope, costs });
   }} retry={() => { if (previous.current) void analysis.run({ ...scope, costs: previous.current }); }} />;
@@ -275,11 +278,13 @@ function CostAnalysis({ product, scope, stale, comparison }: { product: ProductD
 
 type OptionalPosition = { owner_asking_price?: OwnerPrice; comparison_condition?: "new" };
 
-function AskingAnalysis({ productId, scope, optional, stale }: {
+function AskingAnalysis({ productId, scope, optional, stale, resultKey, onResult }: {
   productId: string; scope: Scope; optional: OptionalPosition; stale: () => void;
+  resultKey: string; onResult: (result: { key: string; data?: Output<"pricing"> }) => void;
 }) {
   const { t } = useMarketLabels();
   const analysis = useAnalysis(productId, "pricing", stale);
+  useEffect(() => { onResult({ key: resultKey, data: analysis.data }); }, [resultKey, analysis.data, onResult]);
   const run = () => analysis.run({ ...scope, ...optional });
   return <>
     <Button variant="outline" className={actionStyle} onClick={run} loading={analysis.pending}>{t("checkPrices")}</Button>

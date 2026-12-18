@@ -15,6 +15,7 @@ import { assessment, availability as readinessAvailability } from "../fixtures/e
 import { availability, gaps, matches, pricing } from "../fixtures/market-intelligence";
 import { analysis, analysisId, date, missing, product, productId } from "../fixtures/product-studio";
 import { captureFinalPolish } from "../final-polish-capture";
+import { captureLightReportDialog, downloadReportLanguages } from "../report-download";
 
 const productPath = "/products/" + productId;
 const marketPath = productPath + "/market-intelligence";
@@ -25,6 +26,47 @@ const businessId = "48ece65b-59d4-4baf-8e5e-3e69fbd01c87";
 const alternate = { ...product, id: secondId, name: "Fictional woven bag", revision: 1, images: [], primary_image: null };
 const fixtureProduct = { ...product, production_technique: "wax_resist", images: [], primary_image: null };
 const responses = { availability, matches, pricing, gaps };
+const browserOrigin = `http://localhost:${Number(process.env.CEYLON_MARKET_BROWSER_PORT ?? 3000)}`;
+
+test("downloads the current fictional pricing result as a PDF", async ({ page, next }, info) => {
+  await controlledServices(page, next, true);
+  if (browserOrigin !== "http://localhost:3000") {
+    await page.route("**/api/products/*/market-intelligence/pricing", async route => {
+      const input = operations.pricing.request.parse(route.request().postDataJSON());
+      const result = pricing(input);
+      if (!input.costs) {
+        await route.fulfill({ json: result });
+        return;
+      }
+      await route.fulfill({ json: { ...result, cost_guidance: { ...result.cost_guidance, status: "ok",
+        currency: "LKR", offer_basis: "each", cost_total: "100.00", break_even_price: "100.00", target_price: "125.00",
+        target_kind: "markup_on_cost", target_rate: "0.25", percentage_fee_rate: "0", production_basis: "explicit_owner_value" } } });
+    });
+  }
+  await page.goto(marketPath + "?destination=GBR");
+  await page.getByRole("button", { name: t.exploreDemo }).click();
+  await page.getByRole("tab", { name: t.tabs.pricing }).click();
+  await page.getByRole("button", { name: t.checkPrices }).click();
+  await expect(page.getByText(t.fiveNumbers)).toBeVisible();
+  await page.getByRole("combobox", { name: t.codes.production, exact: true }).selectOption("known");
+  await page.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes.production) }).fill("70.00");
+  for (const [component, amount] of [["packaging", "10.00"], ["seller_shipping", "20.00"]] as const) {
+    await page.getByRole("combobox", { name: t.codes[component], exact: true }).selectOption("known");
+    await page.getByRole("textbox", { name: t.amountFor.replace("{name}", t.codes[component]) }).fill(amount);
+  }
+  for (const component of ["fixed_fees", "other"] as const) {
+    await page.getByRole("combobox", { name: t.codes[component], exact: true }).selectOption("not_applicable");
+  }
+  await page.getByRole("textbox", { name: t.fee }).fill("0");
+  await page.getByRole("combobox", { name: t.target, exact: true }).selectOption("markup_on_cost");
+  await page.getByRole("textbox", { name: t.targetRate }).fill("0.25");
+  await page.getByRole("button", { name: t.calculate }).click();
+  await downloadReportLanguages(page, info, "pricing", "en");
+  await fits(page, 375, "en", "final-pricing-mobile");
+  await appearance(page, "light");
+  await fits(page, 1440, "en", "final-pricing-desktop");
+  await captureLightReportDialog(page, info, "pricing", "en");
+});
 
 async function controlledServices(page: Page, next: NextFixture, capture = false) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -161,9 +203,13 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
     if (name === "matches") await state.waitForMatch;
     if (name === "pricing" && "costs" in input) {
       const result = pricing(input, id);
+      const costs = operations.pricing.request.parse(input).costs;
       return Response.json({ ...result, cost_guidance: { ...result.cost_guidance, status: "ok",
         currency: "LKR", offer_basis: "each", cost_total: "100.00", break_even_price: "100.00",
-        percentage_fee_rate: "0", production_basis: "explicit_owner_value" } });
+        percentage_fee_rate: "0", production_basis: "explicit_owner_value",
+        ...(costs?.target?.kind === "markup_on_cost" && costs.target.rate === "0.25" ? {
+          target_kind: "markup_on_cost", target_rate: "0.25", target_price: "125.00",
+        } : {}) } });
     }
     if (name === "availability" && input.evidence_mode === "observed") {
       const metadata = { economy_code: input.target_market, reporting_year: 2025, retrieved_at: date,
@@ -178,7 +224,7 @@ async function controlledServices(page: Page, next: NextFixture, capture = false
     return Response.json(responses[name](input, id));
   });
 
-  await page.context().addCookies([{ url: "http://localhost:3000", name: "sb-127-auth-token",
+  await page.context().addCookies([{ url: browserOrigin, name: "sb-127-auth-token",
     value: "base64-" + encode(session), httpOnly: true, sameSite: "Lax" }]);
   return { calls, state };
 }

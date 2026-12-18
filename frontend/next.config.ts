@@ -3,13 +3,16 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const readinessBrowser = process.env.NODE_ENV === "development" && process.env.CEYLON_READINESS_BROWSER_TEST === "1";
 const browserArtifacts = "tests/products/test-results";
+const isolatedBrowser = process.env.CEYLON_ISOLATED_BROWSER_BUILD;
+const browserBuild = isolatedBrowser === "market" || isolatedBrowser === "dashboard" || isolatedBrowser === "reports" ? isolatedBrowser : "readiness";
 
 const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
+  serverExternalPackages: ["playwright", "playwright-core"],
   turbopack: { root: __dirname },
   ...(readinessBrowser ? {
-    distDir: `${browserArtifacts}/readiness-next`, typescript: { tsconfigPath: `${browserArtifacts}/readiness-tsconfig.json` },
+    distDir: `${browserArtifacts}/${browserBuild}-next`, typescript: { tsconfigPath: `${browserArtifacts}/readiness-tsconfig.json` },
   } : {}),
   ...(process.env.NODE_ENV === "development" && process.env.CEYLON_MARKET_BROWSER_TEST === "1"
     ? { experimental: { testProxy: true, ...(readinessBrowser && { turbopackFileSystemCacheForDev: false }) } } : {}),

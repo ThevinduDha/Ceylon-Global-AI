@@ -11,8 +11,8 @@ export const generateMetadata = () => localizedMetadata("root");
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   const messages = await getMessages();
-  const { Navigation, Appearance, Accessibility, Common } = messages;
-  const clientMessages = { Navigation, Appearance, Accessibility, Common };
+  const { Navigation, Appearance, Accessibility, Common, Enhancements } = messages;
+  const clientMessages = { Navigation, Appearance, Accessibility, Common, Enhancements };
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className="antialiased">

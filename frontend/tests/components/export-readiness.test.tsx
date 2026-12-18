@@ -17,7 +17,7 @@ const t = en.ExportReadiness;
 
 function workspace(locale: "en" | "si" | "ta" = "en", initial = false, suggestedTarget = "") {
   const messages = { en, si, ta }[locale];
-  return render(<NextIntlClientProvider locale={locale} messages={{ ExportReadiness: messages.ExportReadiness }}>
+  return render(<NextIntlClientProvider locale={locale} messages={{ ExportReadiness: messages.ExportReadiness, Enhancements: messages.Enhancements, Accessibility: messages.Accessibility }}>
     <ReadinessWorkspace initialProducts={[product, alternate]} initialCursor={null} initialProduct={initial ? product : undefined}
       consultantLabel={messages.ExportConsultant.productEntry} suggestedTarget={suggestedTarget} />
   </NextIntlClientProvider>);

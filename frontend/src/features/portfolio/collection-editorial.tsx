@@ -1,8 +1,10 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 
-import { showcasePieceId, type PublicImage, type PublicPortfolio } from "./portfolio-contract";
+import { showcaseHref, showcasePieceId, type PublicImage, type PublicPortfolio } from "./portfolio-contract";
+import { ShareLink } from "@/components/shared/share-link";
+import { ProductEnquiry } from "./product-enquiry";
 import { ShowcasePhoto } from "./showcase-photo";
 import "./showcase.css";
 
@@ -10,13 +12,15 @@ type Photo = Omit<PublicImage, "asset_id"> & { src: string; asset_id?: string };
 type CollectionItem = Omit<PublicPortfolio["items"][number], "image"> & { image: Photo | null };
 const contactLink = "showcase-link inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 wrap-anywhere";
 
-export async function CollectionEditorial({ collection }: {
+export async function CollectionEditorial({ collection, publishedSlug }: {
+  publishedSlug?: string;
   collection: Pick<PublicPortfolio, "business_name" | "contact"> & {
     title: string | null; introduction: string | null; cover_image: Photo | null; items: CollectionItem[];
   };
 }) {
   const t = await getTranslations("Showcase");
   const products = await getTranslations("Products");
+  const enhancements = await getTranslations("Enhancements");
   const { title, introduction, business_name, cover_image: cover, items, contact } = collection;
   return <article className="showcase-collection">
     <header className="showcase-hero" data-cover={cover ? cover.width > cover.height ? "wide" : "upright" : "none"}>
@@ -51,6 +55,11 @@ export async function CollectionEditorial({ collection }: {
             <p className="showcase-craft">{products("categories." + item.category)} · {products("crafts." + item.craft_type)}</p>
             <h3 className="atelier-display">{item.name}</h3>
             {item.description && <p className="showcase-description">{item.description}</p>}
+            {publishedSlug && item.image?.asset_id && <div className="flex flex-wrap gap-2">
+              <ShareLink href={showcaseHref(publishedSlug, item.image.asset_id)} kind="product" />
+              {contact?.email ? <ProductEnquiry email={contact.email} business={business_name} product={item.name}
+                href={showcaseHref(publishedSlug, item.image.asset_id)} /> : contact ? <a href="#showcase-contact" className={buttonVariants({ variant: "outline" })}><Mail aria-hidden="true" />{t("contact.title")}</a> : <p className="text-sm text-muted-foreground">{enhancements("none")}</p>}
+            </div>}
           </div>
         </li>)}
       </ol> : <p className="text-muted-foreground">{t("empty")}</p>}

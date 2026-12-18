@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { OperatorSummary } from "./actor-contract";
 import { operatorHome } from "./actor-workspace";
 import { DashboardChart } from "./dashboard-chart";
+import { IntegrationStatus, QualityExports, SourceFreshness } from "./operator-evidence";
 
 export function OperatorOverview({ data, view }: { data: OperatorSummary; view: "overview" | "evidence" | "sources" }) {
   const t = useTranslations("ActorDashboard");
@@ -41,6 +42,8 @@ export function OperatorOverview({ data, view }: { data: OperatorSummary; view: 
     <dl className="dashboard-summary">
       {metrics.map(({ label, value, Icon, ...style }) => <MetricCard key={label} label={label} value={value} icon={<Icon />} {...style} />)}
     </dl>
+    {view === "overview" && <IntegrationStatus data={data} />}
+    {evidence && <QualityExports data={data} />}
     {view === "overview" && <div className="actor-chart-grid">
       <DashboardChart title={t("sourceCoverage")} rows={[
         { label: t("eligibleSources"), value: eligible },
@@ -88,7 +91,7 @@ export function OperatorOverview({ data, view }: { data: OperatorSummary; view: 
           </p>
           <p className="text-muted-foreground">{t(`permissions.${source.permission}`)}</p>
         </div>
-        <p className="text-muted-foreground">{source.last_completed ? date(source.last_completed) : t("noSuccess")}</p>
+        <SourceFreshness source={source} asOf={data.as_of} runs={runs} />
       </li>)}</ul> : <p className="text-sm text-muted-foreground">{t("emptyRecords")}</p>}
     </section>}
     {evidence && <div className="actor-chart-grid">

@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ShareLink } from "@/components/shared/share-link";
 import { showcaseHref, showcaseImageHref } from "@/features/portfolio/portfolio-contract";
 import { categories } from "@/features/products/product-contract";
 import { ProductPhoto } from "@/features/products/product-media";
@@ -83,6 +84,7 @@ function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
           {t("showcase")} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
         </a>
         <BuyerSave kind={item.kind} target={item.target} name={item.name} saved={item.saved} />
+        {item.kind === "product" && <ShareLink href={showcase} kind="product" />}
       </div>
       {item.has_contact && <a href={showcaseHref(item.slug) + "#showcase-contact"} className="actor-dashboard-link w-fit">{t("contact")}</a>}
     </div>

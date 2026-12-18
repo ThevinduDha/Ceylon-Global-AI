@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ShareLink } from "@/components/shared/share-link";
 import { ProductConfirm } from "@/features/products/product-confirm";
 import { showcaseHref, type Portfolio } from "./portfolio-contract";
 import { requestPortfolio, type PublicationOperation } from "./portfolio-request";
@@ -138,6 +139,7 @@ export function PublicationManagement({ saved, blocked, dirty, onUpdate }: {
         <Button type="button" variant="outline" className={action} onClick={() => void copyLink()}>
           <Copy aria-hidden="true" />{t("copy")}
         </Button>
+        <ShareLink key={href} href={href} kind="showcase" />
         <Button type="button" variant="ghost" className={action + " text-destructive"} disabled={blocked} onClick={() => setConfirm(true)}>
           {t("unpublish")}
         </Button>

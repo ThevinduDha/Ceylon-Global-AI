@@ -1,10 +1,14 @@
 "use client";
 
 import { ArrowUpRight, ChevronDown, ClipboardList, Layers, ListChecks } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { createTranslator, useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { productJourney } from "@/features/workspace/product-journey";
+import { ReportButton } from "@/features/reports/report-button";
+import type { Report, ReportTone } from "@/features/reports/contract";
+import { reportDate, reportLabels, type ReportMessages } from "@/features/reports/localization";
+import type { Locale } from "@/i18n/locales";
 import { dimensionWeights, type Action, type Assessment, type Criterion, type Measure } from "./contract";
 
 export const disclosure = "motion-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm/relaxed font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-open:bg-muted/50 [&::-webkit-details-marker]:hidden";
@@ -14,11 +18,17 @@ const pilotDestinations = new Set(["EU", "AU", "FR", "DE", "GB", "US"]);
 export function useReadinessFormat() {
   const locale = useLocale();
   const t = useTranslations("ExportReadiness");
+  return readinessFormat(locale, t);
+}
+
+type ReadinessFormatKey = "dash" | `countries.${keyof ReportMessages["ExportReadiness"]["countries"]}`;
+
+function readinessFormat(locale: string, t: (key: ReadinessFormatKey) => string) {
   const percentage = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   return {
     percent: (points: number | null) => points === null ? t("dash") : percentage.format(points / 10000),
-    country: (id: string) => pilotDestinations.has(id) ? t(`countries.${id}`) : regions.of(id) ?? id,
+    country: (id: string) => pilotDestinations.has(id) ? t(`countries.${id as keyof ReportMessages["ExportReadiness"]["countries"]}`) : regions.of(id) ?? id,
   };
 }
 
@@ -201,11 +211,75 @@ function ActionPlan({ assessment }: { assessment: Assessment }) {
   </section>;
 }
 
-export function ReadinessResults({ assessment }: { assessment: Assessment }) {
+export function buildReadinessReport(assessment: Assessment, productName: string | undefined, locale: Locale, messages: ReportMessages): Omit<Report, "locale"> {
+  const t = createTranslator({ locale, messages, namespace: "ExportReadiness" });
+  const r = reportLabels(locale, messages);
+  const { percent, country } = readinessFormat(locale, t);
+  const { measure } = assessment.readiness;
+  if (!measure) throw new Error("Readiness report requires an assessment measure.");
+  const score = (value: Measure) => value.score_bp === null ? t(`readinessStatus.${value.status}`) : percent(value.score_bp);
+  const measureTone = (value: Measure): ReportTone => value.score_bp === null ? "warning" : "info";
+  const criterionTone = (state: Criterion["state"]): ReportTone => state === "met" ? "success" : state === "not_applicable" ? "neutral" : "warning";
+  const headers = [r("item"), r("value"), r("details")];
+  return { kind: "readiness", title: r("readiness"), subtitle: productName ?? assessment.product_id, productId: assessment.product_id,
+      productRevision: assessment.product_revision, businessRevision: assessment.business_revision,
+      metrics: [{ label: t("score"), value: score(measure), tone: measureTone(measure) }, { label: t("coverage"), value: percent(measure.coverage_bp) },
+        { label: r("status"), value: t(`readinessStatus.${measure.status}`), tone: measureTone(measure) }],
+      sections: [
+        { title: r("overview"), headers: [r("item"), r("value")], widths: [40, 60], rows: [
+          [t("destination"), assessment.market ? country(assessment.market.jurisdiction) : t("marketNotSelected")],
+          [t("assessmentDetails"), reportDate(assessment.assessed_at, messages)],
+          [t("businessRevision"), String(assessment.business_revision)], [t("productRevision"), String(assessment.product_revision)],
+        ], bars: [
+          ...measure.score_bp === null ? [] : [{ label: t("score"), value: measure.score_bp / 100 }],
+          ...measure.coverage_bp === null ? [] : [{ label: t("coverage"), value: measure.coverage_bp / 100 }],
+        ] },
+        { title: t("breakdown"), headers, widths: [35, 27, 38], statusColumn: 1,
+          statusTones: assessment.readiness.dimensions.map(row => measureTone(row.measure)), rows: assessment.readiness.dimensions.map(row => [
+          t(`dimensions.${row.id}`), score(row.measure), t("dimensionCoverage", { value: percent(row.measure.coverage_bp) }) + " · " + t("dimensionWeight", { value: percent(dimensionWeights[row.id] * 100) }),
+        ]), bars: assessment.readiness.dimensions.flatMap(row => row.measure.score_bp === null ? [] : [{ label: t(`dimensions.${row.id}`), value: row.measure.score_bp / 100 }]) },
+        { title: t("summary"), headers, widths: locale === "ta" ? [28, 25, 47] : [27, 20, 53], statusColumn: 1,
+          statusTones: assessment.readiness.criteria.map(row => criterionTone(row.state)), rows: assessment.readiness.criteria.map(row => [
+          t(`criteria.${row.id}`), t(`criterionState.${row.state}`), [t(`evidence.${row.evidence}`), ...row.reasons.map(reason => t(`reason.${reason}`))].join(" · "),
+        ]) },
+        { title: t("actionHeading"), headers, widths: [25, 49, 26], numberedRows: assessment.actions.length, statusColumn: 0,
+          statusTones: assessment.actions.map(() => "info"), rows: assessment.actions.map(row => {
+          const criterion = assessment.readiness.criteria.find(item => row.source.kind === "criterion" && item.id === row.source.id);
+          const title = row.message_key === "export_readiness.actions.collect_price_and_cost" ? t("combinedFinance") :
+            criterion ? t(`actionVerb.${criterion.state}`, { label: t(`criteria.${criterion.id}`) }) :
+            row.source.kind === "market_scope" ? t("externalVerification") : t("requirement", { id: row.source.id });
+          return [t(`priorities.${row.priority}`), title, t(`actionKind.${row.kind}`)];
+        }) },
+        { title: t("marketHeading"), headers, widths: [25, 28, 47], statusColumn: 1,
+          statusTones: assessment.market ? [assessment.market.status === "limited_assessment" ? "info" : "warning",
+            ...assessment.market.requirements.map(row => row.state === "documented_satisfied" ? "success" as const : "warning" as const)] : ["neutral"],
+          rows: assessment.market ? [
+          [country(assessment.market.jurisdiction), t(`marketStatus.${assessment.market.status}`), assessment.market.reasons.map(reason => t(`marketReason.${reason}`)).join(" · ")],
+          ...assessment.market.requirements.map(row => [row.id, t(`requirementState.${row.state}`), [
+            ...row.reasons.map(reason => t(`marketReason.${reason}`)),
+            row.rule_version ? t("ruleVersion", { version: row.rule_version }) : "",
+            row.applicable_from ? t("applicableFrom", { date: reportDate(row.applicable_from, messages, false) }) : "",
+            row.needed_evidence.length ? t("neededEvidence", { items: row.needed_evidence.join(", ") }) : "",
+            row.missing_evidence.length ? t("missingEvidence", { items: row.missing_evidence.join(", ") }) : "",
+          ].filter(Boolean).join(" · ")]),
+        ] : [[t("marketNotSelected"), r("unknown"), t("marketLimit")]] },
+        ...(assessment.market?.requirements.some(row => row.provenance) ? [{
+          title: t("approvedSources"), headers: [r("item"), r("source"), r("details")], widths: [25, 30, 45],
+          rows: assessment.market.requirements.flatMap(row => [row.provenance, ...(row.supporting_sources ?? [])].flatMap(source => source ? [[
+            row.id, [source.source_key, source.official_id, source.edition, source.locator].filter(Boolean).join(" · "),
+            source.reference_url ?? r("unavailable"),
+          ]] : [])),
+        }] : []),
+      ], notes: [r("readinessLimit"), t("marketLimit"), t("methodology", { version: assessment.policies.readiness })] };
+}
+
+export function ReadinessResults({ assessment, productName }: { assessment: Assessment; productName?: string }) {
   const t = useTranslations("ExportReadiness");
+  const r = useTranslations("Enhancements");
   const { measure } = assessment.readiness;
   if (!measure) return <><p role="status">{t("unsupportedProduct")}</p><MarketAssessment market={assessment.market} /></>;
   return <div className="space-y-7">
+    <ReportButton title={r("readiness")} buildReport={(locale, messages) => buildReadinessReport(assessment, productName, locale, messages)} />
     <section aria-labelledby="readiness-summary" className="space-y-3">
       <h2 id="readiness-summary" className="atelier-display text-xl">{t("summary")}</h2>
       <dl className="grid gap-3 sm:grid-cols-2"><Metric kind="score" measure={measure} /><Metric kind="coverage" measure={measure} /></dl>

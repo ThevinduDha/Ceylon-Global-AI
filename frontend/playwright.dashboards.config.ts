@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import readinessConfig from "./playwright.readiness.config";
 
-const port = 3000;
+const port = Number(process.env.CEYLON_READINESS_BROWSER_PORT ?? 3000);
 const server = Array.isArray(readinessConfig.webServer) ? readinessConfig.webServer[0] : readinessConfig.webServer;
 
 export default defineConfig({
@@ -18,6 +18,6 @@ export default defineConfig({
     ...server,
     command: `node ./node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port ${port}`,
     port,
-    env: { ...server?.env, CEYLON_LOCAL_ACTOR_ACCESS: "true" },
+    env: { ...server?.env, CEYLON_LOCAL_ACTOR_ACCESS: "true", CEYLON_ISOLATED_BROWSER_BUILD: "dashboard" },
   },
 });

@@ -30,10 +30,10 @@ export async function ReadinessPage({ productId, destination }: { productId?: st
   if (catalogue.kind === "redirect") redirect(catalogue.to);
   if (selected?.kind === "redirect") redirect(selected.to);
   const product = selected?.kind === "ready" ? consultationProduct(selected.data) ?? undefined : undefined;
-  const { ExportReadiness, ExportConsultant } = await getMessages();
+  const { ExportReadiness, ExportConsultant, Enhancements, Accessibility } = await getMessages();
   const suggestedTarget = consultationDestination(destination);
   return <ProductWorkspace active="readiness" name={access.name}>
-    <NextIntlClientProvider messages={{ ExportReadiness }}>
+    <NextIntlClientProvider messages={{ ExportReadiness, Enhancements, Accessibility }}>
       <ReadinessWorkspace key={`${product?.id ?? ""}:${suggestedTarget}`} initialProduct={product}
         suggestedTarget={suggestedTarget} consultantLabel={ExportConsultant.productEntry}
         initialProducts={catalogue.kind === "ready" ? catalogue.data.items.flatMap((item) => consultationProduct(item) ?? []) : []}

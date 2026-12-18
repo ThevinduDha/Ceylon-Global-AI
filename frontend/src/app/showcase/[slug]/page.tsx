@@ -31,7 +31,7 @@ export default async function ShowcasePage({ params }: PageProps<"/showcase/[slu
   const photo = (image: PublicImage) => ({ ...image, src: showcaseImageHref(slug, image.asset_id) });
   return <ShowcaseShell business={edition.business_name}>
     <RecheckRestoredShowcase />
-    <CollectionEditorial collection={{
+    <CollectionEditorial publishedSlug={slug} collection={{
       ...edition, cover_image: photo(edition.cover_image),
       items: edition.items.map((item) => ({ ...item, image: photo(item.image) })),
     }} />

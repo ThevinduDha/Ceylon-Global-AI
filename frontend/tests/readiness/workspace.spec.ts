@@ -6,6 +6,7 @@ import si from "../../src/i18n/messages/si.json";
 import ta from "../../src/i18n/messages/ta.json";
 import { alternate, assessment, availability, date, product, requestId } from "../fixtures/export-readiness";
 import { product as catalogueProduct } from "../fixtures/product-studio";
+import { downloadReportLanguages } from "../report-download";
 
 const port = Number(process.env.CEYLON_READINESS_BROWSER_PORT ?? 3000);
 const browserOrigin = `http://localhost:${port}`;
@@ -14,6 +15,15 @@ const owner = "614a1b78-b707-4e2a-b324-e3162c69082d";
 const t = en.ExportReadiness;
 const workspace = "/export-readiness";
 const artifact = "tests/products/test-results/export-readiness/";
+
+test("downloads withheld fictional readiness evidence in Sinhala", async ({ page, next }, info) => {
+  await controlled(page, next);
+  await page.context().addCookies([{ url: browserOrigin, name: "ceylon-locale", value: "si" }]);
+  await page.goto(workspace);
+  await assess(page, si.ExportReadiness);
+  await downloadReportLanguages(page, info, "readiness", "si");
+  await capture(page, 768, "si", "final-readiness");
+});
 
 async function controlled(page: Page, next: NextFixture) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });

@@ -27,7 +27,7 @@ const translations = en.Portfolio;
 function editor(draft: Portfolio | null, products = [one, two]) {
   return render(<NextIntlClientProvider locale="en" messages={{
     Portfolio: translations, Products: en.Products, Publication: en.Publication,
-    ProductEditor: en.ProductEditor, Accessibility: en.Accessibility,
+    ProductEditor: en.ProductEditor, Accessibility: en.Accessibility, Enhancements: en.Enhancements,
   }}>
     <PortfolioEditor initial={draft} choices={choices} candidates={products} next={null} search="" />
   </NextIntlClientProvider>);

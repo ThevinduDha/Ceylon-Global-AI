@@ -26,7 +26,7 @@ const saved: Portfolio = {
 
 function provider(children: React.ReactNode) {
   return render(<NextIntlClientProvider locale="en" messages={{
-    Publication: t, ProductEditor: en.ProductEditor, Accessibility: en.Accessibility,
+    Publication: t, ProductEditor: en.ProductEditor, Accessibility: en.Accessibility, Enhancements: en.Enhancements,
   }}>{children}</NextIntlClientProvider>);
 }
 
@@ -52,6 +52,17 @@ it("copies a same-origin public link", async () => {
   await user.click(screen.getByRole("button", { name: t.copy }));
   expect(copied).toHaveBeenCalledWith(new URL("/showcase/" + slug, window.location.origin).href);
   expect(await screen.findByText(t.copied)).toBeVisible();
+});
+
+it("shares only the current published showcase, including when a private update exists", async () => {
+  const user = userEvent.setup();
+  const copied = vi.spyOn(navigator.clipboard, "writeText");
+  const view = provider(<PublicationManagement saved={saved} dirty={false} blocked={false} onUpdate={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: en.Enhancements.shareShowcase }));
+  expect(copied).toHaveBeenCalledWith(new URL("/showcase/" + slug, window.location.origin).href);
+  view.unmount();
+  provider(<PublicationManagement saved={{ ...saved, publication: null }} dirty={false} blocked={false} onUpdate={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: en.Enhancements.shareShowcase })).toBeNull();
 });
 
 it("sends approval only after confirmation and requires a fresh preview on stale approval", async () => {

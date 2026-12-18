@@ -10,6 +10,7 @@ import { components, costInputs, currency, pricingRequest, quartiles, type Costs
 import { Details, EvidenceDetails, Field, Reasons, control, formatMoney, heading, panel, useMarketLabels } from "./presentation";
 import { AnalysisStatus } from "./presentation";
 import type { Analysis } from "./use-analysis";
+import { PricingReport } from "./pricing-report";
 
 type CostDraft = {
   currency: Costs["currency"];
@@ -42,8 +43,8 @@ function CostBreakdown({ inputs, total }: { inputs: Costs; total: string }) {
   </div>;
 }
 
-export function CostForm({ product, calculate, calculation, retry, comparison }: {
-  product: ProductDetail; calculate: (costs: Costs) => void; calculation: Analysis<"pricing">; retry: () => void; comparison: ReactNode;
+export function CostForm({ product, calculate, calculation, retry, comparison, comparisonData }: {
+  product: ProductDetail; calculate: (costs: Costs) => void; calculation: Analysis<"pricing">; retry: () => void; comparison: ReactNode; comparisonData?: Output<"pricing">;
 }) {
   const { t, code, locale } = useMarketLabels();
   const errorId = useId();
@@ -56,6 +57,7 @@ export function CostForm({ product, calculate, calculation, retry, comparison }:
       amounts: emptyAmounts },
   });
   function submit(draft: CostDraft) {
+    if (calculation.pending) return;
     const costs = costInputs.safeParse({
       currency: draft.currency, offer_basis: "each",
       ...Object.fromEntries(components.map((name) => [name, draft.states[name] === "known"
@@ -121,6 +123,7 @@ export function CostForm({ product, calculate, calculation, retry, comparison }:
     <div className="min-w-0 space-y-4">
       <AnalysisStatus {...calculation} result={Boolean(cost)} retry={retry} />
       {cost && <section className={panel + " intelligence-context space-y-3"}>
+        {submittedCosts && calculation.data && !calculation.pending && !invalid && <PricingReport product={product} data={calculation.data} costs={submittedCosts} comparison={comparisonData} />}
         <dl className="grid gap-2.5 min-[480px]:grid-cols-2">
           {[
             { name: t("breakEven"), value: cost.break_even_price, emphasis: cost.break_even_price !== null },

@@ -169,7 +169,7 @@ export function ReadinessWorkspace({ initialProduct, initialProducts, initialCur
         </details>
       </section>
       <div className="min-w-0">
-        {result.kind === "ready" ? <><p className="sr-only" role="status">{t("ready")}</p><ReadinessResults assessment={result.data} /></>
+        {result.kind === "ready" ? <><p className="sr-only" role="status">{t("ready")}</p><ReadinessResults assessment={result.data} productName={product?.name} /></>
           : <section className="workspace-panel intelligence-panel space-y-3 p-4 sm:p-5" aria-labelledby="readiness-result-state">
             <h2 id="readiness-result-state" className="atelier-display text-xl">{t("summary")}</h2>
             {result.kind === "error" ? <Issue code={result.code} /> : <p role="status" className="max-w-prose text-sm leading-relaxed text-muted-foreground">
