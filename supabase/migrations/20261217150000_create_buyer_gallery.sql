@@ -33,10 +33,14 @@ BEGIN
     RETURN EXISTS (SELECT FROM app_access.actor_accounts WHERE role = p_role AND status = 'active');
 END;
 $$;
+GRANT cgai_actor_guard_owner TO postgres WITH SET TRUE, INHERIT TRUE;
+GRANT CREATE ON SCHEMA app_access TO cgai_actor_guard_owner;
 ALTER FUNCTION app_access.require_dashboard_actor(text, boolean) OWNER TO cgai_actor_guard_owner;
 REVOKE ALL ON FUNCTION app_access.require_dashboard_actor(text, boolean) FROM PUBLIC, anon, authenticated, service_role, authenticator;
 GRANT USAGE ON SCHEMA app_access TO cgai_buyer_login;
 GRANT EXECUTE ON FUNCTION app_access.require_dashboard_actor(text, boolean) TO cgai_buyer_login;
+REVOKE CREATE ON SCHEMA app_access FROM cgai_actor_guard_owner;
+REVOKE cgai_actor_guard_owner FROM postgres GRANTED BY postgres;
 
 CREATE POLICY gallery_owner ON gallery.saved_items TO cgai_buyer_login
 USING (buyer_id::text = current_setting('cgai.profile_user_id', true)

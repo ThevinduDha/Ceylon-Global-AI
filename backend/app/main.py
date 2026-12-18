@@ -155,7 +155,9 @@ def create_app(
                             raise ProfileDatabaseError("Sandbox payment is disabled")
                         payment_pool = await resources.enter_async_context(
                             open_local_profile_pool(
-                                LocalPaymentDatabase(config.payment_db_password)
+                                LocalPaymentDatabase(
+                                    config.payment_db_password, staging_target=target
+                                )
                             )
                         )
                     return payment_pool
@@ -288,7 +290,12 @@ def create_app(
 
         @api.middleware("http")
         async def staging_gateway(request: Request, call_next):
-            if request.url.path != "/health":
+            sandbox_notification = (
+                config.payhere_sandbox_enabled
+                and request.method == "POST"
+                and request.url.path == "/marketplace/payhere/notify"
+            )
+            if request.url.path != "/health" and not sandbox_notification:
                 presented = request.headers.getlist("x-ceylon-staging-key")
                 expected = config.staging_gateway_key.get_secret_value().encode()
                 if len(presented) != 1 or not hmac.compare_digest(

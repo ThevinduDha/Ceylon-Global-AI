@@ -1,6 +1,21 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL search_path = pg_catalog, pg_temp;
 
+DO $auth_permissions$
+BEGIN
+    IF current_user <> 'postgres'
+       OR NOT EXISTS (SELECT FROM pg_roles WHERE rolname = current_user AND (rolbypassrls OR rolsuper))
+       OR NOT has_schema_privilege(current_user, 'auth', 'USAGE')
+       OR EXISTS (
+           SELECT FROM unnest(ARRAY['id', 'email', 'email_confirmed_at', 'deleted_at', 'banned_until',
+                                    'is_anonymous', 'is_sso_user', 'encrypted_password']) AS required(column_name)
+           WHERE NOT has_column_privilege(current_user, 'auth.users', required.column_name, 'SELECT')
+       ) THEN
+        RAISE EXCEPTION 'Migration role lacks the required Auth eligibility access';
+    END IF;
+END
+$auth_permissions$;
+
 CREATE ROLE cgai_actor_lookup_login LOGIN NOINHERIT NOBYPASSRLS;
 CREATE ROLE cgai_actor_enrol_login LOGIN NOINHERIT NOBYPASSRLS;
 CREATE ROLE cgai_actor_enrol_owner NOLOGIN NOINHERIT NOBYPASSRLS;
@@ -85,15 +100,19 @@ GRANT UPDATE (state, auth_user_id) ON app_access.enrolment_intents TO cgai_actor
 GRANT INSERT (auth_user_id, previous_status, status, role, revision, reason)
     ON app_access.actor_role_events TO cgai_actor_enrol_owner, cgai_actor_maintenance_owner;
 GRANT SELECT ON app_access.actor_role_events TO cgai_actor_maintenance;
-GRANT USAGE ON SCHEMA auth TO cgai_actor_enrol_owner, cgai_actor_maintenance_owner;
-GRANT SELECT (id, email, email_confirmed_at, deleted_at, banned_until, is_anonymous, is_sso_user)
-    ON auth.users TO cgai_actor_enrol_owner, cgai_actor_maintenance_owner;
-GRANT SELECT (encrypted_password) ON auth.users TO cgai_actor_maintenance_owner;
--- Supabase enables RLS on Auth identities. These non-login routine owners may
--- verify only the UUID bound by the corresponding trusted definer function.
-CREATE POLICY cgai_actor_subject_verification ON auth.users FOR SELECT
-    TO cgai_actor_enrol_owner, cgai_actor_maintenance_owner
-    USING (id::text = current_setting('cgai.verify_actor_id', true));
+-- Preserve the Auth owner's policies and return only an eligibility decision.
+-- The migration role needs existing read access to these Auth columns.
+CREATE FUNCTION app_access.auth_actor_eligible(p_id uuid, p_email text, p_password_required boolean)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (
+        SELECT FROM auth.users u WHERE u.id = p_id
+          AND (p_email IS NULL OR lower(u.email) = p_email)
+          AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL
+          AND u.is_anonymous IS FALSE AND u.is_sso_user IS FALSE
+          AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp())
+          AND (NOT p_password_required OR nullif(btrim(u.encrypted_password), '') IS NOT NULL)
+    )
+$$;
 
 CREATE POLICY actor_lookup_own ON app_access.actor_accounts FOR SELECT TO cgai_actor_lookup_login
     USING (auth_user_id::text = current_setting('cgai.profile_user_id', true));
@@ -159,15 +178,12 @@ CREATE FUNCTION app_access.finalize_enrolment(p_handle bytea, p_id uuid, p_expec
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE intent_id uuid; intent_role text; intent_state text;
 BEGIN
-    PERFORM set_config('cgai.verify_actor_id', p_id::text, true);
     SELECT i.id, i.role, i.state INTO intent_id, intent_role, intent_state
-    FROM app_access.enrolment_intents i JOIN auth.users u ON u.id = i.auth_user_id
-    WHERE i.continuation_sha256 = p_handle AND u.id = p_id AND lower(u.email) = i.email
+    FROM app_access.enrolment_intents i
+    WHERE i.continuation_sha256 = p_handle AND i.auth_user_id = p_id
       AND i.state IN ('bound','consumed') AND i.expires_at > statement_timestamp()
       AND (p_expected_role IS NULL OR i.role = p_expected_role)
-      AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL
-      AND u.is_anonymous IS FALSE AND u.is_sso_user IS FALSE
-      AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp())
+      AND app_access.auth_actor_eligible(p_id, i.email, false)
     FOR UPDATE OF i;
     IF NOT FOUND THEN RETURN false; END IF;
     IF intent_state = 'consumed' THEN
@@ -198,14 +214,9 @@ $$;
 CREATE FUNCTION app_access.assign_reviewed_actor(p_id uuid, p_role text, p_reason text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-    PERFORM set_config('cgai.verify_actor_id', p_id::text, true);
     IF p_reason IS NULL OR p_reason NOT IN ('legacy','trusted_provision','demo_provision')
-       OR (p_reason = 'legacy' AND p_role <> 'artisan') OR NOT EXISTS (
-        SELECT FROM auth.users WHERE id = p_id AND email_confirmed_at IS NOT NULL
-          AND deleted_at IS NULL AND is_anonymous IS FALSE AND is_sso_user IS FALSE
-          AND nullif(btrim(encrypted_password), '') IS NOT NULL
-          AND (banned_until IS NULL OR banned_until <= statement_timestamp())
-    ) THEN RETURN false; END IF;
+       OR (p_reason = 'legacy' AND p_role <> 'artisan')
+       OR NOT app_access.auth_actor_eligible(p_id, NULL, true) THEN RETURN false; END IF;
     INSERT INTO app_access.actor_accounts (auth_user_id, role) VALUES (p_id, p_role) ON CONFLICT DO NOTHING;
     IF FOUND THEN
         INSERT INTO app_access.actor_role_events (auth_user_id, role, status, revision, reason)
@@ -233,6 +244,12 @@ BEGIN
 END;
 $$;
 
+-- A non-superuser role creator receives ADMIN without SET or INHERIT by
+-- default. Scope the extra membership and schema CREATE to this transaction.
+GRANT cgai_actor_enrol_owner, cgai_actor_bind_owner, cgai_actor_guard_owner, cgai_actor_maintenance_owner
+    TO postgres WITH SET TRUE, INHERIT TRUE;
+GRANT CREATE ON SCHEMA app_access
+    TO cgai_actor_enrol_owner, cgai_actor_bind_owner, cgai_actor_guard_owner, cgai_actor_maintenance_owner;
 ALTER FUNCTION app_access.reserve_enrolment(text,text,bytea,bytea) OWNER TO cgai_actor_enrol_owner;
 ALTER FUNCTION app_access.finalize_enrolment(bytea,uuid,text) OWNER TO cgai_actor_enrol_owner;
 ALTER FUNCTION app_access.bind_auth_insert() OWNER TO cgai_actor_bind_owner;
@@ -240,6 +257,8 @@ ALTER FUNCTION app_access.require_active_artisan(boolean) OWNER TO cgai_actor_gu
 ALTER FUNCTION app_access.assign_reviewed_actor(uuid,text,text) OWNER TO cgai_actor_maintenance_owner;
 ALTER FUNCTION app_access.set_actor_status(uuid,text,integer) OWNER TO cgai_actor_maintenance_owner;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app_access FROM PUBLIC, anon, authenticated, service_role, authenticator;
+GRANT EXECUTE ON FUNCTION app_access.auth_actor_eligible(uuid,text,boolean)
+    TO cgai_actor_enrol_owner, cgai_actor_maintenance_owner;
 GRANT EXECUTE ON FUNCTION app_access.reserve_enrolment(text,text,bytea,bytea),
     app_access.finalize_enrolment(bytea,uuid,text) TO cgai_actor_enrol_login;
 GRANT EXECUTE ON FUNCTION app_access.require_active_artisan(boolean) TO cgai_profile_login;
@@ -252,3 +271,8 @@ FOR EACH ROW EXECUTE FUNCTION app_access.bind_auth_insert();
 -- Strip the reserved key on metadata updates without ever binding an existing row.
 CREATE TRIGGER cgai_strip_enrolment_marker BEFORE UPDATE OF raw_user_meta_data ON auth.users
 FOR EACH ROW EXECUTE FUNCTION app_access.bind_auth_insert();
+
+REVOKE CREATE ON SCHEMA app_access
+    FROM cgai_actor_enrol_owner, cgai_actor_bind_owner, cgai_actor_guard_owner, cgai_actor_maintenance_owner;
+REVOKE cgai_actor_enrol_owner, cgai_actor_bind_owner, cgai_actor_guard_owner, cgai_actor_maintenance_owner
+    FROM postgres GRANTED BY postgres;

@@ -80,17 +80,13 @@ def validate_staging(settings: Settings) -> None:
         or settings.local_consultant_article1_enabled
         or settings.local_consultant_article1_history_enabled
         or settings.local_portfolio_description_enabled
-        or settings.payhere_sandbox_enabled
         or settings.cors_allowed_origins
         or settings.local_supabase_url
         or settings.local_supabase_publishable_key.get_secret_value()
         or settings.local_product_storage_secret.get_secret_value()
-        or settings.payhere_merchant_secret.get_secret_value()
-        or settings.payhere_merchant_id
-        or settings.payment_db_password.get_secret_value()
     ):
         raise StagingConfigurationError(
-            "Staging disallows local, payment and browser-to-API modes."
+            "Staging disallows local and browser-to-API modes."
         )
     if (
         not _PROJECT_REF.fullmatch(settings.staging_project_ref)
@@ -129,6 +125,7 @@ def validate_staging(settings: Settings) -> None:
     optional_passwords = (
         settings.market_db_password.get_secret_value(),
         settings.retrieval_db_password.get_secret_value(),
+        settings.payment_db_password.get_secret_value(),
     )
     configured = values + [value for value in optional_passwords if value]
     if (
@@ -142,4 +139,20 @@ def validate_staging(settings: Settings) -> None:
     if not _SECRET_KEY.fullmatch(settings.staging_storage_secret.get_secret_value()):
         raise StagingConfigurationError(
             "Staging requires an authorized server-only Storage secret."
+        )
+
+    if settings.payhere_sandbox_enabled:
+        from app.modules.payhere import enabled
+
+        if not enabled(settings):
+            raise StagingConfigurationError(
+                "Staging requires complete sandbox payment configuration."
+            )
+    elif (
+        settings.payhere_merchant_id
+        or settings.payhere_merchant_secret.get_secret_value()
+        or settings.payment_db_password.get_secret_value()
+    ):
+        raise StagingConfigurationError(
+            "Disabled sandbox payments must have no payment credentials."
         )

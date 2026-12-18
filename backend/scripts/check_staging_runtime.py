@@ -18,6 +18,7 @@ from app.core.profile_database import (
     LocalBuyerDatabase,
     LocalMarketDatabase,
     LocalOperatorDatabase,
+    LocalPaymentDatabase,
     LocalProfileDatabase,
     LocalPublicationDatabase,
     LocalTradeDatabase,
@@ -49,6 +50,10 @@ async def check(settings: Settings) -> None:
         configurations.append(
             LocalMarketDatabase(settings.market_db_password, staging_target=target)
         )
+    if settings.payhere_sandbox_enabled:
+        configurations.append(
+            LocalPaymentDatabase(settings.payment_db_password, staging_target=target)
+        )
     if settings.retrieval_db_password.get_secret_value():
         configurations.append(
             LocalTradeDatabase(settings.retrieval_db_password, staging_target=target)
@@ -65,7 +70,9 @@ async def check(settings: Settings) -> None:
                             "current_setting('search_path'), "
                             "current_setting('default_transaction_read_only'), "
                             "current_setting('cgai.profile_user_id', true), "
-                            "rolsuper, rolbypassrls, rolcreaterole, rolcreatedb "
+                            "rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, "
+                            "(SELECT ssl FROM pg_catalog.pg_stat_ssl "
+                            "WHERE pid = pg_catalog.pg_backend_pid()) "
                             "FROM pg_roles WHERE rolname=current_user"
                         )
                     ).fetchone()
@@ -75,7 +82,8 @@ async def check(settings: Settings) -> None:
                         or result[:3] != (role, role, "pg_catalog, pg_temp")
                         or result[3] != ("on" if read_only else "off")
                         or result[4] not in (None, "")
-                        or any(result[5:])
+                        or any(result[5:9])
+                        or result[9] is not True
                         or not connection.pgconn.ssl_in_use
                     ):
                         raise RuntimeError("Restricted connection assertion failed")
@@ -98,7 +106,22 @@ async def check(settings: Settings) -> None:
                             raise RuntimeError(
                                 "Marketplace direct privilege assertion failed"
                             )
-        print(f"PASS {role}: TLS, SQL identities, restricted state and reuse")
+                    if role == "cgai_payment_login":
+                        allowed = await (
+                            await connection.execute(
+                                "SELECT NOT has_table_privilege(current_user, "
+                                "'marketplace.orders', 'SELECT,INSERT,UPDATE,DELETE'), "
+                                "has_function_privilege(current_user, "
+                                "'marketplace.notify(uuid,numeric,text,text,text)', 'EXECUTE')"
+                            )
+                        ).fetchone()
+                        if allowed != (True, True):
+                            raise RuntimeError(
+                                "Sandbox payment privilege assertion failed"
+                            )
+        print(
+            f"PASS {role}: client and backend TLS, SQL identities, restricted state and reuse"
+        )
 
 
 def main() -> int:

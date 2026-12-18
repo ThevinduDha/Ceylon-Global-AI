@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -83,6 +83,28 @@ async def test_staging_connection_without_tls_never_executes_sql():
     connection.execute.assert_not_called()
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("backend_tls", [None, (False,), (True,)])
+async def test_staging_requires_tls_on_the_postgres_backend(backend_tls):
+    connection = MagicMock()
+    connection.pgconn.ssl_in_use = True
+    connection.info.transaction_status = 0  # libpq IDLE
+    identity = MagicMock()
+    identity.fetchone = AsyncMock(return_value=("cgai_profile_login",) * 2 + (None,))
+    tls = MagicMock()
+    tls.fetchone = AsyncMock(return_value=backend_tls)
+    connection.execute = AsyncMock(side_effect=[identity, tls, None, None, identity])
+    if backend_tls == (True,):
+        await _configure_staging(connection, "cgai_profile_login", read_only=False)
+        assert connection.execute.await_count == 5
+    else:
+        with pytest.raises(
+            ProfileDatabaseError, match="PostgreSQL backend TLS is required"
+        ):
+            await _configure_staging(connection, "cgai_profile_login", read_only=False)
+        assert connection.execute.await_count == 2
+
+
 @pytest.mark.parametrize(
     "changes",
     [
@@ -143,3 +165,35 @@ def test_gateway_denies_direct_access_and_payment_stays_disabled(staging):
         )
         assert not hasattr(client.app.state, "product_analyzer")
         assert client.app.state.export_assessment.worker is None
+
+
+def test_staging_sandbox_uses_signed_callback_and_dedicated_login(staging):
+    from app.core.profile_database import LocalPaymentDatabase
+    from app.modules.payhere import enabled
+
+    configured = staging.model_copy(
+        update={
+            "payhere_sandbox_enabled": True,
+            "payhere_merchant_id": "123456",
+            "payhere_merchant_secret": SecretStr("sandbox-test-secret"),
+            "payment_db_password": SecretStr("payment-only-test"),
+            "payhere_notify_url": "https://staging-api.example.test/marketplace/payhere/notify",
+            "payhere_return_origin": staging.staging_web_origin,
+        }
+    )
+    validate_staging(configured)
+    assert enabled(configured)
+    options = LocalPaymentDatabase(
+        configured.payment_db_password, staging_target=staging_database(configured)
+    ).connection_options()
+    assert options["user"] == "cgai_payment_login.abcdefghijklmnopqrst"
+    assert options["sslmode"] == "verify-full"
+    with TestClient(create_app(configured)) as client:
+        assert client.get("/me").status_code == 403
+        assert client.get("/marketplace/payhere/notify").status_code == 403
+        assert (
+            client.post(
+                "/marketplace/payhere/notify", data={"merchant_id": "123456"}
+            ).status_code
+            == 403
+        )

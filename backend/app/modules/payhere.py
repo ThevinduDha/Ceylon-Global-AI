@@ -26,7 +26,7 @@ def enabled(config: Settings) -> bool:
         return False
     return bool(
         config.payhere_sandbox_enabled
-        and config.environment == "development"
+        and (config.environment == "development" or config.staging_enabled)
         and config.payhere_merchant_id.isascii()
         and config.payhere_merchant_id.isdigit()
         and config.payhere_merchant_secret.get_secret_value()
@@ -38,7 +38,10 @@ def enabled(config: Settings) -> bool:
         and callback.password is None
         and not callback.query
         and not callback.fragment
-        and config.payhere_return_origin in config.cors_allowed_origins
+        and config.payhere_return_origin in config.allowed_request_origins
+        and (
+            not config.staging_enabled or callback.path == "/marketplace/payhere/notify"
+        )
     )
 
 

@@ -193,6 +193,13 @@ async def _configure_staging(
     if not connection.pgconn.ssl_in_use:
         raise ProfileDatabaseError("Staging database TLS is required")
     await _require_clean(connection, login)
+    backend_tls = await (
+        await connection.execute(
+            "SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()"
+        )
+    ).fetchone()
+    if backend_tls != (True,):
+        raise ProfileDatabaseError("Staging PostgreSQL backend TLS is required")
     await connection.execute(
         "SET search_path TO pg_catalog, pg_temp; "
         "SET statement_timeout TO 3000; SET lock_timeout TO 1000; "
