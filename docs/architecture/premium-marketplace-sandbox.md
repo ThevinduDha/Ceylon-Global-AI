@@ -1,6 +1,6 @@
 # Premium marketplace and sandbox purchasing
 
-Branch `feature/premium-marketplace-checkout` · baseline `19b8252`
+Branch `feature/premium-marketplace-checkout` · implementation baseline `19b8252` · local integration commit `818f336`
 
 ## Actor functionality
 
@@ -77,13 +77,13 @@ npx.cmd playwright test --config=playwright.dashboards.config.ts --grep Sandbox 
 
 PDF confirmation uses the established navy/gold report renderer, logo, embedded Sinhala/Tamil fonts and numbered pages. The server generates its content from the owned record and includes sandbox and commercial-validity disclosures.
 
-## Limitations and handoff
+## Implementation limitations and handoff before local integration
 
 The isolated SQL fixture verifies the new migration's functions and role boundaries against the represented upstream contracts. The full shared Supabase migration chain and live authenticated integration require owner-approved application of the migration and restricted-role provisioning. Genuine provider verification requires authorized merchant credentials and a reachable callback. Pending reservations in this demonstration do not have an automatic expiry scheduler.
 
 The existing landing experience, private media access rules and Developer B inference/retrieval integrations are retained. Shared integration points that may need merge coordination are the FastAPI router, settings and application lifespan, the shared actor dashboard route and frontend navigation. No OpenCLIP, Qwen, embedding, hybrid retrieval or external marketplace integration modules were modified.
 
-## Acceptance evidence
+## Implementation fixture acceptance evidence (before local integration)
 
 | Feature | Verdict | Observed evidence |
 | --- | --- | --- |
@@ -175,3 +175,61 @@ Sample sandbox order confirmation PDFs are available in [English](../../frontend
 - `frontend/tests/unit/marketplace.test.ts`
 - `supabase/migrations/20261218100000_create_sandbox_marketplace.sql`
 
+## Local integration and acceptance at 818f336
+
+**Local integration: PASS. Overall marketplace acceptance: PARTIAL PASS.** All requested local marketplace workflows passed. Genuine PayHere sandbox payment and verified-payment fulfilment remain BLOCKED by the intentionally disabled provider. The project owner approved the local-only migration plan on 2026-12-18. The database migration is applied to the existing hackathon stack and the application services have been restarted. This section supersedes the implementation-stage local integration blocker above.
+
+### Migration target, protection and recovery
+
+- Docker project `Ceylon-Global-AI`, container `supabase_db_Ceylon-Global-AI`, matched this checkout's workdir label. The database and gateway publish only to loopback on ports 54322 and 54321. Administration used the named container's local PostgreSQL Unix socket.
+- Before applying the migration, 21 versions were recorded. The required roles and all 17 product columns were present. Marketplace schema and payment role were absent. The existing deferred commercial and regulatory versions `20261213120000` and `20261214120000` remain absent.
+- A logical custom-format backup was created inside the database container at `/tmp/cgai-marketplace-pre-818f336.dump`, access mode 0600, 1,277,656 bytes. Its archive inventory validated successfully. SHA-256 is `492ded77a8d2fb9e14f4b775dcf8fd8f712a7c1c6b4907611c0b305f9ec1046b`. The backup is private to the local container and has not been restore-tested. A restore requires separate approval. Preserve it before removing the container.
+- The exact reviewed migration SHA-256 was `48D6E93DBADD3ABCBFA70A02A6D9A7C22F4EF71D9F7392E69E3C5F1C63A122C3`. The transaction rehearsal passed RLS, restricted grants, anonymous/Data API denial, empty initial offers/orders and payment-login-without-password assertions, then rolled back. The committed transaction applied only `20261218100000_create_sandbox_marketplace.sql` and its ledger row. The same assertions passed before commit. The ledger increased to 22 entries.
+- Post-migration comparison of 14 existing record groups found zero changed or missing fingerprints. During the application rehearsal, the same preservation check found zero missing or changed pre-existing rows. Ordinary Auth sign-in/update timestamps and Storage last-access times were excluded from the fingerprint because those may change during normal reads and session activity. The physical private object store was left in place. The pre-existing discoverable publication's approved WebP returned HTTP 200.
+- Existing 42 Artisan, 3 Buyer and 1 Operator actor records remain present and active. The two new fictional accounts (one Artisan, one Buyer) bring the total to 48 actors. Other additions are one profile, business, product, product image, portfolio, publication, asset mapping and Storage object. Existing products, images, profiles, businesses, saved items, publications, assets, private bucket and prior ledger records matched the baseline. The approved tests retained one fictional offer and one pending sandbox order. The [fixture and result manifest](../../backend/test-results/marketplace-local-818f336/live-results.json) records their exact opaque IDs.
+
+### Safe application restart
+
+The old API returned 404 for the marketplace routes. The owner supplied the existing publication-reader password through a hidden PowerShell prompt. It was validated against the local restricted reader role before the original demo launcher's reviewed process tree was stopped. The existing launcher restarted both application listeners with actor switching, the pinned local AI configuration, and `CEYLON_PAYHERE_SANDBOX_ENABLED=false`. The password was passed to the API environment only. Supabase stayed running. Health, workspace chooser, original directory and marketplace-offer endpoint returned HTTP 200. PayHere notification returned HTTP 503. The dedicated callback database login remains without a password. Existing Studio and Qwen artifact preflight passed and the AI analysis and Consultant API routes remain present. New model inference was outside this marketplace rehearsal.
+
+### Live workflow verdicts
+
+| Workflow | Verdict | Live evidence |
+| --- | --- | --- |
+| Original Actor accounts and catalogue | PASS | Genuine ordinary sessions for existing Artisan, Buyer and Operator, plus matching existing row fingerprints. |
+| Artisan public pricing and purchasing approval | PASS | New fictional Artisan registered and verified in Mailpit, created an active priced product with an approved Storage photo, published and enabled discovery. Offer was initially absent. Browser approval enabled LKR 1250.00; opt-out and reapproval passed. Production cost and private stock were absent from public responses. Other Artisan and Buyer approval attempts were denied. |
+| Premium Buyer gallery and filters | PASS | Real gallery query returned the approved product within selected LKR range, rejected an out-of-range price and rendered the approved photo on desktop and mobile. |
+| Published product details | PASS | Real approved showcase, description, price and image rendered. Existing publication supports one approved photo per product; multi-photo publication remains an implementation limitation. |
+| Quantity selection and checkout | PASS | Browser rejected quantity below minimum, reviewed two units at LKR 1250.00 and submitted one real pending sandbox order totalling LKR 2500.00. Invalid price, currency and quantity requests returned 409. Replaying the identical request returned the same order. Stock changed from 8 to 6 exactly once. |
+| Buyer My Orders | PASS | New Buyer sees the persisted owned order with correct quantity, amount and pending state. Another Buyer cannot access that order. |
+| Artisan Received Orders | PASS | Owner sees the matching received order; another Artisan sees no matching order. Pending fulfilment was rejected. |
+| Operator monitoring | PASS | Actual persisted order count 1, pending count 1 and no verified transaction total. Provider disabled. Operator mutation denied. |
+| English, Sinhala and Tamil order PDFs | PASS | Three independent downloads from the owning Buyer's My Orders page using the real report endpoint. The language-specific download buttons are available under View details. PyMuPDF checked 33 expected fields across three A4 single-page PDFs, page numbering, no missing fields, no off-page text and no Unicode replacement characters. All pages visually inspected. |
+| Cross-actor security | PASS | Anonymous order access 401; wrong actor access 403; other owner approval read 404; another Buyer's report 404; invalid approval and fulfilment attempts 409. |
+| Responsive themes and multilingual displays | PASS | Genuine desktop/mobile gallery, Sinhala and Tamil order pages in light theme and overflow checks. |
+| Genuine PayHere payment | BLOCKED | Explicitly disabled and no authorized provider credentials or reachable notification endpoint configured. No real or locally simulated success was recorded. |
+| Verified-payment fulfilment | BLOCKED | A pending sandbox order correctly cannot advance. Positive fulfilment was verified earlier in the isolated state fixture only. |
+
+The one retained order is reference `4052ff41-1927-4c55-b91e-a830003ba41a` and remains `sandbox=true`, payment `pending`, order `placed`, provider reference null. The two fictional identities are controlled test accounts. The initial PDF browser locator missed the buttons despite rendering the correct order page; the continuation corrected the locator and recovered only the two newly created test accounts via ordinary recovery, without creating another product or order. Both runs ended their browser sessions. Pre-existing accounts and records were preserved.
+
+### Actual verification evidence
+
+- Targeted Pytest: 126 passed, with one pre-existing Starlette/httpx deprecation warning.
+- Targeted Vitest: 25 passed across four test files.
+- Ruff lint and formatting checks, ESLint, TypeScript and Git whitespace checks passed.
+- Actual local Chromium workflow: all ten recorded stages passed, including the recovery of the two newly created fictional accounts after the initial locator failure. No API responses were mocked. The evidence scripts and manifests remain ignored local artifacts.
+- [Pre/post migration comparison](../../backend/test-results/marketplace-local-818f336/migration-comparison.json), [post-workflow preservation comparison](../../backend/test-results/marketplace-local-818f336/workflow-comparison.json), [live browser results](../../backend/test-results/marketplace-local-818f336/live-results.json), and [PDF verification](../../backend/test-results/marketplace-local-818f336/pdf-verification.json).
+
+| Screenshot | Evidence |
+| --- | --- |
+| Artisan purchasing approval | [Approval](../../backend/test-results/marketplace-local-818f336/screenshots/artisan-purchasing-approval.png) |
+| Premium gallery | [Desktop](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-gallery-desktop.png) / [Mobile](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-gallery-mobile.png) |
+| Published details | [Product details](../../backend/test-results/marketplace-local-818f336/screenshots/published-product-details.png) |
+| Checkout | [Review](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-checkout.png) / [Pending order created](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-checkout-created.png) |
+| Buyer My Orders | [English](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-my-orders.png) / [Sinhala light](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-orders-si-light.png) / [Tamil light](../../backend/test-results/marketplace-local-818f336/screenshots/buyer-orders-ta-light.png) |
+| Artisan Received Orders | [Received order](../../backend/test-results/marketplace-local-818f336/screenshots/artisan-received-orders.png) |
+| Operator monitoring | [Monitoring](../../backend/test-results/marketplace-local-818f336/screenshots/operator-marketplace-monitoring.png) |
+
+The generated pending-order confirmations are available in [English](../../backend/test-results/marketplace-local-818f336/order-confirmation-en.pdf), [Sinhala](../../backend/test-results/marketplace-local-818f336/order-confirmation-si.pdf), and [Tamil](../../backend/test-results/marketplace-local-818f336/order-confirmation-ta.pdf).
+
+The original H3 stash remains at `e1c4a9b90dd9b5b26d1bcde7a42001d4dc1f0c46`. No application source, AI/ML module, landing image, or migration file changed in this local integration task. Only acceptance documentation was edited during local integration. The integration rehearsal performed no database reset or remote migration. The documentation-only finalization follows separately, with no merge authorized.
