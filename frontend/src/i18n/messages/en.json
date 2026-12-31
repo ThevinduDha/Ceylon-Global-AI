@@ -2477,6 +2477,18 @@
     }
   },
   "Marketplace": {
+    "simulationTitle": "Simulated payment",
+    "simulationUnavailable": "Payment simulation is currently unavailable. This order remains pending.",
+    "simulationNotice": "Payment simulation only. No money is charged or transferred.",
+    "simulate_success": "Simulate success",
+    "simulate_failed": "Simulate failure",
+    "simulate_cancelled": "Simulate cancellation",
+    "simulationSaving": "Saving the simulated outcome…",
+    "simulationRetry": "The outcome could not be confirmed. Retry the same choice or reload My Orders to check its saved status.",
+    "simulation_verified": "Simulation successful. Your demonstration order is confirmed.",
+    "simulation_failed": "Simulation failed. This demonstration order is cancelled; no money was charged.",
+    "simulation_cancelled": "Simulation cancelled. No money was charged.",
+    "simulation_chargeback": "Demonstration payment reversed. No real money was involved.",
     "approval": "Sandbox purchasing",
     "approvalHelp": "Set the selling price, currency, availability and lead time in the product editor. Publish and enable discovery before approving purchasing.",
     "availableQuantity": "Available quantity for sandbox orders",

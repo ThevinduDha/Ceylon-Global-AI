@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Buy
     const data = session ? await marketplaceData("/me/buyer/marketplace/orders", session.token, ordersSchema) : null;
     return <ActorDashboardShell role="buyer" admitted={Boolean(session)} active="myOrders" name={session?.displayName}>
       <DashboardBanner title={t("myOrders")} />
-      {data ? <Orders orders={data.orders} /> : <DashboardUnavailable href={buyerHome + "?view=orders"} />}
+      {data ? <Orders orders={data.orders} simulationEnabled={data.simulation_enabled} /> : <DashboardUnavailable href={buyerHome + "?view=orders"} />}
     </ActorDashboardShell>;
   }
   const t = await getTranslations("ActorDashboard");

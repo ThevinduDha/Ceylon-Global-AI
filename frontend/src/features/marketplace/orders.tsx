@@ -4,8 +4,9 @@ import { showcaseImageHref } from "@/features/portfolio/portfolio-contract";
 import { FulfilOrder, OrderReportDownloads } from "./actions";
 import { money, type Order, monitorSchema } from "./contract";
 import type { z } from "zod";
+import { SimulationPayment } from "./simulation-payment";
 
-export async function Orders({ orders, artisan = false, readOnly = false }: { orders: Order[]; artisan?: boolean; readOnly?: boolean }) {
+export async function Orders({ orders, artisan = false, readOnly = false, simulationEnabled = false }: { orders: Order[]; artisan?: boolean; readOnly?: boolean; simulationEnabled?: boolean }) {
   const t = await getTranslations("Marketplace");
   const locale = await getLocale();
   return <section className="space-y-4">
@@ -19,6 +20,7 @@ export async function Orders({ orders, artisan = false, readOnly = false }: { or
           <span className="text-lg font-semibold">{money(order.total, order.currency)}</span></div>
         <p className="text-sm text-muted-foreground">{order.snapshot.business_name} · {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(order.created_at))}</p>
         <p className="break-all text-xs text-muted-foreground">{order.reference}</p>
+        {order.payment_mode === "simulation" && <p className="text-sm font-semibold">{t("simulationNotice")}</p>}
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="rounded-md border px-3 py-1">{t("quantity")} · {order.quantity}</span>
           <span className="rounded-md border px-3 py-1">{t("paymentStatus")} · {t(order.payment_status)}</span>
@@ -31,6 +33,7 @@ export async function Orders({ orders, artisan = false, readOnly = false }: { or
           </div>
         </details>
         {artisan && !readOnly && <FulfilOrder order={order} />}
+        {!artisan && <SimulationPayment order={order} enabled={simulationEnabled} />}
       </div>
     </article>)}
   </section>;
@@ -40,7 +43,7 @@ export async function MarketplaceMonitor({ data }: { data: z.infer<typeof monito
   const t = await getTranslations("Marketplace");
   return <section className="workspace-panel space-y-4 p-5">
     <h2 className="type-section">{t("monitor")}</h2>
-    <p className="text-sm text-muted-foreground">{t(data.provider_enabled ? "providerEnabled" : "providerDisabled")}</p>
+    <p className="text-sm text-muted-foreground">{t(data.simulation_enabled ? "simulationNotice" : data.provider_enabled ? "providerEnabled" : "providerDisabled")}</p>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {["totalOrders", "pending", "verified", "failed", "cancelled", "chargeback"].map(key =>
         <div className="rounded-md border p-3" key={key}><p className="text-sm text-muted-foreground">{t(key)}</p>

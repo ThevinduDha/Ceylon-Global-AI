@@ -20,15 +20,17 @@ export const orderSchema = z.object({
   payment_status: z.enum(["pending", "verified", "cancelled", "failed", "chargeback"]),
   order_status: z.enum(["placed", "processing", "fulfilled", "cancelled"]),
   sandbox: z.literal(true), created_at: z.iso.datetime({ offset: true }), updated_at: z.iso.datetime({ offset: true }),
+  payment_mode: z.enum(["provider", "simulation"]).default("provider"),
   provider_reference: z.string().nullable(),
 });
-export const ordersSchema = z.object({ orders: z.array(orderSchema), provider_enabled: z.boolean().optional() });
+export const ordersSchema = z.object({ orders: z.array(orderSchema), provider_enabled: z.boolean().optional(), simulation_enabled: z.boolean().default(false) });
 export const checkoutSchema = z.object({ order: orderSchema, checkout: z.object({
   url: z.literal("https://sandbox.payhere.lk/pay/checkout"), fields: z.record(z.string(), z.string()),
 }).nullable() });
 export const monitorSchema = z.object({
   counts: z.record(z.string(), z.number().int().nonnegative()),
   totals: z.record(z.string(), z.string()), recent: z.array(orderSchema), provider_enabled: z.boolean(),
+  simulation_enabled: z.boolean().default(false),
 });
 export type Offer = z.infer<typeof offerSchema>;
 export type Order = z.infer<typeof orderSchema>;

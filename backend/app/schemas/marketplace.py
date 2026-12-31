@@ -60,6 +60,11 @@ class Fulfilment(BaseModel):
     status: Literal["processing", "fulfilled"]
 
 
+class SimulationOutcome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    outcome: Literal["success", "failed", "cancelled"]
+
+
 class Snapshot(BaseModel):
     name: str
     business_name: str
@@ -80,6 +85,7 @@ class Order(BaseModel):
     payment_status: PaymentStatus
     order_status: OrderStatus
     sandbox: Literal[True]
+    payment_mode: Literal["provider", "simulation"] = "provider"
     created_at: datetime
     updated_at: datetime
     provider_reference: str | None
@@ -105,6 +111,7 @@ class Orders(BaseModel):
 
 class BuyerOrders(Orders):
     provider_enabled: bool
+    simulation_enabled: bool = False
 
 
 class Monitoring(BaseModel):
@@ -112,3 +119,4 @@ class Monitoring(BaseModel):
     totals: dict[Currency, str]
     recent: list[Order]
     provider_enabled: bool
+    simulation_enabled: bool = False

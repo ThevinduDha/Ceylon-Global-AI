@@ -5,6 +5,7 @@ import { expect, test, type NextFixture, type Page } from "next/experimental/tes
 
 import en from "../../src/i18n/messages/en.json";
 import ta from "../../src/i18n/messages/ta.json";
+import si from "../../src/i18n/messages/si.json";
 import { localeCookie } from "../../src/i18n/locales";
 import { showcaseHref } from "../../src/features/portfolio/portfolio-contract";
 import { date, product, productId } from "../fixtures/product-studio";
@@ -50,7 +51,7 @@ const owner = { id: uuid, profile: { id: uuid, full_name: "Fictional artisan" },
     province_code: "southern", business_stage: "selling", primary_craft: "batik", sales_channels: [], objectives: [],
     market_experience: null, onboarding_completed_at: date, created_at: date, updated_at: date, revision: 1 } };
 
-async function controlledServices(page: Page, next: NextFixture, role: Role, marketplace = false) {
+async function controlledServices(page: Page, next: NextFixture, role: Role, marketplace = false, simulation = false) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const key = { ...publicKey.export({ format: "jwk" }), kid: "fixture", use: "sig", key_ops: ["verify"], alg: "ES256" };
   const now = Math.floor(Date.now() / 1000);
@@ -64,7 +65,9 @@ async function controlledServices(page: Page, next: NextFixture, role: Role, mar
   const token = jwt + "." + createSign("SHA256").update(jwt).sign({ key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
   const user = { id: uuid, email_confirmed_at: date, user_metadata: { full_name: `Fictional ${role}` } };
   const session = { access_token: token, refresh_token: "browser-fixture", expires_at: now + 1800, user };
-  const state = { saved: false, withdrawn: false };
+  const state = { saved: false, withdrawn: false, payment: "pending" };
+  const currentOrder = () => ({ ...order, payment_mode: simulation ? "simulation" : "provider", payment_status: state.payment,
+    order_status: ["failed", "cancelled"].includes(state.payment) ? "cancelled" : "placed" });
   const methods: string[] = [];
   const photo = await readFile("public/images/brand/royal-product-showcase.webp");
   const batik = await readFile("public/images/brand/luxury-batik.webp");
@@ -113,8 +116,14 @@ async function controlledServices(page: Page, next: NextFixture, role: Role, mar
       readiness: [{ id: "business", status: "scored", score_bp: 8000, coverage_bp: 10000 },
         { id: "documentation", status: "withheld", score_bp: null, coverage_bp: 2000 }], trade,
     });
-    if (path === "/me/buyer/marketplace/orders" && request.method === "POST") return Response.json({ order, checkout: null });
-    if (path === "/me/buyer/marketplace/orders" || path === "/me/artisan/marketplace/orders") return Response.json({ orders: marketplace ? [order] : [], provider_enabled: false });
+    if (simulation && path === `/me/buyer/marketplace/orders/${order.reference}/simulation` && request.method === "POST") {
+      return request.json().then(({ outcome }) => {
+        state.payment = outcome === "success" ? "verified" : outcome;
+        return Response.json(currentOrder());
+      });
+    }
+    if (path === "/me/buyer/marketplace/orders" && request.method === "POST") return Response.json({ order: currentOrder(), checkout: null });
+    if (path === "/me/buyer/marketplace/orders" || path === "/me/artisan/marketplace/orders") return Response.json({ orders: marketplace ? [currentOrder()] : [], provider_enabled: false, simulation_enabled: simulation });
     if (path === "/me/operator/marketplace") return Response.json({ counts: marketplace ? { pending: 1 } : {}, totals: {}, recent: marketplace ? [order] : [], provider_enabled: false });
     if (path === "/me/operator/dashboard") return Response.json(operations);
     if (path === "/me/buyer/gallery") return Response.json({
@@ -176,6 +185,29 @@ test("Artisan shows owner totals, retained context and keyboard navigation", asy
     await expect(open).toBeFocused();
   }
   expect((await page.goto(operator))?.status()).toBe(404);
+});
+
+test("Payment simulation confirms three outcomes and reloads My Orders in three languages", async ({ page, next }, info) => {
+  const fixture = await controlledServices(page, next, "buyer", true, true);
+  for (const [locale, messages, outcome] of [["en", en, "success"], ["si", si, "failed"], ["ta", ta, "cancelled"]] as const) {
+    fixture.state.payment = "pending";
+    await page.context().addCookies([{ url: browserOrigin, name: localeCookie, value: locale }]);
+    await page.goto(`/buyer/checkout?asset=${image.asset_id}`);
+    await page.getByRole("button", { name: messages.Marketplace.confirm }).click();
+    const choice = outcome === "success" ? messages.Marketplace.simulate_success : outcome === "failed" ? messages.Marketplace.simulate_failed : messages.Marketplace.simulate_cancelled;
+    const confirmation = outcome === "success" ? messages.Marketplace.simulation_verified : outcome === "failed" ? messages.Marketplace.simulation_failed : messages.Marketplace.simulation_cancelled;
+    await page.getByRole("button", { name: choice }).click();
+    await expect(page.getByText(confirmation)).toBeVisible();
+    await fits(page);
+    await capture(page, info.outputPath("payment-simulation-" + locale + ".png"));
+    await page.getByRole("link", { name: messages.Marketplace.myOrders, exact: true }).last().click();
+    await expect(page.getByText(order.reference, { exact: true })).toBeVisible();
+    await expect(page.getByText(confirmation)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(confirmation)).toBeVisible();
+    await expect(page.getByRole("button", { name: choice })).toHaveCount(0);
+    await fits(page);
+  }
 });
 
 test("Buyer filters, saves and removes a withdrawn item without a historical preview", async ({ page, next }, info) => {
