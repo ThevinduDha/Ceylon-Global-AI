@@ -70,7 +70,7 @@ export const predefinedResponse = z.strictObject({
   new Set(value.limitations).size === value.limitations.length);
 
 export const article1Response = z.strictObject({
-  request_id: uuid, mode: z.literal("local_generation"), status: z.literal("answered"),
+  request_id: uuid, mode: z.enum(["local_generation", "hosted_generation"]), status: z.literal("answered"),
   language: z.enum(locales), target_jurisdiction: z.literal("EU"), product_context: z.null(),
   retrieval: z.strictObject({ mode: z.literal("lexical"), policy_version: z.literal("export-retrieval-v2") }),
   claims: z.tuple([z.strictObject({ text: z.string().min(1).max(480), citation_ids: z.tuple([z.literal("E1")]) })]),
@@ -79,8 +79,8 @@ export const article1Response = z.strictObject({
     provision: z.literal("Article 1"), url: z.literal("https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng"),
     attribution: z.literal("European Union"), license_url: z.literal("https://creativecommons.org/licenses/by/4.0/"),
   })]),
-  model: z.literal("Qwen3.5-2B-Q4_K_M"),
-});
+  model: z.enum(["Qwen3.5-2B-Q4_K_M", "gemini-3.5-flash-lite"]),
+}).refine(value => (value.mode === "hosted_generation") === (value.model === "gemini-3.5-flash-lite"));
 export const consultationResponse = z.union([predefinedResponse, article1Response]);
 
 export const upstreamStatuses = {

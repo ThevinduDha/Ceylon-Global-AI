@@ -662,6 +662,7 @@
       "evidence": "Evidence search",
       "sources": "Source references",
       "localMode": "Generated locally",
+      "hostedMode": "Generated with Google Gemini",
       "predefinedMode": "Predefined response",
       "referencesWithheld": "The pilot currently keeps edition-level citations internal.",
       "article1Citation": "Regulation (EU) No 1007/2011, Article 1",
@@ -1093,6 +1094,9 @@
     }
   },
   "ProductStudio": {
+    "externalDisclosure": "Gemini can suggest visible product details. Review every suggestion before applying it; this is not an export or authenticity assessment.",
+    "externalConsent": "I agree to send this selected photo to Google Gemini. Free-tier inputs and outputs may be used to improve Google products. I have permission to share this photo and it contains no confidential or personal information.",
+    "providerUnavailable": "Photo analysis is not configured. You can still edit the product manually.",
     "analysisNotes": "About this analysis",
     "title": "AI Product Studio",
     "backToProduct": "Back to product",
@@ -2374,8 +2378,8 @@
   },
   "Portfolio": {
     "assistance": {
-      "title": "Draft with local AI",
-      "help": "Select facts about your work. You can review and edit the draft before saving.",
+      "title": "Draft with AI",
+      "help": "Select facts about your work. The configured AI service receives only these selections. Review and edit the draft before saving.",
       "facts": "Facts for the description",
       "language": "Draft language",
       "languages": {
@@ -2391,9 +2395,9 @@
       "confirm": "I confirm these facts describe my work.",
       "generate": "Generate description",
       "regenerate": "Generate another draft",
-      "working": "Generating a local AI draft…",
+      "working": "Generating an AI draft…",
       "cancel": "Cancel generation",
-      "unavailable": "Local AI drafting is unavailable. You can still write and save your introduction.",
+      "unavailable": "AI drafting is unavailable. You can still write and save your introduction.",
       "draft": "AI draft for review",
       "use": "Use draft in introduction"
     },

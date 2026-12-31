@@ -12,6 +12,20 @@ const changes = product.images[1].id;
 const confirmedProduct = { ...product, revision: 4, colours: ["blue", "yellow"] };
 const fetchApi = vi.fn<typeof fetch>();
 
+it("requires explicit external-photo consent and sends the backend's processing notice", async () => {
+  fetchApi.mockResolvedValueOnce(Response.json(analysis));
+  show({ processing: { enabled: true, notice_version: "gemini-photo-v1", external: true } });
+  const start = screen.getByRole("button", { name: t.analyzePhoto });
+  expect(start).toBeDisabled();
+  expect(fetchApi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText(t.externalConsent));
+  expect(start).toBeEnabled();
+  fireEvent.click(start);
+  await waitFor(() => expect(fetchApi).toHaveBeenCalledOnce());
+  const body = JSON.parse(String(fetchApi.mock.calls[0][1]?.body));
+  expect(body).toMatchObject({ processing_notice_version: "gemini-photo-v1", external_processing_accepted: true });
+});
+
 function show(overrides: Partial<Parameters<typeof ProductStudio>[0]> = {}) {
   vi.stubGlobal("fetch", fetchApi);
   return render(<NextIntlClientProvider locale="en" timeZone="Asia/Colombo" messages={en}>

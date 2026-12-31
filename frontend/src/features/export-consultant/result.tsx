@@ -40,7 +40,7 @@ export function ConsultationResultPanel({ result, messages, heading, review, rev
     <div lang={language} className="space-y-3 p-4 sm:p-5">
       <div role="status" aria-atomic="true">
         {(generated || given) && <p className="mb-2 w-fit rounded-sm border bg-field px-2 py-1 text-xs font-semibold text-muted-foreground">
-          {localized(generated ? "result.localMode" : "result.predefinedMode")}
+          {localized(generated ? generated.mode === "hosted_generation" ? "result.hostedMode" : "result.localMode" : "result.predefinedMode")}
         </p>}
         <h2 ref={heading} id="consultation-result" tabIndex={-1}
           className="rounded-sm text-lg/snug font-semibold focus-visible:outline-2 focus-visible:outline-ring">

@@ -78,9 +78,10 @@ function Intelligence({ studio }: { studio: StudioState }) {
   </section>;
 }
 
-export function ProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending, destination, readinessLabel }: {
+export function ProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending, destination, readinessLabel, processing }: {
   product: ProductDetail; analysis: Analysis | null; embeddings: EmbeddingStatus | null; analysisId?: string; issue?: StudioError;
   recoveryPending?: boolean; destination?: string; readinessLabel?: string;
+  processing?: import("./studio-contract").AnalysisConfiguration;
 }) {
   const t = useTranslations("ProductStudio");
   const products = useTranslations("Products");
@@ -88,7 +89,7 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const studio = useProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending });
+  const studio = useProductStudio({ product, analysis, embeddings, analysisId, issue, recoveryPending, processing });
   const detail = studio.product;
   const result = studio.analysis;
   const canReview = result && isCurrentReview(result, detail);
@@ -150,12 +151,18 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
           <section aria-labelledby="studio-analysis" className="workspace-panel intelligence-panel space-y-4 p-4 sm:p-5">
             <div className="space-y-2 border-s-2 border-accent ps-4">
               <h2 id="studio-analysis" className="atelier-display text-2xl/tight font-semibold">{t("analysisTitle")}</h2>
-              <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("disclosure")}</p>
+              <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t(studio.processing.external ? "externalDisclosure" : "disclosure")}</p>
               <details className="workflow-disclosure">
                 <summary>{t("analysisNotes")}</summary>
                 <p className="max-w-prose text-sm/relaxed text-muted-foreground">{t("limits")}</p>
               </details>
             </div>
+            {!studio.processing.enabled && <p className="text-sm text-muted-foreground">{t("providerUnavailable")}</p>}
+            {studio.processing.external && <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+              <input type="checkbox" checked={studio.externalAccepted} disabled={locked} className="mt-1 size-4 shrink-0"
+                onChange={event => studio.setExternalAccepted(event.target.checked)} />
+              {t("externalConsent")}
+            </label>}
             <JobStatus studio={studio} />
             {studio.issue && <Issue issue={studio.issue} />}
             {!studio.issue && result?.failure && <Issue issue={{ error: { code: result.failure.code } }} />}
@@ -166,7 +173,7 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
             {result?.state === "running" && !studio.pending && <p role="status" className="text-sm/relaxed text-muted-foreground">{t("analysisRunning")}</p>}
             <div className="flex flex-wrap gap-2">
               {(canStart && !needsStatus || studio.recoverAnalysis) && <Button type="button" className={action}
-                disabled={Boolean(studio.pending || !studio.recoverAnalysis && (studio.eligibility || studio.needsProduct || studio.needsReview || studio.recoverConfirmation))}
+                disabled={Boolean(studio.pending || !studio.recoverAnalysis && (!studio.processing.enabled || studio.processing.external && !studio.externalAccepted || studio.eligibility || studio.needsProduct || studio.needsReview || studio.recoverConfirmation))}
                 onClick={studio.analyze}><ScanLine aria-hidden="true" />
                 {t(studio.recoverAnalysis ? "recoverAnalysis" : result?.failure ? "retryAnalysis" : "analyzePhoto")}
               </Button>}

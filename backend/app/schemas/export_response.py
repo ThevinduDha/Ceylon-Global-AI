@@ -113,7 +113,7 @@ class Article1Claim(ResponseModel):
 
 class Article1Response(ResponseModel):
     request_id: UUID
-    mode: Literal["local_generation"] = "local_generation"
+    mode: Literal["local_generation", "hosted_generation"] = "local_generation"
     status: Literal["answered"] = "answered"
     language: Language
     target_jurisdiction: Literal["EU"] = "EU"
@@ -121,7 +121,15 @@ class Article1Response(ResponseModel):
     retrieval: ResponseRetrieval
     claims: tuple[Article1Claim]
     citations: tuple[Article1Citation]
-    model: Literal["Qwen3.5-2B-Q4_K_M"] = "Qwen3.5-2B-Q4_K_M"
+    model: Literal["Qwen3.5-2B-Q4_K_M", "gemini-3.5-flash-lite"] = "Qwen3.5-2B-Q4_K_M"
+
+    @model_validator(mode="after")
+    def provider_identity(self):
+        if (self.mode == "hosted_generation") != (
+            self.model == "gemini-3.5-flash-lite"
+        ):
+            raise ValueError("Generation mode and model must agree.")
+        return self
 
 
 class ResponseErrorEnvelope(ResponseModel):

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -49,8 +49,46 @@ class Settings(BaseSettings):
     local_consultant_article1_enabled: bool = False
     local_consultant_article1_history_enabled: bool = False
     local_portfolio_description_enabled: bool = False
+    gemini_enabled: bool = False
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: Literal["gemini-3.5-flash-lite"] = "gemini-3.5-flash-lite"
+    gemini_free_tier_confirmed: bool = False
+    gemini_daily_request_limit: int = Field(default=20, ge=1, le=100)
+    gemini_portfolio_enabled: bool = False
+    gemini_product_enabled: bool = False
+    gemini_consultant_enabled: bool = False
     local_vision_enabled: bool = False
     local_vision_runtime: Literal["legacy-cu126", "cpu-v5"] = "legacy-cu126"
+
+    @model_validator(mode="after")
+    def gemini_configuration(self):
+        features = (
+            self.gemini_portfolio_enabled
+            or self.gemini_product_enabled
+            or self.gemini_consultant_enabled
+        )
+        if features and not self.gemini_enabled:
+            raise ValueError(
+                "Gemini must be enabled before selecting a Gemini feature."
+            )
+        if self.gemini_enabled and (
+            not self.gemini_api_key.get_secret_value().strip()
+            or not self.gemini_free_tier_confirmed
+        ):
+            raise ValueError(
+                "Gemini requires a server-only key and confirmation of an unbilled free-tier project."
+            )
+        if (
+            (self.gemini_portfolio_enabled and self.local_portfolio_description_enabled)
+            or (self.gemini_product_enabled and self.local_vision_enabled)
+            or (
+                self.gemini_consultant_enabled
+                and self.local_consultant_article1_enabled
+            )
+        ):
+            raise ValueError("Select one provider for each AI feature.")
+        return self
+
     local_vision_python: Path | None = Field(default=None, repr=False)
     local_vision_model_dir: Path | None = Field(default=None, repr=False)
     local_supabase_url: str = Field(default="", repr=False)

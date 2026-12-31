@@ -1,11 +1,11 @@
 """Bounded offline descriptions using only explicitly selected artisan facts."""
 
 import json
+from typing import Protocol
 
 from pydantic import ValidationError
 
 from app.modules.export_generation import FixturePrompt, GenerationRejected
-from app.modules.export_llama import LocalDraftProvider
 from app.schemas.portfolio import PortfolioDescriptionDraft, PortfolioDescriptionRequest
 
 CRAFT = {
@@ -92,8 +92,18 @@ def permitted_wording(request: PortfolioDescriptionRequest) -> tuple[str, ...]:
     return tuple(choices)
 
 
+class DescriptionWorker(Protocol):
+    async def draft(
+        self,
+        prompt: FixturePrompt,
+        *,
+        deadline: float,
+        compact_choices: tuple[str, ...],
+    ) -> bytes: ...
+
+
 async def generate(
-    worker: LocalDraftProvider, request: PortfolioDescriptionRequest, deadline: float
+    worker: DescriptionWorker, request: PortfolioDescriptionRequest, deadline: float
 ) -> PortfolioDescriptionDraft:
     wording = permitted_wording(request)
     # The transport meters the owner-selected facts with its existing grounded-input budget.

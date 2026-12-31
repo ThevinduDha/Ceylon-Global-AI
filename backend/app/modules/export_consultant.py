@@ -26,8 +26,7 @@ from app.modules.export_evidence import (
     ExportEvidenceDecider,
     SelectedEvidence,
 )
-from app.modules.export_generation import GenerationRejected
-from app.modules.export_llama import LocalDraftProvider
+from app.modules.export_generation import GenerationRejected, StructuredDraftProvider
 from app.modules.export_query import ExportQuery, plan_query
 from app.modules.export_response import (
     FailureKind,
@@ -213,7 +212,7 @@ async def consult(
     assessment: RestrictedAssessment,
     provider: ResponseProvider,
     recheck_identity: Callable[[], Awaitable[UUID]],
-    local_draft: LocalDraftProvider | None = None,
+    local_draft: StructuredDraftProvider | None = None,
 ) -> PredefinedResponse | Article1Response | ProviderFailure:
     evidence_request = query.evidence_request()
 

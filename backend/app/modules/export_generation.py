@@ -278,6 +278,17 @@ class DraftProvider(Protocol):
     async def draft(self, prompt: FixturePrompt, *, deadline: float) -> bytes: ...
 
 
+class StructuredDraftProvider(Protocol):
+    async def draft(
+        self,
+        prompt: FixturePrompt,
+        *,
+        deadline: float,
+        schema: dict | None = None,
+        compact_choices: tuple[str, ...] = (),
+    ) -> bytes: ...
+
+
 @dataclass(frozen=True)
 class FixtureCitation:
     evidence_id: str

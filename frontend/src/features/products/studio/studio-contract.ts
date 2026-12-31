@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const analysisConfigurationSchema = z.object({ enabled: z.boolean(), notice_version: z.string().nullable(), external: z.boolean() });
+export type AnalysisConfiguration = z.infer<typeof analysisConfigurationSchema>;
+
 import { locales } from "@/i18n/locales";
 import { categories, crafts, productDetailSchema, productIdSchema } from "../product-contract";
 import { colours, materials, revisionSchema, techniques } from "../product-edit-contract";

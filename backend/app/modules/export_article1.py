@@ -13,9 +13,9 @@ from app.modules.export_generation import (
     FixturePrompt,
     GenerationDraft,
     GenerationRejected,
+    StructuredDraftProvider,
     _parse_draft,
 )
-from app.modules.export_llama import LocalDraftProvider
 from app.modules.export_references import ACT_KEYS
 from app.modules.knowledge_embeddings import Language
 from app.schemas.export_response import (
@@ -88,7 +88,7 @@ def approved_parent(decision: EvidenceDecision) -> SelectedEvidence | None:
 
 
 async def generate(
-    provider: LocalDraftProvider,
+    provider: StructuredDraftProvider,
     decision: EvidenceDecision,
     source: SelectedEvidence,
     text: str,
@@ -215,6 +215,8 @@ async def generate(
     ):
         raise GenerationRejected("support")
     return Article1Response(
+        mode=getattr(provider, "response_mode", "local_generation"),
+        model=getattr(provider, "model_name", "Qwen3.5-2B-Q4_K_M"),
         request_id=request_id,
         language=language,
         retrieval=ResponseRetrieval(mode="lexical"),

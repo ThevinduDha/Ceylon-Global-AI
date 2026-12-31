@@ -1006,8 +1006,9 @@ def test_exact_citation_cannot_override_missing_dependency(citation_case):
 
 
 @pytest.mark.parametrize("language", ["en", "si", "ta"])
+@pytest.mark.parametrize("hosted", [False, True])
 async def test_article1_release_requires_exact_supported_local_output(
-    citation_case, language, monkeypatch
+    citation_case, language, monkeypatch, hosted
 ):
     decision, request_id, _ = citation_case
     text = "Synthetic verified subject-matter input."
@@ -1083,11 +1084,15 @@ async def test_article1_release_requires_exact_supported_local_output(
         ).encode()
 
     provider = SimpleNamespace(draft=AsyncMock(side_effect=draft))
+    if hosted:
+        provider.response_mode = "hosted_generation"
+        provider.model_name = "gemini-3.5-flash-lite"
     claim = export_article1.CLAIMS[language][1]
     result = await export_article1.generate(
         provider, decision, source, text, request_id, perf_counter() + 1
     )
     assert result.claims[0].text == claim
+    assert result.mode == ("hosted_generation" if hosted else "local_generation")
     assert result.citations[0].url == source.edition_url
     assert result.citations[0].edition == export_article1.EDITION
     claim = "Unsupported product certification."

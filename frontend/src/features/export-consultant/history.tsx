@@ -164,7 +164,7 @@ export function ConsultationHistory({ messages }: { messages: ResultMessages }) 
         {detail.kind === "error" && <p role="alert">{t("history.error")}</p>}
         {detail.kind === "ready" && <>
           {answer ? <ConsultationResultPanel messages={messages} heading={resultHeading}
-            result={answer.mode === "local_generation" ? { kind: "generated", response: answer } : { kind: "predefined", response: answer }} />
+            result={answer.mode === "predefined" ? { kind: "predefined", response: answer } : { kind: "generated", response: answer }} />
             : <p role="status" className="workspace-panel p-4">{t("history.evidenceUnavailable")}</p>}
           <div className="workspace-panel intelligence-panel flex flex-wrap items-center justify-between gap-3 p-3">
             <p className="text-sm/relaxed text-muted-foreground">{t("history.expiresOn", {

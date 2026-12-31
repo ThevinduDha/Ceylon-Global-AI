@@ -7,7 +7,7 @@ import { productIdSchema } from "@/features/products/product-contract";
 import { ProductIssue, ProductWorkspace } from "@/features/products/product-workspace";
 import { loadProduct, loadProductAccess, readPrivateProductApi } from "@/features/products/server/product-read";
 import { ProductStudio } from "@/features/products/studio/product-studio";
-import { analysisRecoverySchema, analysisSchema, embeddingStatusSchema, type StudioError } from "@/features/products/studio/studio-contract";
+import { analysisConfigurationSchema, analysisRecoverySchema, analysisSchema, embeddingStatusSchema, type StudioError } from "@/features/products/studio/studio-contract";
 import { matchesRecovery } from "@/features/products/studio/studio-workflow";
 import { WorkspacePageHeading } from "@/features/workspace/workspace-shell";
 import { consultationDestination } from "@/features/export-consultant/handoff";
@@ -35,10 +35,11 @@ export default async function StudioPage({ params, searchParams }: {
       const parsed = productIdSchema.safeParse(requested);
       const base = "/me/products/" + product.data.id;
       const analysisId = parsed.data;
-      const [status, exact, recovered] = await Promise.all([
+      const [status, exact, recovered, configuration] = await Promise.all([
         readPrivateProductApi(access.token, base + "/ai-embeddings", embeddingStatusSchema),
         analysisId ? readPrivateProductApi(access.token, base + "/ai-analyses/" + analysisId, analysisSchema) : null,
         requested === undefined ? readPrivateProductApi(access.token, base + "/ai-analyses", analysisRecoverySchema) : null,
+        readPrivateProductApi(access.token, "/me/ai/product-configuration", analysisConfigurationSchema),
       ]);
       if (status.kind === "redirect") redirect(status.to);
       if (exact?.kind === "redirect") redirect(exact.to);
@@ -60,6 +61,7 @@ export default async function StudioPage({ params, searchParams }: {
       return <ProductWorkspace name={access.name} active="studio" studioHref={`/products/${product.data.id}/studio`}>
         <NextIntlClientProvider messages={{ ProductStudio: messages, ProductEditor, Products }}>
           <ProductStudio key={product.data.id} product={product.data} analysis={analysis} embeddings={embeddings}
+            processing={configuration.kind === "ready" ? configuration.data : { enabled: false, notice_version: null, external: false }}
             analysisId={issue?.error.code === "SERVICE_UNAVAILABLE" ? analysisId : undefined} issue={issue}
             recoveryPending={Boolean(recovered && issue)}
             destination={consultationDestination(destination)} readinessLabel={ExportReadiness.returnToAssessment} />

@@ -62,6 +62,10 @@ def create_app(
                 app.state.product_analyzer = analyzer(runtime)
                 if not runtime.cpu:
                     app.state.product_embedding_encoder = runtime
+            if config.gemini_product_enabled:
+                from app.modules.products.gemini_vision import analyzer
+
+                app.state.product_analyzer = analyzer(app.state.gemini_client)
             app.state.product_image_slots = asyncio.Semaphore(2)
             app.state.product_decode_slots = asyncio.Semaphore(1)
             app.state.product_analysis_slot = asyncio.Lock()
@@ -273,6 +277,16 @@ def create_app(
     api.state.portfolio_local_draft = (
         local_draft if config.local_portfolio_description_enabled else None
     )
+    api.state.gemini_client = None
+    if config.gemini_enabled:
+        from app.core.gemini import GeminiClient
+        from app.modules.gemini_draft import GeminiDraft
+
+        api.state.gemini_client = GeminiClient(config)
+        if config.gemini_portfolio_enabled:
+            api.state.portfolio_local_draft = GeminiDraft(api.state.gemini_client)
+        if config.gemini_consultant_enabled:
+            api.state.export_local_draft = GeminiDraft(api.state.gemini_client)
     api.state.portfolio_draft_quota = QueryQuota()
     api.state.export_quota = QueryQuota()
     api.state.readiness_quota = QueryQuota()

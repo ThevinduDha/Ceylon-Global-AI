@@ -24,6 +24,14 @@ Paths below are relative to `/me/products/{product_id}`. IDs use the existing ca
 
 The `local-openclip-cpu-v5` provider remains qualified for the local analysis and confirmation workflow only. Its paired projections missed both frozen Recall@5 thresholds. The stored `laion-vit-b32-paired-v1` profile retains the qualified legacy CUDA provenance. [CPU retrieval qualification](../architecture/hackathon-h8-7-final-integration-and-acceptance.md#cpu-paired-embedding-retrieval-qualification)
 
+## Hosted Gemini processing
+
+`GET /me/ai/product-configuration` requires the existing admitted product-session boundary and returns private, no-store `{enabled, notice_version, external}` metadata. It never returns credentials. The Studio reads this contract instead of hardcoding the local processing notice. A disabled or unavailable configuration cannot authorize a new external request.
+
+With the explicit Gemini feature switch enabled, the existing analysis endpoint uses `gemini-photo-v1` and requires `external_processing_accepted: true`. The UI discloses Google's free-tier data use and requires a checkbox before dispatch. Existing owner/photo checks, image preparation, idempotency, model-bound review, revision checks and human confirmation remain authoritative. Gemini suggestions use the existing closed schema and requested-language description choices; material, craft provenance and technique assertions are withheld. Gemini does not supply a qualified embedding profile.
+
+See [Gemini setup and limits](../deployment/gemini-local-and-hosted.md). Real model quality and hosted acceptance remain pending the API key and an approved evaluation/rollout.
+
 ## Suggestions and review
 
 Require the provider object to have one entry per fixed field and a bounded `image_quality` object. Each field contains `{value, basis, reason_code}`. `basis` is `visible`, `tentative` or `unknown`. Unknown requires `value: null` and an enum reason such as `not_visible`, `unclear_image` or `insufficient_evidence`. A visible or tentative value has a null reason. Owner-entered values use `user_provided` and saved review values use `human_confirmed` outside the provider object. A separate calibrated score is unnecessary. Treat the following as reviewable suggestions.

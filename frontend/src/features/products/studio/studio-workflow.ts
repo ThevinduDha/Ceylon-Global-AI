@@ -80,7 +80,7 @@ export function embeddingEligibility(product: ProductDetail, analysis: Analysis 
     !product.images.some((image) => image.id === analysis.image_id)) {
     return "embeddingNeedsConfirmation";
   }
-  if (analysis.model.provider === "local-openclip-cpu-v5") return "embeddingProfileUnverified";
+  if (["local-openclip-cpu-v5", "google-gemini"].includes(analysis.model.provider)) return "embeddingProfileUnverified";
   if (analysis.model.provider !== "local-openclip-hybrid") return "embeddingNeedsConfirmation";
   if (!embeddedFields.some((field) => analysis.confirmed_values?.[field]) ||
       (Array.isArray(analysis.confirmed_values?.colours?.value) && !analysis.confirmed_values.colours.value.length)) {
