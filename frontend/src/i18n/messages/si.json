@@ -2517,6 +2517,7 @@
     "made_to_order": "ඇණවුමට සාදන",
     "minimum": "අවම ප්‍රමාණය",
     "leadTime": "නිෂ්පාදන කාලය (දින)",
+    "leadTimeSummary": "නිෂ්පාදන කාලය: දින {count, number}",
     "buy": "දැන් මිලදී ගන්න",
     "enquire": "විමසන්න",
     "emptyOrders": "තවම අත්හදා බැලීමේ ඇණවුම් නැත.",

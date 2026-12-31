@@ -2517,6 +2517,7 @@
     "made_to_order": "Made to order",
     "minimum": "Minimum quantity",
     "leadTime": "Lead time (days)",
+    "leadTimeSummary": "Lead time: {count, plural, one {# day} other {# days}}",
     "buy": "Buy now",
     "enquire": "Enquire now",
     "emptyOrders": "No sandbox orders yet.",

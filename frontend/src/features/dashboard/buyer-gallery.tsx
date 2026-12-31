@@ -109,9 +109,9 @@ function GalleryCard({ item, eager }: { item: GalleryItem; eager: boolean }) {
       {item.craft_type && <p className="text-sm text-muted-foreground">{product("crafts." + item.craft_type)}</p>}
       {item.offer && <div className="space-y-1">
         <p className="text-xl font-semibold">{money(item.offer.price, item.offer.currency)}</p>
-        <p className="text-sm text-muted-foreground">{m(item.offer.availability)} ? {m("minimum")} {item.offer.minimum_quantity}</p>
+        <p className="text-sm text-muted-foreground">{m(item.offer.availability)} &middot; {m("minimum")} {item.offer.minimum_quantity}</p>
         <p className="text-sm text-muted-foreground">{item.offer.materials.map(material => product("materials." + material)).join(", ")}</p>
-        {item.offer.lead_time_days !== null && <p className="text-sm text-muted-foreground">{m("leadTime")} ? {item.offer.lead_time_days}</p>}
+        {item.offer.lead_time_days !== null && <p className="text-sm text-muted-foreground">{m("leadTimeSummary", { count: item.offer.lead_time_days })}</p>}
       </div>}
       <div className="mt-auto flex flex-wrap items-start gap-2 border-t pt-4">
         <a href={showcase} className={buttonVariants({ variant: "secondary" })}>
