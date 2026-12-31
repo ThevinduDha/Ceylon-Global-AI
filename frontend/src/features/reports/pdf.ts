@@ -5,17 +5,19 @@ import { chromium } from "playwright";
 import type { Report } from "./contract";
 import { lotusMarkPaths } from "@/components/shared/lotus-mark";
 import { loadReportMessages, reportDate, reportLabels } from "./localization";
+import { pdfFailure, pdfRuntime } from "./pdf-runtime";
 
 const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const logo = '<svg viewBox="0 0 48 48" width="52" height="52" xmlns="http://www.w3.org/2000/svg" fill="#D4AF37">' +
   lotusMarkPaths.map(path => `<path d="${path}"/>`).join("") + "</svg>";
 
 async function font(family: string, path: string) {
-  const bytes = await readFile(join(process.cwd(), "node_modules", path));
+  const bytes = await readFile(join(process.cwd(), "node_modules", path), { signal: AbortSignal.timeout(5000) });
   return `@font-face{font-family:${family};src:url(data:font/woff2;base64,${bytes.toString("base64")}) format('woff2');font-weight:100 900;}`;
 }
 
 export async function generatePdf(report: Report, context?: { business: string; product: string; image?: Uint8Array }) {
+  const runtime = pdfRuntime();
   const now = new Date();
   const reference = "CGA-" + randomUUID().toUpperCase();
   const shortReference = reference.slice(0, 17);
@@ -27,7 +29,7 @@ export async function generatePdf(report: Report, context?: { business: string; 
     font("Geist", "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"),
     font("Sinhala", "@fontsource-variable/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-wght-normal.woff2"),
     font("Tamil", "@fontsource-variable/noto-sans-tamil/files/noto-sans-tamil-tamil-wght-normal.woff2"),
-  ]);
+  ]).catch(error => { pdfFailure("fonts", report.kind, report.locale, runtime); throw error; });
   const html = `<!doctype html><html lang="${report.locale}"><head><meta charset="utf-8"><style>
     ${fonts.join("")}
     @page{size:A4;margin:14mm 14mm 15mm;
@@ -84,25 +86,32 @@ export async function generatePdf(report: Report, context?: { business: string; 
   ${report.actions?.length ? `<h2>${escape(t("recommendations"))}</h2><ol class="actions">${report.actions.map(action => `<li>${escape(action)}</li>`).join("")}</ol>` : ""}
   <footer>${report.notes.map(note => `<p class="note">${escape(note)}</p>`).join("")}</footer></body></html>`;
   let browser;
-  if (process.env.CEYLON_PDF_CHROMIUM === "serverless") {
-    // Serverless Chromium is bundled with the function; never fetch a browser
-    // executable from an untrusted or user-controlled URL at runtime.
-    const { default: serverless } = await import("@sparticuz/chromium");
-    browser = await chromium.launch({ executablePath: await serverless.executablePath(),
-      args: serverless.args, timeout: 15000 });
-  } else {
-    browser = await chromium.launch({ timeout: 15000 });
-  }
+  try {
+    if (runtime === "serverless") {
+      // Bundle the executable with the function; never fetch a browser at runtime.
+      const { default: serverless } = await import("@sparticuz/chromium");
+      browser = await chromium.launch({ executablePath: await serverless.executablePath(),
+        args: serverless.args, timeout: 15000 });
+    } else {
+      browser = await chromium.launch({ timeout: 15000 });
+    }
+  } catch (error) { pdfFailure("browser", report.kind, report.locale, runtime); throw error; }
+  let renderTimeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const page = await browser.newPage({ javaScriptEnabled: false });
     await page.route("**/*", route => route.abort());
     await page.setContent(html, { waitUntil: "load", timeout: 10000 });
-    await page.evaluate(() => document.fonts.ready);
-    const bytes = await page.pdf({
-      format: "A4", preferCSSPageSize: true, printBackground: true,
-    });
+    await page.waitForFunction(() => document.fonts.status === "loaded", null, { timeout: 5000 });
+    const bytes = await Promise.race([
+      page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true }),
+      new Promise<never>((_, reject) => { renderTimeout = setTimeout(() => reject(new Error("PDF rendering timed out.")), 20000); }),
+    ]);
     return { bytes, filename: `${report.kind}-${report.locale}-${reference}-${now.toISOString().slice(0, 10)}.pdf` };
+  } catch (error) {
+    pdfFailure("render", report.kind, report.locale, runtime);
+    throw error;
   } finally {
-    await browser.close();
+    clearTimeout(renderTimeout);
+    await browser.close().catch(() => pdfFailure("cleanup", report.kind, report.locale, runtime));
   }
 }

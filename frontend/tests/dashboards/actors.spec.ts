@@ -5,6 +5,8 @@ import { expect, test, type NextFixture, type Page } from "next/experimental/tes
 
 import en from "../../src/i18n/messages/en.json";
 import ta from "../../src/i18n/messages/ta.json";
+import si from "../../src/i18n/messages/si.json";
+import { createTranslator } from "next-intl";
 import { localeCookie } from "../../src/i18n/locales";
 import { showcaseHref } from "../../src/features/portfolio/portfolio-contract";
 import { date, product, productId } from "../fixtures/product-studio";
@@ -376,5 +378,28 @@ test("Marketplace gallery controls, languages and light theme remain responsive"
     await expect(page.getByText("LKR 2500.00")).toBeVisible();
     await fits(page);
     await capture(page, info.outputPath("marketplace-light-" + locale + ".png"));
+  }
+});
+
+test("Buyer separators and lead times remain correct in every language and theme", async ({ page, next }, info) => {
+  await controlledServices(page, next, "buyer", true);
+  for (const [locale, messages] of [["en", en], ["si", si], ["ta", ta]] as const) {
+    const translate = createTranslator({ locale, messages, namespace: "Marketplace" });
+    await page.context().addCookies([{ url: browserOrigin, name: localeCookie, value: locale }]);
+    for (const theme of ["light", "dark"] as const) {
+      await page.goto(buyer + "?view=discover");
+      await page.getByRole("button", { name: new RegExp(messages.Appearance.label) }).click();
+      await page.getByRole("menuitemradio", { name: messages.Appearance[theme], exact: true }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByText(`${messages.Marketplace.in_stock} · ${messages.Marketplace.minimum} 2`, { exact: true })).toBeVisible();
+      await expect(page.getByText(translate("leadTimeSummary", { count: 3 }), { exact: true })).toBeVisible();
+      await expect(page.locator("main")).not.toContainText(" ? ");
+      await fits(page);
+      await capture(page, info.outputPath(`separators-${locale}-${theme}.png`));
+      await page.goto(showcaseHref(slug, image.asset_id));
+      await expect(page.getByText(translate("leadTimeSummary", { count: 3 }), { exact: true })).toBeVisible();
+      await expect(page.locator("main")).not.toContainText(" ? ");
+      await fits(page);
+    }
   }
 });

@@ -41,8 +41,8 @@ export function useConsultation() {
     try {
       const { response, saveStatus } = await submitConsultation(input, controller.signal);
       if (active.current === controller) {
-        if (response.mode === "local_generation") setResult({ kind: "generated", question: input.question, response, saveStatus });
-        else setResult({ kind: "predefined", question: input.question, response, saveStatus });
+        if (response.mode === "predefined") setResult({ kind: "predefined", question: input.question, response, saveStatus });
+        else setResult({ kind: "generated", question: input.question, response, saveStatus });
       }
     } catch (error) {
       if (active.current === controller) {

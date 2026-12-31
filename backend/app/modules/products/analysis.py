@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import get_args
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
@@ -14,7 +15,7 @@ from app.modules.products.preprocessing import (
     PreparedHybridImage,
     PreparedImage,
 )
-from app.schemas.product import ProductInput, StrictModel
+from app.schemas.product import ProductInput, StrictModel, TextileCategory, TextileCraft
 from app.schemas.product_ai import (
     DESCRIPTION_LOCALES,
     Analysis,
@@ -129,6 +130,17 @@ async def image(connection, business_id, product_id, image_id):
     )
 
 
+def require_textile_scope(product: dict) -> None:
+    if product.get("category") not in get_args(TextileCategory) or product.get(
+        "craft_type"
+    ) not in get_args(TextileCraft):
+        raise service.ProductError(
+            422,
+            "ANALYSIS_OUTSIDE_PILOT",
+            "Automatic product intelligence currently supports handmade textiles only.",
+        )
+
+
 async def prepare(
     connection, business_id, product_id, request: AnalysisRequest, key, adapter
 ):
@@ -155,6 +167,7 @@ async def prepare(
         raise service.ProductError(
             503, "SERVICE_UNAVAILABLE", "Photo analysis is not enabled."
         )
+    require_textile_scope(product)
     if request.processing_notice_version != adapter.notice_version:
         raise service.conflict(
             "PROCESSING_NOTICE_CHANGED", "Review the current photo processing notice."

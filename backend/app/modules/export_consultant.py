@@ -26,8 +26,7 @@ from app.modules.export_evidence import (
     ExportEvidenceDecider,
     SelectedEvidence,
 )
-from app.modules.export_generation import GenerationRejected
-from app.modules.export_llama import LocalDraftProvider
+from app.modules.export_generation import GenerationRejected, StructuredDraftProvider
 from app.modules.export_query import ExportQuery, plan_query
 from app.modules.export_response import (
     FailureKind,
@@ -51,12 +50,13 @@ from app.schemas.export_response import (
     PredefinedResponse,
     VerifiedProductContext,
 )
-from app.schemas.product import Category, canonical_id
+from app.schemas.product import TextileCategory, TextileCraft, canonical_id
 
 OWNER_LIMIT = 6
 OWNER_WINDOW = 60
 MAX_OWNERS = 128
-TEXTILE_CATEGORIES = frozenset(get_args(Category))
+TEXTILE_CATEGORIES = frozenset(get_args(TextileCategory))
+TEXTILE_CRAFTS = frozenset(get_args(TextileCraft))
 GetProfilePool = Callable[[], Awaitable[AsyncConnectionPool[Connection]]]
 
 
@@ -186,12 +186,15 @@ async def owner_snapshot(
         row = await service.owned_product_context(connection, business, product_id)
         if row["revision"] != target.expected_revision:
             raise revision_conflict()
-        # Catalogue categories are owner-entered textile classifications. The
-        # current schema does not establish intended use or regulatory facts.
+        # Broader catalogue codes do not widen the qualified textile scope.
+        # Owner-entered classifications do not establish regulatory facts.
         product = ConfirmedProduct(
             product_id=product_id,
             revision=row["revision"],
-            category="textile" if row["category"] in TEXTILE_CATEGORIES else None,
+            category="textile"
+            if row["category"] in TEXTILE_CATEGORIES
+            and row["craft_type"] in TEXTILE_CRAFTS
+            else None,
         )
         return OwnerSnapshot(business, product)
 
@@ -213,7 +216,7 @@ async def consult(
     assessment: RestrictedAssessment,
     provider: ResponseProvider,
     recheck_identity: Callable[[], Awaitable[UUID]],
-    local_draft: LocalDraftProvider | None = None,
+    local_draft: StructuredDraftProvider | None = None,
 ) -> PredefinedResponse | Article1Response | ProviderFailure:
     evidence_request = query.evidence_request()
 

@@ -62,6 +62,7 @@ describe("studio contract", () => {
   it.each([
     ["AUTH_REQUIRED", "auth"], ["FORBIDDEN", "forbidden"], ["RESOURCE_NOT_FOUND", "missing"],
     ["REVIEW_VERSION_CONFLICT", "reviewChanged"], ["PROVIDER_UNAVAILABLE", "unavailable"], ["ANALYSIS_TIMEOUT", "timeout"],
+    ["ANALYSIS_OUTSIDE_PILOT", "outsidePilot"],
   ] as const)("maps %s to localized recovery guidance", (code, message) => {
     expect(studioErrorMessage({ error: { code } })).toBe(message);
   });

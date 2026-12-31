@@ -11,8 +11,8 @@ export async function OfferFacts({ offer }: { offer: Offer }) {
     <dl className="grid gap-1 text-sm text-muted-foreground">
       <div>{t(offer.availability)}</div>
       {offer.materials.length > 0 && <div>{offer.materials.map(material => p("materials." + material)).join(", ")}</div>}
-      <div>{t("minimum")} · {offer.minimum_quantity}</div>
-      {offer.lead_time_days !== null && <div>{t("leadTime")} · {offer.lead_time_days}</div>}
+      <div>{t("minimum")} &middot; {offer.minimum_quantity}</div>
+      {offer.lead_time_days !== null && <div>{t("leadTimeSummary", { count: offer.lead_time_days })}</div>}
       {dimensions && <div>{dimensions} {offer.dimension_unit}</div>}
       {offer.weight && <div>{offer.weight} {offer.weight_unit}</div>}
     </dl>

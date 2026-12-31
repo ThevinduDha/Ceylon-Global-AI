@@ -32,6 +32,33 @@ REQUEST = {"analysis_id": str(ANALYSIS), "expected_revision": 3}
 VECTOR = [1.0] + [0.0] * 511
 
 
+@pytest.mark.parametrize(
+    "category,craft", [("woodcraft", "wood_carving"), ("accessory", "jewellery_making")]
+)
+def test_nontextile_product_cannot_source_textile_embeddings(
+    monkeypatch, category, craft
+):
+    monkeypatch.setattr(
+        service,
+        "owned_product",
+        AsyncMock(
+            return_value={
+                "status": "draft",
+                "revision": 3,
+                "category": category,
+                "craft_type": craft,
+            }
+        ),
+    )
+    find = AsyncMock()
+    monkeypatch.setattr(embeddings.analysis, "find", find)
+    with pytest.raises(service.ProductError) as caught:
+        asyncio.run(embeddings.source_for(None, BUSINESS, PRODUCT, ANALYSIS, 3))
+    assert caught.value.status == 422
+    assert caught.value.error[0] == "ANALYSIS_OUTSIDE_PILOT"
+    find.assert_not_awaited()
+
+
 def pair(**updates):
     return hybrid_vision.WorkerEmbeddings.model_validate(
         {"profile_id": embeddings.PROFILE.id, "visual": VECTOR, "text": VECTOR}
@@ -90,7 +117,14 @@ def test_cpu_analysis_cannot_source_a_legacy_vector_pair(
     monkeypatch.setattr(
         service,
         "owned_product",
-        AsyncMock(return_value={"status": "draft", "revision": product_revision}),
+        AsyncMock(
+            return_value={
+                "status": "draft",
+                "revision": product_revision,
+                "category": "accessory",
+                "craft_type": "batik",
+            }
+        ),
     )
     monkeypatch.setattr(
         embeddings.analysis,

@@ -253,7 +253,12 @@ def boundary(monkeypatch):
         assert product_id == PRODUCT
         if owner != context.product_owner or context.product_gone:
             raise runtime.service.missing()
-        return {"revision": context.revision, "category": "apparel", "name": PRIVATE}
+        return {
+            "revision": context.revision,
+            "category": getattr(context, "category", "apparel"),
+            "craft_type": getattr(context, "craft", "batik"),
+            "name": PRIVATE,
+        }
 
     async def assess(query, product, deadline, cancelled):
         assert not context.active and not cancelled.is_set()
@@ -282,6 +287,21 @@ async def post(app, **kwargs):
         transport=httpx.ASGITransport(app=app), base_url="http://app"
     ) as client:
         return await client.post(PATH, **kwargs)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("category", "craft"),
+    [("woodcraft", "wood_carving"), ("accessory", "jewellery_making")],
+)
+async def test_broader_catalogue_does_not_infer_a_textile_regulatory_context(
+    boundary, category, craft
+):
+    app, state = boundary
+    state.category, state.craft = category, craft
+    response = await post(app, json={**BODY, "product_context": TARGET})
+    assert response.status_code == 200
+    assert state.received[0][1].category is None
 
 
 @pytest.mark.parametrize("revoked_at_release", [False, True])
@@ -1006,8 +1026,9 @@ def test_exact_citation_cannot_override_missing_dependency(citation_case):
 
 
 @pytest.mark.parametrize("language", ["en", "si", "ta"])
+@pytest.mark.parametrize("hosted", [False, True])
 async def test_article1_release_requires_exact_supported_local_output(
-    citation_case, language, monkeypatch
+    citation_case, language, monkeypatch, hosted
 ):
     decision, request_id, _ = citation_case
     text = "Synthetic verified subject-matter input."
@@ -1083,11 +1104,15 @@ async def test_article1_release_requires_exact_supported_local_output(
         ).encode()
 
     provider = SimpleNamespace(draft=AsyncMock(side_effect=draft))
+    if hosted:
+        provider.response_mode = "hosted_generation"
+        provider.model_name = "gemini-3.5-flash-lite"
     claim = export_article1.CLAIMS[language][1]
     result = await export_article1.generate(
         provider, decision, source, text, request_id, perf_counter() + 1
     )
     assert result.claims[0].text == claim
+    assert result.mode == ("hosted_generation" if hosted else "local_generation")
     assert result.citations[0].url == source.edition_url
     assert result.citations[0].edition == export_article1.EDITION
     claim = "Unsupported product certification."

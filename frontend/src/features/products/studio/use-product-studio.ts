@@ -9,7 +9,7 @@ import type { ProductDetail } from "../product-contract";
 import { studioClient } from "./studio-client";
 import {
   reviewRequestSchema, studioErrorCode, type Analysis, type AnalysisRequest, type ConfirmationRequest, type Decisions,
-  type EmbeddingStatus, type StudioError,
+  type EmbeddingStatus, type StudioError, type AnalysisConfiguration,
 } from "./studio-contract";
 import { analysisEligibility, embeddingEligibility, isCurrentReview, matchesRecovery, mergeReview, requiresRefresh, sameReview } from "./studio-workflow";
 
@@ -19,7 +19,10 @@ type Attempt<T> = { body: T; key: string };
 export function useProductStudio(initial: {
   product: ProductDetail; analysis: Analysis | null; embeddings: EmbeddingStatus | null; analysisId?: string; issue?: StudioError;
   recoveryPending?: boolean;
+  processing?: AnalysisConfiguration;
 }) {
+  const processing = initial.processing ?? { enabled: true, notice_version: "local-hybrid-v1", external: false };
+  const [externalAccepted, setExternalAccepted] = useState(false);
   const locale = resolveLocale(useLocale());
   const [updatedProduct, setProduct] = useState(initial.product);
   const product = initial.product.revision > updatedProduct.revision ? initial.product : updatedProduct;
@@ -92,10 +95,12 @@ export function useProductStudio(initial: {
   function chooseImage(id: string) {
     if (running.current || attempt || confirmation || analysis?.state === "running" || readPending) return;
     setSelectedId(id);
+    setExternalAccepted(false);
     if (!needsProduct && !needsReview) setIssue(null);
   }
 
   function analyze() {
+    if (!attempt && (!processing.enabled || processing.external && !externalAccepted)) return;
     if (!attempt && (eligibility || !selected || needsProduct || currentAnalysis?.state === "running" ||
         currentAnalysis?.review_state === "current" || currentAnalysis?.review_state === "confirmed" ||
         (currentAnalysis?.failure && !currentAnalysis.allowed_actions.includes("retry")))) return;
@@ -105,7 +110,7 @@ export function useProductStudio(initial: {
       key: crypto.randomUUID(),
       body: {
         image_id: selected.id, expected_revision: product.revision, locale,
-        processing_notice_version: "local-hybrid-v1", external_processing_accepted: false,
+        processing_notice_version: processing.notice_version ?? "unavailable", external_processing_accepted: processing.external && externalAccepted,
       },
     });
     if (!request) return;
@@ -254,6 +259,7 @@ export function useProductStudio(initial: {
   }
 
   return {
+    processing, externalAccepted, setExternalAccepted,
     product, analysis: currentAnalysis, selected, draft, setDraft, embeddings, issue, embeddingIssue, notice, pending,
     eligibility, embeddingBlock, needsProduct, needsReview, photoVersion, readPending, dirty, validReview,
     recoverAnalysis: Boolean(attempt), recoverConfirmation: Boolean(confirmation),

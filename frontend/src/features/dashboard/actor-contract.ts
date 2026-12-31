@@ -15,7 +15,7 @@ export const galleryCategory = z.enum(categories);
 export const targetKey = z.union([showcaseSlugSchema, z.uuidv4()]);
 
 export const artisanSummary = z.strictObject({
-  catalogue: z.array(z.strictObject({ category: galleryCategory, status: z.enum(statuses), count })).max(15),
+  catalogue: z.array(z.strictObject({ category: galleryCategory, status: z.enum(statuses), count })).max(categories.length * statuses.length),
   studio: z.array(z.strictObject({ state: z.enum(["running", "succeeded", "failed"]), created_at: date })).max(10),
   readiness: z.array(z.strictObject({ id: z.enum(Object.keys(dimensionWeights) as (keyof typeof dimensionWeights)[]),
     status: z.enum(["scored", "provisional", "withheld", "not_applicable"]), score_bp: points, coverage_bp: points })).max(6).nullable(),

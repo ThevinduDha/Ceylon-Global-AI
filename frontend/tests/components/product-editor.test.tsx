@@ -10,6 +10,8 @@ import { productInputSchema } from "@/features/products/product-edit-contract";
 import { ProductImageEditor } from "@/features/products/product-image-editor";
 import { checkImageFile } from "@/features/products/product-image-file";
 import en from "@/i18n/messages/en.json";
+import si from "@/i18n/messages/si.json";
+import ta from "@/i18n/messages/ta.json";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -32,6 +34,21 @@ function show(children: ReactNode) {
 
 beforeEach(() => vi.resetAllMocks());
 afterEach(() => vi.unstubAllGlobals());
+
+it.each([ ["en", en], ["si", si], ["ta", ta] ] as const)("saves a woodcraft selection with translated labels in %s", async (locale, catalogue) => {
+  const translated = { ProductEditor: catalogue.ProductEditor, Products: catalogue.Products, Common: catalogue.Common, Accessibility: catalogue.Accessibility };
+  render(<NextIntlClientProvider locale={locale} timeZone="Asia/Colombo" messages={translated}><ProductEditor /></NextIntlClientProvider>);
+  expect(screen.getByRole("option", { name: catalogue.Products.categories.woodcraft })).toHaveValue("woodcraft");
+  expect(screen.getByRole("option", { name: catalogue.Products.crafts.wood_carving })).toHaveValue("wood_carving");
+  fireEvent.change(screen.getByLabelText(catalogue.ProductEditor.name, { exact: false }), { target: { value: "Fictional carved peacock" } });
+  fireEvent.change(screen.getByLabelText(catalogue.ProductEditor.category, { exact: false, selector: 'select[name="category"]' }), { target: { value: "woodcraft" } });
+  fireEvent.change(screen.getByLabelText(catalogue.Products.craftType, { exact: false, selector: 'select[name="craft_type"]' }), { target: { value: "wood_carving" } });
+  write.mockResolvedValueOnce({ ok: true, product: { ...detail, name: "Fictional carved peacock", category: "woodcraft", craft_type: "wood_carving" } });
+  fireEvent.click(screen.getByRole("button", { name: catalogue.ProductEditor.saveDraft }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/products/" + detail.id + "/edit#product-images"));
+  expect(write).toHaveBeenCalledOnce();
+  expect(write.mock.calls[0][0]).toMatchObject({ method: "POST", body: { name: "Fictional carved peacock", category: "woodcraft", craft_type: "wood_carving" } });
+});
 
 it("focuses required fields, submits once and retries uncertain creation with the original key and payload", async () => {
   show(<ProductEditor />);

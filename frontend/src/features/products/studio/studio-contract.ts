@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const analysisConfigurationSchema = z.object({ enabled: z.boolean(), notice_version: z.string().nullable(), external: z.boolean() });
+export type AnalysisConfiguration = z.infer<typeof analysisConfigurationSchema>;
+
 import { locales } from "@/i18n/locales";
 import { categories, crafts, productDetailSchema, productIdSchema } from "../product-contract";
 import { colours, materials, revisionSchema, techniques } from "../product-edit-contract";
@@ -151,7 +154,7 @@ export const embeddingStatusSchema = z.strictObject({
 export const studioErrorCode = z.enum([
   ...failureCodes, "AUTH_REQUIRED", "FORBIDDEN", "PROFILE_REQUIRED", "ONBOARDING_REQUIRED", "RESOURCE_NOT_FOUND",
   "PRODUCT_VERSION_CONFLICT", "REVIEW_VERSION_CONFLICT", "PRODUCT_NOT_EDITABLE", "ANALYSIS_NOT_REVIEWABLE",
-  "IMAGE_NOT_READY", "PROCESSING_NOTICE_CHANGED", "IDEMPOTENCY_CONFLICT", "REQUEST_IN_PROGRESS",
+  "IMAGE_NOT_READY", "PROCESSING_NOTICE_CHANGED", "IDEMPOTENCY_CONFLICT", "REQUEST_IN_PROGRESS", "ANALYSIS_OUTSIDE_PILOT",
   "EMBEDDING_TEXT_UNAVAILABLE", "EXTERNAL_PROCESSING_CONSENT_REQUIRED", "EMBEDDING_UNAVAILABLE",
   "SERVICE_UNAVAILABLE", "VALIDATION_ERROR", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED",
 ]);

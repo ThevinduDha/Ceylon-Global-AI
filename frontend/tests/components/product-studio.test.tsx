@@ -12,6 +12,20 @@ const changes = product.images[1].id;
 const confirmedProduct = { ...product, revision: 4, colours: ["blue", "yellow"] };
 const fetchApi = vi.fn<typeof fetch>();
 
+it("requires explicit external-photo consent and sends the backend's processing notice", async () => {
+  fetchApi.mockResolvedValueOnce(Response.json(analysis));
+  show({ processing: { enabled: true, notice_version: "gemini-photo-v1", external: true } });
+  const start = screen.getByRole("button", { name: t.analyzePhoto });
+  expect(start).toBeDisabled();
+  expect(fetchApi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText(t.externalConsent));
+  expect(start).toBeEnabled();
+  fireEvent.click(start);
+  await waitFor(() => expect(fetchApi).toHaveBeenCalledOnce());
+  const body = JSON.parse(String(fetchApi.mock.calls[0][1]?.body));
+  expect(body).toMatchObject({ processing_notice_version: "gemini-photo-v1", external_processing_accepted: true });
+});
+
 function show(overrides: Partial<Parameters<typeof ProductStudio>[0]> = {}) {
   vi.stubGlobal("fetch", fetchApi);
   return render(<NextIntlClientProvider locale="en" timeZone="Asia/Colombo" messages={en}>
@@ -22,6 +36,14 @@ function show(overrides: Partial<Parameters<typeof ProductStudio>[0]> = {}) {
 function choose(field: string, value: string) {
   fireEvent.change(screen.getByLabelText("Review decision for " + field), { target: { value } });
 }
+
+it("keeps non-textile crafts editable without dispatching unqualified image inference", () => {
+  show({ product: { ...product, category: "woodcraft", craft_type: "wood_carving" } });
+  expect(screen.getAllByText(t.errors.outsidePilot)[0]).toBeVisible();
+  expect(screen.getByRole("button", { name: t.analyzePhoto })).toBeDisabled();
+  expect(screen.getByRole("link", { name: t.editManually })).toHaveAttribute("href", `/products/${product.id}/edit`);
+  expect(fetchApi).not.toHaveBeenCalled();
+});
 
 afterEach(() => {
   fetchApi.mockReset();

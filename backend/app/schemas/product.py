@@ -14,10 +14,31 @@ from pydantic import (
     model_validator,
 )
 
-Category = Literal[
+TextileCategory = Literal[
     "textile_fabric", "apparel", "accessory", "home_textile", "other_textile"
 ]
-Craft = Literal["batik", "handloom", "other_handmade_textile"]
+Category = Literal[
+    TextileCategory,
+    "woodcraft",
+    "ceramics_pottery",
+    "jewellery",
+    "basketry",
+    "coconut_shell_craft",
+    "traditional_handicraft",
+    "other_handmade",
+]
+TextileCraft = Literal["batik", "handloom", "other_handmade_textile"]
+Craft = Literal[
+    TextileCraft,
+    "wood_carving",
+    "pottery",
+    "ceramics",
+    "jewellery_making",
+    "basket_weaving",
+    "coconut_shell_crafting",
+    "traditional_handicraft",
+    "other_handmade",
+]
 Material = Literal[
     "cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other"
 ]

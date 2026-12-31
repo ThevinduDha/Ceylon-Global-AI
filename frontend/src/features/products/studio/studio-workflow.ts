@@ -1,4 +1,4 @@
-import type { ProductDetail } from "../product-contract";
+import { isTextileProduct, type ProductDetail } from "../product-contract";
 import type { Analysis, Decision, Decisions, EmbeddingStatus, ReviewField, ReviewValue, StudioError } from "./studio-contract";
 import { reviewFields } from "./studio-contract";
 
@@ -66,6 +66,7 @@ export function matchesRecovery(analysis: Analysis, product: ProductDetail) {
 
 export function analysisEligibility(product: ProductDetail, imageId: string | undefined, imageUnavailable: boolean) {
   if (product.status === "archived") return "archived";
+  if (!isTextileProduct(product)) return "errors.outsidePilot";
   if (!product.images.length) return "noPhotos";
   if (!product.images.some((image) => image.id === imageId)) return "choosePhoto";
   if (imageUnavailable) return "photoUnavailable";
@@ -75,12 +76,13 @@ export function analysisEligibility(product: ProductDetail, imageId: string | un
 const embeddedFields = ["category", "craft_type", "product_type", "pattern", "colours"] as const;
 export function embeddingEligibility(product: ProductDetail, analysis: Analysis | null, status: EmbeddingStatus | null) {
   if (product.status === "archived") return "archived";
+  if (!isTextileProduct(product)) return "errors.outsidePilot";
   if (status && status.product_revision !== product.revision) return "errors.productChanged";
   if (!analysis || analysis.review_state !== "confirmed" || analysis.confirmed_revision !== product.revision ||
     !product.images.some((image) => image.id === analysis.image_id)) {
     return "embeddingNeedsConfirmation";
   }
-  if (analysis.model.provider === "local-openclip-cpu-v5") return "embeddingProfileUnverified";
+  if (["local-openclip-cpu-v5", "google-gemini"].includes(analysis.model.provider)) return "embeddingProfileUnverified";
   if (analysis.model.provider !== "local-openclip-hybrid") return "embeddingNeedsConfirmation";
   if (!embeddedFields.some((field) => analysis.confirmed_values?.[field]) ||
       (Array.isArray(analysis.confirmed_values?.colours?.value) && !analysis.confirmed_values.colours.value.length)) {
@@ -99,6 +101,7 @@ export function studioErrorMessage({ error: { code }, uncertain }: StudioError) 
     case "PRODUCT_VERSION_CONFLICT": case "ANALYSIS_STALE": return "productChanged";
     case "REVIEW_VERSION_CONFLICT": case "ANALYSIS_NOT_REVIEWABLE": return "reviewChanged";
     case "PRODUCT_NOT_EDITABLE": return "archived";
+    case "ANALYSIS_OUTSIDE_PILOT": return "outsidePilot";
     case "IMAGE_NOT_READY": case "IMAGE_INVALID": case "PROVIDER_REFUSED": return "imageInvalid";
     case "IMAGE_UNAVAILABLE": return "imageUnavailable";
     case "PROCESSING_NOTICE_CHANGED": case "EXTERNAL_PROCESSING_CONSENT_REQUIRED": return "notice";

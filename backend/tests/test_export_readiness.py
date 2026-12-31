@@ -301,10 +301,16 @@ def test_assessment_is_repeatable_and_independent_of_analysis_order(business, pr
     )
 
 
-def test_unsupported_product_scope(business, product):
-    result = engine.assess_readiness(
-        business, product.model_copy(update={"status": "archived"})
-    )
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"status": "archived"},
+        {"category": "woodcraft", "craft_type": "wood_carving"},
+        {"category": "accessory", "craft_type": "jewellery_making"},
+    ],
+)
+def test_unsupported_product_scope(business, product, override):
+    result = engine.assess_readiness(business, product.model_copy(update=override))
     assert result.readiness.model_dump() == {
         "status": "outside_supported_scope",
         "measure": None,

@@ -16,6 +16,7 @@ from app.modules.products.preprocessing import ImageSnapshot, prepare_image
 from app.schemas.product import canonical_id
 from app.schemas.product_ai import (
     Analysis,
+    AnalysisConfiguration,
     AnalysisRecovery,
     AnalysisRequest,
     ConfirmedAnalysis,
@@ -28,6 +29,24 @@ router = APIRouter(
     route_class=products.ProtectedProductRoute,
     responses=products.ERRORS,
 )
+configuration_router = APIRouter(route_class=products.ProtectedProductRoute)
+
+
+@configuration_router.get(
+    "/me/ai/product-configuration", response_model=AnalysisConfiguration
+)
+async def analysis_configuration(request: Request):
+    products.single_query(request, set())
+    adapter = adapter_for(request)
+    return products.response(
+        AnalysisConfiguration(
+            enabled=adapter is not None,
+            notice_version=adapter.notice_version if adapter else None,
+            external=adapter.external if adapter else False,
+        )
+    )
+
+
 TIMING = logging.getLogger("app.vision.timing")
 
 

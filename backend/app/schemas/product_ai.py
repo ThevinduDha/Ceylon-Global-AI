@@ -183,6 +183,12 @@ class ModelSummary(StrictModel):
     preprocessing_version: Version
 
 
+class AnalysisConfiguration(StrictModel):
+    enabled: bool
+    notice_version: NoticeVersion | None
+    external: bool
+
+
 FailureCode = Literal[
     "IMAGE_UNAVAILABLE",
     "IMAGE_INVALID",
