@@ -109,6 +109,7 @@ async def source_for(
         raise service.conflict(
             "PRODUCT_VERSION_CONFLICT", "Refresh the product and try again."
         )
+    analysis.require_textile_scope(product)
     row = await analysis.find(connection, business_id, product_id, analysis_id)
     if (
         row["state"] != "succeeded"

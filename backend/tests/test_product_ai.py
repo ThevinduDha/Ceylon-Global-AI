@@ -340,6 +340,22 @@ def request_headers(key=None):
 
 
 @pytest.mark.parametrize(
+    ("category", "craft"),
+    [("woodcraft", "wood_carving"), ("accessory", "jewellery_making")],
+)
+def test_non_textile_analysis_does_not_download_or_start_a_model(
+    api_fixture, category, craft
+):
+    app, state = api_fixture
+    state.products[PRODUCT].update(category=category, craft_type=craft)
+    response = TestClient(app).post(URL, json=REQUEST, headers=request_headers())
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "ANALYSIS_OUTSIDE_PILOT"
+    assert state.calls == state.downloads == 0
+    assert not state.rows
+
+
+@pytest.mark.parametrize(
     ("url", "auth", "changes", "status", "code"),
     [
         (URL, {}, {}, 401, "AUTH_REQUIRED"),

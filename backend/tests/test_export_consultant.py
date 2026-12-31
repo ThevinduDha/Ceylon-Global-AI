@@ -253,7 +253,12 @@ def boundary(monkeypatch):
         assert product_id == PRODUCT
         if owner != context.product_owner or context.product_gone:
             raise runtime.service.missing()
-        return {"revision": context.revision, "category": "apparel", "name": PRIVATE}
+        return {
+            "revision": context.revision,
+            "category": getattr(context, "category", "apparel"),
+            "craft_type": getattr(context, "craft", "batik"),
+            "name": PRIVATE,
+        }
 
     async def assess(query, product, deadline, cancelled):
         assert not context.active and not cancelled.is_set()
@@ -282,6 +287,21 @@ async def post(app, **kwargs):
         transport=httpx.ASGITransport(app=app), base_url="http://app"
     ) as client:
         return await client.post(PATH, **kwargs)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("category", "craft"),
+    [("woodcraft", "wood_carving"), ("accessory", "jewellery_making")],
+)
+async def test_broader_catalogue_does_not_infer_a_textile_regulatory_context(
+    boundary, category, craft
+):
+    app, state = boundary
+    state.category, state.craft = category, craft
+    response = await post(app, json={**BODY, "product_context": TARGET})
+    assert response.status_code == 200
+    assert state.received[0][1].category is None
 
 
 @pytest.mark.parametrize("revoked_at_release", [False, True])

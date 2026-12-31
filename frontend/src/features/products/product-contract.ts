@@ -1,7 +1,11 @@
 import { z } from "zod";
 
-export const categories = ["textile_fabric", "apparel", "accessory", "home_textile", "other_textile"] as const;
-export const crafts = ["batik", "handloom", "other_handmade_textile"] as const;
+export const textileCategories = ["textile_fabric", "apparel", "accessory", "home_textile", "other_textile"] as const;
+export const categories = [...textileCategories, "woodcraft", "ceramics_pottery", "jewellery", "basketry",
+  "coconut_shell_craft", "traditional_handicraft", "other_handmade"] as const;
+export const textileCrafts = ["batik", "handloom", "other_handmade_textile"] as const;
+export const crafts = [...textileCrafts, "wood_carving", "pottery", "ceramics", "jewellery_making",
+  "basket_weaving", "coconut_shell_crafting", "traditional_handicraft", "other_handmade"] as const;
 export const statuses = ["draft", "active", "archived"] as const;
 export const statusFilters = ["current", ...statuses, "all"] as const;
 export const sorts = ["recently_updated", "newest", "oldest"] as const;
@@ -71,6 +75,11 @@ export type ProductImage = z.infer<typeof productImage>;
 export type ProductSummary = z.infer<typeof productSummary>;
 export type ProductPage = z.infer<typeof productPageSchema>;
 export type ProductDetail = z.infer<typeof productDetailSchema>;
+
+export function isTextileProduct(product: Pick<ProductDetail, "category" | "craft_type">) {
+  return (textileCategories as readonly string[]).includes(product.category) &&
+    (textileCrafts as readonly string[]).includes(product.craft_type);
+}
 
 export type ProductSearchParams = Record<string, string | string[] | undefined>;
 export type ProductQuery = {

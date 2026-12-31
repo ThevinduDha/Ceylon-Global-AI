@@ -177,7 +177,7 @@ export function ProductStudio({ product, analysis, embeddings, analysisId, issue
                 className={action} onClick={() => window.location.reload()}>{t("reloadStudio")}</Button>}
               {studio.recoverConfirmation && <Button type="button" variant="outline" className={action} disabled={Boolean(studio.pending)}
                 onClick={studio.confirm}>{t("recoverConfirmation")}</Button>}
-              {detail.status !== "archived" && (studio.issue || result?.failure) &&
+              {detail.status !== "archived" && (studio.issue || result?.failure || studio.eligibility === "errors.outsidePilot") &&
                 <Link href={journey.editor} prefetch={false} className={buttonVariants({ variant: "ghost", className: action })}>
                   {t("editManually")}
                 </Link>}

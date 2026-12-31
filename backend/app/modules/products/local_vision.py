@@ -23,7 +23,7 @@ from app.modules.products.analysis import (
     Analyzer,
 )
 from app.modules.products.preprocessing import VISION_VERSION, PreparedImage
-from app.schemas.product import Category, Colour, StrictModel
+from app.schemas.product import Colour, StrictModel, TextileCategory
 from app.schemas.product_ai import REVIEW_VALUES, ModelSummary, Pattern
 
 MODEL_ID = "HuggingFaceTB/SmolVLM-500M-Instruct"
@@ -96,7 +96,7 @@ ARTIFACTS = {
     ),
 }
 
-CATEGORY = dict(zip("ABCDE", get_args(Category), strict=True))
+CATEGORY = dict(zip("ABCDE", get_args(TextileCategory), strict=True))
 COLOUR = dict(zip("ABCDEFGHIJKLMN", get_args(Colour), strict=True))
 PATTERN = dict(zip("ABCDEF", get_args(Pattern), strict=True))
 CHOICES = tuple(

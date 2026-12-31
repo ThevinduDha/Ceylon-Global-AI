@@ -107,7 +107,7 @@ async def owned_product_context(
 ):
     row = await one(
         connection,
-        "SELECT revision, category FROM public.products "
+        "SELECT revision, category, craft_type FROM public.products "
         "WHERE business_id = %s AND id = %s AND status IN ('draft', 'active')",
         (business_id, product_id),
     )

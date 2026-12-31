@@ -24,6 +24,12 @@ Paths below are relative to `/me/products/{product_id}`. IDs use the existing ca
 
 The `local-openclip-cpu-v5` provider remains qualified for the local analysis and confirmation workflow only. Its paired projections missed both frozen Recall@5 thresholds. The stored `laion-vit-b32-paired-v1` profile retains the qualified legacy CUDA provenance. [CPU retrieval qualification](../architecture/hackathon-h8-7-final-integration-and-acceptance.md#cpu-paired-embedding-retrieval-qualification)
 
+## Catalogue scope
+
+The manual catalogue supports 12 categories and 11 craft types. New automatic analysis and embedding generation remain limited to products with both an original textile category (`textile_fabric`, `apparel`, `accessory`, `home_textile`, `other_textile`) and an original textile craft (`batik`, `handloom`, `other_handmade_textile`). Broader catalogue support does not qualify the current image models for additional crafts.
+
+An enabled new analysis request for a product outside that scope returns `422 ANALYSIS_OUTSIDE_PILOT` before creating an attempt or reading image bytes. Disabled inference still returns its existing `503` first. Embedding source selection rejects an outside-scope product with the same `422` after ownership, archive and revision checks, before reading its analysis. Authorized history and exact analysis replays keep their existing behavior. The Studio explains the limitation in English, Sinhala and Tamil and links to manual editing. Human review retains the broader catalogue codes. Export evidence and consultant scope remain textile-bound.
+
 ## Suggestions and review
 
 Require the provider object to have one entry per fixed field and a bounded `image_quality` object. Each field contains `{value, basis, reason_code}`. `basis` is `visible`, `tentative` or `unknown`. Unknown requires `value: null` and an enum reason such as `not_visible`, `unclear_image` or `insufficient_evidence`. A visible or tentative value has a null reason. Owner-entered values use `user_provided` and saved review values use `human_confirmed` outside the provider object. A separate calibrated score is unnecessary. Treat the following as reviewable suggestions.

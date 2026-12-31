@@ -1230,6 +1230,7 @@
       "busy": "The service is busy. Wait briefly before trying again.",
       "timeout": "The analysis did not finish in time. Check the result and try again if available.",
       "invalidResult": "The analysis did not return usable suggestions. Try a different photo.",
+      "outsidePilot": "Automatic photo analysis and embeddings currently support batik and handmade textiles only. Edit other craft details manually; broader AI support has not been qualified.",
       "embeddingText": "Confirm a supported value such as category, craft, product type, pattern, or visible colours. A confirmed colour list must include at least one colour.",
       "embeddingUnavailable": "Product intelligence is temporarily unavailable. Check its status or retry when the service is available.",
       "unavailable": "The service is temporarily unavailable. Try again when it is available.",
@@ -1457,6 +1458,13 @@
     "created": "Created",
     "updated": "Last updated",
     "categories": {
+      "woodcraft": "Wood crafts",
+      "ceramics_pottery": "Ceramics and pottery",
+      "jewellery": "Jewellery",
+      "basketry": "Basketry",
+      "coconut_shell_craft": "Coconut shell crafts",
+      "traditional_handicraft": "Traditional handicrafts",
+      "other_handmade": "Other handmade products",
       "textile_fabric": "Textile fabric",
       "apparel": "Apparel",
       "accessory": "Accessories",
@@ -1464,6 +1472,14 @@
       "other_textile": "Other textiles"
     },
     "crafts": {
+      "wood_carving": "Wood carving",
+      "pottery": "Pottery",
+      "ceramics": "Ceramics",
+      "jewellery_making": "Jewellery making",
+      "basket_weaving": "Basket weaving",
+      "coconut_shell_crafting": "Coconut shell crafting",
+      "traditional_handicraft": "Traditional handicrafts",
+      "other_handmade": "Other handmade crafts",
       "batik": "Batik",
       "handloom": "Handloom",
       "other_handmade_textile": "Other handmade textiles"

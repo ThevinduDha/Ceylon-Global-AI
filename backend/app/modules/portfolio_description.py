@@ -9,6 +9,30 @@ from app.modules.export_llama import LocalDraftProvider
 from app.schemas.portfolio import PortfolioDescriptionDraft, PortfolioDescriptionRequest
 
 CRAFT = {
+    "wood_carving": {"en": "wood carvings", "si": "ලී කැටයම්", "ta": "மரச் செதுக்கல்கள்"},
+    "pottery": {"en": "pottery", "si": "මැටි භාණ්ඩ", "ta": "மட்பாண்டங்கள்"},
+    "ceramics": {"en": "ceramics", "si": "පිඟන් මැටි භාණ්ඩ", "ta": "பீங்கான் பொருட்கள்"},
+    "jewellery_making": {"en": "jewellery", "si": "ආභරණ", "ta": "நகைகள்"},
+    "basket_weaving": {
+        "en": "woven baskets",
+        "si": "වියන ලද පැසි",
+        "ta": "பின்னப்பட்ட கூடைகள்",
+    },
+    "coconut_shell_crafting": {
+        "en": "coconut shell crafts",
+        "si": "පොල් කටු නිර්මාණ",
+        "ta": "தேங்காய் ஓட்டுக் கைவினைப் பொருட்கள்",
+    },
+    "traditional_handicraft": {
+        "en": "traditional handicrafts",
+        "si": "සාම්ප්‍රදායික අත්කම්",
+        "ta": "பாரம்பரிய கைவினைப் பொருட்கள்",
+    },
+    "other_handmade": {
+        "en": "handmade products",
+        "si": "අතින් සාදන නිෂ්පාදන",
+        "ta": "கைவினைப் பொருட்கள்",
+    },
     "batik": {
         "en": "batik textiles",
         "si": "බතික් රෙදිපිළි",
@@ -26,6 +50,29 @@ CRAFT = {
     },
 }
 CATEGORY = {
+    "woodcraft": {"en": "wood crafts", "si": "ලී නිර්මාණ", "ta": "மரக் கைவினைப் பொருட்கள்"},
+    "ceramics_pottery": {
+        "en": "ceramics and pottery",
+        "si": "පිඟන් මැටි හා මැටි භාණ්ඩ",
+        "ta": "பீங்கான் மற்றும் மட்பாண்டங்கள்",
+    },
+    "jewellery": {"en": "jewellery", "si": "ආභරණ", "ta": "நகைகள்"},
+    "basketry": {"en": "baskets", "si": "පැසි", "ta": "கூடைகள்"},
+    "coconut_shell_craft": {
+        "en": "coconut shell crafts",
+        "si": "පොල් කටු නිර්මාණ",
+        "ta": "தேங்காய் ஓட்டுக் கைவினைப் பொருட்கள்",
+    },
+    "traditional_handicraft": {
+        "en": "traditional handicrafts",
+        "si": "සාම්ප්‍රදායික අත්කම්",
+        "ta": "பாரம்பரிய கைவினைப் பொருட்கள்",
+    },
+    "other_handmade": {
+        "en": "handmade products",
+        "si": "අතින් සාදන නිෂ්පාදන",
+        "ta": "கைவினைப் பொருட்கள்",
+    },
     "textile_fabric": {"en": "fabrics", "si": "රෙදි වර්ග", "ta": "துணி வகைகள்"},
     "apparel": {"en": "clothing", "si": "ඇඟලුම්", "ta": "ஆடைகள்"},
     "accessory": {"en": "accessories", "si": "උපාංග", "ta": "அணிகலன்கள்"},

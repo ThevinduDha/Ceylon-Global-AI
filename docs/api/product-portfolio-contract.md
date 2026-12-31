@@ -54,11 +54,13 @@ The portfolio draft update replaces its settings, complete membership and rank o
 
 ## Product schemas
 
+The expanded catalogue requires `20261230100000_expand_product_craft_taxonomy.sql` before new codes are submitted. Coordinate the backend and frontend release: older application schemas reject these codes. The migration preserves all original codes and rows and changes only the two product check constraints. It is prepared and rehearsed on a disposable catalogue database, and has not been applied to the existing local or hosted database. See the [verification and rollout record](../architecture/mvp-craft-taxonomy-verification.md).
+
 | `ProductInput` field | JSON shape |
 | --- | --- |
 | `name` | Required single-line text, 1–120 code points. |
-| `category` | Required enum `textile_fabric`, `apparel`, `accessory`, `home_textile`, `other_textile`. |
-| `craft_type` | Required enum `batik`, `handloom`, `other_handmade_textile`. |
+| `category` | Required enum `textile_fabric`, `apparel`, `accessory`, `home_textile`, `other_textile`, `woodcraft`, `ceramics_pottery`, `jewellery`, `basketry`, `coconut_shell_craft`, `traditional_handicraft`, `other_handmade`. |
+| `craft_type` | Required enum `batik`, `handloom`, `other_handmade_textile`, `wood_carving`, `pottery`, `ceramics`, `jewellery_making`, `basket_weaving`, `coconut_shell_crafting`, `traditional_handicraft`, `other_handmade`. |
 | `description` | Nullable multiline text, up to 2,000 code points. |
 | `materials` | Array of up to 5 distinct codes from `cotton`, `silk`, `linen`, `rayon`, `wool`, `synthetic_fibre`, `other`. |
 | `colours` | Array of up to 8 distinct codes from `black`, `white`, `grey`, `brown`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `beige`, `multicolour`, `other`. |

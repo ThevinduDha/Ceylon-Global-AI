@@ -23,6 +23,14 @@ function choose(field: string, value: string) {
   fireEvent.change(screen.getByLabelText("Review decision for " + field), { target: { value } });
 }
 
+it("keeps non-textile crafts editable without dispatching unqualified image inference", () => {
+  show({ product: { ...product, category: "woodcraft", craft_type: "wood_carving" } });
+  expect(screen.getAllByText(t.errors.outsidePilot)[0]).toBeVisible();
+  expect(screen.getByRole("button", { name: t.analyzePhoto })).toBeDisabled();
+  expect(screen.getByRole("link", { name: t.editManually })).toHaveAttribute("href", `/products/${product.id}/edit`);
+  expect(fetchApi).not.toHaveBeenCalled();
+});
+
 afterEach(() => {
   fetchApi.mockReset();
   vi.unstubAllGlobals();
