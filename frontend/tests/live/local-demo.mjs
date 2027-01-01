@@ -29,7 +29,7 @@ export function guard() {
   const backendEnv = environment(path.join(root, "backend/.env"));
   assert.equal(backendEnv.CEYLON_LOCAL_AUTH, "true");
   assert.equal(backendEnv.CEYLON_LOCAL_SUPABASE_URL, provider);
-  assert.notEqual(backendEnv.CEYLON_HOSTED_STAGING, "true");
+  assert.equal(backendEnv.CEYLON_HOSTED_STAGING, "false");
   const docker = process.platform === "win32" ? path.join(process.env.LOCALAPPDATA, "Programs/DockerDesktop/resources/bin/docker.exe") : "docker";
   const inspect = JSON.parse(execFileSync(docker, ["inspect", "supabase_db_" + project], { encoding: "utf8" }))[0];
   assert.equal(inspect.Config.Labels["com.supabase.cli.project"], project);

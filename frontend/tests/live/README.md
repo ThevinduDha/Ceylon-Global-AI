@@ -14,6 +14,7 @@ npm.cmd run test:live-catalogue -- --local-demo
 npm.cmd run test:live-reports -- --local-demo
 npm.cmd run test:live-marketplace -- --local-demo
 node.exe tests/live/ai-disabled.mjs --local-demo
+node.exe tests/live/evidence.mjs --local-demo
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -37,6 +38,10 @@ default), checks actual Operator API/UI states, and confirms disabled portfolio
 drafting returns unavailable. It makes no external model request. Environment
 guards assert booleans rather than passing an entire environment string to an
 assertion, so a failed guard cannot print credential contents.
+
+Evidence acceptance follows the Phase 5 ingestion manifest. It reads actual
+Operator counts and checks the existing evidence screen. It neither collects data
+nor runs models; acquisition/loading remain the separate backend CLI workflow.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random

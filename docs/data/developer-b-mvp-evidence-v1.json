@@ -1,0 +1,66 @@
+{
+  "manifest_version": 1,
+  "recorded_on": "2027-01-01",
+  "target": "isolated Ceylon-Password-Demo only",
+  "classification": "observed",
+  "permission_revision": "step-7.1",
+  "model_requests": 0,
+  "raw_and_processed_artifacts": "ignored data/; retain hashes and provenance; never represent fixtures as observed data",
+  "world_bank": {
+    "source": "world-bank-wdi",
+    "terms": "https://data.worldbank.org/summary-terms-of-use",
+    "attribution": "World Bank: World Development Indicators; indicator-specific upstream attribution retained in the capture metadata",
+    "countries": ["LKA", "USA", "GBR", "DEU", "FRA", "AUS"],
+    "indicators": ["BX.GSR.MRCH.CD", "BM.GSR.MRCH.CD", "NE.TRD.GNFS.ZS"],
+    "years": [2021, 2022, 2023, 2024, 2025],
+    "upstream_last_updated": "2026-12-16",
+    "captured_at": "2027-01-01T07:27:51.310492+00:00",
+    "raw_run": "1a178b4e-0f4a-4fa4-988d-5f084288e208",
+    "raw_bundle_sha256": "c6a2fb79c34c5a95eaa8cbdbbdd31190d632ec7dd545b6dd18c905923ad51116",
+    "silver_sha256": "3cd0e0fffe4c3c2da93367cd977f684805d257aade537d548150c88868f15228",
+    "loaded_observations": 90,
+    "observed_values": 89,
+    "missing_values": 1,
+    "interpretation": "Annual aggregate country indicators, not bilateral craft demand, prices, revenue or market eligibility"
+  },
+  "knowledge": {
+    "source": "eur-lex",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "policy": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "policy_reviewed_on": "2026-12-09",
+    "attribution": "European Union, EUR-Lex, CC BY 4.0. EU consolidated text extracted and split into passages.",
+    "language": "en",
+    "jurisdiction": "EU",
+    "extractor": "eur-lex-xhtml-v1",
+    "chunker": "legal-blocks-v1-320-500-45",
+    "embeddings_generated": false,
+    "documents": [
+      {
+        "key": "eu-textiles",
+        "edition": "02011R1007-20180215",
+        "url": "https://eur-lex.europa.eu/eli/reg/2011/1007/2018-02-15/eng",
+        "retrieved_at": "2027-01-01T07:28:17.464158+00:00",
+        "raw_run": "52f91562-ede1-43b6-ab6d-8604baf11a33",
+        "raw_sha256": "54409c4de555446a460f51222722bcb9be60d4f08975694ff6729ff25f3d0008",
+        "silver_sha256": "cb034e9b6df4233f030aaf7683148877ddaaf5abb523fe71b688c43f7b5e4482",
+        "chunks": 43,
+        "excluded_sections": ["annex-i", "annex-viii"]
+      },
+      {
+        "key": "eu-product-safety",
+        "edition": "02023R0988-20260529",
+        "url": "https://eur-lex.europa.eu/eli/reg/2023/988/2026-05-29/eng",
+        "retrieved_at": "2027-01-01T07:28:18.859004+00:00",
+        "raw_run": "6ac01c30-a292-4b2a-a3f8-7b8f5056b5d4",
+        "raw_sha256": "e780aaafb7e5da0b0d7db3928a949e1e4e6706816d760a2ec952710ec7fe986e",
+        "silver_sha256": "c49709082d82075aeb02983689de1906b7afff9e27710ec9e0002047af84b630",
+        "chunks": 79,
+        "excluded_sections": []
+      }
+    ],
+    "limitations": "Reviewed pinned consolidations only. Legal currency, general jurisdiction coverage and multilingual semantic retrieval are not established. No legal/compliance decision is inferred from a stored passage."
+  },
+  "replay": "All three rollback-only replays passed with zero inserts",
+  "cloud_changes": false,
+  "record_deletions": 0
+}
