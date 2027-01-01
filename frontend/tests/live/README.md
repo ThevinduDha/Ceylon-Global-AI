@@ -12,6 +12,7 @@ From `frontend/`:
 ```powershell
 npm.cmd run test:live-catalogue -- --local-demo
 npm.cmd run test:live-reports -- --local-demo
+npm.cmd run test:live-marketplace -- --local-demo
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -20,6 +21,15 @@ cross-owner read. Reports reuse those products, sign in through the real form,
 and download Artisan readiness and Operator data-quality PDFs in three languages
 plus the existing CSV. The Operator fixture uses the existing trusted maintenance
 function over the isolated Docker socket; it does not enable public enrollment.
+
+Marketplace acceptance follows both Phase 2 scripts. It uploads an explicitly
+fictional image, activates only its synthetic products, publishes that fictional
+collection and explicitly approves its offers. It requires payment simulation
+enabled and the provider disabled. It verifies real Buyer sign-up, checkout and
+all three simulation outcomes, stable retries, reservation/release, ownership,
+sequential fulfilment, all three actor workspaces and Buyer confirmation PDFs.
+It never makes a provider payment. Repeated runs create retained synthetic orders
+and republish the fixture collection; no real business or sales data is used.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random
