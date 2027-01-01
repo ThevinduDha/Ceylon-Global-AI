@@ -145,24 +145,26 @@ export function ConsultationContext({ context, attached, blocked, change, locale
       </div>
     </div>
     <div className="mt-4 grid gap-4">
-      <label className="grid gap-1.5 text-sm font-medium">{t("context.target")}
+      <div className="grid gap-1.5 text-sm font-medium">
+        <label htmlFor="consultation-target">{t("context.target")}</label>
         <select id="consultation-target" value={target} onChange={(event) => setTarget(event.target.value as Target)} className={consultantField}>
           <option value="">{t("context.unspecified")}</option>
           {targets.map((code) => <option key={code} value={code}>{t(`context.targets.${code}`)}</option>)}
         </select>
-      </label>
+      </div>
       {suggestedTarget && !target && <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => {
         setTarget(suggestedTarget);
         document.getElementById("consultation-target")?.focus();
       }}>
         {t("context.useDestination", { destination: t(`context.targets.${suggestedTarget}`) })}
       </Button>}
-      <label className="grid gap-1.5 text-sm font-medium">{t("context.language")}
-        <select value={locale} onChange={(event) => setLocale(event.target.value as ResponseLanguage)} className={consultantField}>
+      <div className="grid gap-1.5 text-sm font-medium">
+        <label htmlFor="consultation-language">{t("context.language")}</label>
+        <select id="consultation-language" value={locale} onChange={(event) => setLocale(event.target.value as ResponseLanguage)} className={consultantField}>
           <option value="">{t("context.detect")}</option>
           {locales.map((code) => <option key={code} value={code}>{t(`context.languages.${code}`)}</option>)}
         </select>
-      </label>
+      </div>
     </div>
   </section>;
 }

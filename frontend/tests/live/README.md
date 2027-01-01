@@ -15,6 +15,7 @@ npm.cmd run test:live-reports -- --local-demo
 npm.cmd run test:live-marketplace -- --local-demo
 node.exe tests/live/ai-disabled.mjs --local-demo
 node.exe tests/live/evidence.mjs --local-demo
+node.exe tests/live/intelligence.mjs --local-demo
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -42,6 +43,13 @@ assertion, so a failed guard cannot print credential contents.
 Evidence acceptance follows the Phase 5 ingestion manifest. It reads actual
 Operator counts and checks the existing evidence screen. It neither collects data
 nor runs models; acquisition/loading remain the separate backend CLI workflow.
+
+Intelligence acceptance follows the retained Phase 5 corpus and Phase 6 lexical
+fix. It checks real aggregate trade context, withheld prices, multilingual
+abstention, disabled generation, cross-owner denial and a Tamil response in the
+actual consultant UI. It does not qualify generative answers or legal advice.
+For independent read-only source selection, run the backend command
+`python -m scripts.check_demo_lexical --local-demo` with its documented venv.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random

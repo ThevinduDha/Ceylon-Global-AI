@@ -563,3 +563,92 @@ def test_shipping_origin_does_not_override_an_explicit_destination(pipeline):
         pipeline, "What about shipping from Sri Lanka to the UK?", jurisdiction="EU"
     )
     assert conflict.clarification == ("CONFIRM_TARGET_JURISDICTION",)
+
+
+def localize_corpus(pipeline):
+    """Simulate another installation's source namespace without changing content."""
+    _, connection = pipeline
+    for row in connection.rows:
+        key = next(
+            key
+            for key, source in CANDIDATES.items()
+            if source.edition == row["edition"]
+        )
+        row["document_id"] = uuid5(UUID(int=900), key)
+        row["version_id"] = uuid5(row["document_id"], PINS[key].document_sha256)
+        label, span = row["section"].split(" · text blocks ")
+        first, last = span.split("–")
+        row["chunk_id"] = uuid5(
+            row["version_id"],
+            f"{CHUNKER}:{label.lower().replace(' ', '-')}:{row['ordinal']}:{first}:{last}:{sha(row['text_content'].encode())}",
+        )
+    return connection
+
+
+def test_same_reviewed_corpus_resolves_installation_local_ids_without_model(pipeline):
+    connection = localize_corpus(pipeline)
+    result = assess(
+        pipeline, "What does Regulation 1007/2011 Article 1 cover?", jurisdiction="EU"
+    )
+    assert result.package.status == "answered"
+    assert result.retrieval_mode == "lexical" and result.retrieval_issues == (
+        "semantic_unavailable",
+    )
+    selected = result.package.selected[0]
+    assert selected.version_id == connection.rows[0]["version_id"]
+    assert selected.chunk_id == connection.rows[0]["chunk_id"]
+    assert selected.edition_url == CANDIDATES["eu-textiles"].edition_url
+    from app.modules.export_article1 import approved_parent
+
+    # Reading identical evidence cannot authorize model delivery in this namespace.
+    assert approved_parent(result) is None
+
+
+@pytest.mark.parametrize(
+    "corruption",
+    [
+        "text",
+        "chunk",
+        "ordinal",
+        "version",
+        "edition",
+        "url",
+        "missing",
+        "extra_version",
+    ],
+)
+def test_portable_namespace_keeps_complete_corpus_and_identity_checks(
+    pipeline, corruption
+):
+    connection = localize_corpus(pipeline)
+    row = connection.rows[0]
+    if corruption == "text":
+        row["text_content"] += " altered source"
+        label, span = row["section"].split(" · text blocks ")
+        first, last = span.split("–")
+        # Even a consistently recomputed local identity cannot change the pinned text.
+        row["chunk_id"] = uuid5(
+            row["version_id"],
+            f"{CHUNKER}:{label.lower().replace(' ', '-')}:{row['ordinal']}:{first}:{last}:{sha(row['text_content'].encode())}",
+        )
+    elif corruption == "chunk":
+        row["chunk_id"] = UUID(int=999)
+    elif corruption == "ordinal":
+        row["ordinal"] = 999
+    elif corruption == "version":
+        row["version_id"] = UUID(int=998)
+    elif corruption == "edition":
+        row["edition"] = "unreviewed-edition"
+    elif corruption == "url":
+        row["official_url"] = "https://unreviewed.example/"
+    elif corruption == "missing":
+        connection.rows.pop()
+    else:
+        connection.rows.append(
+            row | {"version_id": UUID(int=997), "chunk_id": UUID(int=996)}
+        )
+    result = assess(
+        pipeline, "What does Regulation 1007/2011 Article 1 cover?", jurisdiction="EU"
+    )
+    assert result.package.status == "service_unavailable"
+    assert not result.package.selected and result.error_code == "RETRIEVAL_UNAVAILABLE"

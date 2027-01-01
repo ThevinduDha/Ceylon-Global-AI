@@ -10,21 +10,14 @@ from app.modules.embedding_store import PINS
 from app.modules.evidence_etl import sha
 from app.modules.export_retrieval import (
     METADATA_LIMIT,
+    ORDINAL_QUERY,
+    SECTION,
     Identity,
     Parent,
     RetrievalStore,
 )
 from app.modules.knowledge_text import ChunkConfig
 
-SECTION = re.compile(
-    r"(Article [1-9][0-9]*[a-z]?|ANNEX(?: [IVXLCDM]+)?) · text blocks ([1-9][0-9]*)–([1-9][0-9]*)"
-)
-ORDINAL_QUERY = """
-    SELECT version_id, chunk_id, ordinal
-    FROM evidence.current_knowledge_evidence
-    WHERE jurisdiction = %s AND version_id IN (%s, %s)
-    LIMIT %s
-"""
 CHUNKER = ChunkConfig().version
 Locator = tuple[str, str]
 
@@ -64,7 +57,18 @@ class EvidenceIndex:
         store.set_timeout(deadline, cancelled)
         rows = store.connection.execute(
             ORDINAL_QUERY,
-            ("EU", *(pin.version_id for pin in PINS.values()), METADATA_LIMIT),
+            (
+                "EU",
+                *(
+                    next(
+                        parent.version_id
+                        for parent in parents.values()
+                        if parent.source.key == key
+                    )
+                    for key in PINS
+                ),
+                METADATA_LIMIT,
+            ),
         ).fetchall()
         ordinals = {
             (row["version_id"], row["chunk_id"]): row["ordinal"] for row in rows
@@ -81,7 +85,7 @@ class EvidenceIndex:
                 not section
                 or not parent.attribution.strip()
                 or parent.page_number is not None
-                or uuid5(parent.document_id, pin.document_sha256) != pin.version_id
+                or uuid5(parent.document_id, pin.document_sha256) != parent.version_id
             ):
                 raise EvidenceIntegrity()
             label, first, last = section.groups()
@@ -96,7 +100,7 @@ class EvidenceIndex:
                 or not body
                 or heading.splitlines()[0] != label
                 or uuid5(
-                    pin.version_id,
+                    parent.version_id,
                     f"{CHUNKER}:{key}:{ordinal}:{first}:{last}:{sha(parent.text_content.encode())}",
                 )
                 != parent.chunk_id

@@ -1,5 +1,6 @@
 """Read-only candidate retrieval for the reviewed EU pilot editions."""
 
+import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -7,19 +8,20 @@ from math import ceil, fsum, log1p
 from threading import Lock
 from time import perf_counter
 from typing import Literal, Protocol
-from uuid import UUID
+from uuid import UUID, uuid5
 
 import psycopg
 from pydantic import ValidationError
 
 from app.modules.embedding_model import INPUT_VERSION, MODELS
-from app.modules.embedding_store import EMBEDDING_REVISION, PINS, PgSearch
+from app.modules.embedding_store import EMBEDDING_REVISION, PINS, EditionPin, PgSearch
 from app.modules.evidence_etl import sha
 from app.modules.export_query import ExportQuery, QueryPlan, plan_query
 from app.modules.export_references import ReferenceLimit, parse_references
 from app.modules.ingestion import IngestionError
 from app.modules.knowledge_catalog import CANDIDATES, LICENSE
 from app.modules.knowledge_embeddings import SearchHit, SearchQuery
+from app.modules.knowledge_text import ChunkConfig
 from app.modules.retrieval_evaluation import tokenize
 
 STRATEGY_VERSION = "export-retrieval-v2"
@@ -30,6 +32,9 @@ MAX_PARENT_BYTES = 8192
 METADATA_LIMIT = sum(pin.count for pin in PINS.values()) + 1
 EDITION_KEYS = {pin.version_id: key for key, pin in PINS.items()}
 MODEL = MODELS["e5-small"]
+SECTION = re.compile(
+    r"(Article [1-9][0-9]*[a-z]?|ANNEX(?: [IVXLCDM]+)?) · text blocks ([1-9][0-9]*)–([1-9][0-9]*)"
+)
 Identity = tuple[UUID, UUID]
 Mode = Literal["hybrid", "semantic", "lexical", "none"]
 Issue = Literal[
@@ -97,7 +102,12 @@ class Parent:
 
     @property
     def source(self):
-        return CANDIDATES[EDITION_KEYS[self.version_id]]
+        return next(
+            source
+            for source in CANDIDATES.values()
+            if (source.edition, source.official_url)
+            == (self.edition, self.official_url)
+        )
 
     @property
     def locator(self) -> str:
@@ -167,6 +177,48 @@ PARENT_QUERY = """
           OR (version_id = %s AND edition = %s AND official_url = %s))
     LIMIT %s
 """
+ORDINAL_QUERY = """
+    SELECT version_id, chunk_id, ordinal
+    FROM evidence.current_knowledge_evidence
+    WHERE jurisdiction = %s AND version_id IN (%s, %s)
+    LIMIT %s
+"""
+
+
+def portable_chunks_digest(
+    parents: Sequence[Parent], pin: EditionPin, ordinals: dict[Identity, int]
+) -> str:
+    """Verify local identities, then hash the exact corpus in its reviewed namespace.
+
+    Source UUIDs are installation-local. Raw-content and complete ordered passage
+    pins remain identical; this does not authorize a new edition or delivery grant.
+    """
+    normalized = []
+    for parent in parents:
+        section = SECTION.fullmatch(parent.section or "")
+        ordinal = ordinals.get(parent.identity)
+        if (
+            not section
+            or type(ordinal) is not int
+            or not 0 <= ordinal < pin.count
+            or uuid5(parent.document_id, pin.document_sha256) != parent.version_id
+        ):
+            raise IngestionError("authorization", "Unverified local edition identity.")
+        label, first, last = section.groups()
+        if int(first) > int(last):
+            raise IngestionError("authorization", "Unverified local passage range.")
+        checksum = sha(parent.text_content.encode())
+        name = f"{ChunkConfig().version}:{label.lower().replace(' ', '-')}:{ordinal}:{first}:{last}:{checksum}"
+        if uuid5(parent.version_id, name) != parent.chunk_id:
+            raise IngestionError("authorization", "Unverified local passage identity.")
+        normalized.append((uuid5(pin.version_id, name), checksum))
+    if len({ordinals[parent.identity] for parent in parents}) != len(parents):
+        raise IngestionError("authorization", "Duplicate local passage ordinal.")
+    return sha(
+        "\n".join(
+            f"{identity}:{checksum}" for identity, checksum in sorted(normalized)
+        ).encode()
+    )
 
 
 @dataclass
@@ -200,6 +252,21 @@ class RetrievalStore:
             }.issubset(source.permitted_use):
                 raise IngestionError("authorization", "Unverified edition rights.")
             allowed.append((pin.version_id, source.edition, source.official_url))
+        portable = any(row["version_id"] not in EDITION_KEYS for row in metadata)
+        if portable:
+            resolved = []
+            for _, edition, url in allowed:
+                versions = {
+                    row["version_id"]
+                    for row in metadata
+                    if (row["edition"], row["official_url"]) == (edition, url)
+                }
+                if len(versions) != 1:
+                    raise IngestionError(
+                        "authorization", "Ambiguous local edition identity."
+                    )
+                resolved.append((versions.pop(), edition, url))
+            allowed = resolved
         if any(
             (row["version_id"], row["edition"], row["official_url"]) not in allowed
             or row["language"] != "en"
@@ -227,13 +294,22 @@ class RetrievalStore:
             raise IngestionError(
                 "authorization", "Invalid authorized parent projection."
             )
-        for pin in PINS.values():
+        ordinals = {}
+        if portable:
+            self.set_timeout(deadline, cancelled)
+            rows = self.connection.execute(
+                ORDINAL_QUERY, ("EU", allowed[0][0], allowed[1][0], METADATA_LIMIT)
+            ).fetchall()
+            ordinals = {
+                (row["version_id"], row["chunk_id"]): row["ordinal"] for row in rows
+            }
+            if len(rows) != len(ordinals) or ordinals.keys() != parents.keys():
+                raise IngestionError(
+                    "authorization", "Unverified local passage ordinals."
+                )
+        for pin, (version, _, _) in zip(PINS.values(), allowed, strict=True):
             edition = sorted(
-                (
-                    parent
-                    for parent in parents.values()
-                    if parent.version_id == pin.version_id
-                ),
+                (parent for parent in parents.values() if parent.version_id == version),
                 key=lambda parent: parent.chunk_id,
             )
             digest = sha(
@@ -242,6 +318,8 @@ class RetrievalStore:
                     for parent in edition
                 ).encode()
             )
+            if portable:
+                digest = portable_chunks_digest(edition, pin, ordinals)
             if len(edition) != pin.count or digest != pin.chunks_sha256:
                 raise IngestionError(
                     "authorization", "Unverified authorized chunk set."

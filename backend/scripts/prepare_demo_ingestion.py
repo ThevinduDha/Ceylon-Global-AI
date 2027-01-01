@@ -21,10 +21,8 @@ from scripts.prepare_password_demo import (
 )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--local-demo", action="store_true", required=True)
-    parser.parse_args()
+def require_local_demo() -> None:
+    """Verify the isolated target before provisioning or read-only acceptance."""
     docker = Path(os.environ["LOCALAPPDATA"]) / "Programs/DockerDesktop/resources/bin"
     os.environ["PATH"] = str(docker) + os.pathsep + os.environ["PATH"]
     env = dotenv_values(ROOT / "backend/.env", interpolate=False)
@@ -44,6 +42,13 @@ def main() -> None:
         )
     ):
         raise RuntimeError("Unexpected database target; no change made.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local-demo", action="store_true", required=True)
+    parser.parse_args()
+    require_local_demo()
     file = ROOT / "backend/.env.ingestion"
     if file.exists():
         raise RuntimeError("An ingestion environment already exists; preserve it.")

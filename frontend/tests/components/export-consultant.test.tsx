@@ -17,6 +17,14 @@ vi.mock("@/features/export-consultant/server/product-actions", () => ({
 }));
 
 const send = vi.fn<typeof fetch>();
+
+it.each([["en", en], ["si", si], ["ta", ta]] as const)("keeps dropdown names independent of their options in %s", (locale, messages) => {
+  render(<NextIntlClientProvider locale={locale} messages={messages}>
+    <ExportConsultantWorkspace initialContext={{ kind: "none" }} messages={{ en, si, ta }} />
+  </NextIntlClientProvider>);
+  expect(screen.getByRole("combobox", { name: messages.ExportConsultant.context.target })).toHaveAttribute("id", "consultation-target");
+  expect(screen.getByRole("combobox", { name: messages.ExportConsultant.context.language })).toHaveAttribute("id", "consultation-language");
+});
 const older = { question: "First fictional question" };
 const newer = { question: "Second fictional question" };
 
