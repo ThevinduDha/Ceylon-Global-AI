@@ -13,6 +13,8 @@ EDITABLE = (
     "sales_channels",
     "market_experience",
     "objectives",
+    "primary_crafts",
+    "other_craft_detail",
 )
 BUSINESS_COLUMNS = (
     "id",

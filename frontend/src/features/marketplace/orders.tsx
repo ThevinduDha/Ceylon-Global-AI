@@ -22,7 +22,7 @@ export async function Orders({ orders, artisan = false, readOnly = false, simula
         <p className="break-all text-xs text-muted-foreground">{order.reference}</p>
         {order.payment_mode === "simulation" && <p className="text-sm font-semibold">{t("simulationNotice")}</p>}
         <div className="flex flex-wrap gap-2 text-sm">
-          <span className="rounded-md border px-3 py-1">{t("quantity")} · {order.quantity}</span>
+          <span className="rounded-md border px-3 py-1">{t("quantity")} · {order.quantity}{order.snapshot.selling_unit ? " " + t("sellingUnits." + order.snapshot.selling_unit) : ""}</span>
           <span className="rounded-md border px-3 py-1">{t("paymentStatus")} · {t(order.payment_status)}</span>
           <span className="rounded-md border px-3 py-1">{t("orderStatus")} · {t(order.order_status)}</span>
         </div>

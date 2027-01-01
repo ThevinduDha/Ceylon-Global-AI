@@ -29,6 +29,13 @@ CRAFT_CASES = (
     ("coconut_shell_craft", "coconut_shell_crafting"),
     ("traditional_handicraft", "traditional_handicraft"),
     ("other_handmade", "other_handmade"),
+    ("brass_metalwork", "metalworking"),
+    ("lacework", "lace_making"),
+    ("mask_making", "mask_making"),
+    ("spices", "spice_processing"),
+    ("tea", "tea_processing"),
+    ("herbal_ayurvedic", "herbal_preparation"),
+    ("reed_rattan_bamboo", "reed_weaving"),
 )
 
 
@@ -119,7 +126,7 @@ def test_forward_constraint_codes_match_the_api_without_dml_or_policy_changes():
     ):
         check = re.search(rf"CHECK \({column} IN \((.*?)\)\)", source, re.DOTALL)
         assert check is not None
-        assert set(re.findall(r"'([^']+)'", check.group(1))) == set(codes)
+        assert set(re.findall(r"'([^']+)'", check.group(1))) <= set(codes)
     assert source.count("VALIDATE CONSTRAINT") == 2
     assert not re.search(r"\b(UPDATE|DELETE|INSERT|GRANT|REVOKE|POLICY)\b", source)
 
@@ -135,3 +142,22 @@ def test_fixed_image_protocol_and_consultant_keep_the_original_textile_vocabular
     assert set(VISION_CATEGORIES) == set("ABCDE")
     assert set(VISION_CATEGORIES.values()) == expected
     assert export_consultant.TEXTILE_CATEGORIES == expected
+
+
+def test_multi_craft_forward_migration_matches_current_product_codes():
+    import re
+
+    source = (
+        Path(__file__).resolve().parents[2]
+        / "supabase/migrations/20261231120000_add_multi_craft_product_forms.sql"
+    ).read_text(encoding="utf-8")
+    for column, codes in [
+        ("category", get_args(Category)),
+        ("craft_type", get_args(Craft)),
+    ]:
+        check = re.search(
+            rf"CHECK \({column} = ANY\(ARRAY\[(.*?)\]\)\)", source, re.DOTALL
+        )
+        assert check is not None
+        assert set(re.findall(r"'([^']+)'", check.group(1))) == set(codes)
+    assert "DROP TABLE" not in source and "DELETE FROM" not in source

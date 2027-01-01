@@ -4,7 +4,11 @@ import { fullNameSchema } from "@/features/auth/schemas/auth-schemas";
 
 export const businessTypes = ["individual_maker", "artisan_group", "small_business"] as const;
 export const businessStages = ["starting", "selling", "growing"] as const;
-export const craftCodes = ["batik", "handmade_textiles", "other_craft"] as const;
+export const craftCodes = ["batik", "handmade_textiles", "wood_carving", "pottery_clay", "brass_metalwork", "lacework", "mask_making", "basketry_weaving", "gem_jewellery", "spices", "tea", "herbal_ayurvedic", "reed_rattan_bamboo", "other_craft"] as const;
+export type BusinessCraft = (typeof craftCodes)[number];
+export function selectedBusinessCrafts(business: { primary_craft: BusinessCraft; primary_crafts?: BusinessCraft[] }) {
+  return business.primary_crafts?.length ? business.primary_crafts : [business.primary_craft];
+}
 export const channelCodes = [
   "direct_in_person", "markets_fairs", "retail_wholesale", "social_messaging", "online_store_marketplace",
 ] as const;
@@ -49,6 +53,9 @@ export const businessInputSchema = z.strictObject({
   district_code: z.enum(districtCodes),
   business_stage: z.enum(businessStages),
   primary_craft: z.enum(craftCodes),
+  primary_crafts: z.array(z.enum(craftCodes)).min(1).max(14)
+    .refine(values => new Set(values).size === values.length).transform(values => [...values].sort()).optional(),
+  other_craft_detail: fullNameSchema.nullable().optional(),
   sales_channels: salesChannels.default([]),
   market_experience: marketExperience.default(null),
   objectives: objectives.default([]),
@@ -98,5 +105,7 @@ export type SubmissionResult = z.output<typeof submissionSchema>;
 
 
 export function matchesBusinessInput(saved: BusinessInput, requested: BusinessInput) {
-  return storedFields.every((field) => JSON.stringify(saved[field]) === JSON.stringify(requested[field]));
+  return storedFields.every((field) => JSON.stringify(saved[field]) === JSON.stringify(requested[field])) &&
+    JSON.stringify([...selectedBusinessCrafts(saved)].sort()) === JSON.stringify([...selectedBusinessCrafts(requested)].sort()) &&
+    (saved.other_craft_detail ?? null) === (requested.other_craft_detail ?? null);
 }

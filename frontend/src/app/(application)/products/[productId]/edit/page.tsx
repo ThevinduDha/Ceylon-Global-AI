@@ -38,7 +38,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       <WorkspacePageHeading title={t("edit")} description={product?.name}
         titleClassName="atelier-display text-[1.75rem]/tight font-semibold md:text-4xl/tight" />
     </div>
-    {product ? <ProductManagementIntl><ProductEditor key={product.id} product={product}
+    {product ? <ProductManagementIntl><ProductEditor key={product.id} product={product} primaryCrafts={access.kind === "ready" ? access.primaryCrafts : undefined}
       returnHref={returnToReadiness ? journey.readiness : journey?.detail}
       returnLabel={returnToReadiness ? readiness("returnToAssessment") : undefined} /></ProductManagementIntl>
       : <ProductIssue kind="unavailable" href={href + "/edit"} />}

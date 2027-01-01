@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
+import type { BusinessCraft } from "@/features/business/onboarding-contract";
+import { craftProfiles } from "./craft-profiles";
 import { Button } from "@/components/ui/button";
 import { admissionRedirect, matchesInput, productRequest, readLatest, type ProductAttempt } from "./product-change-client";
 import { ProductConfirm } from "./product-confirm";
@@ -17,6 +19,7 @@ import { ProductImageEditor } from "./product-image-editor";
 
 type Save = { request: ProductAttempt; input: ProductInput; revision?: number };
 const fieldLabels: Record<keyof ProductFormValues, string> = {
+  volume: "volume", volume_unit: "volumeUnit", selling_unit: "sellingUnit",
   name: "name", category: "category", craft_type: "Products.craftType", description: "description", materials: "Products.materialsLabel",
   colours: "Products.coloursLabel", production_technique: "Products.technique", length: "Products.length", width: "Products.width",
   height: "Products.height", dimension_unit: "dimensionUnit", weight: "Products.weight", weight_unit: "weightUnit",
@@ -25,13 +28,14 @@ const fieldLabels: Record<keyof ProductFormValues, string> = {
 };
 const vocabularies: Partial<Record<keyof ProductFormValues, string>> = {
   category: "categories", craft_type: "crafts", materials: "materials", colours: "colours", production_technique: "techniques",
+  selling_unit: "sellingUnits", volume_unit: "units",
   availability: "availability", dimension_unit: "units", weight_unit: "units", currency: "units",
 };
 const actionClass = "min-h-11 max-w-full whitespace-normal wrap-anywhere text-center";
 const editorSectionIds = ["product-essentials", "product-craft-details", "product-measurements",
   "product-commercial", "product-production", "product-form-actions", "product-images"];
 
-export function ProductEditor({ product, returnHref, returnLabel }: { product?: ProductDetail; returnHref?: string; returnLabel?: string }) {
+export function ProductEditor({ product, primaryCrafts, returnHref, returnLabel }: { product?: ProductDetail; primaryCrafts?: BusinessCraft[]; returnHref?: string; returnLabel?: string }) {
   const t = useTranslations("ProductEditor");
   const products = useTranslations("Products");
   const router = useRouter();
@@ -49,7 +53,14 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
   const lock = useRef(false);
   const created = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
-  const form = useForm<ProductFormValues, unknown, ProductInput>({ resolver: zodResolver(productFormSchema), defaultValues: productFormValues(product) });
+  const defaults = productFormValues(product);
+  if (!product && primaryCrafts?.length === 1) {
+    const profile = craftProfiles[primaryCrafts[0]];
+    defaults.category = profile.category;
+    defaults.craft_type = profile.craft;
+    defaults.selling_unit = profile.sellingUnits[0];
+  }
+  const form = useForm<ProductFormValues, unknown, ProductInput>({ resolver: zodResolver(productFormSchema), defaultValues: defaults, shouldFocusError: false });
   const { isDirty } = form.formState;
   const cancelHref = returnHref ?? (current ? "/products/" + current.id : "/products");
 
@@ -154,10 +165,11 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
 
   const draftValues = latest ? form.getValues() : undefined;
   const latestValues = latest ? productFormValues(latest) : undefined;
-  function valueLabel(key: keyof ProductFormValues, value: string | readonly string[]) {
+  function valueLabel(key: keyof ProductFormValues, value: string | readonly string[] | undefined) {
+    if (value === undefined) return t("notSpecified");
     const vocabulary = vocabularies[key];
     function label(entry: string) {
-      return vocabulary === "units" ? t("units." + entry) : vocabulary ? products(vocabulary + "." + entry) : entry;
+      return vocabulary === "units" ? t("units." + entry) : vocabulary === "sellingUnits" ? t("sellingUnits." + entry) : vocabulary ? products(vocabulary + "." + entry) : entry;
     }
     return (typeof value === "string" ? value && label(value) : value.map(label).join(", ")) || t("notSpecified");
   }
@@ -194,9 +206,18 @@ export function ProductEditor({ product, returnHref, returnLabel }: { product?: 
     </nav>
     <div className="min-w-0 space-y-8">
     <FormProvider {...form}>
-      <form noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)} className="workspace-panel atelier-editor-panel space-y-5 p-4 sm:p-6" aria-busy={busy}>
+      <form noValidate onSubmit={event => void form.handleSubmit(submit, errors => {
+        for (const field of Object.keys(errors)) {
+          const element = document.getElementById("product-" + field) ?? document.querySelector('[name="' + field + '"]');
+          if (element instanceof HTMLElement && element.getAttribute("type") !== "hidden") {
+            element.focus();
+            return;
+          }
+        }
+        document.getElementById("product-essentials")?.focus();
+      })(event)} className="workspace-panel atelier-editor-panel space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <fieldset disabled={busy || Boolean(pending) || imagesBusy || imagesPending || leavingCreatedDraft || current?.status === "archived"} className="min-w-0">
-          <ProductFormFields />
+          <ProductFormFields primaryCrafts={primaryCrafts} originalCategory={product?.category} />
         </fieldset>
         <div ref={feedback} tabIndex={-1} className="atelier-editor-feedback space-y-3 empty:hidden">
         {error && <p role="alert" className="rounded-e-md border-s-2 border-destructive bg-destructive-soft p-3 text-sm/relaxed text-destructive">{t("errors." + error)}</p>}

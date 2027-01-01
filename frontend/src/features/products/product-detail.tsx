@@ -9,7 +9,7 @@ import { productJourney } from "@/features/workspace/product-journey";
 import { ProductStatus } from "./product-list";
 import { ProductGallery } from "./product-media";
 
-const measurementUnits = { cm: "centimeter", in: "inch", g: "gram", kg: "kilogram" } as const;
+const measurementUnits = { cm: "centimeter", in: "inch", g: "gram", kg: "kilogram", ml: "milliliter", l: "liter" } as const;
 
 export function formatProductDecimal(value: string, locale: string, options: Intl.NumberFormatOptions) {
   const [integral, fraction] = value.split(".");
@@ -107,10 +107,12 @@ export function ProductDetails({ product, backHref, actions, destination }: { pr
           { label: t("width"), value: measurement(product.width, product.dimension_unit) },
           { label: t("height"), value: measurement(product.height, product.dimension_unit) },
           { label: t("weight"), value: measurement(product.weight, product.weight_unit) },
+          ...(product.volume ? [{ label: editor("volume"), value: measurement(product.volume, product.volume_unit ?? null) }] : []),
         ]} />
         <DetailsPanel title={t("commercial")} fields={[
           { label: t("sellingPrice"), value: money(product.selling_price) },
           { label: t("productionCost"), value: money(product.production_cost) },
+          ...(product.selling_unit ? [{ label: editor("sellingUnit"), value: editor("sellingUnits." + product.selling_unit) }] : []),
           { label: t("minimumOrder"), value: product.minimum_order_quantity === null ? null : integer.format(product.minimum_order_quantity) },
         ]} />
         <DetailsPanel title={t("production")} fields={[

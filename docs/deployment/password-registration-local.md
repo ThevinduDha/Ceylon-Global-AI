@@ -1,7 +1,7 @@
 # Local password registration restoration
 
 > **Current startup location:** the normal repository checkout is now on
-> `feature/mvp-password-registration-local` and contains the verified MVP and
+> `feature/multi-craft-product-forms` and contains the MVP and
 > password registration changes. Run frontend/backend commands from the normal
 > `frontend/` and `backend/` folders. This supersedes the initial worktree-only
 > startup instructions below. The older `feature/local-auth-integration` branch
@@ -14,7 +14,8 @@
 > its existing AI settings. Both apps now use the existing separate
 > `Ceylon-Password-Demo` database; no database migration, reset or record deletion
 > was performed during this checkout alignment. The original database remains
-> stopped and unchanged. Source changes remain uncommitted.
+> stopped and unchanged. The payment, password registration and multi-craft work
+> are grouped into separate commits on the current feature branch.
 
 The repeated OTP reports were caused by restarting the normal checkout while it
 still contained the older authentication implementation. Merely stopping that

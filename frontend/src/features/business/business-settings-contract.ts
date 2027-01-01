@@ -26,9 +26,9 @@ export type BusinessSettings = z.output<typeof businessSettingsSchema>;
 export type BusinessSettingsResult = z.output<typeof businessSettingsResult>;
 
 export function businessSettings(business: Business): BusinessSettings {
-  const { name, business_type, district_code, business_stage, primary_craft, sales_channels, market_experience, objectives, revision } = business;
+  const { name, business_type, district_code, business_stage, primary_craft, primary_crafts, other_craft_detail, sales_channels, market_experience, objectives, revision } = business;
   return {
-    business: { name, business_type, district_code, business_stage, primary_craft, sales_channels, market_experience, objectives },
+    business: { name, business_type, district_code, business_stage, primary_craft, primary_crafts, other_craft_detail, sales_channels, market_experience, objectives },
     revision,
   };
 }

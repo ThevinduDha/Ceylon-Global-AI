@@ -105,7 +105,7 @@ export function Checkout({ offer }: { offer: Offer }) {
           className="min-h-11 rounded-md border bg-field px-3" disabled={!hydrated || busy} />
       </label>
       <dl className="space-y-2 border-y py-4">
-        <div className="flex justify-between gap-3"><dt>{t("unitPrice")}</dt><dd>{money(offer.price, offer.currency)}</dd></div>
+        <div className="flex justify-between gap-3"><dt>{t("unitPrice")}{offer.selling_unit ? " / " + t("sellingUnits." + offer.selling_unit) : ""}</dt><dd>{money(offer.price, offer.currency)}</dd></div>
         <div className="flex justify-between gap-3"><dt>{t("subtotal")}</dt><dd>{valid ? money(quantityTotal(offer.price, Number(quantity)), offer.currency) : "—"}</dd></div>
         <div className="flex justify-between gap-3 text-lg font-semibold"><dt>{t("total")}</dt><dd>{valid ? money(quantityTotal(offer.price, Number(quantity)), offer.currency) : "—"}</dd></div>
       </dl>

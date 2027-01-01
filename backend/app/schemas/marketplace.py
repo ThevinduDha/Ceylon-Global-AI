@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.portfolio import PublicImage, Slug
-from app.schemas.product import Category, Craft, Material
+from app.schemas.product import Category, Craft, Material, SellingUnit
 
 Currency = Literal["LKR", "USD"]
 Availability = Literal["in_stock", "made_to_order"]
@@ -17,6 +17,9 @@ OrderStatus = Literal["placed", "processing", "fulfilled", "cancelled"]
 
 
 class Offer(BaseModel):
+    selling_unit: SellingUnit | None = None
+    volume: str | None = None
+    volume_unit: Literal["ml", "l"] | None = None
     gallery_id: UUID
     asset_id: UUID
     slug: Slug
@@ -66,6 +69,9 @@ class SimulationOutcome(BaseModel):
 
 
 class Snapshot(BaseModel):
+    selling_unit: SellingUnit | None = None
+    volume: str | None = None
+    volume_unit: Literal["ml", "l"] | None = None
     name: str
     business_name: str
     slug: Slug

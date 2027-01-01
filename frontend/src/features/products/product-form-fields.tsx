@@ -1,10 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useFormContext } from "react-hook-form";
-import type { ComponentProps, ReactNode } from "react";
-import { categories, crafts } from "./product-contract";
-import { availability, colours, currencies, dimensionUnits, materials, techniques, weightUnits, type ProductFormValues } from "./product-edit-contract";
+import { useFormContext, useWatch } from "react-hook-form";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import type { BusinessCraft } from "@/features/business/onboarding-contract";
+import type { ProductDetail } from "./product-contract";
+import { businessCategoryOptions, profileForCategory } from "./craft-profiles";
+import { availability, colours, currencies, dimensionUnits, volumeUnits, weightUnits, type ProductFormValues } from "./product-edit-contract";
 
 type Field = keyof ProductFormValues;
 type TextField = Exclude<Field, "materials" | "colours">;
@@ -85,40 +87,78 @@ function Choices({ name, label, options, limit }: {
   </fieldset>;
 }
 
-export function ProductFormFields() {
+export function ProductFormFields({ primaryCrafts, originalCategory }: {
+  primaryCrafts?: readonly BusinessCraft[]; originalCategory?: ProductDetail["category"];
+}) {
   const t = useTranslations("ProductEditor");
   const products = useTranslations("Products");
-  const options = (values: readonly string[], group: string) => values.map((value) => ({ value, label: products(group + "." + value) }));
-  const units = (values: readonly string[]) => values.map((value) => ({ value, label: t("units." + value) }));
+  const { register, control, setValue, getValues } = useFormContext<ProductFormValues>();
+  const category = useWatch({ control, name: "category" });
+  const selectedMaterials = useWatch({ control, name: "materials" }) ?? [];
+  const selectedColours = useWatch({ control, name: "colours" }) ?? [];
+  const technique = useWatch({ control, name: "production_technique" });
+  const sellingUnit = useWatch({ control, name: "selling_unit" });
+  const volume = useWatch({ control, name: "volume" });
+  const profile = profileForCategory(category);
+  const previousCategory = useRef(category);
+  useEffect(() => {
+    if (previousCategory.current === category) return;
+    previousCategory.current = category;
+    const next = profileForCategory(category);
+    setValue("craft_type", category ? next.craft : "", { shouldDirty: true, shouldValidate: true });
+    setValue("materials", [], { shouldDirty: true });
+    setValue("colours", [], { shouldDirty: true });
+    for (const name of ["production_technique", "length", "width", "height", "dimension_unit", "weight", "weight_unit",
+      "volume", "volume_unit", "selling_price", "production_cost", "currency", "minimum_order_quantity", "availability", "lead_time_days"] as const) {
+      setValue(name, "", { shouldDirty: true });
+    }
+    setValue("selling_unit", category ? next.sellingUnits[0] : "", { shouldDirty: true });
+  }, [category, setValue]);
+
+  const options = (values: readonly string[], group: string) => values.map(value => ({ value, label: products(group + "." + value) }));
+  const units = (values: readonly string[]) => values.map(value => ({ value, label: t("units." + value) }));
+  const choices = businessCategoryOptions(primaryCrafts, originalCategory);
+  const single = primaryCrafts?.length === 1 && (!originalCategory || originalCategory === choices[0].value);
+  const categoryOptions = choices.map(choice => ({ value: choice.value,
+    label: choice.craft ? t("primaryCraftLabels." + choice.craft) : products("categories." + choice.value) }));
+  const materialOptions = [...new Set([...profile.materials, ...selectedMaterials])];
+  const techniqueOptions = [...new Set<string>([...profile.techniques, ...(technique ? [technique] : [])])];
+  const sellingOptions = [...new Set<string>([...profile.sellingUnits, ...(sellingUnit ? [sellingUnit] : [])])];
+  const packaged = profile.group === "food" || profile.group === "herbal";
+  const visibleDimensions = (["length", "width", "height"] as const).filter(name => profile.dimensions.includes(name) || Boolean(getValues(name)));
   return <div className="@container">
     <Section id="product-essentials" title={t("essentials")} description={t("essentialsHelp")}>
       <Input name="name" label={t("name")} required hint={t("nameHelp")} />
-      <Input name="category" label={t("category")} required options={options(categories, "categories")} />
-      <Input name="craft_type" label={products("craftType")} required options={options(crafts, "crafts")} />
+      {single ? <><input type="hidden" {...register("category")} />
+        <p className="text-sm text-muted-foreground">{t("selectedCraft", { craft: categoryOptions[0].label })}</p></>
+        : <Input name="category" label={t("category")} required options={categoryOptions} hint={t("categoryChangeHelp")} />}
+      <input type="hidden" {...register("craft_type")} />
       <Input name="description" label={t("description")} multiline />
     </Section>
-    <Section id="product-craft-details" title={products("craftDetails")} description={t("craftHelp")}>
-      <Input name="production_technique" label={products("technique")} options={options(techniques, "techniques")} />
-      <Choices name="materials" label={products("materialsLabel")} options={options(materials, "materials")} limit={5} />
-      <Choices name="colours" label={products("coloursLabel")} options={options(colours, "colours")} limit={8} />
+    <Section id="product-craft-details" title={products("craftDetails")} description={t("craftHelpByGroup." + profile.group)}>
+      <Input name="production_technique" label={packaged ? t("preparationTechnique") : products("technique")} options={options(techniqueOptions, "techniques")} />
+      <Choices name="materials" label={packaged ? t("ingredients") : products("materialsLabel")} options={options(materialOptions, "materials")} limit={5} />
+      {(profile.colours || selectedColours.length > 0) && <Choices name="colours" label={products("coloursLabel")} options={options(colours, "colours")} limit={8} />}
     </Section>
-    <Section id="product-measurements" title={products("measurements")} description={t("measurementHelp")}>
-      <Input name="length" label={products("length")} inputMode="decimal" />
-      <Input name="width" label={products("width")} inputMode="decimal" />
-      <Input name="height" label={products("height")} inputMode="decimal" />
-      <Input name="dimension_unit" label={t("dimensionUnit")} options={units(dimensionUnits)} />
-      <Input name="weight" label={products("weight")} inputMode="decimal" />
+    <Section id="product-measurements" title={products("measurements")} description={t("measurementHelpByGroup." + profile.group)}>
+      {visibleDimensions.map(name => <Input key={name} name={name} label={products(name)} inputMode="decimal" />)}
+      {visibleDimensions.length > 0 && <Input name="dimension_unit" label={t("dimensionUnit")} options={units(dimensionUnits)} />}
+      <Input name="weight" label={packaged ? t("netWeight") : products("weight")} inputMode="decimal" />
       <Input name="weight_unit" label={t("weightUnit")} options={units(weightUnits)} />
+      {(profile.volume || volume) && <><Input name="volume" label={t("volume")} inputMode="decimal" />
+        <Input name="volume_unit" label={t("volumeUnit")} options={units(volumeUnits)} /></>}
     </Section>
-    <Section id="product-commercial" title={products("commercial")} description={t("commercialHelp")}>
-      <Input name="selling_price" label={products("sellingPrice")} inputMode="decimal" />
+    <Section id="product-commercial" title={products("commercial")} description={t("commercialHelpByGroup." + profile.group)}>
+      <Input name="selling_unit" label={t("sellingUnit")} options={sellingOptions.map(value => ({ value, label: t("sellingUnits." + value) }))} />
+      <Input name="selling_price" label={products("sellingPrice")} inputMode="decimal" hint={t("pricePerUnitHelp")} />
       <Input name="production_cost" label={products("productionCost")} inputMode="decimal" />
       <Input name="currency" label={t("currency")} options={units(currencies)} />
       <Input name="minimum_order_quantity" label={products("minimumOrder")} inputMode="numeric" />
     </Section>
-    <Section id="product-production" title={products("production")} description={t("productionHelp")}>
-      <Input name="availability" label={products("availabilityLabel")} options={options(availability, "availability")} />
-      <Input name="lead_time_days" label={products("leadTime")} inputMode="numeric" />
+    <Section id="product-production" title={products("production")} description={t("productionHelpByGroup." + profile.group)}>
+      <Input name="availability" label={packaged ? t("packagingAvailability") : products("availabilityLabel")}
+        options={packaged ? availability.map(value => ({ value, label: t("packagingOptions." + value) })) : options(availability, "availability")} />
+      <Input name="lead_time_days" label={packaged ? t("preparationDays") : products("leadTime")} inputMode="numeric" />
     </Section>
   </div>;
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { z } from "zod";
+import { selectedBusinessCrafts, type BusinessCraft } from "@/features/business/onboarding-contract";
 
 import { accountDestination } from "@/features/auth/account-destination";
 import { accountSession, accountSnapshot } from "@/features/auth/server/account";
@@ -12,7 +13,7 @@ import {
 
 type Destination = "/login" | "/account" | "/onboarding";
 type ProductAccess =
-  | { kind: "ready"; token: string; name: string }
+  | { kind: "ready"; token: string; name: string; primaryCrafts?: BusinessCraft[] }
   | { kind: "redirect"; to: Destination }
   | { kind: "unavailable" };
 
@@ -26,7 +27,7 @@ export async function loadProductAccess(): Promise<ProductAccess> {
   const to = accountDestination(snapshot.account);
   if (to !== "/dashboard") return { kind: "redirect", to };
   if (!snapshot.account.profile || !snapshot.account.business) return { kind: "unavailable" };
-  return { kind: "ready", token: session.token, name: snapshot.account.profile.full_name };
+  return { kind: "ready", token: session.token, name: snapshot.account.profile.full_name, primaryCrafts: selectedBusinessCrafts(snapshot.account.business) };
 }
 
 type ReadResult<T> =

@@ -26,6 +26,13 @@ Category = Literal[
     "coconut_shell_craft",
     "traditional_handicraft",
     "other_handmade",
+    "brass_metalwork",
+    "lacework",
+    "mask_making",
+    "spices",
+    "tea",
+    "herbal_ayurvedic",
+    "reed_rattan_bamboo",
 ]
 TextileCraft = Literal["batik", "handloom", "other_handmade_textile"]
 Craft = Literal[
@@ -38,9 +45,40 @@ Craft = Literal[
     "coconut_shell_crafting",
     "traditional_handicraft",
     "other_handmade",
+    "metalworking",
+    "lace_making",
+    "mask_making",
+    "spice_processing",
+    "tea_processing",
+    "herbal_preparation",
+    "reed_weaving",
 ]
 Material = Literal[
-    "cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other"
+    "cotton",
+    "silk",
+    "linen",
+    "rayon",
+    "wool",
+    "synthetic_fibre",
+    "other",
+    "wood",
+    "clay",
+    "brass",
+    "copper",
+    "steel",
+    "silver",
+    "gold",
+    "gemstone",
+    "beads",
+    "reed",
+    "rattan",
+    "bamboo",
+    "cane",
+    "palm_leaf",
+    "spice",
+    "tea_leaf",
+    "herb",
+    "oil",
 ]
 Colour = Literal[
     "black",
@@ -59,7 +97,29 @@ Colour = Literal[
     "other",
 ]
 Technique = Literal[
-    "wax_resist", "hand_weaving", "hand_dyeing", "block_printing", "embroidery", "other"
+    "wax_resist",
+    "hand_weaving",
+    "hand_dyeing",
+    "block_printing",
+    "embroidery",
+    "other",
+    "wood_carving",
+    "hand_building",
+    "kiln_firing",
+    "metal_casting",
+    "metal_forming",
+    "lace_making",
+    "mask_carving",
+    "basket_weaving",
+    "jewellery_setting",
+    "spice_drying",
+    "spice_grinding",
+    "tea_processing",
+    "herbal_preparation",
+    "reed_weaving",
+]
+SellingUnit = Literal[
+    "piece", "pair", "set", "metre", "pack", "bottle", "gram", "kilogram"
 ]
 Status = Literal["draft", "active", "archived"]
 Revision = Annotated[int, Field(ge=1, le=2_147_483_647)]
@@ -71,7 +131,7 @@ Identifier = Annotated[
     str, StringConstraints(pattern=r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 ]
 AMOUNTS = ("selling_price", "production_cost")
-MEASUREMENTS = ("length", "width", "height", "weight")
+MEASUREMENTS = ("length", "width", "height", "weight", "volume")
 DECIMALS = MEASUREMENTS + AMOUNTS
 
 
@@ -122,6 +182,9 @@ class ProductInput(StrictModel):
     dimension_unit: Literal["cm", "in"] | None = None
     weight: DecimalText | None = None
     weight_unit: Literal["g", "kg"] | None = None
+    volume: DecimalText | None = None
+    volume_unit: Literal["ml", "l"] | None = None
+    selling_unit: SellingUnit | None = None
     selling_price: DecimalText | None = None
     production_cost: DecimalText | None = None
     currency: Literal["LKR", "USD"] | None = None
@@ -158,6 +221,7 @@ class ProductInput(StrictModel):
         groups = (
             ("dimension_unit", MEASUREMENTS[:3]),
             ("weight_unit", ("weight",)),
+            ("volume_unit", ("volume",)),
             ("currency", AMOUNTS),
         )
         for unit, fields in groups:

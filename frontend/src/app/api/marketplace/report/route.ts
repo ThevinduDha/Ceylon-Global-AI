@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       metrics: [{ label: t.total, value: money(order.total, order.currency) },
         { label: t.paymentStatus, value: t[order.payment_status] }],
       sections: [{ title: t.details, headers: [t.field, t.value], rows: [
-        [t.orderReference, order.reference], [t.quantity, String(order.quantity)],
+        [t.orderReference, order.reference], [t.quantity, String(order.quantity) + (order.snapshot.selling_unit ? " " + t.sellingUnits[order.snapshot.selling_unit] : "")],
         [t.unitPrice, money(order.unit_price, order.currency)], [t.total, money(order.total, order.currency)],
         [t.orderStatus, t[order.order_status]], [t.paymentStatus, t[order.payment_status]],
       ] }], notes: [order.payment_mode === "simulation" ? t.simulationNotice : t.sandboxDisclaimer, t.reportDisclaimer],

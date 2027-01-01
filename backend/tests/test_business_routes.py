@@ -108,7 +108,7 @@ class FakeResult:
 async def api(monkeypatch):
     owner, business_id = uuid4(), uuid4()
     now = datetime.now(timezone.utc)
-    fields = (*REQUIRED.values(), [], None, [])
+    fields = (*REQUIRED.values(), [], None, [], ["batik"], None)
     row = (business_id, *fields, now, now, now, 1)
     operations = []
     expected = []
@@ -188,7 +188,7 @@ async def test_completion_transaction(api, case):
     created = case in {"created", "rollback"}
     if case != "missing-profile":
         expected.append(
-            (service.INSERT_BUSINESS, (owner, *row[1:9]), row if created else None)
+            (service.INSERT_BUSINESS, (owner, *row[1:11]), row if created else None)
         )
     if case in {"equivalent", "conflict", "no-winner"}:
         winner = (row[0], "Different", *row[2:]) if case == "conflict" else row
@@ -244,7 +244,9 @@ async def test_revision_and_missing_business(api, case):
     name = REQUIRED["name"] if case == "no-op" else "Edited"
     if case == "replace":
         updated = (row[0], name, *row[2:-1], 2)
-        expected.append((service.UPDATE_BUSINESS, (name, *row[2:9], owner, 1), updated))
+        expected.append(
+            (service.UPDATE_BUSINESS, (name, *row[2:11], owner, 1), updated)
+        )
     response = await client.put(
         EDIT,
         json={

@@ -179,7 +179,13 @@ async def read_detail(
 async def create(
     connection: Connection, business_id: UUID, product: ProductInput, key: UUID
 ):
-    digest = fingerprint(product.model_dump())
+    digest = fingerprint(
+        {
+            key: value
+            for key, value in product.model_dump().items()
+            if key not in ("volume", "volume_unit", "selling_unit") or value is not None
+        }
+    )
     prior = await one(
         connection,
         f"SELECT {PRODUCT_SQL} FROM public.products WHERE business_id = %s AND create_key = %s",

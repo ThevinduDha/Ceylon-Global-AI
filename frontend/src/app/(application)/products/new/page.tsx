@@ -25,7 +25,7 @@ export default async function NewProductPage() {
       <WorkspacePageHeading title={t("add")} description={t("createHelp")}
         titleClassName="atelier-display text-[1.75rem]/tight font-semibold md:text-4xl/tight" />
     </div>
-    {access.kind === "ready" ? <ProductManagementIntl><ProductEditor /></ProductManagementIntl>
+    {access.kind === "ready" ? <ProductManagementIntl><ProductEditor primaryCrafts={access.primaryCrafts} /></ProductManagementIntl>
       : <ProductIssue kind="unavailable" href="/products/new" />}
   </ProductWorkspace>;
 }

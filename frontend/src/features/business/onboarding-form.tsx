@@ -49,7 +49,7 @@ export function OnboardingForm() {
   const form = useForm<BusinessFormValues, unknown, BusinessInput>({
       resolver: zodResolver(businessInputSchema),
       mode: "onChange",
-      defaultValues: { name: "", market_experience: null, sales_channels: [], objectives: [] },
+      defaultValues: { primary_crafts: [], other_craft_detail: null, name: "", market_experience: null, sales_channels: [], objectives: [] },
     });
   const { trigger, handleSubmit } = form;
   const destination = error?.code === "AUTH_REQUIRED" || error?.code === "FORBIDDEN" ? "/login"
@@ -89,6 +89,12 @@ export function OnboardingForm() {
     if (requestInFlight.current || destination) return;
     if (section === 0) {
       if (await trigger(requiredFields, { shouldFocus: true })) setSection(1);
+      else if (!requiredFields.filter(field => field !== "primary_craft").some(field => form.getFieldState(field).error)) {
+        document.getElementById("primary-crafts-toggle")?.focus();
+      }
+      else if (!requiredFields.filter(field => field !== "primary_craft").some(field => form.getFieldState(field).error)) {
+        document.getElementById("primary-crafts-toggle")?.focus();
+      }
       return;
     }
     if (retryInput.current) {

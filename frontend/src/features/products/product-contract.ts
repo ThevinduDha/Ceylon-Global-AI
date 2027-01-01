@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const textileCategories = ["textile_fabric", "apparel", "accessory", "home_textile", "other_textile"] as const;
 export const categories = [...textileCategories, "woodcraft", "ceramics_pottery", "jewellery", "basketry",
-  "coconut_shell_craft", "traditional_handicraft", "other_handmade"] as const;
+  "coconut_shell_craft", "traditional_handicraft", "other_handmade", "brass_metalwork", "lacework", "mask_making", "spices", "tea", "herbal_ayurvedic", "reed_rattan_bamboo"] as const;
 export const textileCrafts = ["batik", "handloom", "other_handmade_textile"] as const;
 export const crafts = [...textileCrafts, "wood_carving", "pottery", "ceramics", "jewellery_making",
-  "basket_weaving", "coconut_shell_crafting", "traditional_handicraft", "other_handmade"] as const;
+  "basket_weaving", "coconut_shell_crafting", "traditional_handicraft", "other_handmade", "metalworking", "lace_making", "mask_making", "spice_processing", "tea_processing", "herbal_preparation", "reed_weaving"] as const;
 export const statuses = ["draft", "active", "archived"] as const;
 export const statusFilters = ["current", ...statuses, "all"] as const;
 export const sorts = ["recently_updated", "newest", "oldest"] as const;
@@ -46,15 +46,18 @@ export const productPageSchema = z.strictObject({
 
 export const productDetailSchema = productSummary.extend({
   description: z.string().nullable(),
-  materials: z.array(z.enum(["cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other"])).max(5),
+  materials: z.array(z.enum(["cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other", "wood", "clay", "brass", "copper", "steel", "silver", "gold", "gemstone", "beads", "reed", "rattan", "bamboo", "cane", "palm_leaf", "spice", "tea_leaf", "herb", "oil"])).max(5),
   colours: z.array(z.enum(["black", "white", "grey", "brown", "red", "orange", "yellow", "green", "blue", "purple", "pink", "beige", "multicolour", "other"])).max(8),
-  production_technique: z.enum(["wax_resist", "hand_weaving", "hand_dyeing", "block_printing", "embroidery", "other"]).nullable(),
+  production_technique: z.enum(["wax_resist", "hand_weaving", "hand_dyeing", "block_printing", "embroidery", "other", "wood_carving", "hand_building", "kiln_firing", "metal_casting", "metal_forming", "lace_making", "mask_carving", "basket_weaving", "jewellery_setting", "spice_drying", "spice_grinding", "tea_processing", "herbal_preparation", "reed_weaving"]).nullable(),
   length: decimal.nullable(),
   width: decimal.nullable(),
   height: decimal.nullable(),
   dimension_unit: z.enum(["cm", "in"]).nullable(),
   weight: decimal.nullable(),
   weight_unit: z.enum(["g", "kg"]).nullable(),
+  volume: decimal.nullable().optional(),
+  volume_unit: z.enum(["ml", "l"]).nullable().optional(),
+  selling_unit: z.enum(["piece", "pair", "set", "metre", "pack", "bottle", "gram", "kilogram"]).nullable().optional(),
   selling_price: decimal.nullable(),
   production_cost: decimal.nullable(),
   currency: z.enum(["LKR", "USD"]).nullable(),
@@ -68,6 +71,7 @@ export const productDetailSchema = productSummary.extend({
     (product.primary_image?.id ?? null) === (product.images[0]?.id ?? null) &&
     Boolean(product.dimension_unit) === [product.length, product.width, product.height].some((value) => value !== null) &&
     Boolean(product.weight_unit) === (product.weight !== null) &&
+    Boolean(product.volume_unit) === (product.volume != null) &&
     Boolean(product.currency) === (product.selling_price !== null || product.production_cost !== null);
 });
 

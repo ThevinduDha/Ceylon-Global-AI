@@ -37,9 +37,10 @@ export function BusinessFields({ section, form }: {
 }) {
   const t = useTranslations("Onboarding");
   const { register, control, setValue, formState: { errors } } = form;
-  const [district, experience, channels, objectives] = useWatch({
-    control, name: ["district_code", "market_experience", "sales_channels", "objectives"],
+  const [district, experience, channels, objectives, primaryCraft, primaryCrafts] = useWatch({
+    control, name: ["district_code", "market_experience", "sales_channels", "objectives", "primary_craft", "primary_crafts"],
   });
+  const selectedCrafts = primaryCrafts ?? (primaryCraft ? [primaryCraft] : []);
   const province = district ? provinceByDistrict[district] : undefined;
   const selected = objectives ?? [];
   const objectivesFull = selected.length >= objectiveLimit;
@@ -82,18 +83,34 @@ export function BusinessFields({ section, form }: {
           </p>}
         </div>
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">{t("fields.primary_craft")}</legend>
-          <div className="grid min-w-0 gap-2 sm:grid-cols-3">
-            {craftCodes.map((code) => (
-              <label key={code} className={choiceClass}>
-                <input type="radio" value={code} required
-                  aria-describedby={errors.primary_craft ? "craft-error" : undefined}
-                  className="mt-0.5 size-4 shrink-0 accent-primary" {...register("primary_craft")} />
+          <legend id="primary-crafts-label" className="mb-2 text-sm font-medium">{t("fields.primary_craft")}</legend>
+          <input type="hidden" {...register("primary_craft")} />
+          <details className="rounded-lg border border-input bg-background">
+            <summary id="primary-crafts-toggle" className="min-h-11 cursor-pointer px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+              aria-labelledby="primary-crafts-label primary-crafts-summary">
+              <span id="primary-crafts-summary">{selectedCrafts.length ? selectedCrafts.map(code => t(`options.${code}`)).join(", ") : t("chooseCrafts")}</span>
+            </summary>
+            <div className="grid max-h-80 gap-1 overflow-y-auto border-t p-2 sm:grid-cols-2" aria-describedby="primary-crafts-help">
+              {craftCodes.map(code => <label key={code} className={choiceClass}>
+                <input type="checkbox" name="primary_crafts" value={code} checked={selectedCrafts.includes(code)}
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  onChange={event => {
+                    const next = (event.target.checked ? [...selectedCrafts, code] : selectedCrafts.filter(value => value !== code)).sort();
+                    setValue("primary_crafts", next, { shouldDirty: true, shouldValidate: true });
+                    setValue("primary_craft", next[0], { shouldDirty: true, shouldValidate: true });
+                    if (!next.includes("other_craft")) setValue("other_craft_detail", null, { shouldDirty: true });
+                  }} />
                 <span>{t(`options.${code}`)}</span>
-              </label>
-            ))}
-          </div>
-          {errors.primary_craft && <p id="craft-error" className="text-sm text-destructive">{t("validation.choice")}</p>}
+              </label>)}
+            </div>
+          </details>
+          <p id="primary-crafts-help" className="text-xs text-muted-foreground">{t("craftsHelp")}</p>
+          {(errors.primary_craft || errors.primary_crafts) && <p id="craft-error" role="alert" className="text-sm text-destructive">{t("validation.choice")}</p>}
+          {selectedCrafts.includes("other_craft") && <div className="space-y-2">
+            <Label htmlFor="other-craft-detail">{t("otherCraftDetail")}</Label>
+            <Input id="other-craft-detail" maxLength={100} {...register("other_craft_detail", { setValueAs: value => typeof value === "string" && value.trim() ? value : null })} />
+            {errors.other_craft_detail && <p role="alert" className="text-sm text-destructive">{t("validation.choice")}</p>}
+          </div>}
         </fieldset>
       </>
     ) : (

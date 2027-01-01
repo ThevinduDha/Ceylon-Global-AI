@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { publicImageSchema, showcaseSlugSchema } from "@/features/portfolio/portfolio-contract";
 import { crafts } from "@/features/products/product-contract";
-import { materials } from "@/features/products/product-edit-contract";
+import { materials, sellingUnits } from "@/features/products/product-edit-contract";
 
 export const currencySchema = z.enum(["LKR", "USD"]);
 export const offerSchema = z.object({
+  selling_unit: z.enum(sellingUnits).nullable().optional(), volume: z.string().nullable().optional(), volume_unit: z.enum(["ml", "l"]).nullable().optional(),
   gallery_id: z.uuid(), asset_id: z.uuid(), slug: showcaseSlugSchema, revision: z.number().int().positive(),
   price: z.string().regex(/^\d+(\.\d{1,2})?$/), currency: currencySchema,
   availability: z.enum(["in_stock", "made_to_order"]), minimum_quantity: z.number().int().positive(),
@@ -14,7 +15,7 @@ export const offerSchema = z.object({
   craft_type: z.enum(crafts),
 });
 export const orderSchema = z.object({
-  reference: z.uuid(), snapshot: z.object({ name: z.string(), business_name: z.string(), slug: showcaseSlugSchema,
+  reference: z.uuid(), snapshot: z.object({ selling_unit: z.enum(sellingUnits).nullable().optional(), volume: z.string().nullable().optional(), volume_unit: z.enum(["ml", "l"]).nullable().optional(), name: z.string(), business_name: z.string(), slug: showcaseSlugSchema,
     image: publicImageSchema, description: z.string().nullable() }),
   unit_price: z.string(), total: z.string(), currency: currencySchema, quantity: z.number().int().positive(),
   payment_status: z.enum(["pending", "verified", "cancelled", "failed", "chargeback"]),

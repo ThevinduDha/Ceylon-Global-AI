@@ -16,7 +16,8 @@ async function enterEssentials(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText(t.fields.business_type), "small_business");
   await user.selectOptions(screen.getByLabelText(t.fields.district_code), "galle");
   await user.selectOptions(screen.getByLabelText(t.fields.business_stage), "selling");
-  await user.click(screen.getByRole("radio", { name: t.options.batik }));
+  await user.click(screen.getByText(t.chooseCrafts));
+  await user.click(screen.getByRole("checkbox", { name: t.options.batik }));
   await user.click(screen.getByRole("button", { name: t.continue }));
   await expect(screen.findByRole("heading", { name: t.experience })).resolves.toBeVisible();
 }
@@ -60,7 +61,7 @@ it("serializes required-only data, prevents double submission and navigates afte
   expect(fetcher).toHaveBeenCalledWith("/onboarding/complete", expect.objectContaining({
     method: "POST", body: JSON.stringify({
       name: "Studio", business_type: "small_business", district_code: "galle", business_stage: "selling",
-      primary_craft: "batik", sales_channels: [], market_experience: null, objectives: [],
+      primary_craft: "batik", primary_crafts: ["batik"], other_craft_detail: null, sales_channels: [], market_experience: null, objectives: [],
     }),
   }));
   expect(screen.getByRole("button", { name: t.back })).toBeDisabled();

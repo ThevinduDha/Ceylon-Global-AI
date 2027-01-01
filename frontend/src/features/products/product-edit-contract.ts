@@ -2,12 +2,14 @@ import { z } from "zod";
 
 import { categories, crafts, productDetailSchema, productIdSchema, statuses, type ProductDetail } from "./product-contract";
 
-export const materials = ["cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other"] as const;
+export const materials = ["cotton", "silk", "linen", "rayon", "wool", "synthetic_fibre", "other", "wood", "clay", "brass", "copper", "steel", "silver", "gold", "gemstone", "beads", "reed", "rattan", "bamboo", "cane", "palm_leaf", "spice", "tea_leaf", "herb", "oil"] as const;
 export const colours = ["black", "white", "grey", "brown", "red", "orange", "yellow", "green", "blue", "purple", "pink", "beige", "multicolour", "other"] as const;
-export const techniques = ["wax_resist", "hand_weaving", "hand_dyeing", "block_printing", "embroidery", "other"] as const;
+export const techniques = ["wax_resist", "hand_weaving", "hand_dyeing", "block_printing", "embroidery", "other", "wood_carving", "hand_building", "kiln_firing", "metal_casting", "metal_forming", "lace_making", "mask_carving", "basket_weaving", "jewellery_setting", "spice_drying", "spice_grinding", "tea_processing", "herbal_preparation", "reed_weaving"] as const;
 export const availability = ["in_stock", "made_to_order", "unavailable"] as const;
 export const dimensionUnits = ["cm", "in"] as const;
 export const weightUnits = ["g", "kg"] as const;
+export const volumeUnits = ["ml", "l"] as const;
+export const sellingUnits = ["piece", "pair", "set", "metre", "pack", "bottle", "gram", "kilogram"] as const;
 export const currencies = ["LKR", "USD"] as const;
 export const MAX_IMAGES = 6;
 // Vercel Functions accept at most 4.5 MB per request. Leave room for multipart metadata.
@@ -67,6 +69,9 @@ export const productInputSchema = z.strictObject({
   dimension_unit: z.enum(dimensionUnits).nullable().default(null),
   weight: decimal(true),
   weight_unit: z.enum(weightUnits).nullable().default(null),
+  volume: decimal(true).optional(),
+  volume_unit: z.enum(volumeUnits).nullable().optional(),
+  selling_unit: z.enum(sellingUnits).nullable().optional(),
   selling_price: decimal(false), production_cost: decimal(false),
   currency: z.enum(currencies).nullable().default(null),
   minimum_order_quantity: z.number().int().min(1, { message: "quantityRange" }).max(100_000, { message: "quantityRange" }).nullable().default(null),
@@ -76,6 +81,7 @@ export const productInputSchema = z.strictObject({
   const pairs = [
     ["dimension_unit", [value.length, value.width, value.height]],
     ["weight_unit", [value.weight]],
+    ["volume_unit", [value.volume ?? null]],
     ["currency", [value.selling_price, value.production_cost]],
   ] as const;
   for (const [field, amounts] of pairs) {
@@ -103,6 +109,7 @@ const formFields = z.object({
   name: z.string(), category: z.string(), craft_type: z.string(), description: z.string(),
   materials: z.array(z.enum(materials)), colours: z.array(z.enum(colours)), production_technique: z.string(),
   length: z.string(), width: z.string(), height: z.string(), dimension_unit: z.string(),
+  volume: z.string().optional(), volume_unit: z.string().optional(), selling_unit: z.string().optional(),
   weight: z.string(), weight_unit: z.string(), selling_price: z.string(), production_cost: z.string(),
   currency: z.string(), minimum_order_quantity: z.string(), availability: z.string(), lead_time_days: z.string(),
 });
@@ -119,7 +126,7 @@ export const productFormSchema = formFields.transform((value, ctx) => {
     return Number(value[key]);
   };
   const parsed = productInputSchema.safeParse({
-    ...value, production_technique: nullable(value.production_technique),
+    ...value, volume: nullable(value.volume ?? ""), volume_unit: value.volume ? nullable(value.volume_unit ?? "") : null, selling_unit: nullable(value.selling_unit ?? ""), production_technique: nullable(value.production_technique),
     length: nullable(value.length), width: nullable(value.width), height: nullable(value.height),
     dimension_unit: value.length || value.width || value.height ? nullable(value.dimension_unit) : null,
     weight: nullable(value.weight), weight_unit: value.weight ? nullable(value.weight_unit) : null,
@@ -138,6 +145,7 @@ export const productFormSchema = formFields.transform((value, ctx) => {
 export function productFormValues(product?: ProductDetail | ProductInput): ProductFormValues {
   return {
     name: product?.name ?? "", category: product?.category ?? "", craft_type: product?.craft_type ?? "",
+    volume: product?.volume ?? "", volume_unit: product?.volume_unit ?? "", selling_unit: product?.selling_unit ?? "",
     description: product?.description ?? "", materials: [...(product?.materials ?? [])], colours: [...(product?.colours ?? [])],
     production_technique: product?.production_technique ?? "", length: product?.length ?? "", width: product?.width ?? "",
     height: product?.height ?? "", dimension_unit: product?.dimension_unit ?? "", weight: product?.weight ?? "",

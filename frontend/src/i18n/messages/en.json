@@ -627,34 +627,75 @@
     "intro": "Frame a question about EU textile labelling or general product safety. Add a catalogue product if it helps describe what you plan to export.",
     "capability": "The pilot can ask for clarification or identify evidence gaps. Where available, local generation covers general questions about Article 1 of the EU textile labelling regulation.",
     "composer": {
-      "title": "Ask a question", "label": "Your export question", "placeholder": "What would you like to check about exporting your product?",
-      "hint": "Include the destination, product type or intended use if known.", "count": "{count, number} / {limit, number}",
-      "emptyQuestion": "Enter a question before submitting.", "invalidQuestion": "Remove unsupported control characters from your question.",
-      "tooLong": "Keep your question to 2,000 characters or fewer.", "submit": "Submit question", "submitting": "Checking your question", "cancel": "Cancel request"
+      "title": "Ask a question",
+      "label": "Your export question",
+      "placeholder": "What would you like to check about exporting your product?",
+      "hint": "Include the destination, product type or intended use if known.",
+      "count": "{count, number} / {limit, number}",
+      "emptyQuestion": "Enter a question before submitting.",
+      "invalidQuestion": "Remove unsupported control characters from your question.",
+      "tooLong": "Keep your question to 2,000 characters or fewer.",
+      "submit": "Submit question",
+      "submitting": "Checking your question",
+      "cancel": "Cancel request"
     },
     "context": {
       "attach": "Use this product",
       "chooseMode": "Choose how to consult",
       "useDestination": "Use suggested destination: {destination}",
       "readiness": "Check export readiness for this product",
-      "title": "Consultation context", "description": "Choose a product to use its confirmed catalogue category, or ask a general question.", "noProduct": "General consultation",
-      "revision": "Revision {revision, number}", "choose": "Choose product", "change": "Change product", "remove": "Ask generally", "close": "Close product picker",
-      "search": "Search your products", "find": "Search", "searching": "Finding your products…", "empty": "No current products match this search.",
-      "more": "Next products", "first": "First products", "missing": "This product is unavailable. Choose a current product or clear the context.",
-      "unavailable": "Product context couldn’t be loaded. Try again or clear the context.", "session": "Product access requires an active workspace session.",
-      "reconfirm": "Load and confirm the current product before resubmitting, or clear this context.", "refresh": "Load current revision", "refreshing": "Loading revision…", "confirm": "Use this revision",
-      "target": "Target jurisdiction", "unspecified": "No destination selected", "targets": { "EU": "European Union", "LK": "Sri Lanka", "GB": "United Kingdom", "US": "United States", "DE": "Germany", "FR": "France", "AU": "Australia" },
-      "language": "Response language", "detect": "Detect from question", "languages": { "en": "English", "si": "Sinhala", "ta": "Tamil" }
+      "title": "Consultation context",
+      "description": "Choose a product to use its confirmed catalogue category, or ask a general question.",
+      "noProduct": "General consultation",
+      "revision": "Revision {revision, number}",
+      "choose": "Choose product",
+      "change": "Change product",
+      "remove": "Ask generally",
+      "close": "Close product picker",
+      "search": "Search your products",
+      "find": "Search",
+      "searching": "Finding your products…",
+      "empty": "No current products match this search.",
+      "more": "Next products",
+      "first": "First products",
+      "missing": "This product is unavailable. Choose a current product or clear the context.",
+      "unavailable": "Product context couldn’t be loaded. Try again or clear the context.",
+      "session": "Product access requires an active workspace session.",
+      "reconfirm": "Load and confirm the current product before resubmitting, or clear this context.",
+      "refresh": "Load current revision",
+      "refreshing": "Loading revision…",
+      "confirm": "Use this revision",
+      "target": "Target jurisdiction",
+      "unspecified": "No destination selected",
+      "targets": {
+        "EU": "European Union",
+        "LK": "Sri Lanka",
+        "GB": "United Kingdom",
+        "US": "United States",
+        "DE": "Germany",
+        "FR": "France",
+        "AU": "Australia"
+      },
+      "language": "Response language",
+      "detect": "Detect from question",
+      "languages": {
+        "en": "English",
+        "si": "Sinhala",
+        "ta": "Tamil"
+      }
     },
     "suggestions": {
       "reference": "What does Article 1 of Regulation (EU) 1007/2011 cover?",
       "product": "What does Article 12 of Regulation (EU) 1007/2011 say about non-textile animal parts in my product?",
-      "title": "Suggested questions", "labelling": "What textile labelling rules could apply to a handmade scarf sold in the EU?",
+      "title": "Suggested questions",
+      "labelling": "What textile labelling rules could apply to a handmade scarf sold in the EU?",
       "materials": "What fibre information should I check before preparing an EU label for a cotton and silk textile?",
       "safety": "What product details should I gather to check EU general product safety requirements for a handmade textile sold online?"
     },
     "coverage": {
-      "title": "Pilot coverage", "textiles": "EU textile fibre names and labelling", "safety": "EU general product safety",
+      "title": "Pilot coverage",
+      "textiles": "EU textile fibre names and labelling",
+      "safety": "EU general product safety",
       "description": "These topics define the pilot’s scope. Check applicability before making export decisions."
     },
     "result": {
@@ -667,29 +708,100 @@
       "referencesWithheld": "The pilot currently keeps edition-level citations internal.",
       "article1Citation": "Regulation (EU) No 1007/2011, Article 1",
       "europeanUnion": "European Union",
-      "generated": { "title": "What Article 1 covers", "body": "Unofficial AI-generated summary for general information. It does not assess whether your product complies." },
-      "retrievalMode": {"lexical": "Keyword and reference search", "hybrid": "Keyword, reference and semantic search", "semantic": "Semantic search"},
-      "label": "Consultation result", "question": "Submitted question", "revise": "Add details to question", "retry": "Retry question", "continue": "Continue to account access",
-      "initial": { "title": "Ready when you are", "body": "Submit a question to check its scope and see whether more details are needed." },
-      "pending": { "title": "Checking your question", "body": "The consultant is checking the question against the pilot scope and available evidence." },
-      "cancelled": { "title": "Request cancelled", "body": "Your draft is still available. Submit it again when you’re ready." },
-      "clarification": { "title": "A few details are needed", "body": "Add the relevant details below, then submit your revised question." },
-      "insufficient": { "title": "Insufficient evidence", "body": "There isn’t enough verified evidence to respond to this question. Add specific product and market details or narrow the question." },
-      "outside": { "title": "Outside pilot coverage", "body": "This pilot covers EU textile labelling and general product safety. Ask a question within that scope." },
-      "generation": { "title": "Substantive answer unavailable", "body": "The consultant cannot currently deliver a substantive regulatory answer to this question." },
-      "retrieval": { "title": "Evidence verification unavailable", "body": "The consultant couldn’t complete the evidence check. You can try again later." },
-      "service": { "title": "Consultant service unavailable", "body": "The service couldn’t complete your request. Try again later." },
-      "auth": { "title": "Sign in to continue", "body": "Your session has expired or is missing. Sign in again before submitting a question." },
-      "forbidden": { "title": "Session ineligible", "body": "This session cannot use the Export Consultant. Use a verified workspace account." },
-      "profile": { "title": "Complete your profile", "body": "Save your workspace profile before using the consultant." },
-      "onboarding": { "title": "Complete business setup", "body": "Finish setting up your business workspace before using the consultant." },
-      "productMissing": { "title": "Product context unavailable", "body": "Choose a current product or clear the context before submitting again." },
-      "stale": { "title": "The selected product has changed", "body": "Load and confirm its current revision in Consultation context before submitting again." },
-      "invalid": { "title": "Question could not be submitted", "body": "Check your question and consultation context, then submit again." },
-      "limit": { "title": "Question exceeds the limit", "body": "Shorten your question to 2,000 characters or fewer." },
-      "rate": { "title": "Too many requests", "body": "Wait a moment before sending another question." },
-      "network": { "title": "Connection interrupted", "body": "The request couldn’t reach the consultant or the connection was lost. You can retry your question." },
-      "malformed": { "title": "Consultant response unavailable", "body": "The response could not be verified. Return to your question and try again later." }
+      "generated": {
+        "title": "What Article 1 covers",
+        "body": "Unofficial AI-generated summary for general information. It does not assess whether your product complies."
+      },
+      "retrievalMode": {
+        "lexical": "Keyword and reference search",
+        "hybrid": "Keyword, reference and semantic search",
+        "semantic": "Semantic search"
+      },
+      "label": "Consultation result",
+      "question": "Submitted question",
+      "revise": "Add details to question",
+      "retry": "Retry question",
+      "continue": "Continue to account access",
+      "initial": {
+        "title": "Ready when you are",
+        "body": "Submit a question to check its scope and see whether more details are needed."
+      },
+      "pending": {
+        "title": "Checking your question",
+        "body": "The consultant is checking the question against the pilot scope and available evidence."
+      },
+      "cancelled": {
+        "title": "Request cancelled",
+        "body": "Your draft is still available. Submit it again when you’re ready."
+      },
+      "clarification": {
+        "title": "A few details are needed",
+        "body": "Add the relevant details below, then submit your revised question."
+      },
+      "insufficient": {
+        "title": "Insufficient evidence",
+        "body": "There isn’t enough verified evidence to respond to this question. Add specific product and market details or narrow the question."
+      },
+      "outside": {
+        "title": "Outside pilot coverage",
+        "body": "This pilot covers EU textile labelling and general product safety. Ask a question within that scope."
+      },
+      "generation": {
+        "title": "Substantive answer unavailable",
+        "body": "The consultant cannot currently deliver a substantive regulatory answer to this question."
+      },
+      "retrieval": {
+        "title": "Evidence verification unavailable",
+        "body": "The consultant couldn’t complete the evidence check. You can try again later."
+      },
+      "service": {
+        "title": "Consultant service unavailable",
+        "body": "The service couldn’t complete your request. Try again later."
+      },
+      "auth": {
+        "title": "Sign in to continue",
+        "body": "Your session has expired or is missing. Sign in again before submitting a question."
+      },
+      "forbidden": {
+        "title": "Session ineligible",
+        "body": "This session cannot use the Export Consultant. Use a verified workspace account."
+      },
+      "profile": {
+        "title": "Complete your profile",
+        "body": "Save your workspace profile before using the consultant."
+      },
+      "onboarding": {
+        "title": "Complete business setup",
+        "body": "Finish setting up your business workspace before using the consultant."
+      },
+      "productMissing": {
+        "title": "Product context unavailable",
+        "body": "Choose a current product or clear the context before submitting again."
+      },
+      "stale": {
+        "title": "The selected product has changed",
+        "body": "Load and confirm its current revision in Consultation context before submitting again."
+      },
+      "invalid": {
+        "title": "Question could not be submitted",
+        "body": "Check your question and consultation context, then submit again."
+      },
+      "limit": {
+        "title": "Question exceeds the limit",
+        "body": "Shorten your question to 2,000 characters or fewer."
+      },
+      "rate": {
+        "title": "Too many requests",
+        "body": "Wait a moment before sending another question."
+      },
+      "network": {
+        "title": "Connection interrupted",
+        "body": "The request couldn’t reach the consultant or the connection was lost. You can retry your question."
+      },
+      "malformed": {
+        "title": "Consultant response unavailable",
+        "body": "The response could not be verified. Return to your question and try again later."
+      }
     },
     "clarifications": {
       "TARGET_JURISDICTION_REQUIRED": "Which market or jurisdiction are you exporting to?",
@@ -1356,7 +1468,9 @@
       "g": "Grams (g)",
       "kg": "Kilograms (kg)",
       "LKR": "Sri Lankan rupee (LKR)",
-      "USD": "US dollar (USD)"
+      "USD": "US dollar (USD)",
+      "ml": "ml",
+      "l": "L"
     },
     "validation": {
       "required": "Complete this required field.",
@@ -1398,6 +1512,76 @@
       "REQUEST_NO_LONGER_APPLICABLE": "The earlier request cannot be replayed. Load the latest product before trying again.",
       "RATE_LIMITED": "Too many requests. Wait a moment and try again.",
       "SERVICE_UNAVAILABLE": "The service could not confirm your request. Try again when it is available."
+    },
+    "primaryCraftLabels": {
+      "batik": "Batik",
+      "handmade_textiles": "Handloom / textiles",
+      "wood_carving": "Wood carving",
+      "pottery_clay": "Pottery / clay",
+      "brass_metalwork": "Brass / metalwork",
+      "lacework": "Lacework",
+      "mask_making": "Mask making",
+      "basketry_weaving": "Basketry / weaving",
+      "gem_jewellery": "Gem and Jewellery",
+      "spices": "Spices",
+      "tea": "Tea",
+      "herbal_ayurvedic": "Herbal / Ayurvedic products",
+      "reed_rattan_bamboo": "Reed / rattan / bamboo products",
+      "other_craft": "Other"
+    },
+    "selectedCraft": "Business craft: {craft}",
+    "categoryChangeHelp": "Choose one of your business crafts. Changing category clears category-specific entries; your name and description are kept.",
+    "ingredients": "Ingredients / raw materials",
+    "preparationTechnique": "Preparation / processing method",
+    "netWeight": "Net weight per selling unit",
+    "volume": "Volume per selling unit",
+    "volumeUnit": "Volume unit",
+    "sellingUnit": "Selling unit",
+    "pricePerUnitHelp": "Enter the price for one selected selling unit. Minimum orders use the same unit.",
+    "packagingAvailability": "Preparation / packing availability",
+    "preparationDays": "Preparation / packing time (days)",
+    "sellingUnits": {
+      "piece": "Piece",
+      "pair": "Pair",
+      "set": "Set",
+      "metre": "Metre",
+      "pack": "Pack",
+      "bottle": "Bottle",
+      "gram": "Gram",
+      "kilogram": "Kilogram"
+    },
+    "packagingOptions": {
+      "in_stock": "Packed and ready",
+      "made_to_order": "Prepared / packed to order",
+      "unavailable": "Unavailable"
+    },
+    "craftHelpByGroup": {
+      "textile": "Choose the fibres, textile technique and colours used for this item.",
+      "solid": "Choose materials and making methods appropriate to this craft.",
+      "jewellery": "Choose metals, gemstones or beads and the jewellery-making method.",
+      "food": "Choose ingredients and drying, grinding or processing methods.",
+      "herbal": "Choose the actual ingredients and preparation method."
+    },
+    "measurementHelpByGroup": {
+      "textile": "Enter textile length and width, with an optional weight.",
+      "solid": "Enter the finished item dimensions and weight.",
+      "jewellery": "Enter the item size and weight; use grams for small jewellery.",
+      "food": "Record the net weight of one pack or selling unit.",
+      "herbal": "Enter net weight or liquid volume for one selling unit."
+    },
+    "commercialHelpByGroup": {
+      "textile": "Choose a piece, set or metre before entering prices and the minimum order.",
+      "solid": "Price one finished piece or set and set the minimum order.",
+      "jewellery": "Choose a piece, pair or set for prices and minimum orders.",
+      "food": "Choose a pack or weight-based selling unit before entering prices.",
+      "herbal": "Choose a bottle, pack or piece before entering prices."
+    },
+    "productionHelpByGroup": {
+      "textile": "State whether this textile is ready or made to order and its production lead time.",
+      "solid": "Record ready stock or made-to-order availability and production time.",
+      "jewellery": "Record whether jewellery is ready or made to order and the making time.",
+      "food": "Record packing availability and preparation time.",
+      "herbal": "Record preparation and packing availability and time."
     }
   },
   "Products": {
@@ -1473,7 +1657,14 @@
       "apparel": "Apparel",
       "accessory": "Accessories",
       "home_textile": "Home textiles",
-      "other_textile": "Other textiles"
+      "other_textile": "Other textiles",
+      "brass_metalwork": "Brass / metalwork",
+      "lacework": "Lacework",
+      "mask_making": "Mask making",
+      "spices": "Spices",
+      "tea": "Tea",
+      "herbal_ayurvedic": "Herbal / Ayurvedic products",
+      "reed_rattan_bamboo": "Reed / rattan / bamboo products"
     },
     "crafts": {
       "wood_carving": "Wood carving",
@@ -1486,7 +1677,14 @@
       "other_handmade": "Other handmade crafts",
       "batik": "Batik",
       "handloom": "Handloom",
-      "other_handmade_textile": "Other handmade textiles"
+      "other_handmade_textile": "Other handmade textiles",
+      "metalworking": "Metalworking",
+      "lace_making": "Lace making",
+      "mask_making": "Mask making",
+      "spice_processing": "Spice processing",
+      "tea_processing": "Tea processing",
+      "herbal_preparation": "Herbal preparation",
+      "reed_weaving": "Reed weaving"
     },
     "status": {
       "current": "Drafts and active",
@@ -1507,7 +1705,25 @@
       "rayon": "Rayon",
       "wool": "Wool",
       "synthetic_fibre": "Synthetic fibre",
-      "other": "Other"
+      "other": "Other",
+      "wood": "Wood",
+      "clay": "Clay",
+      "brass": "Brass",
+      "copper": "Copper",
+      "steel": "Steel",
+      "silver": "Silver",
+      "gold": "Gold",
+      "gemstone": "Gemstone",
+      "beads": "Beads",
+      "reed": "Reed",
+      "rattan": "Rattan",
+      "bamboo": "Bamboo",
+      "cane": "Cane",
+      "palm_leaf": "Palm leaf",
+      "spice": "Spice",
+      "tea_leaf": "Tea leaf",
+      "herb": "Herb",
+      "oil": "Oil"
     },
     "colours": {
       "black": "Black",
@@ -1531,7 +1747,21 @@
       "hand_dyeing": "Hand dyeing",
       "block_printing": "Block printing",
       "embroidery": "Embroidery",
-      "other": "Other"
+      "other": "Other",
+      "wood_carving": "Wood carving",
+      "hand_building": "Hand building",
+      "kiln_firing": "Kiln firing",
+      "metal_casting": "Metal casting",
+      "metal_forming": "Metal forming",
+      "lace_making": "Lace making",
+      "mask_carving": "Mask carving",
+      "basket_weaving": "Basket weaving",
+      "jewellery_setting": "Jewellery setting",
+      "spice_drying": "Spice drying",
+      "spice_grinding": "Spice grinding",
+      "tea_processing": "Tea processing",
+      "herbal_preparation": "Herbal preparation",
+      "reed_weaving": "Reed weaving"
     },
     "availability": {
       "in_stock": "In stock",
@@ -1632,7 +1862,7 @@
       "business_type": "Business type",
       "district_code": "Operating district",
       "business_stage": "Business stage",
-      "primary_craft": "Primary craft",
+      "primary_craft": "Primary craft/s",
       "sales_channels": "Sales channels",
       "market_experience": "Sales experience in Sri Lanka and overseas",
       "objectives": "Business objectives"
@@ -1645,8 +1875,8 @@
       "selling": "Already selling",
       "growing": "Growing the business",
       "batik": "Batik",
-      "handmade_textiles": "Handmade textiles",
-      "other_craft": "Other craft",
+      "handmade_textiles": "Handloom / textiles",
+      "other_craft": "Other",
       "direct_in_person": "Direct in-person sales",
       "markets_fairs": "Markets and fairs",
       "retail_wholesale": "Retail shops or wholesale",
@@ -1661,7 +1891,18 @@
       "find_export_markets": "Find export markets",
       "understand_export_requirements": "Understand export requirements",
       "improve_pricing": "Improve pricing",
-      "improve_product_offer": "Improve the product range"
+      "improve_product_offer": "Improve the product range",
+      "wood_carving": "Wood carving",
+      "pottery_clay": "Pottery / clay",
+      "brass_metalwork": "Brass / metalwork",
+      "lacework": "Lacework",
+      "mask_making": "Mask making",
+      "basketry_weaving": "Basketry / weaving",
+      "gem_jewellery": "Gem and Jewellery",
+      "spices": "Spices",
+      "tea": "Tea",
+      "herbal_ayurvedic": "Herbal / Ayurvedic products",
+      "reed_rattan_bamboo": "Reed / rattan / bamboo products"
     },
     "districts": {
       "colombo": "Colombo",
@@ -1714,7 +1955,10 @@
       "VALIDATION_ERROR": "Check your business details and try again.",
       "SERVICE_UNAVAILABLE": "The service is temporarily unavailable.",
       "INTERNAL_ERROR": "Something went wrong while saving your business."
-    }
+    },
+    "chooseCrafts": "Choose one or more crafts",
+    "craftsHelp": "Choose every craft your business works with. Your product categories will follow these selections.",
+    "otherCraftDetail": "Other: describe your craft"
   },
   "Settings": {
     "title": "Settings",
@@ -1776,8 +2020,18 @@
     "moduleLimits": "Photo analysis depends on the local AI service. Market evidence depends on the destination and pricing can use your own costs.",
     "readinessContext": "Open Export Readiness to assess the current product and see which information is still needed.",
     "photoNeeded": "Add a photo to use Product Studio analysis. You can explore markets, calculate pricing and assess readiness now.",
-    "fields": {"description": "Description", "materials": "Materials", "technique": "Technique", "photos": "Photos"},
-    "portfolio": {"uninitialized": "Portfolio setup is available.", "draft": "Private portfolio draft.", "published": "A portfolio edition is published.", "unavailable": "Portfolio status is temporarily unavailable."},
+    "fields": {
+      "description": "Description",
+      "materials": "Materials",
+      "technique": "Technique",
+      "photos": "Photos"
+    },
+    "portfolio": {
+      "uninitialized": "Portfolio setup is available.",
+      "draft": "Private portfolio draft.",
+      "published": "A portfolio edition is published.",
+      "unavailable": "Portfolio status is temporarily unavailable."
+    },
     "welcome": "Welcome, {name}",
     "description": "Review your saved business details and the goals you chose.",
     "business": "Business overview",
@@ -2576,6 +2830,16 @@
     "field": "Field",
     "value": "Value",
     "orderReference": "Order reference",
-    "reportDisclaimer": "This demonstration document has no commercial or tax validity and is no proof of actual payment."
+    "reportDisclaimer": "This demonstration document has no commercial or tax validity and is no proof of actual payment.",
+    "sellingUnits": {
+      "piece": "Piece",
+      "pair": "Pair",
+      "set": "Set",
+      "metre": "Metre",
+      "pack": "Pack",
+      "bottle": "Bottle",
+      "gram": "Gram",
+      "kilogram": "Kilogram"
+    }
   }
 }

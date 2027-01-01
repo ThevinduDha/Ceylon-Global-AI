@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.profile import normalize_name
 
@@ -24,7 +24,22 @@ DISTRICT_PROVINCES = {
 
 BusinessType = Literal["individual_maker", "artisan_group", "small_business"]
 BusinessStage = Literal["starting", "selling", "growing"]
-Craft = Literal["batik", "handmade_textiles", "other_craft"]
+Craft = Literal[
+    "batik",
+    "handmade_textiles",
+    "wood_carving",
+    "pottery_clay",
+    "brass_metalwork",
+    "lacework",
+    "mask_making",
+    "basketry_weaving",
+    "gem_jewellery",
+    "spices",
+    "tea",
+    "herbal_ayurvedic",
+    "reed_rattan_bamboo",
+    "other_craft",
+]
 SalesChannel = Literal[
     "direct_in_person",
     "markets_fairs",
@@ -53,9 +68,30 @@ class BusinessInput(BaseModel):
     district_code: str = Field(json_schema_extra={"enum": list(DISTRICT_PROVINCES)})
     business_stage: BusinessStage
     primary_craft: Craft
+    primary_crafts: list[Craft] | None = Field(
+        default=None, min_length=1, max_length=14
+    )
+    other_craft_detail: str | None = Field(default=None, max_length=100)
     sales_channels: list[SalesChannel] = Field(default_factory=list, max_length=5)
     market_experience: MarketExperience | None = None
     objectives: list[Objective] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def selected_crafts(self):
+        selected = (
+            self.primary_crafts
+            if self.primary_crafts is not None
+            else [self.primary_craft]
+        )
+        if len(selected) != len(set(selected)):
+            raise ValueError("Choose each primary craft only once.")
+        self.primary_crafts = sorted(selected)
+        self.primary_craft = self.primary_crafts[0]
+        if self.other_craft_detail is not None:
+            self.other_craft_detail = normalize_name(self.other_craft_detail)
+            if "other_craft" not in self.primary_crafts:
+                raise ValueError("Other craft details require selecting Other.")
+        return self
 
     @field_validator("name")
     @classmethod

@@ -152,7 +152,7 @@ export function BusinessOverview({ displayName, business, summary, market = "DEU
   const labels = useTranslations("Onboarding");
   const facts = [
     [labels("fields.business_type"), labels(`options.${business.business_type}`)],
-    [labels("fields.primary_craft"), labels(`options.${business.primary_craft}`)],
+    [labels("fields.primary_craft"), (business.primary_crafts ?? [business.primary_craft]).map(craft => labels(`options.${craft}`)).join(", ")],
     [labels("fields.district_code"), labels(`districts.${business.district_code}`)],
     [t("province"), labels(`provinces.${business.province_code}`)],
     [labels("fields.business_stage"), labels(`options.${business.business_stage}`)],

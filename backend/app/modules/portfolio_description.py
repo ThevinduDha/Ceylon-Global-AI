@@ -48,6 +48,25 @@ CRAFT = {
         "si": "අතින් සාදන රෙදිපිළි",
         "ta": "கையால் செய்யப்பட்ட துணிகள்",
     },
+    "metalworking": {
+        "en": "Metalworking",
+        "si": "පිත්තල / ලෝහ නිර්මාණ",
+        "ta": "பித்தளை / உலோக வேலை",
+    },
+    "lace_making": {"en": "Lace making", "si": "ලේස් නිර්මාණ", "ta": "லேஸ் வேலை"},
+    "mask_making": {"en": "Mask making", "si": "වෙස් මුහුණු නිර්මාණ", "ta": "முகமூடி தயாரித்தல்"},
+    "spice_processing": {"en": "Spice processing", "si": "කුළුබඩු", "ta": "மசாலாப் பொருட்கள்"},
+    "tea_processing": {"en": "Tea processing", "si": "තේ", "ta": "தேயிலை"},
+    "herbal_preparation": {
+        "en": "Herbal preparation",
+        "si": "ඖෂධීය / ආයුර්වේද නිෂ්පාදන",
+        "ta": "மூலிகை / ஆயுர்வேதப் பொருட்கள்",
+    },
+    "reed_weaving": {
+        "en": "Reed weaving",
+        "si": "පන් / වේවැල් / උණ නිෂ්පාදන",
+        "ta": "நாணல் / பிரம்பு / மூங்கில் பொருட்கள்",
+    },
 }
 CATEGORY = {
     "woodcraft": {"en": "wood crafts", "si": "ලී නිර්මාණ", "ta": "மரக் கைவினைப் பொருட்கள்"},
@@ -82,6 +101,25 @@ CATEGORY = {
         "ta": "வீட்டுப் பயன்பாட்டுத் துணிகள்",
     },
     "other_textile": {"en": "textile items", "si": "රෙදිපිළි භාණ්ඩ", "ta": "துணிப் பொருட்கள்"},
+    "brass_metalwork": {
+        "en": "Brass / metalwork",
+        "si": "පිත්තල / ලෝහ නිර්මාණ",
+        "ta": "பித்தளை / உலோக வேலை",
+    },
+    "lacework": {"en": "Lacework", "si": "ලේස් නිර්මාණ", "ta": "லேஸ் வேலை"},
+    "mask_making": {"en": "Mask making", "si": "වෙස් මුහුණු නිර්මාණ", "ta": "முகமூடி தயாரித்தல்"},
+    "spices": {"en": "Spices", "si": "කුළුබඩු", "ta": "மசாலாப் பொருட்கள்"},
+    "tea": {"en": "Tea", "si": "තේ", "ta": "தேயிலை"},
+    "herbal_ayurvedic": {
+        "en": "Herbal / Ayurvedic products",
+        "si": "ඖෂධීය / ආයුර්වේද නිෂ්පාදන",
+        "ta": "மூலிகை / ஆயுர்வேதப் பொருட்கள்",
+    },
+    "reed_rattan_bamboo": {
+        "en": "Reed / rattan / bamboo products",
+        "si": "පන් / වේවැල් / උණ නිෂ්පාදන",
+        "ta": "நாணல் / பிரம்பு / மூங்கில் பொருட்கள்",
+    },
 }
 MATERIAL = {
     "cotton": {"en": "cotton", "si": "කපු", "ta": "பருத்தி"},
@@ -91,6 +129,24 @@ MATERIAL = {
     "wool": {"en": "wool", "si": "ලොම්", "ta": "கம்பளி"},
     "synthetic_fibre": {"en": "synthetic fibre", "si": "කෘත්‍රිම තන්තු", "ta": "செயற்கை நார்"},
     "other": {"en": None, "si": None, "ta": None},
+    "wood": {"en": "Wood", "si": "ලී", "ta": "மரம்"},
+    "clay": {"en": "Clay", "si": "මැටි", "ta": "களிமண்"},
+    "brass": {"en": "Brass", "si": "පිත්තල", "ta": "பித்தளை"},
+    "copper": {"en": "Copper", "si": "තඹ", "ta": "செம்பு"},
+    "steel": {"en": "Steel", "si": "වානේ", "ta": "எஃகு"},
+    "silver": {"en": "Silver", "si": "රිදී", "ta": "வெள்ளி"},
+    "gold": {"en": "Gold", "si": "රන්", "ta": "தங்கம்"},
+    "gemstone": {"en": "Gemstone", "si": "මැණික්", "ta": "இரத்தினக்கல்"},
+    "beads": {"en": "Beads", "si": "පබළු", "ta": "மணிகள்"},
+    "reed": {"en": "Reed", "si": "පන්", "ta": "நாணல்"},
+    "rattan": {"en": "Rattan", "si": "වේවැල්", "ta": "பிரம்பு"},
+    "bamboo": {"en": "Bamboo", "si": "උණ", "ta": "மூங்கில்"},
+    "cane": {"en": "Cane", "si": "බට", "ta": "கோல்"},
+    "palm_leaf": {"en": "Palm leaf", "si": "තල් කොළ", "ta": "பனை ஓலை"},
+    "spice": {"en": "Spice", "si": "කුළුබඩු", "ta": "மசாலா"},
+    "tea_leaf": {"en": "Tea leaf", "si": "තේ දළු", "ta": "தேயிலை இலை"},
+    "herb": {"en": "Herb", "si": "ඖෂධ පැළෑටි", "ta": "மூலிகை"},
+    "oil": {"en": "Oil", "si": "තෙල්", "ta": "எண்ணெய்"},
 }
 INTRODUCTIONS = {
     "en": ("We make {craft}.", "Our work focuses on {craft}."),
