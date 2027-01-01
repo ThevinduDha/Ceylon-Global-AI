@@ -164,7 +164,8 @@
     "knowledgeDistribution": "Knowledge chunks by jurisdiction and language",
     "runtime": "Model and service configuration",
     "healthScope": "The protected API responded to this request.",
-    "runtimeScope": "Configuration only. Model verification is historical and uptime is uninstrumented.",
+    "runtimeScope": "Configuration only. This screen does not run a model or verify its availability or output quality.",
+    "portfolioDescription": "Portfolio description drafts",
     "tradeEvidence": "Retained World Bank evidence",
     "tradeCoverage": "{available} of {rows} records have a reported value.",
     "retrieved": "Latest retrieval {when}",
@@ -196,7 +197,9 @@
       "disabled": "Disabled",
       "deterministic": "Deterministic evidence response",
       "cpu-v5": "Local CPU vision runtime",
-      "legacy-cu126": "Local CUDA 12.6 vision runtime"
+      "legacy-cu126": "Local CUDA 12.6 vision runtime",
+      "gemini": "Gemini configured · not live-verified",
+      "local-qwen": "Local Qwen configured · not live-verified"
     },
     "sourceKind": {
       "marketplace": "Marketplace",

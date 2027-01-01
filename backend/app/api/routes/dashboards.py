@@ -326,10 +326,23 @@ async def operator_dashboard(request: Request):
         model = OperatorDashboard.model_validate(
             {
                 **data,
-                "vision": config.local_vision_runtime
+                "vision": "gemini"
+                if config.gemini_product_enabled
+                else config.local_vision_runtime
                 if config.local_vision_enabled
                 else "disabled",
-                "consultant": config.export_response_provider,
+                "consultant": "disabled"
+                if config.export_response_provider == "disabled"
+                else "gemini"
+                if config.gemini_consultant_enabled
+                else "local-qwen"
+                if config.local_consultant_article1_enabled
+                else "deterministic",
+                "portfolio": "gemini"
+                if config.gemini_portfolio_enabled
+                else "local-qwen"
+                if config.local_portfolio_description_enabled
+                else "disabled",
             }
         )
         return reply(model.model_dump(mode="json"), 200)

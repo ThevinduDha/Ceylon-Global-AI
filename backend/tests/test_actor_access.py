@@ -257,9 +257,52 @@ def test_buyer_projection_validates_jsonb_asset_id(actor_app, monkeypatch, saved
     assert (returned["item"] if saved else returned) == item
 
 
-def test_operator_fetches_only_read_projections(actor_app, monkeypatch):
+@pytest.mark.parametrize(
+    ("flags", "vision", "consultant", "portfolio"),
+    [
+        ({}, "disabled", "deterministic", "disabled"),
+        ({"export_response_provider": "disabled"}, "disabled", "disabled", "disabled"),
+        ({"local_vision_enabled": True}, "legacy-cu126", "deterministic", "disabled"),
+        (
+            {"local_vision_enabled": True, "local_vision_runtime": "cpu-v5"},
+            "cpu-v5",
+            "deterministic",
+            "disabled",
+        ),
+        (
+            {
+                "local_consultant_article1_enabled": True,
+                "local_portfolio_description_enabled": True,
+            },
+            "disabled",
+            "local-qwen",
+            "local-qwen",
+        ),
+        (
+            {
+                "gemini_product_enabled": True,
+                "gemini_consultant_enabled": True,
+                "gemini_portfolio_enabled": True,
+            },
+            "gemini",
+            "gemini",
+            "gemini",
+        ),
+        (
+            {"gemini_consultant_enabled": True, "export_response_provider": "disabled"},
+            "disabled",
+            "disabled",
+            "disabled",
+        ),
+    ],
+)
+def test_operator_fetches_only_read_projections(
+    actor_app, monkeypatch, flags, vision, consultant, portfolio
+):
     client, state = actor_app
     state["row"] = ("operator", "active")
+    # Inspect configuration only; never construct or call a model in this test.
+    client.app.state.settings = client.app.state.settings.model_copy(update=flags)
 
     class Connection:
         async def execute(self, statement, parameters):
@@ -299,9 +342,12 @@ def test_operator_fetches_only_read_projections(actor_app, monkeypatch):
     headers = {"Authorization": "Bearer fixture"}
     result = client.get("/me/operator/dashboard", headers=headers)
     assert result.status_code == 200
+    assert result.json()["api"] == "responding"
     assert (
-        result.json()["api"] == "responding" and result.json()["vision"] == "disabled"
-    )
+        result.json()["vision"],
+        result.json()["consultant"],
+        result.json()["portfolio"],
+    ) == (vision, consultant, portfolio)
     assert client.post("/me/operator/dashboard", headers=headers).status_code == 405
 
 

@@ -123,6 +123,7 @@ class OperatorDashboard(BaseModel):
     market: list[MarketEvidence]
     knowledge: list[Knowledge]
     trade: TradeEvidence
-    vision: Literal["disabled", "cpu-v5", "legacy-cu126"]
-    consultant: Literal["disabled", "deterministic"]
+    vision: Literal["disabled", "cpu-v5", "legacy-cu126", "gemini"]
+    consultant: Literal["disabled", "deterministic", "local-qwen", "gemini"]
+    portfolio: Literal["disabled", "local-qwen", "gemini"] = "disabled"
     api: Literal["responding"] = "responding"

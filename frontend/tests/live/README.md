@@ -13,6 +13,7 @@ From `frontend/`:
 npm.cmd run test:live-catalogue -- --local-demo
 npm.cmd run test:live-reports -- --local-demo
 npm.cmd run test:live-marketplace -- --local-demo
+node.exe tests/live/ai-disabled.mjs --local-demo
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -30,6 +31,12 @@ all three simulation outcomes, stable retries, reservation/release, ownership,
 sequential fulfilment, all three actor workspaces and Buyer confirmation PDFs.
 It never makes a provider payment. Repeated runs create retained synthetic orders
 and republish the fixture collection; no real business or sales data is used.
+
+The AI-disabled check requires every model feature to be off (explicitly or by
+default), checks actual Operator API/UI states, and confirms disabled portfolio
+drafting returns unavailable. It makes no external model request. Environment
+guards assert booleans rather than passing an entire environment string to an
+assertion, so a failed guard cannot print credential contents.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random

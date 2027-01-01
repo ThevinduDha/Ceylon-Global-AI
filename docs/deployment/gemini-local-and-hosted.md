@@ -2,6 +2,14 @@
 
 Prepared on 2026-12-31. No key, live Gemini request, billing activation or deployment was performed during implementation.
 
+**January 1, 2027 owner decision:** keep all AI integrations disabled. The current
+integration checkout is `feature/hackathon-mvp-completion`, with one phase branch
+active at a time. The activation examples below are retained future setup
+instructions, not the current enabled configuration or a current model-access
+qualification. Recheck official model access, terms and unbilled availability
+before any separately authorized activation. Operator runtime status reports
+configuration only and makes no inference request.
+
 ## Model and account
 
 Use `gemini-3.5-flash-lite`. Google currently documents text/image inputs, structured output and free-tier input/output pricing. New projects should use current models rather than the restricted older 2.5 family. Access and quotas still depend on the account, project and region. [Model capabilities and pricing](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Model availability](https://aistudio.google.com/docs/models)
@@ -17,7 +25,7 @@ The application never creates a billing account or switches to another model. A 
 
 ## Configure the backend
 
-Use the `backend/.env` belonging to the reviewed integration checkout (`feature/mvp-bug-integration`), preserving its existing authentication/database settings. Do not modify the original running checkout or cloud settings during this preparation. Real environment files must stay ignored.
+Use the `backend/.env` belonging to the reviewed active checkout, preserving its existing authentication/database settings. Do not modify another worktree or cloud settings during this preparation. Real environment files must stay ignored.
 
 ```dotenv
 CEYLON_GEMINI_API_KEY=replace_locally_with_your_key

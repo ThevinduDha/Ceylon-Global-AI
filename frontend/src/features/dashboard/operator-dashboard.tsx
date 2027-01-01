@@ -65,6 +65,7 @@ export function OperatorOverview({ data, view }: { data: OperatorSummary; view: 
         <dl className="operator-facts">
           <div><dt className="font-semibold">{studio("title")}</dt><dd>{t(`runtimeValue.${data.vision}`)}</dd></div>
           <div><dt className="font-semibold">{t("consultant")}</dt><dd>{t(`runtimeValue.${data.consultant}`)}</dd></div>
+          <div><dt className="font-semibold">{t("portfolioDescription")}</dt><dd>{t(`runtimeValue.${data.portfolio}`)}</dd></div>
           <div><dt className="font-semibold">{t("apiHealth")}</dt><dd>{t("healthScope")}</dd></div>
         </dl>
         <p className="text-sm text-muted-foreground">{t("runtimeScope")}</p>

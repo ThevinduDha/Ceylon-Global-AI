@@ -43,7 +43,9 @@ export const operatorSummary = z.strictObject({
   market: z.array(z.strictObject({ synthetic: z.boolean(), observations: count, complete: count })).max(2),
   knowledge: z.array(z.strictObject({ jurisdiction: z.string(), language: z.string(), documents: count, chunks: count })).max(100),
   trade: z.strictObject({ rows: count, available: count, last_retrieved: date.nullable() }),
-  vision: z.enum(["disabled", "cpu-v5", "legacy-cu126"]), consultant: z.enum(["disabled", "deterministic"]), api: z.literal("responding"),
+  vision: z.enum(["disabled", "cpu-v5", "legacy-cu126", "gemini"]),
+  consultant: z.enum(["disabled", "deterministic", "local-qwen", "gemini"]),
+  portfolio: z.enum(["disabled", "local-qwen", "gemini"]).default("disabled"), api: z.literal("responding"),
 });
 
 export type ArtisanSummary = z.infer<typeof artisanSummary>;

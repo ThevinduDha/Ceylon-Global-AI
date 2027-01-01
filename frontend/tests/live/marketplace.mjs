@@ -8,8 +8,8 @@ import { api, backend, fits, guard, loadFixtures, login, messages, newAccount, o
 
 const config = guard();
 const localEnv = readFileSync(path.join(root, "backend/.env"), "utf8");
-assert.match(localEnv, /^CEYLON_PAYMENT_SIMULATION_ENABLED=true\s*$/m);
-assert.doesNotMatch(localEnv, /^CEYLON_PAYHERE_SANDBOX_ENABLED=true\s*$/m);
+assert.ok(/^CEYLON_PAYMENT_SIMULATION_ENABLED=true\s*$/m.test(localEnv), "Local simulation must be enabled.");
+assert.ok(!/^CEYLON_PAYHERE_SANDBOX_ENABLED=true\s*$/m.test(localEnv), "Provider payments must be disabled.");
 const fixtures = loadFixtures();
 assert.ok(fixtures.phase2ReportsComplete && fixtures.products.tea && fixtures.products.herbal);
 const checks = [];
