@@ -10,6 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:pdf": "vitest run --config vitest.pdf.config.mts",
+    "test:live-catalogue": "node tests/live/catalogue.mjs",
+    "test:live-reports": "node tests/live/reports.mjs",
     "test:watch": "vitest --watch",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"

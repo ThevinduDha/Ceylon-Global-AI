@@ -23,8 +23,8 @@ they do not replace their architecture or verification records.
 
 | Phase | Remaining acceptance and scope | Current disposition |
 | --- | --- | --- |
-| 1. Baseline and readiness | Verify lineage, local runtime, migration inventory, access boundaries and explicit dependencies. | Local baseline accepted; see [audit](developer-b-phase-01-baseline.md). |
-| 2. Existing bug closure | Real multi-craft workflow, both report types in three languages, taxonomy and formatting regressions. Hosted PDF acceptance belongs to the approved rollout. | Next. |
+| 1. Baseline and readiness | Verify lineage, local runtime, migration inventory, access boundaries and explicit dependencies. | Committed/pushed as `b69fbeea`; see [audit](developer-b-phase-01-baseline.md). |
+| 2. Existing bug closure | Real multi-craft workflow, both report types in three languages, taxonomy and formatting regressions. Hosted PDF acceptance belongs to the approved rollout. | Local acceptance passed; see [results](developer-b-phase-02-bug-closure.md). Hosted closure remains gated. |
 | 3. Marketplace completion | Real authenticated success/failure/cancellation, order confirmation, retries, stock release and Buyer/Artisan/Operator consistency. | Existing implementation retained; current-build live acceptance pending. |
 | 4. Basic AI integration | Reuse existing Gemini/local adapters, accurate disabled/provider states, supported attributes and editable drafts, uncertainty and consent. | Owner explicitly keeps external AI disabled. Live generation/model qualification remains blocked. |
 | 5. External data | Reuse World Bank and existing ingestion, version a small permitted knowledge set, persist provenance and populate Operator displays. | Audit and controlled ingestion pending. |
@@ -43,8 +43,8 @@ or describe mocked output as live AI. Do not mark live AI acceptance complete.
   exist. Authenticated hosted acceptance has not been established.
 - BUG-003: Gemini transport, photo review and bounded description adapters exist;
   provider/model quality has not been live-qualified in this environment.
-- BUG-004: essential craft expansion and fourteen-choice onboarding are coded and
-  migrated in the isolated local demo. The latest browser workflow is pending.
+- BUG-004: essential craft expansion and fourteen-choice onboarding are coded,
+  migrated and verified through the real isolated-demo browser workflow.
 - BUG-005: separator and localized lead-time fixes have controlled browser evidence.
 - Payment simulation, password demo registration, owner-scoped APIs, recovery OTP,
   optimistic revisions, PDF designs, CSV export and English/Sinhala/Tamil remain.

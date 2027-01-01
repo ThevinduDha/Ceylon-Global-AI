@@ -127,7 +127,7 @@ export function ProductFormFields({ primaryCrafts, originalCategory }: {
   const packaged = profile.group === "food" || profile.group === "herbal";
   const visibleDimensions = (["length", "width", "height"] as const).filter(name => profile.dimensions.includes(name) || Boolean(getValues(name)));
   return <div className="@container">
-    <Section id="product-essentials" title={t("essentials")} description={t("essentialsHelp")}>
+    <Section id="product-essentials" title={t("essentials")} description={t(single ? "essentialsHelpSingle" : "essentialsHelp")}>
       <Input name="name" label={t("name")} required hint={t("nameHelp")} />
       {single ? <><input type="hidden" {...register("category")} />
         <p className="text-sm text-muted-foreground">{t("selectedCraft", { craft: categoryOptions[0].label })}</p></>

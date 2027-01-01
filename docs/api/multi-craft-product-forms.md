@@ -129,7 +129,11 @@ confirmed categories/materials without adding certification or health claims.
 - Local migration rollback/application checks: **passed** against the separate
   demo database, as described above.
 
-The new multi-craft onboarding-to-product workflow has **not yet been checked in
-a live browser**. Earlier password signup browser checks do not establish that
-coverage. Restart the backend and frontend with the new source before performing
-that remaining check; no cloud rollout was performed.
+Developer B Phase 2 subsequently verified the real authenticated local workflow
+against `Ceylon-Password-Demo`: single-craft category inference, multiple selected
+categories, Other text, saved Batik/tea/herbal/wood products, contextual units and
+measurements, reload persistence, 375/768/1440 px layouts and a denied cross-owner
+read. The repeatable opt-in harness is documented in
+[`frontend/tests/live/README.md`](../../frontend/tests/live/README.md).
+Synthetic records are retained only in the separate demo. No cloud rollout was
+performed; hosted acceptance remains separate.

@@ -1385,7 +1385,7 @@
     "edit": "Edit product",
     "createHelp": "Save a private draft first, then add product photos.",
     "essentials": "Essential information",
-    "essentialsHelp": "Name, category and craft type are required. All other information is optional.",
+    "essentialsHelp": "Enter the product name and category. Other details are optional.",
     "name": "Product name",
     "nameHelp": "Enter the name in the language you use for this product.",
     "category": "Category",
@@ -1582,7 +1582,8 @@
       "jewellery": "Record whether jewellery is ready or made to order and the making time.",
       "food": "Record packing availability and preparation time.",
       "herbal": "Record preparation and packing availability and time."
-    }
+    },
+    "essentialsHelpSingle": "Enter the product name. The category is applied from your business craft. Other details are optional."
   },
   "Products": {
     "filterOptions": "More filters",

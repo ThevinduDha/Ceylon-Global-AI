@@ -1,0 +1,29 @@
+# Opt-in isolated demo acceptance
+
+These scripts exercise the running frontend, FastAPI and real local Supabase
+using fictional accounts and records. They do not mock authentication or data.
+They refuse to run without `--local-demo`, the exact loopback configuration and
+running `Ceylon-Password-Demo` database/gateway containers. Never point these
+scripts at a shared or hosted project. Run them serially after building and
+starting the frontend and backend; avoid competing builds or renderer tests.
+
+From `frontend/`:
+
+```powershell
+npm.cmd run test:live-catalogue -- --local-demo
+npm.cmd run test:live-reports -- --local-demo
+```
+
+Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
+onboarding selections and products, checks responsive layouts and rejects a
+cross-owner read. Reports reuse those products, sign in through the real form,
+and download Artisan readiness and Operator data-quality PDFs in three languages
+plus the existing CSV. The Operator fixture uses the existing trusted maintenance
+function over the isolated Docker socket; it does not enable public enrollment.
+
+Synthetic records are retained. No deletion or reset is performed. Repeated
+catalogue runs create new fictional records. Shared fixtures contain random
+passwords and are written only to ignored `backend/test-results/devb-live/`;
+never print, share or commit that directory. Sanitized check reports, screenshots
+and downloads are written there too. A passing local test does not establish
+hosted acceptance or authorize deployment.

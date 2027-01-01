@@ -48,6 +48,7 @@ it("persists multiple onboarding crafts and Other text through the existing onbo
 
 it.each([["en", en], ["si", si], ["ta", ta]] as const)("automatically applies one craft without category or craft type controls in %s", async (locale, messages) => {
   show(<ProductEditor primaryCrafts={["wood_carving"]} />, messages, locale);
+  expect(screen.getByText(messages.ProductEditor.essentialsHelpSingle)).toBeVisible();
   expect(document.querySelector('select[name="category"]')).toBeNull();
   expect(document.querySelector('select[name="craft_type"]')).toBeNull();
   expect(document.querySelector('input[name="category"]')).toHaveValue("woodcraft");
