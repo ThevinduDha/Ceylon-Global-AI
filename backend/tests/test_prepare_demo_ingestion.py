@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -11,6 +12,10 @@ from scripts import prepare_demo_ingestion as preparation
 
 @pytest.fixture
 def local_target(tmp_path, monkeypatch):
+    # The command targets Windows Docker Desktop; its mocks must not depend on
+    # the runner OS or leak a modified PATH into other tests (CI uses Ubuntu).
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("PATH", os.environ["PATH"])
     backend = tmp_path / "backend"
     backend.mkdir()
     (backend / ".env").write_text(

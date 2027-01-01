@@ -123,8 +123,10 @@ export async function backend(bearer, route, options = {}) {
 }
 
 export async function fits(page) {
+  // Let ResizeObserver-backed charts commit the requested viewport before measuring.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const sizes = await page.evaluate(() => ({ viewport: innerWidth, content: document.documentElement.scrollWidth }));
-  assert.ok(sizes.content <= sizes.viewport + 1, "Page must not overflow horizontally.");
+  assert.ok(sizes.content <= sizes.viewport + 1, `Page must not overflow horizontally (${sizes.content}px content, ${sizes.viewport}px viewport).`);
 }
 
 export function report(name, checks) {

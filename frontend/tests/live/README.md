@@ -16,6 +16,7 @@ npm.cmd run test:live-marketplace -- --local-demo
 node.exe tests/live/ai-disabled.mjs --local-demo
 node.exe tests/live/evidence.mjs --local-demo
 node.exe tests/live/intelligence.mjs --local-demo
+node.exe tests/live/ui.mjs --local-demo
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -50,6 +51,12 @@ abstention, disabled generation, cross-owner denial and a Tamil response in the
 actual consultant UI. It does not qualify generative answers or legal advice.
 For independent read-only source selection, run the backend command
 `python -m scripts.check_demo_lexical --local-demo` with its documented venv.
+
+UI acceptance uses the actual language/theme menus by keyboard, reloads to verify
+persistence, checks system preference changes and skip-link focus, and covers
+three actors, three languages, light/dark themes and four widths. It uses reduced
+motion, checks for uncaught page errors and verifies the Buyer's actual empty
+saved collection. Screenshots and its sanitized matrix stay ignored.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random
