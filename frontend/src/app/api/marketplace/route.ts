@@ -12,6 +12,7 @@ async function mutate(request: Request) {
   const action = new URL(request.url).searchParams.get("action");
   const id = z.uuid().safeParse(new URL(request.url).searchParams.get("id"));
   const path = action === "buy" && request.method === "POST" ? "/me/buyer/marketplace/orders" :
+    action === "simulate" && request.method === "POST" && id.success ? "/me/buyer/marketplace/orders/" + id.data + "/simulation" :
     action === "offer" && request.method === "PUT" && id.success ? "/me/artisan/marketplace/offers/" + id.data :
     action === "fulfil" && request.method === "PATCH" && id.success ? "/me/artisan/marketplace/orders/" + id.data : null;
   if (!path) return fail(404);

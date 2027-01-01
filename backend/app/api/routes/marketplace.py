@@ -19,13 +19,20 @@ from app.schemas.marketplace import (
     BuyerOrders,
     Fulfilment,
     Monitoring,
+    Order,
     OrderCreated,
     Orders,
     PublicOffer,
     Purchase,
+    SimulationOutcome,
 )
 
 router = APIRouter()
+
+
+def simulation_enabled(request: Request) -> bool:
+    config = request.app.state.settings
+    return config.payment_simulation_enabled and not config.payhere_sandbox_enabled
 
 
 async def value(connection, query, args=()):
@@ -103,7 +110,9 @@ async def place_order(request: Request, purchase: Purchase):
         async with dashboard_scope(request, "buyer", write=True) as (connection, _):
             order = await value(
                 connection,
-                "SELECT marketplace.place_order(%s,%s,%s,%s,%s,%s)",
+                "SELECT marketplace.place_simulated_order(%s,%s,%s,%s,%s,%s)"
+                if simulation_enabled(request)
+                else "SELECT marketplace.place_order(%s,%s,%s,%s,%s,%s)",
                 (
                     purchase.asset_id,
                     purchase.revision,
@@ -120,11 +129,40 @@ async def place_order(request: Request, purchase: Purchase):
                 json.dumps(
                     {
                         "order": order,
-                        "checkout": payhere.checkout(request.app.state.settings, order),
+                        "checkout": None
+                        if order.get("payment_mode") == "simulation"
+                        else payhere.checkout(request.app.state.settings, order),
                     }
                 )
             ).model_dump(mode="json"),
             200,
+        )
+    except DASHBOARD_ERRORS as exc:
+        return dashboard_failure(exc)
+
+
+@router.post(
+    "/me/buyer/marketplace/orders/{reference}/simulation", response_model=Order
+)
+async def simulate_payment(
+    request: Request, reference: UUID, result: SimulationOutcome
+):
+    try:
+        async with dashboard_scope(request, "buyer", write=True) as (connection, _):
+            if not simulation_enabled(request):
+                return failure(503)
+            order = await value(
+                connection,
+                "SELECT marketplace.simulate_payment(%s,%s)",
+                (reference, result.outcome),
+            )
+        return (
+            reply(
+                Order.model_validate_json(json.dumps(order)).model_dump(mode="json"),
+                200,
+            )
+            if order
+            else conflict()
         )
     except DASHBOARD_ERRORS as exc:
         return dashboard_failure(exc)
@@ -144,6 +182,7 @@ async def buyer_orders(request: Request):
                     {
                         "orders": orders,
                         "provider_enabled": payhere.enabled(request.app.state.settings),
+                        "simulation_enabled": simulation_enabled(request),
                     }
                 )
             ).model_dump(mode="json"),
@@ -202,6 +241,7 @@ async def monitor(request: Request):
                     {
                         **result,
                         "provider_enabled": payhere.enabled(request.app.state.settings),
+                        "simulation_enabled": simulation_enabled(request),
                     }
                 )
             ).model_dump(mode="json"),

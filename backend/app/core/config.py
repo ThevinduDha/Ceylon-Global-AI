@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     actor_lookup_db_password: SecretStr = SecretStr("")
     actor_enrol_db_password: SecretStr = SecretStr("")
     payhere_sandbox_enabled: bool = False
+    payment_simulation_enabled: bool = False
     payhere_merchant_id: str = ""
     payhere_merchant_secret: SecretStr = SecretStr("")
     payhere_notify_url: str = ""

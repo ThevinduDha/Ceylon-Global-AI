@@ -6,6 +6,7 @@ import { downloadFile } from "@/features/reports/contract";
 import { Button } from "@/components/ui/button";
 import type { ProductDetail } from "@/features/products/product-contract";
 import { checkoutSchema, money, quantityTotal, type Offer, type Order, type OwnOffer } from "./contract";
+import { SimulationPayment } from "./simulation-payment";
 
 export function OfferApproval({ product, initial }: { product: ProductDetail; initial: OwnOffer | null }) {
   const t = useTranslations("Marketplace");
@@ -93,7 +94,7 @@ export function Checkout({ offer }: { offer: Offer }) {
       <p className="break-all text-sm">{result.order.reference}</p>
       <p>{t("paymentStatus")} · {t(result.order.payment_status)}</p>
       <p className="text-2xl font-semibold">{money(result.order.total, result.order.currency)}</p>
-      {result.checkout ? <form action={result.checkout.url} method="post">
+      {result.order.payment_mode === "simulation" ? <SimulationPayment order={result.order} onComplete={order => setResult({ ...result, order })} /> : result.checkout ? <form action={result.checkout.url} method="post">
         {Object.entries(result.checkout.fields).map(([key,value]) => <input key={key} type="hidden" name={key} value={value} />)}
         <Button type="submit">{t("paySandbox")}</Button>
       </form> : result.order.payment_status === "pending" && !result.order.provider_reference && <p className="text-sm text-muted-foreground">{t("providerDisabled")}</p>}
