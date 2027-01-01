@@ -303,6 +303,12 @@ H7 expands the accepted local MVP under issue #52. The approved landing composit
 
 ## Technology strategy
 
+The owner's January 2027 Developer B handover is tracked in the
+[reduced MVP completion register](developer-b-completion.md), starting from
+`bfa196d` and preserving the historical phases and their release gates below.
+The [Phase 1 baseline audit](developer-b-phase-01-baseline.md) records the actual
+local environment, remaining verification and explicit AI/cloud dependencies.
+
 Retain Next.js, React, strict TypeScript, Tailwind CSS and shadcn/ui in the frontend. Retain FastAPI, Python and Supabase Auth and PostgreSQL in the backend. The following additions are proposed for their relevant milestones.
 
 | Area | Proposed addition and evaluation |
