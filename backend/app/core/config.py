@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     debug: bool = False
     hosted_staging: bool = False
     staging_password_signup: bool = False
+    local_password_signup: bool = False
     staging_project_ref: str = ""
     staging_web_origin: str = ""
     staging_gateway_key: SecretStr = SecretStr("")
@@ -126,6 +127,15 @@ class Settings(BaseSettings):
     @property
     def staging_password_signup_enabled(self) -> bool:
         return self.staging_enabled and self.staging_password_signup
+
+    @property
+    def password_signup_enabled(self) -> bool:
+        return self.staging_password_signup_enabled or (
+            self.account_enabled
+            and self.local_actor_access
+            and self.local_password_signup
+            and not self.hosted_staging
+        )
 
     @property
     def actors_enabled(self) -> bool:

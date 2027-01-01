@@ -5,6 +5,7 @@ import { render } from "../render-with-intl";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
 
 import { LoginForm } from "@/features/auth/components/login-form";
 import { RegistrationFlow } from "@/features/auth/components/registration-flow";
@@ -137,6 +138,34 @@ describe("registration flow", () => {
   const resendSuccess: AuthUiCallbacks["onResendVerification"] = async () => ({
     status: "success",
     result: { kind: "verification_pending" },
+  });
+
+  it("discards a displayed signup OTP step when password demo mode becomes active", async () => {
+    const user = userEvent.setup();
+    const props = {
+      onRegister: vi.fn<AuthUiCallbacks["onRegister"]>(async () => ({
+        status: "success", result: { kind: "verification_pending" },
+      })),
+      onVerifyEmail: vi.fn(verificationSuccess),
+      onResendVerification: vi.fn(resendSuccess),
+    };
+    const { rerender } = render(<RegistrationFlow {...props} />);
+    await user.type(screen.getByLabelText("Full name"), "Fictional Maker");
+    await user.type(screen.getByLabelText("Email address"), "maker@example.test");
+    await user.type(screen.getByLabelText("Password"), "a secure password");
+    await user.type(screen.getByLabelText("Confirm password"), "a secure password");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("heading", { name: english.Auth.verify.title })).toBeVisible();
+
+    rerender(<NextIntlClientProvider locale="en" messages={english} timeZone="UTC">
+      <RegistrationFlow {...props} passwordSignup />
+    </NextIntlClientProvider>);
+
+    expect(screen.queryByRole("heading", { name: english.Auth.verify.title })).toBeNull();
+    expect(screen.getByLabelText("Full name")).toBeVisible();
+    expect(document.querySelector('a[href="/verify-email"]')).toBeNull();
+    expect(props.onVerifyEmail).not.toHaveBeenCalled();
+    expect(props.onResendVerification).not.toHaveBeenCalled();
   });
 
   it.each([["en", english], ["si", sinhala], ["ta", tamil]] as const)("hides registration verification links in %s password signup", (locale, messages) => {

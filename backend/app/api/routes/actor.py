@@ -143,10 +143,7 @@ async def reserve(request, key, email, role, continuation, password_signup=False
 async def begin(request: Request, role: EnrolRole, *, password_signup: bool = False):
     try:
         key = coordinator_key(request)
-        if (
-            password_signup
-            != request.app.state.settings.staging_password_signup_enabled
-        ):
+        if password_signup != request.app.state.settings.password_signup_enabled:
             return failure(503)
         registration = await input_body(request, Registration)
         password = registration.password.get_secret_value()
@@ -214,7 +211,7 @@ async def begin(request: Request, role: EnrolRole, *, password_signup: bool = Fa
                         )
                     if provider.status_code not in (200, 201):
                         return failure(503)
-                    # The provider must have auto-confirmation enabled for this verified staging mode.
+                    # The provider must have auto-confirmation enabled for this explicit password-demo mode.
                     # Never return its signup session or imply that mailbox ownership was proven.
                     token = data.get("access_token")
                     user = data.get("user")
@@ -277,10 +274,7 @@ async def enrol_buyer_password(request: Request):
 async def finish(request: Request, *, password_signup: bool = False):
     try:
         coordinator_key(request)
-        if (
-            password_signup
-            != request.app.state.settings.staging_password_signup_enabled
-        ):
+        if password_signup != request.app.state.settings.password_signup_enabled:
             return failure(503)
         # OTP enrollment requires a signup proof; the staging alternative requires a fresh password session.
         subject = await session_identity(request, signup_proof=not password_signup)

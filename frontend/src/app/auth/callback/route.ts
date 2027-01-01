@@ -2,7 +2,7 @@ import { createClient, type AuthError, type SupabaseClient } from "@supabase/sup
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-import { accountEnabled, appOrigin, stagingRequested, stagingConfig, stagingPasswordSignupEnabled, waitForStagingApi } from "@/lib/staging/runtime";
+import { accountEnabled, appOrigin, stagingRequested, stagingConfig, passwordSignupEnabled, waitForStagingApi } from "@/lib/staging/runtime";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions, createSupabaseServerClient, serverAuthFetch } from "@/lib/supabase/server";
 import en from "@/i18n/messages/en.json";
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
       case "register": {
         if (actorAccessEnabled()) {
           const role = fields.portal ?? "artisan";
-          const passwordSignup = stagingPasswordSignupEnabled();
+          const passwordSignup = passwordSignupEnabled();
           if (passwordSignup) {
             const current = await accountSession();
             if (current.status === 200) return failure("invalid_input", 409, "activeSession");
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
         return success({ kind: "verification_pending" });
       }
       case "resend": {
-        if (stagingPasswordSignupEnabled()) return failure("invalid_input", 403);
+        if (passwordSignupEnabled()) return failure("invalid_input", 403);
         const { error } = await auth.resend({ email, type: "signup" });
         if (error && !["user_not_found", "email_already_confirmed"].includes(error.code ?? "")) return authFailure(error);
         return success({ kind: "verification_pending" });
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
       case "verify_email":
       case "reset_password": {
         const reset = fields.intent === "reset_password";
-        if (!reset && stagingPasswordSignupEnabled()) return failure("invalid_input", 403);
+        if (!reset && passwordSignupEnabled()) return failure("invalid_input", 403);
         const proof = await auth.verifyOtp({ email, token: fields.code.trim(), type: reset ? "recovery" : "signup" });
         if (proof.error) return authFailure(proof.error, true);
         try {

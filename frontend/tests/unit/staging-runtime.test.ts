@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { apiUrl, appOrigin, stagingConfig, stagingFetch, waitForStagingApi } from "@/lib/staging/runtime";
+import { apiUrl, appOrigin, passwordSignupEnabled, stagingConfig, stagingFetch, stagingPasswordSignupEnabled, waitForStagingApi } from "@/lib/staging/runtime";
 import { serverAuthFetch } from "@/lib/supabase/server";
 import { proxy } from "@/proxy";
 
@@ -27,6 +27,27 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("requires an explicit actor demo opt-in locally and retains the hosted staging guard", () => {
+  vi.stubEnv("CEYLON_STAGING_PASSWORD_SIGNUP", "false");
+  vi.stubEnv("CEYLON_LOCAL_PASSWORD_SIGNUP", "true");
+  expect(passwordSignupEnabled()).toBe(false);
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("CEYLON_HOSTED_STAGING", "false");
+  vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "1");
+  vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "false");
+  expect(passwordSignupEnabled()).toBe(false);
+  vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+  expect(passwordSignupEnabled()).toBe(true);
+  expect(stagingPasswordSignupEnabled()).toBe(false);
+  vi.stubEnv("NODE_ENV", "production");
+  expect(passwordSignupEnabled()).toBe(false);
+  vi.stubEnv("CEYLON_LOCAL_PASSWORD_SIGNUP", "false");
+  vi.stubEnv("CEYLON_HOSTED_STAGING", "true");
+  vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "0");
+  vi.stubEnv("CEYLON_STAGING_PASSWORD_SIGNUP", "true");
+  expect(passwordSignupEnabled()).toBe(true);
 });
 
 it("uses the canonical web origin and sends the gateway key only to the API", async () => {

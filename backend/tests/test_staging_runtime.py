@@ -218,10 +218,21 @@ def test_staging_sandbox_uses_signed_callback_and_dedicated_login(staging):
         (429, {"error_code": "over_request_rate_limit"}, 429),
     ],
 )
+@pytest.mark.parametrize("mode", ["staging", "local_demo"])
 def test_password_signup_checks_provider_and_never_returns_signup_session(
-    staging, monkeypatch, role, provider_status, body, expected
+    staging, monkeypatch, role, provider_status, body, expected, mode
 ):
     configured = staging.model_copy(update={"staging_password_signup": True})
+    if mode == "local_demo":
+        configured = Settings(
+            _env_file=None,
+            local_auth=True,
+            local_actor_access=True,
+            local_password_signup=True,
+            actor_enrolment_key="b" * 32,
+            local_supabase_url="http://127.0.0.1:54321",
+            local_supabase_publishable_key="sb_publishable_test",
+        )
     reserve = AsyncMock(return_value=("fixture-marker", "open"))
     monkeypatch.setattr(actor, "reserve", reserve)
     with TestClient(create_app(configured)) as client:

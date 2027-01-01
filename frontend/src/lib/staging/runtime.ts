@@ -18,6 +18,14 @@ export function stagingPasswordSignupEnabled() {
   return stagingEnabled() && process.env.CEYLON_STAGING_PASSWORD_SIGNUP === "true";
 }
 
+/** Explicit demo opt-in; ordinary local authentication retains email OTP. */
+export function passwordSignupEnabled() {
+  return stagingPasswordSignupEnabled() || (
+    localAuthEnabled() && process.env.CEYLON_LOCAL_ACTOR_ACCESS === "true" &&
+    process.env.CEYLON_LOCAL_PASSWORD_SIGNUP === "true"
+  );
+}
+
 export function localAuthEnabled() {
   return !stagingRequested() && process.env.NODE_ENV === "development" &&
     process.env.NEXT_PUBLIC_CEYLON_LOCAL_AUTH === "1";

@@ -40,8 +40,9 @@ function submit(fields: object, origin = "http://localhost:3000") {
   }));
 }
 
-describe("hosted staging password registration", () => {
-  const origin = "https://staging.example.test";
+describe.each(["hosted", "local"] as const)("%s password registration", mode => {
+  const origin = mode === "hosted" ? "https://staging.example.test" : "http://localhost:3000";
+  const apiOrigin = mode === "hosted" ? "https://api.example.test" : "http://127.0.0.1:8000";
   const id = "fixture-user";
   const token = "fixture-bearer";
   const register = { intent: "register", fullName: "Fictional demo user", email: "demo@example.test", password: "fixture password", confirmPassword: "fixture password" };
@@ -56,7 +57,17 @@ describe("hosted staging password registration", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "0");
     vi.stubEnv("CEYLON_STAGING_WEB_ORIGIN", origin);
-    vi.stubEnv("CEYLON_API_ORIGIN", "https://api.example.test");
+    vi.stubEnv("CEYLON_API_ORIGIN", apiOrigin);
+    if (mode === "local") {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("CEYLON_HOSTED_STAGING", "false");
+      vi.stubEnv("CEYLON_STAGING_PASSWORD_SIGNUP", "false");
+      vi.stubEnv("NEXT_PUBLIC_CEYLON_LOCAL_AUTH", "1");
+      vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_URL", "http://127.0.0.1:54321");
+      vi.stubEnv("NEXT_PUBLIC_LOCAL_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+      vi.stubEnv("CEYLON_LOCAL_ACTOR_ACCESS", "true");
+      vi.stubEnv("CEYLON_LOCAL_PASSWORD_SIGNUP", "true");
+    }
     vi.stubEnv("CEYLON_STAGING_GATEWAY_KEY", "a".repeat(32));
     vi.stubEnv("CEYLON_ACTOR_ENROLMENT_KEY", "b".repeat(32));
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () =>
@@ -83,8 +94,8 @@ describe("hosted staging password registration", () => {
     const response = await submit({ ...register, portal: role }, origin);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ result: { kind: "authenticated", destination: role === "artisan" ? "/onboarding" : "/buyer/dashboard" } });
-    expect(vi.mocked(serverAuthFetch).mock.calls[0][0]).toBe(`https://api.example.test/auth/enrol/${role}/password`);
-    expect(vi.mocked(serverAuthFetch).mock.calls[1][0]).toBe("https://api.example.test/auth/enrol/complete-password");
+    expect(vi.mocked(serverAuthFetch).mock.calls[0][0]).toBe(`${apiOrigin}/auth/enrol/${role}/password`);
+    expect(vi.mocked(serverAuthFetch).mock.calls[1][0]).toBe(apiOrigin + "/auth/enrol/complete-password");
     expect(provider.signInWithPassword).toHaveBeenCalledExactlyOnceWith({ email: register.email, password: register.password });
     expect(provider.verifyOtp).not.toHaveBeenCalled();
     expect(accountApi).toHaveBeenCalledTimes(role === "artisan" ? 1 : 0);
@@ -100,7 +111,7 @@ describe("hosted staging password registration", () => {
     expect((await submit({ ...register, confirmPassword: "different password" }, origin)).status).toBe(422);
   });
 
-  it("does not submit registration or passwords when the staging API is unavailable", async () => {
+  it.skipIf(mode === "local")("does not submit registration or passwords when the staging API is unavailable", async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 404 }));
     expect((await submit({ ...register, portal: "buyer" }, origin)).status).toBe(503);
     expect((await submit({ intent: "login", email: register.email, password: register.password, portal: "operator" }, origin)).status).toBe(503);

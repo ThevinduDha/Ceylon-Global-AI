@@ -25,7 +25,7 @@ export function RegistrationFlow({
   const t = useTranslations("Auth");
   const [pendingEmail, setPendingEmail] = useState<string>();
 
-  if (pendingEmail) {
+  if (pendingEmail && !passwordSignup) {
     return (
       <div id="verify-email" className="grid gap-5">
         <h2 className="text-xl font-semibold tracking-tight">{t("verify.title")}</h2>
