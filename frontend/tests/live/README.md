@@ -17,6 +17,8 @@ node.exe tests/live/ai-disabled.mjs --local-demo
 node.exe tests/live/evidence.mjs --local-demo
 node.exe tests/live/intelligence.mjs --local-demo
 node.exe tests/live/ui.mjs --local-demo
+node.exe tests/live/release.mjs --local-demo
+node.exe tests/live/reports.mjs --local-demo --release
 ```
 
 Catalogue acceptance creates single- and multiple-craft Artisans, saves actual
@@ -57,6 +59,12 @@ persistence, checks system preference changes and skip-link focus, and covers
 three actors, three languages, light/dark themes and four widths. It uses reduced
 motion, checks for uncaught page errors and verifies the Buyer's actual empty
 saved collection. Screenshots and its sanitized matrix stay ignored.
+
+Release smoke creates fresh fictional Artisan and Buyer accounts and verifies
+automatic sign-in without mandatory registration OTP, access denials and the
+recovery request entry. It sends no recovery email. `--release` on the report
+script writes fresh populated reports under a separate ignored directory, keeping
+the earlier acceptance artifacts intact.
 
 Synthetic records are retained. No deletion or reset is performed. Repeated
 catalogue runs create new fictional records. Shared fixtures contain random

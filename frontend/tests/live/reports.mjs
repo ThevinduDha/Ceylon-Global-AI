@@ -9,7 +9,9 @@ const config = guard();
 const fixtures = loadFixtures();
 assert.ok(fixtures.phase2Complete && fixtures.products.batik, "Run the live catalogue acceptance first.");
 const checks = [];
-const directory = path.join(output, "reports");
+const release = process.argv.includes("--release");
+const reportName = release ? "phase-08-reports" : "phase-02-reports";
+const directory = path.join(output, release ? "release-reports" : "reports");
 mkdirSync(directory, { recursive: true });
 let stage = "startup";
 const browser = await chromium.launch({ headless: true });
@@ -71,9 +73,9 @@ try {
   assert.ok(readFileSync(csvFile).length > 0);
   checks.push({ kind: "data-quality-csv", downloaded: true });
   fixtures.phase2ReportsComplete = true; saveFixtures(fixtures);
-  report("phase-02-reports", checks);
+  report(reportName, checks);
 } catch (error) {
-  report("phase-02-reports-failed", [...checks, { stage, failure: error.message.split("\n")[0] }]);
+  report(reportName + "-failed", [...checks, { stage, failure: error.message.split("\n")[0] }]);
   console.error("Live report check failed at " + stage + ": " + error.message.split("\n")[0]);
   process.exitCode = 1;
 } finally { await browser.close(); }
